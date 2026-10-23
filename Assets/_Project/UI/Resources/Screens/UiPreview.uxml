@@ -1,0 +1,26 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="UiPreview.uss" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <ui:VisualElement class="row">
+                <ui:Button name="back-button" text="#common.back" class="btn btn--text preview__back" />
+                <ui:VisualElement class="spacer" />
+                <ui:Label name="depth" class="caption" />
+            </ui:VisualElement>
+            <ui:Label text="#preview.title" class="title" />
+
+            <ui:VisualElement class="card">
+                <ui:Label text="#preview.card_title" class="subtitle" />
+                <ui:Label text="#preview.card_body" class="body text-muted" />
+                <ui:TextField label="#preview.input_label" placeholder-text="#preview.input_placeholder" class="input" />
+            </ui:VisualElement>
+
+            <ui:Button name="language-button" text="#common.switch_language" class="btn btn--secondary" />
+            <ui:Button name="toast-button" text="#preview.toast" class="btn" />
+            <ui:Button name="confirm-button" text="#preview.confirm" class="btn" />
+            <ui:Button name="loading-button" text="#preview.loading" class="btn" />
+            <ui:Button name="banner-button" text="#preview.banner" class="btn btn--secondary" />
+            <ui:Button name="push-button" text="#preview.push" class="btn btn--secondary" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

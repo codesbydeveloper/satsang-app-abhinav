@@ -1,6 +1,6 @@
 # Satsang Spark — Unity App
 
-Unity app (Android + iOS) for Satsang Spark Version 1. So far this repo holds the project setup and the **networking layer** for Milestone 1; the screens and scenes come next.
+Unity app (Android + iOS) for Satsang Spark Version 1. So far this repo holds the project setup, the **networking layer** and the **app structure** (boot scene, screen manager, shared UI, localization, theme) for Milestone 1; the feature screens come next.
 
 ## Unity version
 **Unity 6000.3.27f1 LTS (Unity 6.3 LTS).** Unity 6.0 LTS support ended 16 Oct 2026; Loyadham approved Unity 6.3 LTS (6000.3.27f1) in writing on 22 Oct 2026. Everyone on the team uses the exact version in `ProjectSettings/ProjectVersion.txt`. Do not open the project with a newer editor (for example 6000.4+); Unity would upgrade the project files.
@@ -11,11 +11,26 @@ Unity app (Android + iOS) for Satsang Spark Version 1. So far this repo holds th
 3. In Unity Hub choose **Add → Add project from disk** and pick this folder.
 4. Run the tests: **Window → General → Test Runner → EditMode → Run All**.
 
+## Run the app in the editor
+1. First time only: **Satsang Spark → Setup → Build Boot Scene**. It creates `Assets/_Project/Scenes/Boot.unity`, puts it first in the build list (GujaratiTest unticked) and sets Active Input Handling to *Both* (Unity asks to restart once).
+2. Open `Assets/_Project/Scenes/Boot.unity` and press **Play**. Set the Game view to a phone size such as 1080×1920 (Portrait); try a tablet size in landscape too.
+3. With the backend running you see the Welcome placeholder (or Home if a login is stored). Without it you see "No internet" with **Try again**. Escape in the editor = Android back.
+
 ## What is here
 - `Assets/_Project/Scripts/` — all runtime code, compiled into the `Project.Runtime` assembly.
+  - `Core/` — `AppBootstrap` (the one long-lived object: services, UI shell, start-up flow, back button), `BootFlow` (config → minimum version → resume session), `AppServices`, `StoreLinks`.
+  - `UI/` — `ScreenManager` (one screen at a time, fade, back stack), `AppScreen` (base class for screens), `AppShell` (loading overlay, toast, confirm popup, no-internet banner), `SafeArea`, `UiFade`, `Spinner`; `UI/Screens/` holds one controller per screen.
+  - `Localization/` — `Loc` (`Loc.Get("key")`, language switching) and `LocBinder` (fills `#key` texts in UXML).
   - `Networking/` — `ApiClient` (HTTP, Bearer token, automatic refresh once on an expired token), `AuthService` (register, verify email, login, forgot/reset password, logout, startup config + minimum-version check), `TokenStore`, `ApiModels`, `ApiException`, `ApiSettings`.
+- `Assets/_Project/UI/` — `Resources/Screens/*.uxml|uss` (one pair per screen), `Resources/Shell/AppShell.*`, `Styles/Theme.uss` (colours, buttons, inputs, cards), PanelSettings and the runtime theme.
+- `Assets/_Project/Localization/en.json`, `gu.json` — every UI string. Add a key to **both** files; the tests fail otherwise.
 - `Assets/_Project/Settings/Resources/ApiSettings.asset` — server addresses.
-- `Assets/_Project/Tests/EditMode/` — tests for response parsing, error mapping, version comparison and API settings.
+- `Assets/_Project/Tests/EditMode/` — tests for response parsing, error mapping, version check and boot flow, API settings, localization, screen manager, Gujarati samples and safe area.
+
+## Adding a screen
+1. `Assets/_Project/UI/Resources/Screens/MyThing.uxml` (+ `MyThing.uss`, referenced with `<Style src="MyThing.uss" />`). Texts are keys: `text="#mything.title"`.
+2. `Assets/_Project/Scripts/UI/Screens/MyThingScreen.cs`: `class MyThingScreen : AppScreen { protected override string UxmlPath => "Screens/MyThing"; }`, wire buttons in `OnCreate`, refresh data in `OnShow`.
+3. Open it with `App.Screens.Push(new MyThingScreen())` (Back returns) or `ResetTo(...)` (new root, e.g. after login).
 
 ## Set the server address
 Select `Assets/_Project/Settings/Resources/ApiSettings.asset` and pick the **Environment** (Development / Staging / Production). Development defaults to `http://localhost:3000/api/v1`; on an Android emulator use `http://10.0.2.2:3000/api/v1`. Staging and Production must use HTTPS. Plain HTTP is allowed in development builds only (Player Settings → *Allow downloads over HTTP*). Release builds must use **Production**.

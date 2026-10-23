@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Splash.uss" />
+    <ui:VisualElement class="screen__content screen__content--center">
+        <ui:VisualElement class="logo" />
+        <ui:Label text="#app.name" class="title-xl" />
+        <ui:Label text="#splash.tagline" class="body text-center text-muted" />
+        <ui:VisualElement name="spinner" class="spinner splash__spinner" />
+    </ui:VisualElement>
+</ui:UXML>

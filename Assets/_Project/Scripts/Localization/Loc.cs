@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using Newtonsoft.Json;
+using UnityEngine;
+
+namespace SatsangSpark.Localization
+{
+    /// <summary>
+    /// UI strings for English and Gujarati, loaded from Assets/_Project/Localization/{en,gu}.json (flat "key": "text").
+    /// A key missing in the current language falls back to English; a key missing everywhere returns the key itself.
+    /// </summary>
+    public static class Loc
+    {
+        public const string English = "en";
+        public const string Gujarati = "gu";
+        public const string FallbackLanguage = English;
+
+        static readonly Dictionary<string, Dictionary<string, string>> Tables = new Dictionary<string, Dictionary<string, string>>();
+        static readonly HashSet<string> WarnedKeys = new HashSet<string>();
+
+        public static string Language { get; private set; } = English;
+        public static event Action LanguageChanged;
+
+        public static Dictionary<string, string> Parse(string json) =>
+            JsonConvert.DeserializeObject<Dictionary<string, string>>(json) ?? new Dictionary<string, string>();
+
+        public static void Load(string language, string json) => Tables[language] = Parse(json);
+
+        public static bool HasLanguage(string language) => language != null && Tables.ContainsKey(language);
+
+        /// <summary>Switches language and notifies every bound screen. Unknown languages are ignored.</summary>
+        public static void SetLanguage(string language)
+        {
+            if (!HasLanguage(language))
+            {
+                Debug.LogWarning($"Loc: language '{language}' is not loaded.");
+                return;
+            }
+            if (language == Language) return;
+            Language = language;
+            LanguageChanged?.Invoke();
+        }
+
+        public static string Get(string key, params object[] args)
+        {
+            if (TryGet(Language, key, out var text) || TryGet(FallbackLanguage, key, out text))
+                return Format(text, args);
+            if (WarnedKeys.Add(key)) Debug.LogWarning($"Loc: missing key '{key}'.");
+            return key;
+        }
+
+        static bool TryGet(string language, string key, out string text)
+        {
+            text = null;
+            return key != null && Tables.TryGetValue(language, out var table) && table.TryGetValue(key, out text) && !string.IsNullOrEmpty(text);
+        }
+
+        static string Format(string text, object[] args)
+        {
+            if (args == null || args.Length == 0) return text;
+            try { return string.Format(text, args); }
+            catch (FormatException) { return text; }
+        }
+
+        /// <summary>Clears all strings and listeners (tests, and play mode without domain reload).</summary>
+        public static void Reset()
+        {
+            Tables.Clear();
+            WarnedKeys.Clear();
+            Language = English;
+            LanguageChanged = null;
+        }
+    }
+}

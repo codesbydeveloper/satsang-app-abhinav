@@ -1,0 +1,98 @@
+.shell-root,
+.shell {
+    flex-grow: 1;
+}
+
+.shell {
+    background-color: var(--color-bg);
+}
+
+.shell__safe-area {
+    flex-grow: 1;
+}
+
+.shell__screens {
+    flex-grow: 1;
+    overflow: hidden;
+}
+
+/* ---------- No-internet banner (top of the safe area, over the screen) ---------- */
+
+.banner {
+    position: absolute;
+    left: var(--space-m);
+    right: var(--space-m);
+    top: var(--space-s);
+    padding: var(--space-s) var(--space-m);
+    border-radius: var(--radius-m);
+    background-color: var(--color-danger);
+    align-items: center;
+}
+
+.banner__text {
+    color: var(--color-text-on-primary);
+    font-size: var(--font-size-s);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+}
+
+/* ---------- Toast (bottom of the safe area) ---------- */
+
+.toast-layer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: var(--space-xl);
+    align-items: center;
+}
+
+.toast {
+    max-width: 820px;
+    margin: 0 var(--space-m);
+    padding: var(--space-m) var(--space-l);
+    border-radius: var(--radius-l);
+    background-color: var(--color-text);
+    color: var(--color-bg);
+    font-size: var(--font-size-s);
+    -unity-text-align: middle-center;
+}
+
+/* ---------- Scrim, popup, loading ---------- */
+
+.scrim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--color-scrim);
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-l);
+}
+
+.scrim--light {
+    background-color: var(--color-scrim-light);
+}
+
+.popup {
+    width: 100%;
+    max-width: 820px;
+    margin-top: 0;
+}
+
+.popup__buttons {
+    flex-direction: row;
+    margin-top: var(--space-m);
+}
+
+.unity-button.btn.popup__button {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin: 0 var(--space-xs);
+}
+
+.loading__text {
+    margin-top: var(--space-m);
+}

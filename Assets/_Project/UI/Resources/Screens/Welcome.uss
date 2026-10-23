@@ -1,0 +1,3 @@
+.welcome__content {
+    padding-top: var(--space-xl);
+}

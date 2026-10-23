@@ -18,6 +18,20 @@
 - [ ] Real-device test on **iPhone: pending** (needs a Mac with Xcode)
 - [x] Decision recorded in CLAUDE.md: the whole app uses UI Toolkit with the Advanced text generator
 
+### Part 3 – App structure (branch `m1/app-structure`)
+- [x] `Boot.unity` built by **Satsang Spark → Setup → Build Boot Scene**: first in the build list, `GujaratiTest.unity` unticked
+- [x] `AppBootstrap`: one `ApiClient` + `AuthService`; config → minimum-version check → resume session → Home / Welcome placeholder; Update and "No internet / Try again" screens
+- [x] `ScreenManager` (one UIDocument, fade, back stack, Android back button) and `AppScreen` base (UXML + USS + controller, OnShow/OnHide)
+- [x] Shared UI in `AppShell`: loading overlay, toast, confirm popup, no-internet banner; safe area via `SafeArea.cs`
+- [x] Localization: `en.json` / `gu.json`, `Loc.Get`, runtime language switching, no hard-coded UI text
+- [x] Theme USS (cream / orange / dark text, buttons, inputs, cards); placeholder art only
+- [x] Portrait first; content width capped so tablet landscape does not break
+- [x] Input System package 1.20.1 added; Active Input Handling set to Both by the setup menu
+- [x] EditMode tests: Loc (keys in both languages, placeholders, UXML/code keys), boot flow + version check, screen manager
+- [x] `AuthService.TryResume` keeps the stored session on 5xx errors (it used to log the user out during a server outage)
+- [ ] Run in Unity: setup menu, Play from `Boot.unity`, all EditMode tests green (compiled outside Unity only)
+- [ ] Checked on an Android phone and an Android tablet in landscape
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending

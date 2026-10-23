@@ -1,0 +1,5 @@
+.home__card {
+    min-height: 360px;
+    justify-content: center;
+    margin-bottom: var(--space-m);
+}

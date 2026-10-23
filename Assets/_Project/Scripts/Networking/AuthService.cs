@@ -21,12 +21,15 @@ namespace SatsangSpark.Networking
         public Task ForgotPassword(string email) => api.Post<object>("/auth/forgot-password", new { email }, false);
         public Task ResetPassword(string email, string code, string newPassword) => api.Post<object>("/auth/reset-password", new { email, code, newPassword }, false);
 
-        /// <summary>Resume from the stored refresh token at app start. Returns null if there is none or it expired.</summary>
+        /// <summary>
+        /// Resume from the stored refresh token at app start. Returns null if there is none or the server rejected it
+        /// (4xx). Network errors and server errors (5xx) are rethrown and keep the token, so an outage does not log the user out.
+        /// </summary>
         public async Task<AuthResponse> TryResume()
         {
             if (string.IsNullOrEmpty(api.Tokens.RefreshToken)) return null;
             try { return await Store(api.Post<AuthResponse>("/auth/refresh", new { refreshToken = api.Tokens.RefreshToken }, false)); }
-            catch (ApiException e) when (!e.IsNetwork) { api.Tokens.Clear(); return null; }
+            catch (ApiException e) when (e.Status >= 400 && e.Status < 500) { api.Tokens.Clear(); return null; }
         }
 
         public async Task Logout()

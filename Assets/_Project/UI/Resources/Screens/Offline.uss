@@ -1,0 +1,7 @@
+.offline__icon {
+    border-color: var(--color-border);
+}
+
+.unity-button.btn.offline__button {
+    margin-top: var(--space-l);
+}

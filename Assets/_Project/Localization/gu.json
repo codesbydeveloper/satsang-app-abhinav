@@ -1,0 +1,51 @@
+{
+  "app.name": "સત્સંગ સ્પાર્ક",
+
+  "common.ok": "બરાબર",
+  "common.cancel": "રદ કરો",
+  "common.back": "પાછા",
+  "common.loading": "લોડ થઈ રહ્યું છે…",
+  "common.try_again": "ફરી પ્રયાસ કરો",
+  "common.offline_banner": "ઇન્ટરનેટ કનેક્શન નથી",
+  "common.placeholder_note": "આ કામચલાઉ સ્ક્રીન છે. અંતિમ ડિઝાઇન પછી આવશે.",
+  "common.switch_language": "English",
+
+  "splash.tagline": "શીખો, રમો, આગળ વધો",
+
+  "update.title": "અપડેટ જરૂરી છે",
+  "update.message": "સત્સંગ સ્પાર્કનું નવું સંસ્કરણ ઉપલબ્ધ છે. આગળ વધવા માટે કૃપા કરીને એપ અપડેટ કરો.",
+  "update.version_info": "તમારું સંસ્કરણ: {0}   જરૂરી: {1}",
+  "update.button": "હમણાં અપડેટ કરો",
+
+  "offline.title": "ઇન્ટરનેટ નથી",
+  "offline.message": "અમે સત્સંગ સ્પાર્ક સુધી પહોંચી શક્યા નહીં. તમારું ઇન્ટરનેટ કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.",
+
+  "welcome.title": "સ્વાગત છે",
+  "welcome.subtitle": "લૉગ ઇન અને નોંધણી સ્ક્રીન હવે પછી આવશે.",
+
+  "home.title": "હોમ",
+  "home.signed_in_as": "{0} તરીકે લૉગ ઇન",
+  "home.log_out": "લૉગ આઉટ",
+  "home.log_out_title": "લૉગ આઉટ કરવું છે?",
+  "home.log_out_message": "તમે ગમે ત્યારે ફરી લૉગ ઇન કરી શકો છો.",
+
+  "session.expired": "તમારું સત્ર પૂરું થયું છે. કૃપા કરીને ફરી લૉગ ઇન કરો.",
+
+  "preview.open": "UI પૂર્વાવલોકન (ડેવલપર)",
+  "preview.title": "UI પૂર્વાવલોકન",
+  "preview.depth": "સ્ક્રીન ઊંડાઈ: {0}",
+  "preview.card_title": "કાર્ડ",
+  "preview.card_body": "કાર્ડમાં સંબંધિત માહિતી એકસાથે રહે છે. સાંકડી સ્ક્રીન પર આ લખાણ એક કરતાં વધુ લીટીમાં આવે છે.",
+  "preview.input_label": "નમૂનાનું ઇનપુટ",
+  "preview.input_placeholder": "અહીં લખો…",
+  "preview.toast": "ટોસ્ટ બતાવો",
+  "preview.toast_message": "આ ટોસ્ટ સંદેશ છે.",
+  "preview.confirm": "પુષ્ટિ પોપઅપ બતાવો",
+  "preview.confirm_title": "શું તમને ખાતરી છે?",
+  "preview.confirm_message": "આ પુષ્ટિ પોપઅપ છે. બરાબર અથવા રદ કરો પસંદ કરો.",
+  "preview.confirm_ok": "તમે બરાબર પસંદ કર્યું",
+  "preview.confirm_cancel": "તમે રદ કરો પસંદ કર્યું",
+  "preview.loading": "લોડિંગ બતાવો (2 સેકન્ડ)",
+  "preview.banner": "ઇન્ટરનેટ-નથી બેનર ચાલુ/બંધ કરો",
+  "preview.push": "બીજી સ્ક્રીન ખોલો"
+}

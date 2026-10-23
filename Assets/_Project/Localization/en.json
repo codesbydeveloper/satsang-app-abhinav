@@ -1,0 +1,51 @@
+{
+  "app.name": "Satsang Spark",
+
+  "common.ok": "OK",
+  "common.cancel": "Cancel",
+  "common.back": "Back",
+  "common.loading": "Loading…",
+  "common.try_again": "Try again",
+  "common.offline_banner": "No internet connection",
+  "common.placeholder_note": "Placeholder screen. The final design comes later.",
+  "common.switch_language": "ગુજરાતી",
+
+  "splash.tagline": "Learn, Play, Grow",
+
+  "update.title": "Update needed",
+  "update.message": "A new version of Satsang Spark is available. Please update the app to continue.",
+  "update.version_info": "Your version: {0}   Required: {1}",
+  "update.button": "Update now",
+
+  "offline.title": "No internet",
+  "offline.message": "We couldn't reach Satsang Spark. Check your internet connection and try again.",
+
+  "welcome.title": "Welcome",
+  "welcome.subtitle": "Log in and registration screens come next.",
+
+  "home.title": "Home",
+  "home.signed_in_as": "Logged in as {0}",
+  "home.log_out": "Log out",
+  "home.log_out_title": "Log out?",
+  "home.log_out_message": "You can log in again at any time.",
+
+  "session.expired": "Your session has ended. Please log in again.",
+
+  "preview.open": "UI preview (developer)",
+  "preview.title": "UI preview",
+  "preview.depth": "Screen depth: {0}",
+  "preview.card_title": "Card",
+  "preview.card_body": "Cards hold grouped content. This text wraps onto more than one line on narrow screens.",
+  "preview.input_label": "Sample input",
+  "preview.input_placeholder": "Type here…",
+  "preview.toast": "Show toast",
+  "preview.toast_message": "This is a toast message.",
+  "preview.confirm": "Show confirm popup",
+  "preview.confirm_title": "Are you sure?",
+  "preview.confirm_message": "This is the confirm popup. Choose OK or Cancel.",
+  "preview.confirm_ok": "You chose OK",
+  "preview.confirm_cancel": "You chose Cancel",
+  "preview.loading": "Show loading (2 seconds)",
+  "preview.banner": "Toggle the no-internet banner",
+  "preview.push": "Open another screen"
+}

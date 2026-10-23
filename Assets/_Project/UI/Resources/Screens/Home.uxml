@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Home.uss" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <ui:Label text="#home.title" class="title" />
+            <ui:Label name="signed-in" class="body text-muted" />
+            <ui:VisualElement class="card home__card">
+                <ui:Label text="#common.placeholder_note" class="body" />
+            </ui:VisualElement>
+            <ui:Button name="language-button" text="#common.switch_language" class="btn btn--secondary" />
+            <ui:Button name="logout-button" text="#home.log_out" class="btn btn--secondary" />
+            <ui:Button name="preview-button" text="#preview.open" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

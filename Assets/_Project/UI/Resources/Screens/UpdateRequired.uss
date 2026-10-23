@@ -1,0 +1,7 @@
+.update__versions {
+    margin-bottom: var(--space-l);
+}
+
+.unity-button.btn.update__button {
+    margin-top: var(--space-m);
+}
