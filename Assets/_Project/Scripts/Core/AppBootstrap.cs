@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using SatsangSpark.Localization;
 using SatsangSpark.Networking;
 using SatsangSpark.UI;
@@ -21,6 +22,7 @@ namespace SatsangSpark.Core
         const string LanguagePrefKey = "ss_lang";
         const string EnglishPath = "Assets/_Project/Localization/en.json";
         const string GujaratiPath = "Assets/_Project/Localization/gu.json";
+        const string PanelSettingsPath = "Assets/_Project/UI/Settings/PanelSettings.asset";
 
         [SerializeField] TextAsset englishStrings;
         [SerializeField] TextAsset gujaratiStrings;
@@ -53,7 +55,34 @@ namespace SatsangSpark.Core
             }
             instance = this;
             DontDestroyOnLoad(gameObject);
+            BootLog.Step($"Awake: Satsang Spark {Application.version} on {Application.platform}");
+            EnsurePanelSettings();
             LoadStrings();
+        }
+
+        /// <summary>
+        /// A UIDocument without Panel Settings is never added to a panel: nothing is drawn and Unity logs nothing.
+        /// </summary>
+        void EnsurePanelSettings()
+        {
+            var doc = GetComponent<UIDocument>();
+            if (doc.panelSettings != null)
+            {
+                BootLog.Step($"UIDocument Panel Settings: {doc.panelSettings.name} (theme: " +
+                             $"{(doc.panelSettings.themeStyleSheet != null ? doc.panelSettings.themeStyleSheet.name : "NONE")})");
+                return;
+            }
+#if UNITY_EDITOR
+            var fallback = UnityEditor.AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            if (fallback != null)
+            {
+                doc.panelSettings = fallback;
+                BootLog.Problem($"UIDocument on '{name}' has no Panel Settings; using {PanelSettingsPath} for this Play session. " +
+                                "Run Satsang Spark > Setup > Build Boot Scene again (or assign it in the Inspector) and save the scene.");
+                return;
+            }
+#endif
+            Debug.LogError($"[Boot] UIDocument on '{name}' has no Panel Settings, so no UI can be drawn. Assign {PanelSettingsPath}.");
         }
 
         void Start()
@@ -62,16 +91,57 @@ namespace SatsangSpark.Core
 
             var api = new ApiClient(new PlayerPrefsTokenStore());
             var auth = new AuthService(api);
-            shell = new AppShell(GetComponent<UIDocument>().rootVisualElement);
+            BootLog.Step($"Services created (ApiClient → {SafeBaseUrl()})");
+
+            var doc = GetComponent<UIDocument>();
+            shell = new AppShell(doc.rootVisualElement);
+            BootLog.Step($"Shell loaded from Resources/{AppShell.UxmlPath}.uxml; on a panel: {(shell.Root.panel != null ? "yes" : "NO – nothing will draw")}");
             var storeUrl = StoreLinks.For(Application.platform, Application.identifier, appStoreId);
 
             Context = new AppServices(api, auth, shell, Boot, storeUrl);
             Context.Screens = new ScreenManager(shell.ScreenLayer, Context);
-            Context.Screens.ScreenChanged += _ => UpdateOfflineBanner();
+            Context.Screens.ScreenChanged += OnScreenChanged;
+            Context.Screens.ConfirmExit = ConfirmExit;
+            Context.Screens.ExitApp = ExitApp;
             api.SessionExpired += OnSessionExpired;
 
             shell.Root.RegisterCallback<GeometryChangedEvent>(_ => RefreshSafeArea(force: true));
             Boot();
+        }
+
+        static string SafeBaseUrl()
+        {
+            try { return ApiConfig.BaseUrl; }
+            catch (Exception e) { return "NO URL: " + e.Message; }
+        }
+
+        void OnScreenChanged(AppScreen screen)
+        {
+            UpdateOfflineBanner();
+            BootLog.Step($"Showing {screen.GetType().Name} (back stack: {Context.Screens.Count})");
+            if (Debug.isDebugBuild) CheckVisibleAfterFade(screen);
+        }
+
+        /// <summary>Shortly after the fade-in, report whether the screen is really on screen.</summary>
+        void CheckVisibleAfterFade(AppScreen screen)
+        {
+            var el = screen.Root;
+            if (el.panel == null)
+            {
+                BootLog.Problem($"{screen.GetType().Name} is not on a panel (UIDocument has no Panel Settings?)");
+                return;
+            }
+            el.schedule.Execute(() =>
+            {
+                if (Context == null || Context.Screens.Current != screen) return;
+                var style = el.resolvedStyle;
+                var state = $"{screen.GetType().Name}: opacity {style.opacity:0.##}, display {style.display}, " +
+                            $"size {el.layout.width:0}×{el.layout.height:0}, screen layer {shell.ScreenLayer.layout.width:0}×{shell.ScreenLayer.layout.height:0}, " +
+                            $"panel {el.panel.visualTree.layout.width:0}×{el.panel.visualTree.layout.height:0}";
+                bool visible = style.opacity > 0.99f && style.display == DisplayStyle.Flex && el.layout.width >= 1 && el.layout.height >= 1;
+                if (visible) BootLog.Step("Visible – " + state);
+                else BootLog.Problem("NOT VISIBLE – " + state);
+            }).ExecuteLater(Context.Screens.FadeMs + 1000);   // generous: the first frames on a phone can be slow
         }
 
         void LoadStrings()
@@ -87,6 +157,7 @@ namespace SatsangSpark.Core
 
             var saved = PlayerPrefs.GetString(LanguagePrefKey, Loc.English);
             if (Loc.HasLanguage(saved)) Loc.SetLanguage(saved);
+            BootLog.Step($"Strings loaded (en: {(englishStrings != null ? "yes" : "MISSING")}, gu: {(gujaratiStrings != null ? "yes" : "MISSING")}); language {Loc.Language}");
             Loc.LanguageChanged += () =>
             {
                 PlayerPrefs.SetString(LanguagePrefKey, Loc.Language);
@@ -102,9 +173,11 @@ namespace SatsangSpark.Core
             var screens = Context.Screens;
             try
             {
+                BootLog.Step("Boot started");
                 screens.ResetTo(new SplashScreen());
-                var result = await BootFlow.Run(Application.version, Context.Auth.GetConfig, Context.Auth.TryResume);
+                var result = await BootFlow.Run(Application.version, Context.Auth.GetConfig, Context.Auth.TryResume, BootLog.Step);
                 if (this == null) return;   // app closed while waiting
+                BootLog.Step($"Boot outcome: {result.Outcome}");
                 switch (result.Outcome)
                 {
                     case BootOutcome.UpdateRequired:
@@ -149,36 +222,29 @@ namespace SatsangSpark.Core
 
         void HandleBack()
         {
-            if (shell.HandleBack()) return;
-            if (Context.Screens.Back()) return;
-            MoveTaskToBack();
+            BootLog.Step($"Back pressed on {Context.Screens.Current?.GetType().Name} (back stack: {Context.Screens.Count})");
+            Context.Screens.HandleBackButton();
         }
 
         static bool BackPressed()
         {
-            // Android reports its back button / back gesture as the Escape key.
-            bool pressed = false;
+            // The Input System reports the Android back button / back gesture as the Escape key.
 #if ENABLE_INPUT_SYSTEM
-            pressed |= Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+            return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            return Input.GetKeyDown(KeyCode.Escape);
+#else
+            return false;
 #endif
-#if ENABLE_LEGACY_INPUT_MANAGER
-            pressed |= Input.GetKeyDown(KeyCode.Escape);
-#endif
-            return pressed;
         }
 
-        /// <summary>Back on the root screen: send the app to the background like other Android apps (no quit).</summary>
-        static void MoveTaskToBack()
+        Task<bool> ConfirmExit() =>
+            shell.Confirm(Loc.Get("exit.title"), null, Loc.Get("exit.confirm"), Loc.Get("common.cancel"));
+
+        static void ExitApp()
         {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            try
-            {
-                using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-                using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-                activity.Call<bool>("moveTaskToBack", true);
-            }
-            catch (Exception e) { Debug.LogException(e); }
-#endif
+            BootLog.Step("Exit confirmed: Application.Quit()");
+            Application.Quit();   // no effect in the editor
         }
 
         void UpdateOfflineBanner()

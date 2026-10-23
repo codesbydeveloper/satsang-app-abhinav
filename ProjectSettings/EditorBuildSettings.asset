@@ -6,7 +6,11 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/Boot.unity
+    guid: 301d3d5572ebe3a42ad3b1aa5f7c6614
+  - enabled: 0
     path: Assets/_Project/Scenes/GujaratiTest.unity
     guid: 0f7071c38d114e640a06f6b85a12c710
-  m_configObjects: {}
+  m_configObjects:
+    com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 31c80da136eaa0a42a41ffb8e921c843, type: 3}
   m_UseUCBPForAssetBundles: 0

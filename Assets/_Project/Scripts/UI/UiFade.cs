@@ -14,11 +14,29 @@ namespace SatsangSpark.UI
         public const string HiddenClass = "is-hidden";   // Theme.uss: opacity 0
         const long StartDelayMs = 16;                      // let one style pass see opacity 0 so the transition runs
 
+        // Every In/Out (and every finished callback) bumps Version; a scheduled callback only acts if the version is
+        // still the one it was created with. Needed because UI Toolkit re-queues an element's scheduled items when the
+        // element is added to a panel again: on device, an old fade-out ran a second time after Back and hid the
+        // screen it had just shown (display: none, 0×0).
         sealed class State
         {
             public bool Shown;
+            public int Version;
             public IVisualElementScheduledItem Pending;
-            public void Cancel() { Pending?.Pause(); Pending = null; }
+            public void Cancel() { Version++; Pending?.Pause(); Pending = null; }
+        }
+
+        static void Later(VisualElement el, State s, long delayMs, Action action)
+        {
+            int version = s.Version;
+            s.Pending = el.schedule.Execute(() =>
+            {
+                if (s.Version != version) return;   // stale: superseded or already ran
+                s.Version++;
+                s.Pending = null;
+                action();
+            });
+            s.Pending.ExecuteLater(delayMs);
         }
 
         static readonly ConditionalWeakTable<VisualElement, State> States = new ConditionalWeakTable<VisualElement, State>();
@@ -41,8 +59,7 @@ namespace SatsangSpark.UI
                 return;
             }
             el.AddToClassList(HiddenClass);
-            s.Pending = el.schedule.Execute(() => { s.Pending = null; el.RemoveFromClassList(HiddenClass); });
-            s.Pending.ExecuteLater(StartDelayMs);
+            Later(el, s, StartDelayMs, () => el.RemoveFromClassList(HiddenClass));
         }
 
         public static void Out(VisualElement el, int ms, Action done = null)
@@ -63,8 +80,7 @@ namespace SatsangSpark.UI
                 Finish(el, done);
                 return;
             }
-            s.Pending = el.schedule.Execute(() => { s.Pending = null; Finish(el, done); });
-            s.Pending.ExecuteLater(ms);
+            Later(el, s, ms, () => Finish(el, done));
         }
 
         static void Finish(VisualElement el, Action done)

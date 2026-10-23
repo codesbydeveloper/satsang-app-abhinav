@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using NUnit.Framework;
 using SatsangSpark.Localization;
 using SatsangSpark.UI;
@@ -107,6 +108,56 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(1, b.Destroys);
             Assert.AreEqual(1, layer.childCount);
             Assert.IsFalse(screens.Back());
+        }
+
+        [Test]
+        public void BackButton_OnRootScreen_NeverEmptiesStack_AndAsksToExit()
+        {
+            int prompts = 0, exits = 0;
+            bool answer = false;
+            screens.ConfirmExit = () => { prompts++; return Task.FromResult(answer); };
+            screens.ExitApp = () => exits++;
+
+            var root = new TestScreen();
+            screens.Push(root);
+            screens.Push(new TestScreen());
+            screens.Push(new TestScreen());
+
+            for (int i = 0; i < 6; i++)
+            {
+                screens.HandleBackButton();
+                Assert.GreaterOrEqual(screens.Count, 1, "the back stack must never be empty");
+            }
+
+            Assert.AreEqual(1, screens.Count);
+            Assert.AreSame(root, screens.Current);
+            Assert.AreEqual(0, root.Destroys, "the root screen is never popped");
+            Assert.AreSame(root.Root, layer[0]);
+            Assert.AreEqual(4, prompts, "two presses went back, the other four asked to exit");
+            Assert.AreEqual(0, exits, "Cancel keeps the app open");
+
+            answer = true;
+            screens.HandleBackButton();
+            Assert.AreEqual(1, exits, "Exit leaves the app");
+            Assert.AreEqual(1, screens.Count);
+        }
+
+        [Test]
+        public void BackButton_WhileExitPromptOpen_DoesNotPromptAgain()
+        {
+            var pending = new TaskCompletionSource<bool>();
+            int prompts = 0;
+            screens.ConfirmExit = () => { prompts++; return pending.Task; };
+            screens.Push(new TestScreen());
+
+            screens.HandleBackButton();
+            Assert.IsTrue(screens.IsExitPromptOpen);
+            screens.HandleBackButton();
+            Assert.AreEqual(1, prompts);
+
+            pending.SetResult(false);
+            Assert.IsFalse(screens.IsExitPromptOpen);
+            Assert.AreEqual(1, screens.Count);
         }
 
         [Test]

@@ -31,6 +31,9 @@
 
   "session.expired": "Your session has ended. Please log in again.",
 
+  "exit.title": "Exit Satsang Spark?",
+  "exit.confirm": "Exit",
+
   "preview.open": "UI preview (developer)",
   "preview.title": "UI preview",
   "preview.depth": "Screen depth: {0}",

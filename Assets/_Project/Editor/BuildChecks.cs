@@ -1,0 +1,35 @@
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+
+namespace SatsangSpark.Editor
+{
+    /// <summary>
+    /// Makes sure the project-wide Input Actions asset exists (when the editor loads and before every player build).
+    /// Without it, Input System 1.20.1 fails builds with "Destroy may not be called from edit mode".
+    /// </summary>
+    [InitializeOnLoad]
+    public class BuildChecks : IPreprocessBuildWithReport
+    {
+        static BuildChecks()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (!EditorApplication.isPlayingOrWillChangePlaymode) AppSetup.EnsureProjectWideInputActions();
+            };
+        }
+
+        public int callbackOrder => -100;
+
+        public void OnPreprocessBuild(BuildReport report)
+        {
+            if (AppSetup.EnsureProjectWideInputActions() || AppSetup.AssignedThisSession)
+                throw new BuildFailedException(
+                    "Project-wide Input Actions were just set up (Assets/_Project/Settings/InputSystem_Actions.inputactions) and Unity is " +
+                    "reloading scripts. Wait for the reload to finish, then build again.");
+            if (!AppSetup.HasProjectWideUiActions())
+                throw new BuildFailedException(
+                    "No project-wide Input Actions with a 'UI' map. Run Satsang Spark > Setup > Create Project-wide Input Actions, then build again.");
+        }
+    }
+}

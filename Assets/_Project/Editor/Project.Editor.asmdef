@@ -1,7 +1,7 @@
 {
   "name": "Project.Editor",
   "rootNamespace": "SatsangSpark.Editor",
-  "references": ["Project.Runtime"],
+  "references": ["Project.Runtime", "Unity.InputSystem"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

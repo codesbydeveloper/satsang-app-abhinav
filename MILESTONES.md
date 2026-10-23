@@ -26,7 +26,9 @@
 - [x] Localization: `en.json` / `gu.json`, `Loc.Get`, runtime language switching, no hard-coded UI text
 - [x] Theme USS (cream / orange / dark text, buttons, inputs, cards); placeholder art only
 - [x] Portrait first; content width capped so tablet landscape does not break
-- [x] Input System package 1.20.1 added; Active Input Handling set to Both by the setup menu
+- [x] Input System package 1.20.1 added; Active Input Handling = Input System Package (New) only (setup menu), project-wide Input Actions asset assigned automatically
+- [x] Back button: popup closes first, loading ignores it, back stack never pops the root; on a root screen "Exit Satsang Spark?" (Exit / Cancel)
+- [x] Fixed: a screen shown again via Back could be hidden by its own earlier fade-out (stale scheduled callback)
 - [x] EditMode tests: Loc (keys in both languages, placeholders, UXML/code keys), boot flow + version check, screen manager
 - [x] `AuthService.TryResume` keeps the stored session on 5xx errors (it used to log the user out during a server outage)
 - [ ] Run in Unity: setup menu, Play from `Boot.unity`, all EditMode tests green (compiled outside Unity only)

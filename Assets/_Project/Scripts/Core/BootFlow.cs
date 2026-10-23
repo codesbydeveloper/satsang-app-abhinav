@@ -24,22 +24,40 @@ namespace SatsangSpark.Core
     /// </summary>
     public static class BootFlow
     {
-        public static async Task<BootResult> Run(string appVersion, Func<Task<AppConfig>> getConfig, Func<Task<AuthResponse>> tryResume)
+        public static async Task<BootResult> Run(string appVersion, Func<Task<AppConfig>> getConfig, Func<Task<AuthResponse>> tryResume,
+            Action<string> log = null)
         {
             AppConfig config;
+            log?.Invoke("Step 1/3: GET /meta/config …");
             try { config = await getConfig(); }
-            catch (ApiException) { return new BootResult(BootOutcome.Offline, null); }
-            if (config == null) return new BootResult(BootOutcome.Offline, null);
+            catch (ApiException e)
+            {
+                log?.Invoke($"Step 1/3 failed: {e.Status} {e.Code} – {e.Message} → Offline");
+                return new BootResult(BootOutcome.Offline, null);
+            }
+            if (config == null)
+            {
+                log?.Invoke("Step 1/3 failed: empty config → Offline");
+                return new BootResult(BootOutcome.Offline, null);
+            }
 
-            if (AuthService.IsUpdateRequired(appVersion, config.minAppVersion))
-                return new BootResult(BootOutcome.UpdateRequired, config);
+            bool updateRequired = AuthService.IsUpdateRequired(appVersion, config.minAppVersion);
+            log?.Invoke($"Step 2/3: version check: app {appVersion}, minimum {config.minAppVersion ?? "(none)"} → " +
+                        (updateRequired ? "update required" : "OK"));
+            if (updateRequired) return new BootResult(BootOutcome.UpdateRequired, config);
 
+            log?.Invoke("Step 3/3: resume stored session …");
             try
             {
                 var session = await tryResume();
+                log?.Invoke(session != null ? "Step 3/3: session resumed → Home" : "Step 3/3: no stored session → Welcome");
                 return new BootResult(session != null ? BootOutcome.LoggedIn : BootOutcome.LoggedOut, config);
             }
-            catch (ApiException) { return new BootResult(BootOutcome.Offline, config); }
+            catch (ApiException e)
+            {
+                log?.Invoke($"Step 3/3 failed: {e.Status} {e.Code} – {e.Message} → Offline");
+                return new BootResult(BootOutcome.Offline, config);
+            }
         }
     }
 }

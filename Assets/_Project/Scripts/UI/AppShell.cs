@@ -34,6 +34,7 @@ namespace SatsangSpark.UI
             if (tree == null) throw new InvalidOperationException($"Resources/{UxmlPath}.uxml not found.");
             Root = tree.Instantiate();
             Root.AddToClassList("shell-root");
+            Root.style.flexGrow = 1;   // the template container must fill the UIDocument root, or every layer is 0 px high
             host.Add(Root);
 
             SafeRoot = Q("safe-area");
@@ -116,7 +117,8 @@ namespace SatsangSpark.UI
         {
             ClosePopup(false);
             popupTitle.text = title;
-            popupMessage.text = message;
+            popupMessage.text = message ?? "";
+            popupMessage.style.display = string.IsNullOrEmpty(message) ? DisplayStyle.None : DisplayStyle.Flex;
             popupOk.text = okText ?? Loc.Get("common.ok");
             popupCancel.text = cancelText ?? Loc.Get("common.cancel");
             pendingConfirm = new TaskCompletionSource<bool>();

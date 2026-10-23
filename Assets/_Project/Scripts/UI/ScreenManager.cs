@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using SatsangSpark.Core;
 using UnityEngine.UIElements;
 
@@ -54,7 +55,9 @@ namespace SatsangSpark.UI
             Switch(from, screen, destroyFrom: true);
         }
 
-        /// <summary>Returns false when there is nothing to go back to (the caller then leaves the app on Android).</summary>
+        /// <summary>
+        /// Goes back one screen. Never pops the root screen: returns false when the current screen is the last one.
+        /// </summary>
         public bool Back()
         {
             var top = Current;
@@ -64,6 +67,37 @@ namespace SatsangSpark.UI
             stack.RemoveAt(stack.Count - 1);
             Switch(top, Current, destroyFrom: true);
             return true;
+        }
+
+        /// <summary>Asks "Exit Satsang Spark?"; resolves true for Exit. Set by AppBootstrap (tests set a fake).</summary>
+        public Func<Task<bool>> ConfirmExit { get; set; }
+
+        /// <summary>Leaves the app after the user confirmed.</summary>
+        public Action ExitApp { get; set; }
+
+        public bool IsExitPromptOpen { get; private set; }
+
+        /// <summary>
+        /// Android back button / Escape: an open popup closes (as Cancel) and loading swallows it; otherwise go back
+        /// one screen; on the root screen ask whether to exit. The back stack is never left empty.
+        /// </summary>
+        public void HandleBackButton()
+        {
+            var shell = Context?.Shell;
+            if (shell != null && shell.HandleBack()) return;
+            if (IsExitPromptOpen) return;
+            if (Back()) return;
+            PromptExit();
+        }
+
+        async void PromptExit()
+        {
+            if (ConfirmExit == null) return;
+            IsExitPromptOpen = true;
+            bool exit;
+            try { exit = await ConfirmExit(); }
+            finally { IsExitPromptOpen = false; }
+            if (exit) ExitApp?.Invoke();
         }
 
         void Switch(AppScreen from, AppScreen to, bool destroyFrom)
