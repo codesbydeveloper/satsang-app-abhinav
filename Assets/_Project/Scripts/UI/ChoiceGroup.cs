@@ -23,8 +23,11 @@ namespace SatsangSpark.UI
         public void Select(string value, bool notify = true)
         {
             if (value == null || !cards.ContainsKey(value)) return;
+            bool changed = Selected != value;
             Selected = value;
             foreach (var pair in cards) pair.Value.EnableInClassList(SelectedClass, pair.Key == value);
+            // Gold border + glow transition in USS; the check mark blooms in (only on a tap, not on pre-selection).
+            if (notify && changed) Motion.GlowSelect(cards[value]);
             if (notify) Changed?.Invoke(value);
         }
     }

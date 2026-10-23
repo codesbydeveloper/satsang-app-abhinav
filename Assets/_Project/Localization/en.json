@@ -74,5 +74,19 @@
   "preview.loading": "Show loading (2 seconds)",
   "preview.banner": "Toggle the no-internet banner",
   "preview.push": "Open another screen",
-  "preview.mode": "Open the Mode screen"
+  "preview.mode": "Open the Mode screen",
+  "preview.motion_title": "Motion preview",
+  "preview.reduce_motion": "Simulate reduce motion",
+  "preview.system_reduce_on": "Phone setting: reduce motion is on",
+  "preview.system_reduce_off": "Phone setting: reduce motion is off",
+  "preview.fade": "Fade in / out",
+  "preview.slide": "Slide up",
+  "preview.stagger": "Stagger",
+  "preview.press": "Press",
+  "preview.breathe": "Breathe on / off",
+  "preview.shimmer": "Shimmer",
+  "preview.glow": "Glow select",
+  "preview.count": "Count up Sparks",
+  "preview.celebrate": "Celebrate",
+  "preview.shake": "Gentle shake"
 }

@@ -29,15 +29,18 @@ namespace SatsangSpark.UI
             return tree.Instantiate();
         }
 
-        internal void Create(AppServices app)
+        /// <summary>Builds the screen once. Returns true the first time (ScreenManager then plays the staggered entrance).</summary>
+        internal bool Create(AppServices app)
         {
-            if (Root != null) return;
+            if (Root != null) return false;
             App = app;
             Root = CreateRoot();
             Root.name = GetType().Name;
             Root.AddToClassList("screen");
+            Decorations.Apply(Root);   // shadows, art slots, ambient background (design system, by class name)
             loc = new LocBinder(Root);
             OnCreate();
+            return true;
         }
 
         internal void Show() => OnShow();

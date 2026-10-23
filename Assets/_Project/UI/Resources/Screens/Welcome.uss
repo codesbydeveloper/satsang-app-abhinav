@@ -1,5 +1,5 @@
 .welcome__content {
-    padding-top: var(--space-xl);
+    padding-top: 64px;
 }
 
 .welcome__hero {
@@ -9,7 +9,7 @@
 
 .welcome__tagline {
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    color: var(--color-primary-dark);
+    color: var(--color-gold);
     letter-spacing: 1px;
 }
 

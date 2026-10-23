@@ -1,46 +1,59 @@
 /*
- * Satsang Spark theme (placeholder art; colours follow the mockup style: cream, orange, dark brown text).
+ * Satsang Spark design system (CLAUDE.md "Design & Motion"). Calm, warm, devotional: a temple at sunrise.
  * Loaded for every panel through UI/Themes/DefaultRuntimeTheme.tss.
- * Sizes are panel units for the 1080 x 1920 reference resolution (PanelSettings).
+ * Units: 1 px ≈ 1 dp (UiScale sets the panel scale; phones are ~412 px wide).
+ * Every value lives in :root. C# copies of colours and timings: Scripts/UI/Motion/AnimationConfig.cs
+ * (ThemeConfigTests fails if they differ). Shadows, glows and art are added by class name (Decorations.cs).
  */
 
 :root {
-    --color-bg: #FFF6E5;
-    --color-surface: #FFFFFF;
-    --color-surface-alt: #FFEFD6;
-    --color-primary: #F37A1F;
-    --color-primary-dark: #C65A0B;
-    --color-primary-light: #FFD9B3;
-    --color-accent: #8E3B8A;
-    --color-text: #3A2414;
-    --color-text-muted: #8B6E55;
-    --color-text-on-primary: #FFFFFF;
-    --color-border: #EBD7BC;
-    --color-danger: #D0453A;
-    --color-success: #3E9B57;
-    --color-scrim: rgba(43, 26, 12, 0.55);
-    --color-scrim-light: rgba(255, 246, 229, 0.75);
+    /* ---- Colours (approximate until Om sends exact codes) ---- */
+    --color-bg: #FFF6E5;               /* warm cream background */
+    --color-surface: #FFFFFF;          /* cards */
+    --color-peach: #FFE3C2;            /* soft peach: borders, secondary fills */
+    --color-primary: #F47B20;          /* saffron */
+    --color-primary-pressed: #D9661A;
+    --color-gold: #E8B04A;             /* accents, selection border */
+    --color-gold-glow: #FFD27A;
+    --color-text: #3B2314;             /* deep brown */
+    --color-text-secondary: #8A6A52;
+    --color-success: #4CAF7A;          /* soft green */
+    --color-error: #E06A5A;            /* soft red, never harsh */
+    --color-on-primary: #FFFFFF;
+    --color-scrim: rgba(59, 35, 20, 0.40);
+    --color-scrim-light: rgba(255, 246, 229, 0.86);
+    --color-transparent: rgba(0, 0, 0, 0);
 
-    --radius-s: 16px;
-    --radius-m: 32px;
-    --radius-l: 64px;
-    --radius-round: 9999px;
+    /* ---- Type (Noto Sans + Noto Sans Gujarati; bold for titles and buttons) ---- */
+    --font-title: 32px;
+    --font-heading: 24px;
+    --font-body: 18px;
+    --font-small: 14px;
 
-    --space-xs: 8px;
-    --space-s: 16px;
-    --space-m: 32px;
-    --space-l: 48px;
-    --space-xl: 80px;
+    /* ---- Shape and space ---- */
+    --radius-button: 28px;             /* pill = half the 56 px button height (999px would draw an ellipse in UI Toolkit) */
+    --radius-toast: 24px;
+    --radius-circle: 50%;              /* radio rings and other circles */
+    --radius-card: 20px;
+    --radius-input: 14px;
+    --button-height: 56px;
+    --card-padding: 20px;
+    --space-xs: 4px;
+    --space-s: 8px;
+    --space-m: 16px;
+    --space-l: 24px;
+    --space-xl: 40px;
+    --content-max-width: 520px;        /* portrait first; tablets and landscape keep a centred column */
 
-    --font-size-s: 32px;
-    --font-size-m: 40px;
-    --font-size-l: 52px;
-    --font-size-xl: 76px;
-
+    /* ---- Motion (AnimationConfig has the same values for C#) ---- */
+    --motion-press: 120ms;
+    --motion-select: 250ms;
+    --motion-fade: 180ms;
+    --motion-press-scale: 0.97;
 
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-size: var(--font-size-m);
+    font-size: var(--font-body);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Regular%20SDF.asset");
     -unity-text-generator: advanced;
 }
@@ -50,14 +63,16 @@
     -unity-text-generator: advanced;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Regular%20SDF.asset");
     color: var(--color-text);
-    font-size: var(--font-size-m);
+    font-size: var(--font-body);
 }
 
 .unity-label {
     white-space: normal;
+    padding: 0;
+    margin: 0;
 }
 
-/* ---------- Fade (UiFade) ---------- */
+/* ---------- Visibility (UiFade) ---------- */
 
 .is-hidden {
     opacity: 0;
@@ -78,10 +93,9 @@
     flex-grow: 1;
 }
 
-/* Portrait first: content is a centred column, capped in width so tablets in landscape keep a readable layout. */
 .screen__content {
     width: 100%;
-    max-width: 820px;
+    max-width: var(--content-max-width);
     align-self: center;
     padding: var(--space-l) var(--space-l) var(--space-xl) var(--space-l);
 }
@@ -89,7 +103,6 @@
 .screen__content--center {
     flex-grow: 1;
     justify-content: center;
-    align-items: stretch;
 }
 
 .row {
@@ -103,85 +116,73 @@
 
 /* ---------- Text ---------- */
 
-.title-xl {
-    font-size: var(--font-size-xl);
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    -unity-text-align: middle-center;
-    color: var(--color-primary-dark);
-    margin-bottom: var(--space-s);
-}
-
 .title {
-    font-size: var(--font-size-l);
+    font-size: var(--font-title);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     margin-bottom: var(--space-s);
 }
 
-.subtitle {
-    font-size: var(--font-size-m);
+.title--brand {
+    color: var(--color-primary-pressed);
+    -unity-text-align: middle-center;
+}
+
+.heading {
+    font-size: var(--font-heading);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    margin-bottom: var(--space-xs);
+    margin-bottom: var(--space-s);
 }
 
 .body {
-    font-size: var(--font-size-m);
-    margin-bottom: var(--space-s);
+    font-size: var(--font-body);
+    margin-bottom: var(--space-m);
 }
 
-.caption {
-    font-size: var(--font-size-s);
-    color: var(--color-text-muted);
+.small {
+    font-size: var(--font-small);
+    color: var(--color-text-secondary);
 }
 
 .text-center {
     -unity-text-align: middle-center;
 }
 
-.text-muted {
-    color: var(--color-text-muted);
+.text-secondary {
+    color: var(--color-text-secondary);
 }
 
-.placeholder-note {
-    font-size: var(--font-size-s);
-    color: var(--color-text-muted);
-    -unity-text-align: middle-center;
-    margin-top: var(--space-l);
+.text-gold {
+    color: var(--color-gold);
 }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons (pill). Primary = saffron fill; secondary = white with thin peach border ---------- */
+/* Selectors start with .unity-button so they outrank Unity's default theme (.unity-button:hover:active …). */
 
-/* Selectors start with .unity-button so they outrank Unity's default theme (.unity-button:hover:active etc.). */
-
-.unity-button.btn {
-    min-height: 128px;
-    margin: var(--space-s) 0 0 0;
-    padding: var(--space-s) var(--space-l);
-    border-radius: var(--radius-l);
-    border-width: 0;
-    border-bottom-width: 8px;
-    background-color: var(--color-primary);
-    border-color: var(--color-primary-dark);
-    color: var(--color-text-on-primary);
-    font-size: var(--font-size-m);
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    -unity-text-align: middle-center;
-    white-space: normal;
-    transition-property: scale, background-color;
-    transition-duration: 0.08s;
-}
-
+.unity-button.btn,
 .unity-button.btn:hover,
 .unity-button.btn:focus,
 .unity-button.btn:hover:focus {
+    min-height: var(--button-height);
+    margin: var(--space-m) 0 0 0;
+    padding: var(--space-s) var(--space-l);
+    border-radius: var(--radius-button);
+    border-width: 0;
     background-color: var(--color-primary);
-    border-color: var(--color-primary-dark);
+    color: var(--color-on-primary);
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    white-space: normal;
+    transition-property: scale, background-color, opacity;
+    transition-duration: var(--motion-press);
+    transition-timing-function: ease-out-cubic;
 }
 
 .unity-button.btn:active,
 .unity-button.btn:hover:active,
 .unity-button.btn:active:focus {
-    scale: 0.97 0.97;
-    background-color: var(--color-primary-dark);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+    background-color: var(--color-primary-pressed);
 }
 
 .unity-button.btn:disabled {
@@ -193,16 +194,15 @@
 .unity-button.btn--secondary:focus,
 .unity-button.btn--secondary:hover:focus {
     background-color: var(--color-surface);
-    border-width: 3px;
-    border-bottom-width: 8px;
-    border-color: var(--color-border);
-    color: var(--color-primary-dark);
+    border-width: 1.5px;
+    border-color: var(--color-peach);
+    color: var(--color-primary);
 }
 
 .unity-button.btn--secondary:active,
 .unity-button.btn--secondary:hover:active,
 .unity-button.btn--secondary:active:focus {
-    background-color: var(--color-surface-alt);
+    background-color: var(--color-peach);
 }
 
 .unity-button.btn--text,
@@ -210,42 +210,63 @@
 .unity-button.btn--text:focus,
 .unity-button.btn--text:hover:focus,
 .unity-button.btn--text:active,
-.unity-button.btn--text:hover:active,
-.unity-button.btn--text:active:focus {
-    min-height: 96px;
-    background-color: rgba(0, 0, 0, 0);
+.unity-button.btn--text:hover:active {
+    min-height: 44px;
+    background-color: var(--color-transparent);
     border-width: 0;
-    color: var(--color-primary-dark);
+    color: var(--color-primary);
 }
 
-/* ---------- Inputs (TextField with class "input") ---------- */
+.unity-button.btn--link,
+.unity-button.btn--link:hover,
+.unity-button.btn--link:focus,
+.unity-button.btn--link:hover:focus,
+.unity-button.btn--link:active,
+.unity-button.btn--link:hover:active {
+    min-height: 44px;
+    margin-top: var(--space-s);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Regular%20SDF.asset");
+    color: var(--color-text-secondary);
+    background-color: var(--color-transparent);
+    border-width: 0;
+}
+
+.unity-button.btn--text:active,
+.unity-button.btn--link:active {
+    opacity: 0.6;
+}
+
+/* ---------- Inputs (TextField class="input"): label above, error text below (.input__error) ---------- */
 
 .input {
     flex-direction: column;
     align-items: stretch;
-    margin: var(--space-s) 0 0 0;
+    margin: var(--space-m) 0 0 0;
 }
 
 .input > .unity-base-field__label {
     min-width: 0;
-    margin: 0 0 var(--space-xs) var(--space-s);
-    font-size: var(--font-size-s);
+    margin: 0 0 var(--space-xs) var(--space-xs);
+    font-size: var(--font-small);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    color: var(--color-text-muted);
+    color: var(--color-text-secondary);
 }
 
 .input.unity-base-text-field .unity-base-text-field__input,
 .input.unity-base-text-field:hover .unity-base-text-field__input {
-    min-height: 120px;
+    min-height: 52px;
     margin: 0;
     padding: 0 var(--space-m);
-    border-radius: var(--radius-m);
-    border-width: 3px;
-    border-color: var(--color-border);
+    border-radius: var(--radius-input);
+    border-width: 1.5px;
+    border-color: var(--color-peach);
     background-color: var(--color-surface);
     color: var(--color-text);
-    font-size: var(--font-size-m);
+    font-size: var(--font-body);
     -unity-text-align: middle-left;
+    transition-property: border-color;
+    transition-duration: var(--motion-select);
 }
 
 .input.unity-base-text-field:focus .unity-base-text-field__input,
@@ -253,58 +274,31 @@
     border-color: var(--color-primary);
 }
 
-/* ---------- Cards ---------- */
+.input--error.unity-base-text-field .unity-base-text-field__input {
+    border-color: var(--color-error);
+}
+
+.input__error {
+    font-size: var(--font-small);
+    color: var(--color-error);
+    margin: var(--space-xs) 0 0 var(--space-xs);
+}
+
+/* ---------- Cards (white, 20 px radius, soft shadow from Decorations, 20 px padding) ---------- */
 
 .card {
     background-color: var(--color-surface);
-    border-radius: var(--radius-m);
-    border-width: 3px;
-    border-bottom-width: 8px;
-    border-color: var(--color-border);
-    padding: var(--space-l);
+    border-radius: var(--radius-card);
+    padding: var(--card-padding);
     margin-top: var(--space-m);
 }
 
-/* ---------- Placeholder art ---------- */
-
-.logo {
-    width: 240px;
-    height: 240px;
-    align-self: center;
-    margin-bottom: var(--space-m);
-    border-radius: var(--radius-round);
-    background-color: var(--color-primary);
-    border-width: 16px;
-    border-color: var(--color-primary-light);
-}
-
-.icon-circle {
-    width: 200px;
-    height: 200px;
-    align-self: center;
-    margin-bottom: var(--space-m);
-    border-radius: var(--radius-round);
-    background-color: var(--color-surface-alt);
-    border-width: 12px;
-    border-color: var(--color-primary-light);
-}
-
-.spinner {
-    width: 96px;
-    height: 96px;
-    align-self: center;
-    border-radius: var(--radius-round);
-    border-width: 12px;
-    border-color: var(--color-primary-light);
-    border-top-color: var(--color-primary);
-}
-
-/* ---------- Choice cards (Language, Mode): a big tappable card, one selected at a time ---------- */
+/* ---------- Choice cards (Language, Mode): selected = gold border + glow + check mark blooming in ---------- */
 
 .choice-list {
     flex-direction: row;
     flex-wrap: wrap;
-    margin: 32px -8px 0 -8px;   /* cancels the cards' 8px side margins (USS has no calc) */
+    margin: var(--space-l) -6px 0 -6px;   /* cancels the cards' 6 px side margins (USS has no calc) */
 }
 
 .choice-list--stack {
@@ -321,25 +315,25 @@
 .unity-button.choice-card:active,
 .unity-button.choice-card:hover:active {
     flex-grow: 1;
-    flex-basis: 300px;
-    min-height: 220px;
-    margin: 0 var(--space-xs) var(--space-m) var(--space-xs);
-    padding: var(--space-l) var(--space-m);
+    flex-basis: 140px;
+    min-height: 132px;
+    margin: 0 6px var(--space-m) 6px;
+    padding: var(--card-padding);
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    border-radius: var(--radius-m);
-    border-width: 4px;
-    border-bottom-width: 10px;
-    border-color: var(--color-border);
+    border-radius: var(--radius-card);
+    border-width: 2px;
+    border-color: var(--color-transparent);
     background-color: var(--color-surface);
     transition-property: scale, border-color, background-color;
-    transition-duration: 0.12s;
+    transition-duration: var(--motion-press), var(--motion-select), var(--motion-select);
+    transition-timing-function: ease-out-cubic;
 }
 
 .unity-button.choice-card:active,
 .unity-button.choice-card:hover:active {
-    scale: 0.98 0.98;
+    scale: var(--motion-press-scale) var(--motion-press-scale);
 }
 
 .choice-list--stack > .unity-button.choice-card,
@@ -350,6 +344,7 @@
     flex-basis: auto;
     flex-direction: row;
     justify-content: flex-start;
+    min-height: 96px;
     margin: 0 0 var(--space-m) 0;
 }
 
@@ -358,35 +353,58 @@
 .unity-button.choice-card.choice-card--selected:focus,
 .unity-button.choice-card.choice-card--selected:active,
 .unity-button.choice-card.choice-card--selected:hover:active {
-    border-color: var(--color-primary);
-    background-color: var(--color-surface-alt);
+    border-color: var(--color-gold);
+}
+
+/* Gold glow (ShadowLayer added by Decorations), shown only when selected. */
+.shadow-layer--glow {
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-select);
+}
+
+.choice-card--selected > .shadow-layer--glow {
+    opacity: 1;
+}
+
+/* Radio ring; the check mark inside blooms in when selected (Motion.GlowSelect). */
+.choice-card__radio {
+    width: 28px;
+    height: 28px;
+    margin-bottom: var(--space-s);
+    border-radius: var(--radius-circle);
+    border-width: 2px;
+    border-color: var(--color-peach);
+    align-items: center;
+    justify-content: center;
+    transition-property: border-color;
+    transition-duration: var(--motion-select);
+}
+
+.choice-card--selected .choice-card__radio {
+    border-color: var(--color-gold);
 }
 
 .choice-card__check {
-    width: 56px;
-    height: 56px;
-    margin-bottom: var(--space-s);
-    border-radius: var(--radius-round);
-    border-width: 6px;
-    border-color: var(--color-border);
-    background-color: var(--color-surface);
-}
-
-.choice-list--stack .choice-card__check {
-    margin: 0 var(--space-m) 0 0;
+    width: 28px;
+    height: 28px;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-select);
 }
 
 .choice-card--selected .choice-card__check {
-    border-color: var(--color-surface);
-    background-color: var(--color-primary);
+    opacity: 1;
+}
+
+.choice-list--stack .choice-card__radio {
+    margin: 0 0 0 var(--space-m);
 }
 
 .choice-card__icon {
-    width: 120px;
-    height: 120px;
+    width: 56px;
+    height: 56px;
     margin-right: var(--space-m);
-    border-radius: var(--radius-round);
-    background-color: var(--color-primary-light);
 }
 
 .choice-card__text {
@@ -400,20 +418,15 @@
 }
 
 .choice-card__title {
-    font-size: var(--font-size-l);
+    font-size: var(--font-heading);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    color: var(--color-text);
-    margin: 0;
+    -unity-text-align: middle-center;
 }
 
 .choice-card__hint {
-    font-size: var(--font-size-s);
-    color: var(--color-text-muted);
-    margin: var(--space-xs) 0 0 0;
-}
-
-.choice-card__title,
-.choice-card__hint {
+    font-size: var(--font-small);
+    color: var(--color-text-secondary);
+    margin-top: var(--space-xs);
     -unity-text-align: middle-center;
 }
 
@@ -422,21 +435,120 @@
     -unity-text-align: middle-left;
 }
 
-/* Small text link (e.g. "Language: English") */
-.unity-button.btn.btn--link,
-.unity-button.btn.btn--link:hover,
-.unity-button.btn.btn--link:focus,
-.unity-button.btn.btn--link:active,
-.unity-button.btn.btn--link:hover:active {
-    min-height: 88px;
-    font-size: var(--font-size-s);
-    color: var(--color-text-muted);
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
+/* ---------- Art slots (ArtLibrary: Om's PNG or a vector placeholder) ---------- */
+
+.art {
+    flex-shrink: 0;
+    align-self: center;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
 }
 
-.logo--small {
-    width: 160px;
-    height: 160px;
-    border-width: 12px;
+.art--hero {
+    width: 112px;
+    height: 112px;
+    margin-bottom: var(--space-l);
+}
+
+.art--hero-small {
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--space-m);
+}
+
+.art--illustration {
+    width: 104px;
+    height: 104px;
+    margin-bottom: var(--space-l);
+}
+
+/* ---------- Ambient background and loader ---------- */
+
+.ambient-background {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+.diya-loader {
+    width: 96px;
+    height: 96px;
+    align-items: center;
+    justify-content: center;
+}
+
+.diya-loader__halo {
+    position: absolute;
+    width: 96px;
+    height: 96px;
+}
+
+.diya-loader__art {
+    width: 64px;
+    height: 64px;
+}
+
+/* ---------- Scrolling (mobile). Behaviour (vertical only, elastic touch, auto-hide) is set by ScrollStyle in
+   Decorations.cs; this is the look: no desktop arrows or grey track, a thin rounded warm bar over the content
+   that fades in while scrolling and out shortly after. ---------- */
+
+.app-scroll .unity-scroll-view__vertical-scroller,
+.app-scroll .unity-scroller--vertical {
+    position: absolute;
+    top: var(--space-s);
+    bottom: var(--space-s);
+    right: 3px;
+    width: 4px;
+    min-width: 4px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: var(--color-transparent);
+    opacity: 1;
+    transition-property: opacity;
+    transition-duration: var(--motion-fade);
+}
+
+.app-scroll .unity-scroller--vertical.app-scroll--idle {
+    opacity: 0;
+}
+
+.app-scroll .unity-scroller__low-button,
+.app-scroll .unity-scroller__high-button,
+.app-scroll .unity-scroll-view__horizontal-scroller {
+    display: none;
+}
+
+.app-scroll .unity-scroller--vertical .unity-scroller__slider,
+.app-scroll .unity-scroller--vertical .unity-base-slider__drag-container {
+    flex-grow: 1;
+    width: 4px;
+    min-width: 4px;
+    margin: 0;
+    padding: 0;
+}
+
+.app-scroll .unity-scroller--vertical .unity-base-slider__tracker {
+    width: 4px;
+    left: 0;
+    border-width: 0;
+    border-radius: 2px;
+    background-color: var(--color-transparent);
+}
+
+.app-scroll .unity-scroller--vertical .unity-base-slider__dragger {
+    width: 4px;
+    left: 0;
+    margin: 0;
+    border-width: 0;
+    border-radius: 2px;
+    background-color: rgba(138, 106, 82, 0.45);   /* --color-text-secondary at 45 % */
+}
+
+.app-scroll .unity-scroller--vertical .unity-base-slider__dragger-border {
+    display: none;
 }

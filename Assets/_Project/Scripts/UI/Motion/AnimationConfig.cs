@@ -1,0 +1,125 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SatsangSpark.UI
+{
+    /// <summary>
+    /// Every motion timing, easing and colour used from C#, in one place. The USS side lives in Theme.uss (:root
+    /// --color-* and --motion-*); ThemeConfigTests fails if the two copies drift apart.
+    /// Style: calm, graceful, warm. Ease-out only, small distances, never bouncy.
+    /// </summary>
+    public static class AnimationConfig
+    {
+        // ---- Durations (ms) ----
+        public const int Press = 120;            // --motion-press: button / card press and release
+        public const int Select = 250;           // --motion-select: card selection glow + check bloom
+        public const int Fade = 180;             // --motion-fade: overlays, banner, every reduced-motion fade
+        public const int Screen = 300;           // screen transition (fade + slight slide)
+        public const int Popup = 220;            // confirm popup: backdrop fade + card 0.95 → 1
+        public const int Toast = 260;            // toast slide-up
+        public const int ToastHold = 2500;       // toast visible time
+        public const int StaggerStep = 60;       // delay between staggered elements
+        public const int StaggerMaxItems = 8;    // later items share the last delay (entrance stays < 0.8 s)
+        public const int Shake = 380;            // gentle shake (wrong answer)
+        public const int CountUp = 900;          // Sparks counting up
+        public const int Celebrate = 1100;       // glow + petal burst
+        public const int Breathe = 2800;         // one full breath (diya, loader)
+        public const int Shimmer = 1100;         // golden sweep across a title
+        public const int SplashArtFade = 600;
+        public const int AmbientCycleMin = 14000, AmbientCycleMax = 22000;   // one float of an ambient petal
+
+        // ---- Distances / scales ----
+        public const float ScreenSlide = 16f;    // px the incoming screen rises
+        public const float StaggerSlide = 12f;
+        public const float ToastSlide = 24f;
+        public const float BannerSlide = 12f;
+        public const float PressScale = 0.97f;   // --motion-press-scale
+        public const float PopupStartScale = 0.95f;
+        public const float BloomStartScale = 0.6f;
+        public const float BreatheScale = 1.05f;
+        public const float ShakeDistance = 6f;
+        public const int CelebratePetals = 14;
+        public const int AmbientParticles = 9;
+
+        // ---- Easing (C# tweens and USS transitions use the same curve) ----
+        public static readonly EasingMode UssEase = EasingMode.EaseOutCubic;
+        public static float EaseOut(float t) => 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 3f);
+        public static float EaseInOut(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return t < 0.5f ? 4f * t * t * t : 1f - Mathf.Pow(-2f * t + 2f, 3f) / 2f;
+        }
+
+        // ---- Colours (approximate until Om sends exact codes; keep equal to Theme.uss) ----
+        public static readonly Color Background = Hex("#FFF6E5");      // --color-bg
+        public static readonly Color Surface = Hex("#FFFFFF");         // --color-surface
+        public static readonly Color Peach = Hex("#FFE3C2");           // --color-peach
+        public static readonly Color Primary = Hex("#F47B20");         // --color-primary (saffron)
+        public static readonly Color PrimaryPressed = Hex("#D9661A");  // --color-primary-pressed
+        public static readonly Color Gold = Hex("#E8B04A");            // --color-gold
+        public static readonly Color GoldGlow = Hex("#FFD27A");        // --color-gold-glow
+        public static readonly Color Text = Hex("#3B2314");            // --color-text (deep brown)
+        public static readonly Color TextSecondary = Hex("#8A6A52");   // --color-text-secondary
+        public static readonly Color Success = Hex("#4CAF7A");         // --color-success
+        public static readonly Color Error = Hex("#E06A5A");           // --color-error
+
+        // Shadows: warm brown at ~10 %, never black. Glow: gold, for selection.
+        public static readonly Color Shadow = new Color(Text.r, Text.g, Text.b, 0.10f);
+        public static readonly Color Glow = new Color(GoldGlow.r, GoldGlow.g, GoldGlow.b, 0.75f);
+        public const float ShadowBlur = 14f, ShadowOffsetY = 4f, GlowBlur = 14f;
+
+        // Buttons: lighter than cards so they look crisp. Primary: a faint warm saffron glow underneath;
+        // secondary: a very light brown shadow (its thin peach border does the rest).
+        public static readonly Color PrimaryButtonShadow = new Color(Primary.r, Primary.g, Primary.b, 0.22f);
+        public static readonly Color SecondaryButtonShadow = new Color(Text.r, Text.g, Text.b, 0.06f);
+        public const float ButtonShadowBlur = 8f, ButtonShadowOffsetY = 3f;
+
+        // ---- Reduce motion: the phone's setting, or the developer toggle in UI preview ----
+        public static bool SystemReduceMotion { get; private set; }
+        static bool simulateReduceMotion;
+
+        public static bool SimulateReduceMotion
+        {
+            get => simulateReduceMotion;
+            set
+            {
+                if (simulateReduceMotion == value) return;
+                simulateReduceMotion = value;
+                ReduceMotionChanged?.Invoke();
+            }
+        }
+
+        /// <summary>True: only simple fades (no slides, scales, shakes, particles or loops).</summary>
+        public static bool ReduceMotion => SystemReduceMotion || simulateReduceMotion;
+        public static event Action ReduceMotionChanged;
+
+        /// <summary>Reads the phone setting again (at start and when the app returns to the foreground).</summary>
+        public static void RefreshSystemSetting()
+        {
+            bool value = ReduceMotionSetting.IsEnabled();
+            if (value == SystemReduceMotion) return;
+            SystemReduceMotion = value;
+            ReduceMotionChanged?.Invoke();
+        }
+
+        /// <summary>Duration to use for a fade, honouring reduce motion.</summary>
+        public static int FadeMs(int full) => ReduceMotion ? Mathf.Min(full, Fade) : full;
+
+        public static Color Hex(string hex)
+        {
+            hex = hex.TrimStart('#');
+            uint v = Convert.ToUInt32(hex, 16);
+            if (hex.Length == 6) v = (v << 8) | 0xFF;
+            return new Color(((v >> 24) & 0xFF) / 255f, ((v >> 16) & 0xFF) / 255f, ((v >> 8) & 0xFF) / 255f, (v & 0xFF) / 255f);
+        }
+
+        /// <summary>Tests only.</summary>
+        public static void ResetForTests()
+        {
+            simulateReduceMotion = false;
+            SystemReduceMotion = false;
+            ReduceMotionChanged = null;
+        }
+    }
+}

@@ -1,5 +1,55 @@
-.unity-button.btn.preview__back {
+.row > .unity-button.btn.preview__back,
+.row > .unity-button.btn.preview__back:hover,
+.row > .unity-button.btn.preview__back:active {
     margin-top: 0;
     padding-left: 0;
     padding-right: var(--space-m);
+}
+
+.preview__section {
+    margin-top: var(--space-xl);
+}
+
+.preview__toggle {
+    margin: var(--space-s) 0;
+}
+
+.preview__toggle > .unity-label {
+    min-width: 0;
+    margin-right: var(--space-s);
+    font-size: var(--font-body);
+}
+
+.preview__stage {
+    align-items: center;
+}
+
+.preview__target {
+    width: 96px;
+    height: 96px;
+}
+
+.preview__count {
+    margin-top: var(--space-s);
+}
+
+.choice-list > .unity-button.choice-card.preview__demo-card,
+.choice-list > .unity-button.choice-card.preview__demo-card:hover,
+.choice-list > .unity-button.choice-card.preview__demo-card:active {
+    min-height: 96px;
+}
+
+.preview__chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0 -4px;
+}
+
+.preview__chips > .unity-button.btn.preview__chip,
+.preview__chips > .unity-button.btn.preview__chip:hover,
+.preview__chips > .unity-button.btn.preview__chip:active {
+    flex-grow: 1;
+    flex-basis: 150px;
+    margin: var(--space-s) 4px 0 4px;
+    font-size: var(--font-small);
 }

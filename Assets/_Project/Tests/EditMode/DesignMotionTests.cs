@@ -1,0 +1,284 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using SatsangSpark.Localization;
+using SatsangSpark.UI;
+using UnityEngine;
+using UnityEngine.UIElements;
+using Motion = SatsangSpark.UI.Motion;   // UnityEngine also has a Motion class
+
+namespace SatsangSpark.Tests
+{
+    public class DesignMotionTests
+    {
+        [TearDown]
+        public void TearDown()
+        {
+            AnimationConfig.ResetForTests();
+            Loc.Reset();
+        }
+
+        // ---- Theme.uss and AnimationConfig stay in step (one source of truth per side) ----
+
+        static Dictionary<string, string> RootVariables()
+        {
+            var uss = File.ReadAllText(Path.Combine(Application.dataPath, "_Project/UI/Styles/Theme.uss"));
+            var root = Regex.Match(uss, @":root\s*\{(.*?)\n\}", RegexOptions.Singleline).Groups[1].Value;
+            return Regex.Matches(root, @"--([a-z0-9-]+)\s*:\s*([^;]+);")
+                .Cast<Match>().ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value.Trim());
+        }
+
+        [TestCase("color-bg", "Background")]
+        [TestCase("color-surface", "Surface")]
+        [TestCase("color-peach", "Peach")]
+        [TestCase("color-primary", "Primary")]
+        [TestCase("color-primary-pressed", "PrimaryPressed")]
+        [TestCase("color-gold", "Gold")]
+        [TestCase("color-gold-glow", "GoldGlow")]
+        [TestCase("color-text", "Text")]
+        [TestCase("color-text-secondary", "TextSecondary")]
+        [TestCase("color-success", "Success")]
+        [TestCase("color-error", "Error")]
+        public void ThemeColours_MatchAnimationConfig(string variable, string field)
+        {
+            var css = RootVariables()[variable];
+            var expected = (Color)typeof(AnimationConfig).GetField(field).GetValue(null);
+            Assert.AreEqual(ColorUtility.ToHtmlStringRGB(expected), css.TrimStart('#').ToUpperInvariant(), variable);
+        }
+
+        [TestCase("motion-press", AnimationConfig.Press)]
+        [TestCase("motion-select", AnimationConfig.Select)]
+        [TestCase("motion-fade", AnimationConfig.Fade)]
+        public void ThemeTimings_MatchAnimationConfig(string variable, int ms)
+        {
+            Assert.AreEqual(ms + "ms", RootVariables()[variable]);
+        }
+
+        [Test]
+        public void ThemeValues_FollowTheSpec()
+        {
+            var v = RootVariables();
+            Assert.AreEqual("32px", v["font-title"]);
+            Assert.AreEqual("24px", v["font-heading"]);
+            Assert.AreEqual("18px", v["font-body"]);
+            Assert.AreEqual("14px", v["font-small"]);
+            Assert.AreEqual("56px", v["button-height"]);
+            Assert.AreEqual("20px", v["radius-card"]);
+            Assert.AreEqual("14px", v["radius-input"]);
+            Assert.AreEqual("20px", v["card-padding"]);
+            // Pill buttons: radius = half the height. A huge radius (999px) makes UI Toolkit draw an ellipse.
+            Assert.AreEqual(float.Parse(v["button-height"].Replace("px", "")) / 2f, float.Parse(v["radius-button"].Replace("px", "")));
+            Assert.AreEqual(AnimationConfig.PressScale.ToString(System.Globalization.CultureInfo.InvariantCulture), v["motion-press-scale"]);
+        }
+
+        [Test]
+        public void Hex_ParsesRgbAndRgba()
+        {
+            var c = AnimationConfig.Hex("#FF8000");
+            Assert.AreEqual(1f, c.r, 0.001f);
+            Assert.AreEqual(128 / 255f, c.g, 0.001f);
+            Assert.AreEqual(0f, c.b, 0.001f);
+            Assert.AreEqual(1f, c.a, 0.001f);
+            Assert.AreEqual(0f, AnimationConfig.Hex("#00000000").a);
+        }
+
+        // ---- UI scale: 1 USS px ≈ 1 dp ----
+
+        [Test]
+        public void UiScale_PhoneGetsAbout412DpWide()
+        {
+            float scale = UiScale.For(1080, 2408, 420f, isEditor: false);
+            Assert.AreEqual(411.4f, 1080 / scale, 0.5f);
+        }
+
+        [Test]
+        public void UiScale_TabletGetsMoreRoom_NotABlownUpPhone()
+        {
+            float scale = UiScale.For(1600, 2560, 320f, isEditor: false);   // 800 dp short side → capped at 600
+            Assert.AreEqual(UiScale.MaxShortSide, 1600 / scale, 0.5f);
+            float landscape = UiScale.For(2560, 1600, 320f, isEditor: false);
+            Assert.AreEqual(scale, landscape, 0.0001f, "rotation does not change the scale");
+        }
+
+        [Test]
+        public void UiScale_EditorIsAPhone_AndZeroSizeIsSafe()
+        {
+            Assert.AreEqual(UiScale.PhoneShortSide, 1080 / UiScale.For(1080, 1920, 96f, isEditor: true), 0.5f);
+            Assert.AreEqual(1f, UiScale.For(0, 0, 0f, false));
+            Assert.AreEqual(UiScale.MinShortSide, 720 / UiScale.For(720, 1280, 400f, false), 0.5f, "small phones keep at least 360");
+        }
+
+        // ---- Motion: without a panel (and with reduce motion) helpers land on the end state and clean up ----
+
+        [Test]
+        public void SlideUp_And_Stagger_EndVisible_WithInlineStylesCleared()
+        {
+            var parent = new VisualElement();
+            var items = Enumerable.Range(0, 5).Select(_ => new VisualElement()).ToList();
+            items.ForEach(parent.Add);
+
+            Motion.Stagger(items);
+            foreach (var el in items)
+            {
+                Assert.AreEqual(StyleKeyword.Null, el.style.opacity.keyword, "USS (e.g. :disabled) must win again afterwards");
+                Assert.AreEqual(StyleKeyword.Null, el.style.translate.keyword);
+            }
+        }
+
+        [Test]
+        public void StaggerTargets_ExpandsGroups_AndSkipsOptOuts()
+        {
+            var root = new VisualElement();
+            var content = new VisualElement();
+            content.AddToClassList("screen__content");
+            root.Add(content);
+            var a = new VisualElement();
+            var group = new VisualElement();
+            group.AddToClassList("stagger-group");
+            var g1 = new VisualElement();
+            var g2 = new VisualElement();
+            group.Add(g1);
+            group.Add(g2);
+            var skipped = new VisualElement();
+            skipped.AddToClassList("no-stagger");
+            content.Add(a);
+            content.Add(group);
+            content.Add(skipped);
+
+            CollectionAssert.AreEqual(new[] { a, g1, g2 }, Motion.StaggerTargets(root).ToList());
+        }
+
+        [Test]
+        public void CountUp_ShowsFinalValue()
+        {
+            var label = new Label();
+            Motion.CountUp(label, 0, 1250);
+            Assert.AreEqual(1250.ToString("N0"), label.text);
+        }
+
+        [Test]
+        public void FadeOut_EndsTransparent_FadeIn_RestoresUss()
+        {
+            var el = new VisualElement();
+            Motion.FadeOut(el);
+            Assert.AreEqual(0f, el.style.opacity.value);
+            Motion.FadeIn(el);
+            Assert.AreEqual(StyleKeyword.Null, el.style.opacity.keyword);
+        }
+
+        [Test]
+        public void UiFade_WithReduceMotion_DropsSlideAndScale()
+        {
+            AnimationConfig.SimulateReduceMotion = true;
+            var el = new VisualElement();
+            UiFade.In(el, AnimationConfig.Screen, from: new Vector2(0, 16), fromScale: 0.95f);
+            Assert.AreEqual(DisplayStyle.Flex, el.style.display.value);
+            Assert.AreEqual(0f, el.style.translate.value.y.value);
+            Assert.AreEqual(1f, el.style.scale.value.value.x);
+            Assert.AreEqual(AnimationConfig.Fade, AnimationConfig.FadeMs(AnimationConfig.Screen), "reduced: fades only, ≤ 180 ms");
+        }
+
+        [Test]
+        public void SimulateReduceMotion_RaisesChanged_AndTurnsReduceOn()
+        {
+            int changed = 0;
+            AnimationConfig.ReduceMotionChanged += () => changed++;
+            Assert.IsFalse(AnimationConfig.ReduceMotion);
+            AnimationConfig.SimulateReduceMotion = true;
+            AnimationConfig.SimulateReduceMotion = true;
+            Assert.IsTrue(AnimationConfig.ReduceMotion);
+            Assert.AreEqual(1, changed);
+        }
+
+        // ---- Decorations: the design system is applied by class name ----
+
+        [Test]
+        public void Decorations_AddShadowsGlowAndArt_ByClassName()
+        {
+            var root = new VisualElement();
+            var card = new VisualElement();
+            card.AddToClassList("card");
+            var primary = new Button();
+            primary.AddToClassList("btn");
+            var link = new Button();
+            link.AddToClassList("btn");
+            link.AddToClassList("btn--link");
+            var choice = new Button();
+            choice.AddToClassList("choice-card");
+            var art = new VisualElement();
+            art.AddToClassList("art");
+            art.AddToClassList("art--no-such-image");
+            foreach (var e in new VisualElement[] { card, primary, link, choice, art }) root.Add(e);
+
+            Decorations.Apply(root);
+            Decorations.Apply(root);   // twice: nothing is added twice
+
+            Assert.AreEqual(1, card.Query<ShadowLayer>().ToList().Count);
+            Assert.AreEqual(1, primary.Query<ShadowLayer>().ToList().Count);
+            Assert.AreEqual(0, link.Query<ShadowLayer>().ToList().Count, "text links have no shadow");
+            Assert.AreEqual(2, choice.Query<ShadowLayer>().ToList().Count, "shadow + gold glow");
+            Assert.IsTrue(choice.Q(className: ShadowLayer.GlowClassName) != null);
+            Assert.IsTrue(art.ClassListContains("art--placeholder"), "no PNG yet → vector placeholder");
+            Assert.AreEqual(PickingMode.Ignore, art.pickingMode, "art never blocks taps");
+        }
+
+        [Test]
+        public void Decorations_MakeEveryScrollViewMobileStyle()
+        {
+            var root = new VisualElement();
+            var scroll = new ScrollView(ScrollViewMode.VerticalAndHorizontal);
+            root.Add(scroll);
+
+            Decorations.Apply(root);
+
+            Assert.AreEqual(ScrollViewMode.Vertical, scroll.mode, "no horizontal scrolling");
+            Assert.AreEqual(ScrollerVisibility.Hidden, scroll.horizontalScrollerVisibility);
+            Assert.AreEqual(ScrollerVisibility.Auto, scroll.verticalScrollerVisibility);
+            Assert.AreEqual(ScrollView.TouchScrollBehavior.Elastic, scroll.touchScrollBehavior);
+            Assert.IsTrue(scroll.ClassListContains(ScrollStyle.ClassName), "Theme.uss styles the thin bar via this class");
+            Assert.IsTrue(scroll.verticalScroller.ClassListContains(ScrollStyle.IdleClass), "the bar starts hidden");
+        }
+
+        [Test]
+        public void ScrollStyle_WithReduceMotion_DoesNotBounce()
+        {
+            AnimationConfig.SimulateReduceMotion = true;
+            var scroll = new ScrollView();
+            ScrollStyle.Apply(scroll);
+            Assert.AreEqual(ScrollView.TouchScrollBehavior.Clamped, scroll.touchScrollBehavior);
+        }
+
+        [Test]
+        public void ChoiceGroup_SelectsExactlyOne()
+        {
+            var group = new ChoiceGroup();
+            var a = new Button();
+            var b = new Button();
+            group.Add("a", a);
+            group.Add("b", b);
+            string changed = null;
+            group.Changed += v => changed = v;
+
+            group.Select("b");
+            Assert.IsTrue(b.ClassListContains(ChoiceGroup.SelectedClass));
+            Assert.IsFalse(a.ClassListContains(ChoiceGroup.SelectedClass));
+            Assert.AreEqual("b", changed);
+
+            group.Select("a", notify: false);
+            Assert.IsTrue(a.ClassListContains(ChoiceGroup.SelectedClass));
+            Assert.AreEqual("b", changed, "pre-selection does not notify");
+        }
+
+        [Test]
+        public void ArtLibrary_KnowsEverySlotUsedInUxml()
+        {
+            var used = Directory.GetFiles(Path.Combine(Application.dataPath, "_Project/UI"), "*.uxml", SearchOption.AllDirectories)
+                .SelectMany(f => Regex.Matches(File.ReadAllText(f), @"art--([a-z0-9-]+)").Cast<Match>().Select(m => m.Groups[1].Value))
+                .Where(k => k != "placeholder" && k != "hero" && k != "hero-small" && k != "illustration")
+                .Distinct();
+            CollectionAssert.IsSubsetOf(used, ArtLibrary.Keys);
+        }
+    }
+}

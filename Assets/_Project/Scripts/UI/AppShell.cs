@@ -8,18 +8,19 @@ namespace SatsangSpark.UI
 {
     /// <summary>
     /// The one UI tree of the app (Resources/Shell/AppShell.uxml): the safe-area container with the screen layer,
-    /// the no-internet banner and toasts, plus the confirm popup and loading overlay on top.
+    /// the no-internet banner and toasts, the celebration layer, plus the confirm popup and loading overlay on top.
+    /// Motion (AnimationConfig): popup backdrop fade + card 0.95 → 1; toast slides up; banner slides down;
+    /// loading is a breathing diya.
     /// </summary>
     public sealed class AppShell : IDisposable
     {
         public const string UxmlPath = "Shell/AppShell";
-        public int FadeMs { get; set; } = 150;
 
         public VisualElement Root { get; }
         public VisualElement SafeRoot { get; }
         public VisualElement ScreenLayer { get; }
 
-        readonly VisualElement banner, popup, loading;
+        readonly VisualElement banner, popup, popupCard, loading;
         readonly Label toast, popupTitle, popupMessage;
         readonly Button popupOk, popupCancel;
         readonly LocBinder loc;
@@ -42,6 +43,7 @@ namespace SatsangSpark.UI
             banner = Q("offline-banner");
             toast = Q<Label>("toast");
             popup = Q("popup");
+            popupCard = Q("popup-card");
             popupTitle = Q<Label>("popup-title");
             popupMessage = Q<Label>("popup-message");
             popupOk = Q<Button>("popup-ok");
@@ -50,7 +52,8 @@ namespace SatsangSpark.UI
 
             popupOk.clicked += () => ClosePopup(true);
             popupCancel.clicked += () => ClosePopup(false);
-            Spinner.Attach(Q("loading-spinner"));
+            Motion.FxLayer = Q("fx-layer");
+            Decorations.Apply(Root);   // shadows (popup card, toast, buttons), diya loader
 
             loc = new LocBinder(Root);
             Loc.LanguageChanged += ApplyLanguageClass;
@@ -75,13 +78,13 @@ namespace SatsangSpark.UI
 
         public void ShowLoading()
         {
-            if (loadingDepth++ == 0) UiFade.In(loading, FadeMs);
+            if (loadingDepth++ == 0) UiFade.In(loading, AnimationConfig.Fade);
         }
 
         public void HideLoading()
         {
             if (loadingDepth == 0) return;
-            if (--loadingDepth == 0) UiFade.Out(loading, FadeMs);
+            if (--loadingDepth == 0) UiFade.Out(loading, AnimationConfig.Fade);
         }
 
         /// <summary>using (shell.Loading()) { await ... }</summary>
@@ -100,13 +103,15 @@ namespace SatsangSpark.UI
 
         // ---- Toast ----
 
-        public void Toast(string message, float seconds = 2.5f)
+        /// <summary>Slides up from the bottom with a fade and hides itself after ~2.5 s.</summary>
+        public void Toast(string message, int holdMs = AnimationConfig.ToastHold)
         {
             toastTimer?.Pause();
             toast.text = message;
-            UiFade.In(toast, FadeMs);
-            toastTimer = toast.schedule.Execute(() => UiFade.Out(toast, FadeMs));
-            toastTimer.ExecuteLater((long)(seconds * 1000));
+            UiFade.In(toast, AnimationConfig.Toast, from: new Vector2(0, AnimationConfig.ToastSlide));
+            toastTimer = toast.schedule.Execute(() =>
+                UiFade.Out(toast, AnimationConfig.Toast, to: new Vector2(0, AnimationConfig.ToastSlide / 2f)));
+            toastTimer.ExecuteLater(holdMs);
         }
 
         // ---- Confirm popup (one at a time; opening a new one cancels the previous) ----
@@ -122,7 +127,8 @@ namespace SatsangSpark.UI
             popupOk.text = okText ?? Loc.Get("common.ok");
             popupCancel.text = cancelText ?? Loc.Get("common.cancel");
             pendingConfirm = new TaskCompletionSource<bool>();
-            UiFade.In(popup, FadeMs);
+            UiFade.In(popup, AnimationConfig.Popup);   // backdrop
+            Motion.PopIn(popupCard);                   // card 0.95 → 1 with fade
             return pendingConfirm.Task;
         }
 
@@ -131,7 +137,7 @@ namespace SatsangSpark.UI
             if (pendingConfirm == null) return;
             var pending = pendingConfirm;
             pendingConfirm = null;
-            UiFade.Out(popup, FadeMs);
+            UiFade.Out(popup, AnimationConfig.Fade);
             pending.TrySetResult(result);
         }
 
@@ -152,8 +158,8 @@ namespace SatsangSpark.UI
 
         void UpdateBanner()
         {
-            if (offline || bannerForced) UiFade.In(banner, FadeMs);
-            else UiFade.Out(banner, FadeMs);
+            if (offline || bannerForced) UiFade.In(banner, AnimationConfig.Fade, from: new Vector2(0, -AnimationConfig.BannerSlide));
+            else UiFade.Out(banner, AnimationConfig.Fade, to: new Vector2(0, -AnimationConfig.BannerSlide));
         }
 
         /// <summary>Back button: closes the popup (as Cancel) and is swallowed while loading.</summary>

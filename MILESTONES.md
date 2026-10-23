@@ -45,6 +45,21 @@
 - [x] EditMode tests: start routes, saved language skips Language, mode saved online / offline / rejected, Loc.GetIn, keys in en + gu
 - [ ] Checked in Unity (Play) and on an Android phone; Gujarati texts reviewed by Loyadham
 
+### Design & Motion (branch `m1/design-motion`)
+- [x] Theme.uss rewritten to the spec: palette, type 32/24/18/14, pill buttons 56, cards 20 + soft warm shadow, inputs 14; all values as :root variables
+- [x] 1 USS px ≈ 1 dp (`UiScale`): phones ~412 wide, tablets up to 600 on the short side
+- [x] Shared motion system: `Motion` (FadeIn/Out, SlideUp, Stagger, Press, Breathe, Shimmer, GlowSelect/Bloom, CountUp, Celebrate, GentleShake, PopIn), `UiFade` (screens, popup, toast, banner), `AnimationConfig` (timings, easing, colours)
+- [x] Applied to Splash, Language, Welcome, Mode, Offline, Update needed, Coming soon, Home, toast, confirm popup, loading (breathing diya), no-internet banner
+- [x] Soft shadows / gold glow (`ShadowLayer`), art slots with vector placeholders (`ArtLibrary`), ambient petals, all applied by class name (`Decorations`)
+- [x] Reduce motion: Android "Remove animations" (JNI), iOS "Reduce Motion" (`Plugins/iOS/ReduceMotion.mm`, not yet tested on a Mac), developer toggle
+- [x] UI preview → Motion preview (a button per animation, reduce-motion toggle)
+- [x] Mobile scrolling everywhere: vertical only, elastic touch, thin auto-hiding themed bar (no desktop arrows, no horizontal bar)
+- [x] Pill buttons drawn as true pills (radius = half height; 999px drew an ellipse), lighter button shadows
+- [x] CLAUDE.md "Design & Motion" section incl. the artwork list for Om
+- [x] EditMode tests: Theme.uss ↔ AnimationConfig in sync, spec values, UiScale, motion end states, decorations, choice group, art keys
+- [x] Checked on an Android phone: transitions, glow select, breathe, count-up, celebrate, shadows
+- [ ] Scrolling fix checked on the phone; reduce motion on/off; Test Runner green; Om's artwork and exact colours
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending

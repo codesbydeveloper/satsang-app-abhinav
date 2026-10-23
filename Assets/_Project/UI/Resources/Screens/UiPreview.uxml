@@ -5,13 +5,13 @@
             <ui:VisualElement class="row">
                 <ui:Button name="back-button" text="#common.back" class="btn btn--text preview__back" />
                 <ui:VisualElement class="spacer" />
-                <ui:Label name="depth" class="caption" />
+                <ui:Label name="depth" class="small" />
             </ui:VisualElement>
             <ui:Label text="#preview.title" class="title" />
 
             <ui:VisualElement class="card">
-                <ui:Label text="#preview.card_title" class="subtitle" />
-                <ui:Label text="#preview.card_body" class="body text-muted" />
+                <ui:Label text="#preview.card_title" class="heading" />
+                <ui:Label text="#preview.card_body" class="body text-secondary" />
                 <ui:TextField label="#preview.input_label" placeholder-text="#preview.input_placeholder" class="input" />
             </ui:VisualElement>
 
@@ -22,6 +22,43 @@
             <ui:Button name="banner-button" text="#preview.banner" class="btn btn--secondary" />
             <ui:Button name="push-button" text="#preview.push" class="btn btn--secondary" />
             <ui:Button name="mode-button" text="#preview.mode" class="btn btn--secondary" />
+
+            <!-- Motion preview: every Motion helper on a demo stage -->
+            <ui:Label name="motion-title" text="#preview.motion_title" class="title preview__section" />
+            <ui:Toggle name="reduce-toggle" label="#preview.reduce_motion" class="preview__toggle" />
+            <ui:Label name="reduce-system" class="small" />
+
+            <ui:VisualElement name="motion-stage" class="card preview__stage">
+                <ui:VisualElement name="motion-target" class="art art--lotus preview__target" />
+                <ui:Label name="motion-count" class="title text-gold preview__count" />
+                <ui:VisualElement class="choice-list">
+                    <ui:Button name="demo-a" class="choice-card preview__demo-card">
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                        <ui:Label text="#mode.sanatan" class="choice-card__title" />
+                    </ui:Button>
+                    <ui:Button name="demo-b" class="choice-card preview__demo-card">
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                        <ui:Label text="#mode.satsang" class="choice-card__title" />
+                    </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="preview__chips">
+                <ui:Button name="motion-fade" text="#preview.fade" class="btn btn--secondary preview__chip" />
+                <ui:Button name="motion-slide" text="#preview.slide" class="btn btn--secondary preview__chip" />
+                <ui:Button name="motion-stagger" text="#preview.stagger" class="btn btn--secondary preview__chip" />
+                <ui:Button name="motion-press" text="#preview.press" class="btn btn--secondary preview__chip" />
+                <ui:Button name="motion-breathe" text="#preview.breathe" class="btn btn--secondary preview__chip" />
+                <ui:Button name="motion-shimmer" text="#preview.shimmer" class="btn btn--secondary preview__chip" />
+                <ui:Button name="motion-glow" text="#preview.glow" class="btn btn--secondary preview__chip" />
+                <ui:Button name="motion-count" text="#preview.count" class="btn btn--secondary preview__chip" />
+                <ui:Button name="motion-celebrate" text="#preview.celebrate" class="btn btn--secondary preview__chip" />
+                <ui:Button name="motion-shake" text="#preview.shake" class="btn btn--secondary preview__chip" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

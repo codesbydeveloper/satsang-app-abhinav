@@ -1,0 +1,194 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SatsangSpark.UI
+{
+    /// <summary>
+    /// Simple vector stand-ins (Painter2D) until Om's artwork arrives: lotus, diya, petals, sparks, glow, check and
+    /// the Sanatan / Satsang emblems. Drawn once per size change, so they cost nothing while animating.
+    /// </summary>
+    public static class PlaceholderArt
+    {
+        public static void Draw(string key, Painter2D p, Rect r)
+        {
+            if (r.width <= 0 || r.height <= 0) return;
+            float s = Mathf.Min(r.width, r.height);
+            var c = r.center;
+            switch (key)
+            {
+                case "logo":
+                    Circle(p, c, s * 0.5f, AnimationConfig.Peach);
+                    Ring(p, c, s * 0.5f, s * 0.035f, AnimationConfig.Gold);
+                    Lotus(p, c + new Vector2(0, s * 0.12f), s * 0.62f);
+                    break;
+                case "lotus":
+                    Lotus(p, c + new Vector2(0, s * 0.18f), s * 0.9f);
+                    break;
+                case "diya":
+                    Diya(p, c, s);
+                    break;
+                case "petal":
+                    Petal(p, c + new Vector2(0, s * 0.45f), s * 0.9f, s * 0.42f, 0f, AnimationConfig.GoldGlow);
+                    break;
+                case "spark":
+                    Star(p, c, s * 0.5f, s * 0.14f, AnimationConfig.Gold);
+                    break;
+                case "glow":
+                    for (int i = 6; i >= 1; i--)
+                    {
+                        var g = AnimationConfig.GoldGlow;
+                        g.a = 0.10f;
+                        Circle(p, c, s * 0.5f * i / 6f, g);
+                    }
+                    break;
+                case "check":
+                    Circle(p, c, s * 0.5f, AnimationConfig.Gold);
+                    p.strokeColor = Color.white;
+                    p.lineWidth = s * 0.12f;
+                    p.lineCap = LineCap.Round;
+                    p.lineJoin = LineJoin.Round;
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-s * 0.22f, 0));
+                    p.LineTo(c + new Vector2(-s * 0.05f, s * 0.17f));
+                    p.LineTo(c + new Vector2(s * 0.24f, -s * 0.16f));
+                    p.Stroke();
+                    break;
+                case "sanatan":
+                    Circle(p, c, s * 0.5f, AnimationConfig.Peach);
+                    Lotus(p, c + new Vector2(0, s * 0.14f), s * 0.6f);
+                    break;
+                case "satsang":
+                    Circle(p, c, s * 0.5f, new Color(0.93f, 0.87f, 0.95f));
+                    Temple(p, c, s * 0.62f);
+                    break;
+                case "offline":
+                    Circle(p, c, s * 0.5f, AnimationConfig.Peach);
+                    Diya(p, c, s * 0.7f, dim: true);
+                    break;
+                case "update":
+                    Circle(p, c, s * 0.5f, AnimationConfig.Peach);
+                    Arrow(p, c, s * 0.42f, AnimationConfig.Primary);
+                    break;
+                default:   // "comingsoon" and any new slot without art yet
+                    Circle(p, c, s * 0.5f, AnimationConfig.Peach);
+                    Petal(p, c + new Vector2(0, s * 0.22f), s * 0.5f, s * 0.24f, 0f, AnimationConfig.Gold);
+                    break;
+            }
+        }
+
+        static void Circle(Painter2D p, Vector2 c, float radius, Color color)
+        {
+            p.fillColor = color;
+            p.BeginPath();
+            p.Arc(c, radius, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree));
+            p.ClosePath();
+            p.Fill();
+        }
+
+        static void Ring(Painter2D p, Vector2 c, float radius, float width, Color color)
+        {
+            p.strokeColor = color;
+            p.lineWidth = width;
+            p.BeginPath();
+            p.Arc(c, radius - width / 2f, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree));
+            p.ClosePath();
+            p.Stroke();
+        }
+
+        /// <summary>A petal from <paramref name="b"/> (its base) pointing at <paramref name="degrees"/> (0 = up).</summary>
+        static void Petal(Painter2D p, Vector2 b, float length, float width, float degrees, Color color)
+        {
+            float a = degrees * Mathf.Deg2Rad;
+            var up = new Vector2(Mathf.Sin(a), -Mathf.Cos(a));
+            var side = new Vector2(-up.y, up.x);
+            Vector2 P(float across, float along) => b + side * across + up * along;
+
+            p.fillColor = color;
+            p.BeginPath();
+            p.MoveTo(b);
+            p.BezierCurveTo(P(width * 0.62f, length * 0.25f), P(width * 0.45f, length * 0.8f), P(0, length));
+            p.BezierCurveTo(P(-width * 0.45f, length * 0.8f), P(-width * 0.62f, length * 0.25f), b);
+            p.ClosePath();
+            p.Fill();
+        }
+
+        static void Lotus(Painter2D p, Vector2 baseCentre, float size)
+        {
+            var back = Color.Lerp(AnimationConfig.Gold, AnimationConfig.GoldGlow, 0.5f);
+            Petal(p, baseCentre, size * 0.62f, size * 0.36f, -62f, back);
+            Petal(p, baseCentre, size * 0.62f, size * 0.36f, 62f, back);
+            Petal(p, baseCentre, size * 0.72f, size * 0.38f, -30f, AnimationConfig.Primary);
+            Petal(p, baseCentre, size * 0.72f, size * 0.38f, 30f, AnimationConfig.Primary);
+            Petal(p, baseCentre, size * 0.8f, size * 0.4f, 0f, Color.Lerp(AnimationConfig.Primary, AnimationConfig.GoldGlow, 0.25f));
+        }
+
+        static void Diya(Painter2D p, Vector2 c, float s, bool dim = false)
+        {
+            // Flame: outer gold glow, inner bright core.
+            var flameBase = c + new Vector2(0, s * 0.02f);
+            var glow = AnimationConfig.GoldGlow;
+            glow.a = dim ? 0.25f : 0.55f;
+            Petal(p, flameBase, s * 0.5f, s * 0.3f, 0f, glow);
+            Petal(p, flameBase, s * 0.36f, s * 0.18f, 0f, dim ? AnimationConfig.TextSecondary : AnimationConfig.Gold);
+            // Bowl.
+            p.fillColor = dim ? AnimationConfig.TextSecondary : AnimationConfig.Primary;
+            p.BeginPath();
+            p.MoveTo(c + new Vector2(-s * 0.4f, s * 0.08f));
+            p.LineTo(c + new Vector2(s * 0.4f, s * 0.08f));
+            p.BezierCurveTo(c + new Vector2(s * 0.36f, s * 0.34f), c + new Vector2(s * 0.16f, s * 0.4f), c + new Vector2(0, s * 0.4f));
+            p.BezierCurveTo(c + new Vector2(-s * 0.16f, s * 0.4f), c + new Vector2(-s * 0.36f, s * 0.34f), c + new Vector2(-s * 0.4f, s * 0.08f));
+            p.ClosePath();
+            p.Fill();
+        }
+
+        static void Star(Painter2D p, Vector2 c, float outer, float inner, Color color)
+        {
+            p.fillColor = color;
+            p.BeginPath();
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f - Mathf.PI / 2f;
+                float rad = i % 2 == 0 ? outer : inner;
+                var pt = c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * rad;
+                if (i == 0) p.MoveTo(pt); else p.LineTo(pt);
+            }
+            p.ClosePath();
+            p.Fill();
+        }
+
+        static void Temple(Painter2D p, Vector2 c, float s)
+        {
+            p.fillColor = AnimationConfig.Primary;
+            p.BeginPath();   // shikhara (spire)
+            p.MoveTo(c + new Vector2(0, -s * 0.48f));
+            p.BezierCurveTo(c + new Vector2(s * 0.2f, -s * 0.2f), c + new Vector2(s * 0.26f, 0), c + new Vector2(s * 0.26f, s * 0.12f));
+            p.LineTo(c + new Vector2(-s * 0.26f, s * 0.12f));
+            p.BezierCurveTo(c + new Vector2(-s * 0.26f, 0), c + new Vector2(-s * 0.2f, -s * 0.2f), c + new Vector2(0, -s * 0.48f));
+            p.ClosePath();
+            p.Fill();
+            p.fillColor = AnimationConfig.Gold;   // base
+            p.BeginPath();
+            p.MoveTo(c + new Vector2(-s * 0.4f, s * 0.12f));
+            p.LineTo(c + new Vector2(s * 0.4f, s * 0.12f));
+            p.LineTo(c + new Vector2(s * 0.4f, s * 0.3f));
+            p.LineTo(c + new Vector2(-s * 0.4f, s * 0.3f));
+            p.ClosePath();
+            p.Fill();
+        }
+
+        static void Arrow(Painter2D p, Vector2 c, float s, Color color)
+        {
+            p.strokeColor = color;
+            p.lineWidth = s * 0.16f;
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            p.BeginPath();
+            p.MoveTo(c + new Vector2(0, s * 0.5f));
+            p.LineTo(c + new Vector2(0, -s * 0.45f));
+            p.MoveTo(c + new Vector2(-s * 0.35f, -s * 0.1f));
+            p.LineTo(c + new Vector2(0, -s * 0.45f));
+            p.LineTo(c + new Vector2(s * 0.35f, -s * 0.1f));
+            p.Stroke();
+        }
+    }
+}

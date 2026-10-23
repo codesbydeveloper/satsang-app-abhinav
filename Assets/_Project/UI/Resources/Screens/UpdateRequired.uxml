@@ -1,10 +1,10 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="UpdateRequired.uss" />
     <ui:VisualElement class="screen__content screen__content--center">
-        <ui:VisualElement class="logo" />
+        <ui:VisualElement class="art art--update art--illustration" />
         <ui:Label text="#update.title" class="title text-center" />
-        <ui:Label text="#update.message" class="body text-center" />
-        <ui:Label name="version-info" class="caption text-center update__versions" />
+        <ui:Label text="#update.message" class="body text-center text-secondary" />
+        <ui:Label name="version-info" class="small text-center update__versions" />
         <ui:Button name="update-button" text="#update.button" class="btn update__button" />
     </ui:VisualElement>
 </ui:UXML>

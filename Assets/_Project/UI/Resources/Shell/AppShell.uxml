@@ -12,11 +12,14 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Confirm popup: full-screen scrim blocks the screen underneath. -->
+        <!-- Celebrations (Motion.Celebrate): glow and petals above the screens, never blocking taps. -->
+        <ui:VisualElement name="fx-layer" class="fx-layer" picking-mode="Ignore" />
+
+        <!-- Confirm popup: the backdrop fades in, the card scales 0.95 → 1. -->
         <ui:VisualElement name="popup" class="scrim is-hidden" style="display: none;">
-            <ui:VisualElement class="card popup">
-                <ui:Label name="popup-title" class="title text-center" />
-                <ui:Label name="popup-message" class="body text-center" />
+            <ui:VisualElement name="popup-card" class="card popup">
+                <ui:Label name="popup-title" class="heading text-center" />
+                <ui:Label name="popup-message" class="body text-center text-secondary" />
                 <ui:VisualElement class="popup__buttons">
                     <ui:Button name="popup-cancel" class="btn btn--secondary popup__button" />
                     <ui:Button name="popup-ok" class="btn popup__button" />
@@ -24,10 +27,10 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Loading overlay: blocks taps (and the back button) while a request runs. -->
+        <!-- Loading: a calm breathing diya; blocks taps (and the back button) while a request runs. -->
         <ui:VisualElement name="loading" class="scrim scrim--light is-hidden" style="display: none;">
-            <ui:VisualElement name="loading-spinner" class="spinner" />
-            <ui:Label text="#common.loading" class="body text-center loading__text" />
+            <ui:VisualElement class="diya-loader" />
+            <ui:Label text="#common.loading" class="body text-center text-secondary loading__text" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

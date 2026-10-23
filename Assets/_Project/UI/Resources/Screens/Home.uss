@@ -1,5 +1,16 @@
+.home__line {
+    margin-bottom: var(--space-xs);
+}
+
 .home__card {
-    min-height: 360px;
+    min-height: 200px;
+    align-items: center;
     justify-content: center;
+    margin-bottom: var(--space-s);
+}
+
+.home__art {
+    width: 72px;
+    height: 72px;
     margin-bottom: var(--space-m);
 }

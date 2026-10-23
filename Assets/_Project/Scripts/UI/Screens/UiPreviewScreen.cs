@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using SatsangSpark.Localization;
 using UnityEngine.UIElements;
@@ -5,12 +6,18 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Developer screen (debug builds only) to check the shared UI: toast, confirm popup, loading overlay,
-    /// no-internet banner, theme styles and the back stack.
+    /// Developer screen (development builds only): shared UI (toast, confirm popup, loading, banner, theme styles,
+    /// back stack) and a Motion preview with a button for every animation and a "Simulate reduce motion" toggle.
     /// </summary>
     public class UiPreviewScreen : AppScreen
     {
         readonly int depth;
+        readonly ChoiceGroup demoChoices = new ChoiceGroup();
+        VisualElement target;
+        Label count;
+        IDisposable breathing;
+        int sparks;
+        bool targetHidden;
 
         public UiPreviewScreen(int depth = 1) { this.depth = depth; }
 
@@ -27,10 +34,52 @@ namespace SatsangSpark.UI.Screens
             OnClick("banner-button", () => App.Shell.BannerForced = !App.Shell.BannerForced);
             OnClick("push-button", () => App.Screens.Push(new UiPreviewScreen(depth + 1)));
             OnClick("mode-button", () => App.Screens.Push(new ModeScreen(onboarding: false)));
+            CreateMotionPreview();
+        }
+
+        void CreateMotionPreview()
+        {
+            target = Q<VisualElement>("motion-target");
+            count = Q<Label>("motion-count");
+            count.text = sparks.ToString();
+
+            var reduce = Q<Toggle>("reduce-toggle");
+            reduce.SetValueWithoutNotify(AnimationConfig.SimulateReduceMotion);
+            reduce.RegisterValueChangedCallback(e => AnimationConfig.SimulateReduceMotion = e.newValue);
+            SetText(Q<Label>("reduce-system"), AnimationConfig.SystemReduceMotion ? "preview.system_reduce_on" : "preview.system_reduce_off");
+
+            demoChoices.Add("a", Q<Button>("demo-a"));
+            demoChoices.Add("b", Q<Button>("demo-b"));
+
+            OnClick("motion-fade", () =>
+            {
+                if (targetHidden) Motion.FadeIn(target);
+                else Motion.FadeOut(target);
+                targetHidden = !targetHidden;
+            });
+            OnClick("motion-slide", () => Motion.SlideUp(target, AnimationConfig.ScreenSlide));
+            OnClick("motion-stagger", () => Motion.Stagger(Q<VisualElement>("motion-stage").Children()));
+            OnClick("motion-press", () => Motion.Press(target));
+            OnClick("motion-breathe", () =>
+            {
+                if (breathing != null) { breathing.Dispose(); breathing = null; }
+                else breathing = Motion.Breathe(target);
+            });
+            OnClick("motion-shimmer", () => Motion.Shimmer(Q<Label>("motion-title")));
+            OnClick("motion-glow", () => demoChoices.Select(demoChoices.Selected == "a" ? "b" : "a"));
+            OnClick("motion-count", () =>
+            {
+                int from = sparks;
+                sparks += 25;
+                Motion.CountUp(count, from, sparks);
+            });
+            OnClick("motion-celebrate", () => Motion.Celebrate(target));
+            OnClick("motion-shake", () => Motion.GentleShake(target));
         }
 
         protected override void OnDestroy()
         {
+            breathing?.Dispose();
             if (depth == 1) App.Shell.BannerForced = false;
         }
 

@@ -74,5 +74,19 @@
   "preview.loading": "લોડિંગ બતાવો (2 સેકન્ડ)",
   "preview.banner": "ઇન્ટરનેટ-નથી બેનર ચાલુ/બંધ કરો",
   "preview.push": "બીજી સ્ક્રીન ખોલો",
-  "preview.mode": "માર્ગ સ્ક્રીન ખોલો"
+  "preview.mode": "માર્ગ સ્ક્રીન ખોલો",
+  "preview.motion_title": "ગતિ પૂર્વાવલોકન",
+  "preview.reduce_motion": "ઓછી ગતિનું અનુકરણ કરો",
+  "preview.system_reduce_on": "ફોન સેટિંગ: ઓછી ગતિ ચાલુ છે",
+  "preview.system_reduce_off": "ફોન સેટિંગ: ઓછી ગતિ બંધ છે",
+  "preview.fade": "ધીમે દેખાડો / છુપાવો",
+  "preview.slide": "ઉપર સરકાવો",
+  "preview.stagger": "એક પછી એક",
+  "preview.press": "દબાવો",
+  "preview.breathe": "શ્વાસ ચાલુ / બંધ",
+  "preview.shimmer": "સોનેરી ચમક",
+  "preview.glow": "સોનેરી પસંદગી",
+  "preview.count": "સ્પાર્ક્સ ગણો",
+  "preview.celebrate": "ઉજવણી",
+  "preview.shake": "હળવો ધ્રુજારો"
 }

@@ -1,9 +1,10 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Splash.uss" />
-    <ui:VisualElement class="screen__content screen__content--center">
-        <ui:VisualElement class="logo" />
-        <ui:Label text="#app.name" class="title-xl" />
-        <ui:Label text="#splash.tagline" class="body text-center text-muted" />
-        <ui:VisualElement name="spinner" class="spinner splash__spinner" />
+    <ui:VisualElement class="ambient-background" />
+    <!-- Animated by SplashScreen.cs (not the automatic stagger). -->
+    <ui:VisualElement class="screen__content screen__content--center no-stagger">
+        <ui:VisualElement name="splash-art" class="art art--diya splash__art" />
+        <ui:Label name="splash-title" text="#app.name" class="title title--brand splash__title" />
+        <ui:Label name="splash-tagline" text="#splash.tagline" class="body text-center text-secondary" />
     </ui:VisualElement>
 </ui:UXML>

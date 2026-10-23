@@ -36,6 +36,7 @@ namespace SatsangSpark.Core
         Vector2Int lastScreen;
         float nextReachabilityCheck;
         bool booting;
+        PanelSettings runtimePanel;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()   // play mode without domain reload keeps statics
@@ -56,6 +57,9 @@ namespace SatsangSpark.Core
             DontDestroyOnLoad(gameObject);
             BootLog.Step($"Awake: Satsang Spark {Application.version} on {Application.platform}");
             EnsurePanelSettings();
+            UseDpScale();
+            AnimationConfig.RefreshSystemSetting();
+            BootLog.Step($"Reduce motion: {(AnimationConfig.ReduceMotion ? "on (simple fades only)" : "off")}");
             LoadStrings();
         }
 
@@ -82,6 +86,30 @@ namespace SatsangSpark.Core
             }
 #endif
             Debug.LogError($"[Boot] UIDocument on '{name}' has no Panel Settings, so no UI can be drawn. Assign {PanelSettingsPath}.");
+        }
+
+        /// <summary>
+        /// A runtime copy of the Panel Settings with a constant pixel scale so 1 USS px ≈ 1 dp (UiScale). The asset
+        /// itself stays unchanged (GujaratiTest uses it, and play mode must not edit assets).
+        /// </summary>
+        void UseDpScale()
+        {
+            var doc = GetComponent<UIDocument>();
+            if (doc.panelSettings == null) return;
+            runtimePanel = Instantiate(doc.panelSettings);
+            runtimePanel.name = doc.panelSettings.name + " (runtime)";
+            runtimePanel.scaleMode = PanelScaleMode.ConstantPixelSize;
+            runtimePanel.scale = CurrentScale();
+            doc.panelSettings = runtimePanel;
+            BootLog.Step($"UI scale {runtimePanel.scale:0.##} for {Screen.width}×{Screen.height} @ {Screen.dpi:0} dpi " +
+                         $"(layout {Screen.width / runtimePanel.scale:0}×{Screen.height / runtimePanel.scale:0} px)");
+        }
+
+        static float CurrentScale() => UiScale.For(Screen.width, Screen.height, Screen.dpi, Application.isEditor);
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (focused) AnimationConfig.RefreshSystemSetting();   // the user may have changed "Remove animations"
         }
 
         void Start()
@@ -250,6 +278,7 @@ namespace SatsangSpark.Core
             if (!force && Screen.safeArea == lastSafeArea && screen == lastScreen) return;
             lastSafeArea = Screen.safeArea;
             lastScreen = screen;
+            if (runtimePanel != null) runtimePanel.scale = CurrentScale();   // rotation, split screen, foldables
             SafeArea.Apply(shell.SafeRoot);
         }
 
@@ -257,6 +286,7 @@ namespace SatsangSpark.Core
         {
             if (instance != this) return;
             shell?.Dispose();
+            if (runtimePanel != null) Destroy(runtimePanel);
             instance = null;
             Context = null;
         }

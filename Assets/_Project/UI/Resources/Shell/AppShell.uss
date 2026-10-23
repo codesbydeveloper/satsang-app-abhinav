@@ -16,7 +16,15 @@
     overflow: hidden;
 }
 
-/* ---------- No-internet banner (top of the safe area, over the screen) ---------- */
+.fx-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* ---------- No-internet banner: slides down at the top of the safe area, soft red ---------- */
 
 .banner {
     position: absolute;
@@ -24,19 +32,19 @@
     right: var(--space-m);
     top: var(--space-s);
     padding: var(--space-s) var(--space-m);
-    border-radius: var(--radius-m);
-    background-color: var(--color-danger);
+    border-radius: var(--radius-input);
+    background-color: var(--color-error);
     align-items: center;
 }
 
 .banner__text {
-    color: var(--color-text-on-primary);
-    font-size: var(--font-size-s);
+    color: var(--color-on-primary);
+    font-size: var(--font-small);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     -unity-text-align: middle-center;
 }
 
-/* ---------- Toast (bottom of the safe area) ---------- */
+/* ---------- Toast: slides up from the bottom ---------- */
 
 .toast-layer {
     position: absolute;
@@ -47,13 +55,13 @@
 }
 
 .toast {
-    max-width: 820px;
-    margin: 0 var(--space-m);
+    max-width: 420px;
+    margin: 0 var(--space-l);
     padding: var(--space-m) var(--space-l);
-    border-radius: var(--radius-l);
+    border-radius: var(--radius-toast);
     background-color: var(--color-text);
     color: var(--color-bg);
-    font-size: var(--font-size-s);
+    font-size: var(--font-small);
     -unity-text-align: middle-center;
 }
 
@@ -77,16 +85,19 @@
 
 .popup {
     width: 100%;
-    max-width: 820px;
+    max-width: 400px;
     margin-top: 0;
+    padding: var(--space-l);
 }
 
 .popup__buttons {
     flex-direction: row;
-    margin-top: var(--space-m);
+    margin-top: var(--space-s);
 }
 
-.unity-button.btn.popup__button {
+.popup__buttons > .unity-button.btn.popup__button,
+.popup__buttons > .unity-button.btn.popup__button:hover,
+.popup__buttons > .unity-button.btn.popup__button:active {
     flex-grow: 1;
     flex-basis: 0;
     min-width: 0;

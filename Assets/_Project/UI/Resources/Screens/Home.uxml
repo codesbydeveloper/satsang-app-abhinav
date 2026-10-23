@@ -3,10 +3,11 @@
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content">
             <ui:Label text="#home.title" class="title" />
-            <ui:Label name="signed-in" class="body text-muted" />
-            <ui:Label name="mode-info" class="body text-muted" />
+            <ui:Label name="signed-in" class="body text-secondary home__line" />
+            <ui:Label name="mode-info" class="body text-secondary home__line" />
             <ui:VisualElement class="card home__card">
-                <ui:Label text="#common.placeholder_note" class="body" />
+                <ui:VisualElement class="art art--lotus home__art" />
+                <ui:Label text="#common.placeholder_note" class="body text-center text-secondary" />
             </ui:VisualElement>
             <ui:Button name="mode-button" text="#mode.title" class="btn" />
             <ui:Button name="language-button" class="btn btn--secondary" text="#home.language" />
