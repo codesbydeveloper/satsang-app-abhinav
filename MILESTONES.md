@@ -55,10 +55,12 @@
 - [x] UI preview → Motion preview (a button per animation, reduce-motion toggle)
 - [x] Mobile scrolling everywhere: vertical only, elastic touch, thin auto-hiding themed bar (no desktop arrows, no horizontal bar)
 - [x] Pill buttons drawn as true pills (radius = half height; 999px drew an ellipse), lighter button shadows
+- [x] Choice cards: stacked on phones (check circle at the right), equal-height tiles only on wide screens; words never break mid-word (TextFit); Unity Toggle replaced by a themed switch (likely source of the stray dash; to confirm on the phone)
 - [x] CLAUDE.md "Design & Motion" section incl. the artwork list for Om
 - [x] EditMode tests: Theme.uss ↔ AnimationConfig in sync, spec values, UiScale, motion end states, decorations, choice group, art keys
 - [x] Checked on an Android phone: transitions, glow select, breathe, count-up, celebrate, shadows
-- [ ] Scrolling fix checked on the phone; reduce motion on/off; Test Runner green; Om's artwork and exact colours
+- [x] Scrolling fix checked on the phone
+- [ ] Choice-card / word-wrap fix checked on the phone (English + Gujarati, Language, Mode, Motion preview); reduce motion on/off; Test Runner green; Om's artwork and exact colours
 
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS

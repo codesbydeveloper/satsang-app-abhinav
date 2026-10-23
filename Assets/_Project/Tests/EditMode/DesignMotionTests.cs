@@ -250,6 +250,49 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(ScrollView.TouchScrollBehavior.Clamped, scroll.touchScrollBehavior);
         }
 
+        // ---- Text and choice-card layout ----
+
+        [TestCase(364f, false)]   // 412 px phone: content minus padding
+        [TestCase(382f, false)]   // widest phones (430 px)
+        [TestCase(472f, true)]    // tablet: 520 px content column
+        public void ChoiceCards_StackOnPhones_TilesOnlyWhenWide(float width, bool tiles)
+        {
+            Assert.AreEqual(tiles, ChoiceLayout.UseTiles(width));
+        }
+
+        [Test]
+        public void TextFit_ShrinksOnlyWhenAWordDoesNotFit()
+        {
+            Assert.AreEqual(24f, TextFit.TargetSize(24f, 100f, 200f), "fits: keep the theme size");
+            float shrunk = TextFit.TargetSize(24f, 120f, 100f);
+            Assert.Less(shrunk, 24f);
+            Assert.LessOrEqual(120f * shrunk / 24f, 100f, "the word fits after shrinking");
+            Assert.AreEqual(24f * TextFit.MinScale, TextFit.TargetSize(24f, 1000f, 100f), 0.5f, "never smaller than 72 %");
+        }
+
+        static IEnumerable<string> AppUxml() =>
+            Directory.GetFiles(Path.Combine(Application.dataPath, "_Project/UI"), "*.uxml", SearchOption.AllDirectories);
+
+        [Test]
+        public void ChoiceCards_HaveTheCheckCircleAfterTheText_OnEveryScreen()
+        {
+            foreach (var file in AppUxml())
+            foreach (Match card in Regex.Matches(File.ReadAllText(file), @"class=""choice-card[^""]*"">(.*?)</ui:Button>", RegexOptions.Singleline))
+            {
+                var body = card.Groups[1].Value;
+                int text = body.IndexOf("choice-card__text", System.StringComparison.Ordinal);
+                int radio = body.IndexOf("choice-card__radio", System.StringComparison.Ordinal);
+                Assert.IsTrue(text >= 0 && radio > text, $"{Path.GetFileName(file)}: put .choice-card__radio after .choice-card__text");
+            }
+        }
+
+        [Test]
+        public void NoUnityToggle_UseTheThemedSwitch()
+        {
+            foreach (var file in AppUxml())
+                StringAssert.DoesNotContain("<ui:Toggle", File.ReadAllText(file), Path.GetFileName(file) + ": use class=\"switch-row\" (Theme.uss)");
+        }
+
         [Test]
         public void ChoiceGroup_SelectsExactlyOne()
         {

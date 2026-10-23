@@ -43,9 +43,13 @@ namespace SatsangSpark.UI.Screens
             count = Q<Label>("motion-count");
             count.text = sparks.ToString();
 
-            var reduce = Q<Toggle>("reduce-toggle");
-            reduce.SetValueWithoutNotify(AnimationConfig.SimulateReduceMotion);
-            reduce.RegisterValueChangedCallback(e => AnimationConfig.SimulateReduceMotion = e.newValue);
+            var reduce = Q<Button>("reduce-toggle");   // themed switch (.switch-row), not Unity's Toggle
+            reduce.EnableInClassList("switch-row--on", AnimationConfig.SimulateReduceMotion);
+            reduce.clicked += () =>
+            {
+                AnimationConfig.SimulateReduceMotion = !AnimationConfig.SimulateReduceMotion;
+                reduce.EnableInClassList("switch-row--on", AnimationConfig.SimulateReduceMotion);
+            };
             SetText(Q<Label>("reduce-system"), AnimationConfig.SystemReduceMotion ? "preview.system_reduce_on" : "preview.system_reduce_off");
 
             demoChoices.Add("a", Q<Button>("demo-a"));

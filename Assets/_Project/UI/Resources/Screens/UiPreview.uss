@@ -10,18 +10,8 @@
     margin-top: var(--space-xl);
 }
 
-.preview__toggle {
-    margin: var(--space-s) 0;
-}
-
-.preview__toggle > .unity-label {
-    min-width: 0;
-    margin-right: var(--space-s);
-    font-size: var(--font-body);
-}
-
 .preview__stage {
-    align-items: center;
+    align-items: stretch;   /* the choice list uses the full width, like on real screens */
 }
 
 .preview__target {
@@ -30,13 +20,8 @@
 }
 
 .preview__count {
+    align-self: center;
     margin-top: var(--space-s);
-}
-
-.choice-list > .unity-button.choice-card.preview__demo-card,
-.choice-list > .unity-button.choice-card.preview__demo-card:hover,
-.choice-list > .unity-button.choice-card.preview__demo-card:active {
-    min-height: 96px;
 }
 
 .preview__chips {

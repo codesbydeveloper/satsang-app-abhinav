@@ -61,6 +61,9 @@ Style: calm, graceful, peaceful, warm, "a temple at sunrise". Premium and modern
 - Buttons: `.btn` primary = saffron fill, white bold text, 56 tall; `.btn--secondary` = white, saffron text, thin peach border; `.btn--text`, `.btn--link` for quiet actions.
 - Cards: `.card` white, 20 radius, soft shadow, 20 padding. `.choice-card` selected (`.choice-card--selected`) = gold border + gold glow + check mark blooming in.
 - Inputs: `TextField class="input"`: white, peach border, saffron border on focus, label above, error text below (`.input--error` + a `.input__error` label).
+- Text never breaks mid-word (English or Gujarati): wrapping only at spaces. `TextFit` (automatic on every Label and Button) shrinks the font slightly (≥ 72 %) if one word is wider than its box. Never set `white-space` to anything that splits words, and never make boxes so narrow that the shrink is needed on phones.
+- Choice cards (`.choice-list` > `.choice-card` Buttons; structure `[optional .choice-card__icon] [.choice-card__text: title + hint] [.choice-card__radio > .art--check]`, radio always last): on phones they stack, one per row, check circle at the right; only when the list is ≥ 440 px wide (tablets, landscape) `ChoiceLayout` switches to `.choice-list--tiles`: side by side, equal width and height, check circle pinned top-right, titles at the same height.
+- Switches: never Unity's `Toggle` (it draws a desktop checkbox); use a Button with `class="switch-row"` (label + `.switch` > `.switch__knob`), `.switch-row--on` when on.
 
 **Applied by class name** (`Decorations.Apply`, called for every screen and the shell): `.card`, `.choice-card`, `.btn` (not `--text`/`--link`), `.toast` get the shadow; `.choice-card` also the gold glow; `.art.art--KEY` gets Om's PNG or a placeholder; `.ambient-background` gets floating petals; `.diya-loader` the breathing diya.
 

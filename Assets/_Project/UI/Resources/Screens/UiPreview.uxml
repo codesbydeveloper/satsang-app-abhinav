@@ -25,24 +25,34 @@
 
             <!-- Motion preview: every Motion helper on a demo stage -->
             <ui:Label name="motion-title" text="#preview.motion_title" class="title preview__section" />
-            <ui:Toggle name="reduce-toggle" label="#preview.reduce_motion" class="preview__toggle" />
+            <!-- Themed switch (Unity's Toggle draws a desktop checkbox): see .switch-row in Theme.uss. -->
+            <ui:Button name="reduce-toggle" class="switch-row">
+                <ui:Label text="#preview.reduce_motion" class="body switch-row__label" />
+                <ui:VisualElement class="switch">
+                    <ui:VisualElement class="switch__knob" />
+                </ui:VisualElement>
+            </ui:Button>
             <ui:Label name="reduce-system" class="small" />
 
             <ui:VisualElement name="motion-stage" class="card preview__stage">
                 <ui:VisualElement name="motion-target" class="art art--lotus preview__target" />
                 <ui:Label name="motion-count" class="title text-gold preview__count" />
                 <ui:VisualElement class="choice-list">
-                    <ui:Button name="demo-a" class="choice-card preview__demo-card">
+                    <ui:Button name="demo-a" class="choice-card">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#mode.sanatan" class="choice-card__title" />
+                        </ui:VisualElement>
                         <ui:VisualElement class="choice-card__radio">
                             <ui:VisualElement class="art art--check choice-card__check" />
                         </ui:VisualElement>
-                        <ui:Label text="#mode.sanatan" class="choice-card__title" />
                     </ui:Button>
-                    <ui:Button name="demo-b" class="choice-card preview__demo-card">
+                    <ui:Button name="demo-b" class="choice-card">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#mode.satsang" class="choice-card__title" />
+                        </ui:VisualElement>
                         <ui:VisualElement class="choice-card__radio">
                             <ui:VisualElement class="art art--check choice-card__check" />
                         </ui:VisualElement>
-                        <ui:Label text="#mode.satsang" class="choice-card__title" />
                     </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>

@@ -1,3 +1,7 @@
+using System;
+using System.Runtime.CompilerServices;
+using SatsangSpark.Localization;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SatsangSpark.UI
@@ -33,6 +37,97 @@ namespace SatsangSpark.UI
             root.Query(className: AmbientBackground.ClassName).ForEach(AmbientBackground.Attach);
             root.Query(className: DiyaLoader.ClassName).ForEach(DiyaLoader.Attach);
             root.Query<ScrollView>().ForEach(ScrollStyle.Apply);
+            root.Query(className: ChoiceLayout.ListClass).ForEach(ChoiceLayout.Attach);
+            root.Query<Label>().ForEach(TextFit.Attach);
+            root.Query<Button>().ForEach(TextFit.Attach);
+        }
+    }
+
+    /// <summary>
+    /// Choice cards (Language, Mode …): stacked one per row on phones; side by side as equal-height tiles only when
+    /// the list has at least <see cref="TilesMinWidth"/> px (tablets, landscape), so every word fits.
+    /// USS has no media queries, so the class .choice-list--tiles is switched here from the real width.
+    /// </summary>
+    public static class ChoiceLayout
+    {
+        public const string ListClass = "choice-list";
+        public const string TilesClass = "choice-list--tiles";
+        public const float TilesMinWidth = 440f;   // phones are ≤ ~382 px here (412 − 2 × 24 padding); tablets ≥ 472
+
+        public static bool UseTiles(float availableWidth) => availableWidth >= TilesMinWidth;
+
+        public static void Attach(VisualElement list)
+        {
+            // Measured on the parent: the list's own width changes with its tile margins (no flip-flopping).
+            void Update()
+            {
+                var parent = list.parent;
+                if (parent == null) return;
+                float width = parent.contentRect.width;
+                if (float.IsNaN(width) || width <= 0) return;
+                list.EnableInClassList(TilesClass, UseTiles(width));
+            }
+            list.RegisterCallback<GeometryChangedEvent>(_ => Update());
+            list.RegisterCallback<AttachToPanelEvent>(_ => list.parent?.RegisterCallback<GeometryChangedEvent>(__ => Update()));
+        }
+    }
+
+    /// <summary>
+    /// No word ever breaks in the middle (English or Gujarati): text wraps only at spaces. If a single word is wider
+    /// than its label or button, the font shrinks a little (down to 72 %) until the word fits. Applied to every Label
+    /// and Button by Decorations; re-checked when the size or the language changes.
+    /// </summary>
+    public static class TextFit
+    {
+        public const float MinScale = 0.72f;
+        static readonly char[] Separators = { ' ', '\n', '\t', '​' };
+
+        sealed class State { public float BaseSize = -1f; }
+
+        static readonly ConditionalWeakTable<TextElement, State> States = new ConditionalWeakTable<TextElement, State>();
+
+        /// <summary>Font size so that the longest word (measured at <paramref name="baseSize"/>) fits <paramref name="available"/>.</summary>
+        public static float TargetSize(float baseSize, float longestWordAtBase, float available)
+        {
+            if (longestWordAtBase <= available || longestWordAtBase <= 0 || available <= 0) return baseSize;
+            float size = baseSize * available / longestWordAtBase * 0.98f;
+            size = Mathf.Max(baseSize * MinScale, size);
+            return Mathf.Floor(size * 2f) / 2f;   // half-px steps: no endless re-layout
+        }
+
+        public static void Attach(TextElement t)
+        {
+            if (States.TryGetValue(t, out _)) return;
+            var state = States.GetOrCreateValue(t);
+            t.RegisterCallback<GeometryChangedEvent>(_ => Fit(t, state));
+
+            Action onLanguage = () => t.schedule.Execute(() => Fit(t, state));
+            t.RegisterCallback<AttachToPanelEvent>(_ => Loc.LanguageChanged += onLanguage);
+            t.RegisterCallback<DetachFromPanelEvent>(_ => Loc.LanguageChanged -= onLanguage);
+            if (t.panel != null) Loc.LanguageChanged += onLanguage;
+        }
+
+        static void Fit(TextElement t, State state)
+        {
+            if (t.panel == null || string.IsNullOrEmpty(t.text)) return;
+            float available = t.contentRect.width;
+            float current = t.resolvedStyle.fontSize;
+            if (float.IsNaN(available) || available <= 1f || current <= 0) return;
+            if (state.BaseSize < 0 || t.style.fontSize.keyword == StyleKeyword.Null) state.BaseSize = current;   // the USS size
+
+            float longest = 0f;
+            foreach (var word in t.text.Split(Separators, StringSplitOptions.RemoveEmptyEntries))
+                longest = Mathf.Max(longest, t.MeasureTextSize(word, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x);
+
+            float target = TargetSize(state.BaseSize, longest * state.BaseSize / current, available);
+            if (Mathf.Approximately(target, state.BaseSize))
+            {
+                if (t.style.fontSize.keyword != StyleKeyword.Null) t.style.fontSize = StyleKeyword.Null;
+            }
+            else if (!Mathf.Approximately(target, current))
+            {
+                t.style.fontSize = target;
+            }
         }
     }
 

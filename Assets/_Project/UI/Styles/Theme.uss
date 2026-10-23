@@ -293,39 +293,30 @@
     margin-top: var(--space-m);
 }
 
-/* ---------- Choice cards (Language, Mode): selected = gold border + glow + check mark blooming in ---------- */
+/* ---------- Choice cards (Language, Mode): one selected; selected = gold border + glow + check blooming in ----------
+   Phones (narrow): stacked, one card per row: [icon] [title + hint] [check circle at the right].
+   Wide (tablets, landscape; ChoiceLayout adds .choice-list--tiles when the list has ≥ 440 px): side by side as
+   equal-height tiles, check circle pinned to the top-right corner, titles at the same height on every tile.
+   Words never break mid-word (TextFit shrinks a too-long word a little instead). */
 
 .choice-list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin: var(--space-l) -6px 0 -6px;   /* cancels the cards' 6 px side margins (USS has no calc) */
-}
-
-.choice-list--stack {
     flex-direction: column;
-    flex-wrap: nowrap;
-    margin-left: 0;
-    margin-right: 0;
+    margin-top: var(--space-l);
 }
 
+/* Look (all states). Layout is in the .choice-list rules below. */
 .unity-button.choice-card,
 .unity-button.choice-card:hover,
 .unity-button.choice-card:focus,
 .unity-button.choice-card:hover:focus,
 .unity-button.choice-card:active,
 .unity-button.choice-card:hover:active {
-    flex-grow: 1;
-    flex-basis: 140px;
-    min-height: 132px;
-    margin: 0 6px var(--space-m) 6px;
     padding: var(--card-padding);
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     border-radius: var(--radius-card);
     border-width: 2px;
     border-color: var(--color-transparent);
     background-color: var(--color-surface);
+    -unity-text-align: middle-left;
     transition-property: scale, border-color, background-color;
     transition-duration: var(--motion-press), var(--motion-select), var(--motion-select);
     transition-timing-function: ease-out-cubic;
@@ -336,18 +327,6 @@
     scale: var(--motion-press-scale) var(--motion-press-scale);
 }
 
-.choice-list--stack > .unity-button.choice-card,
-.choice-list--stack > .unity-button.choice-card:hover,
-.choice-list--stack > .unity-button.choice-card:focus,
-.choice-list--stack > .unity-button.choice-card:active,
-.choice-list--stack > .unity-button.choice-card:hover:active {
-    flex-basis: auto;
-    flex-direction: row;
-    justify-content: flex-start;
-    min-height: 96px;
-    margin: 0 0 var(--space-m) 0;
-}
-
 .unity-button.choice-card.choice-card--selected,
 .unity-button.choice-card.choice-card--selected:hover,
 .unity-button.choice-card.choice-card--selected:focus,
@@ -356,22 +335,51 @@
     border-color: var(--color-gold);
 }
 
-/* Gold glow (ShadowLayer added by Decorations), shown only when selected. */
-.shadow-layer--glow {
-    opacity: 0;
-    transition-property: opacity;
-    transition-duration: var(--motion-select);
+/* Stacked (phones): a row per card. */
+.choice-list > .unity-button.choice-card,
+.choice-list > .unity-button.choice-card:hover,
+.choice-list > .unity-button.choice-card:focus,
+.choice-list > .unity-button.choice-card:active,
+.choice-list > .unity-button.choice-card:hover:active {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 88px;
+    margin: 0 0 var(--space-m) 0;
 }
 
-.choice-card--selected > .shadow-layer--glow {
-    opacity: 1;
+.choice-card__icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 var(--space-m) 0 0;
+    flex-shrink: 0;
 }
 
-/* Radio ring; the check mark inside blooms in when selected (Motion.GlowSelect). */
+.choice-card__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: stretch;
+}
+
+.choice-card__title {
+    font-size: var(--font-heading);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-left;
+}
+
+.choice-card__hint {
+    font-size: var(--font-small);
+    color: var(--color-text-secondary);
+    margin-top: var(--space-xs);
+    -unity-text-align: middle-left;
+}
+
+/* Radio ring (always the card's last child); the check mark inside blooms in when selected (Motion.GlowSelect). */
 .choice-card__radio {
     width: 28px;
     height: 28px;
-    margin-bottom: var(--space-s);
+    flex-shrink: 0;
+    margin: 0 0 0 var(--space-m);
     border-radius: var(--radius-circle);
     border-width: 2px;
     border-color: var(--color-peach);
@@ -397,43 +405,109 @@
     opacity: 1;
 }
 
-.choice-list--stack .choice-card__radio {
-    margin: 0 0 0 var(--space-m);
+/* Tiles (wide screens): side by side, equal width and height. */
+.choice-list--tiles {
+    flex-direction: row;
+    align-items: stretch;
+    margin-left: -6px;    /* cancels the tiles' 6 px side margins (USS has no calc) */
+    margin-right: -6px;
 }
 
-.choice-card__icon {
-    width: 56px;
-    height: 56px;
+.choice-list--tiles > .unity-button.choice-card,
+.choice-list--tiles > .unity-button.choice-card:hover,
+.choice-list--tiles > .unity-button.choice-card:focus,
+.choice-list--tiles > .unity-button.choice-card:active,
+.choice-list--tiles > .unity-button.choice-card:hover:active {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 132px;
+    margin: 0 6px var(--space-m) 6px;
+    padding-top: 44px;   /* room for the check circle in the corner, so every title starts at the same height */
+}
+
+.choice-list--tiles .choice-card__icon {
+    margin: 0 0 var(--space-m) 0;
+}
+
+.choice-list--tiles .choice-card__title,
+.choice-list--tiles .choice-card__hint {
+    -unity-text-align: upper-center;
+}
+
+.choice-list--tiles .choice-card__radio {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    margin: 0;
+}
+
+/* Gold glow (ShadowLayer added by Decorations), shown only when selected. */
+.shadow-layer--glow {
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-select);
+}
+
+.choice-card--selected > .shadow-layer--glow {
+    opacity: 1;
+}
+
+/* ---------- Switch (use instead of Unity's Toggle, which draws a desktop checkbox): a Button with
+   class="switch-row" containing a label and <VisualElement class="switch"><VisualElement class="switch__knob"/></VisualElement>.
+   Add .switch-row--on for "on". ---------- */
+
+.unity-button.switch-row,
+.unity-button.switch-row:hover,
+.unity-button.switch-row:focus,
+.unity-button.switch-row:active,
+.unity-button.switch-row:hover:active {
+    flex-direction: row;
+    align-items: center;
+    min-height: 48px;
+    margin: var(--space-s) 0;
+    padding: 0;
+    border-width: 0;
+    background-color: var(--color-transparent);
+}
+
+.switch-row__label {
+    flex-grow: 1;
+    flex-shrink: 1;
     margin-right: var(--space-m);
 }
 
-.choice-card__text {
-    flex-shrink: 1;
-    flex-grow: 1;
-    align-items: center;
+.switch {
+    width: 52px;
+    height: 32px;
+    flex-shrink: 0;
+    padding: 3px;
+    border-radius: 16px;
+    background-color: var(--color-peach);
+    transition-property: background-color;
+    transition-duration: var(--motion-select);
 }
 
-.choice-list--stack .choice-card__text {
-    align-items: flex-start;
+.switch__knob {
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-circle);
+    background-color: var(--color-surface);
+    transition-property: translate;
+    transition-duration: var(--motion-select);
+    transition-timing-function: ease-out-cubic;
 }
 
-.choice-card__title {
-    font-size: var(--font-heading);
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    -unity-text-align: middle-center;
+.switch-row--on .switch {
+    background-color: var(--color-primary);
 }
 
-.choice-card__hint {
-    font-size: var(--font-small);
-    color: var(--color-text-secondary);
-    margin-top: var(--space-xs);
-    -unity-text-align: middle-center;
+.switch-row--on .switch__knob {
+    translate: 20px 0;
 }
 
-.choice-list--stack .choice-card__title,
-.choice-list--stack .choice-card__hint {
-    -unity-text-align: middle-left;
-}
 
 /* ---------- Art slots (ArtLibrary: Om's PNG or a vector placeholder) ---------- */
 

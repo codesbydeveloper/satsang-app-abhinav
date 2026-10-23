@@ -6,7 +6,7 @@
             <ui:Label text="#mode.title" class="title text-center" />
             <ui:Label text="#mode.subtitle" class="body text-center text-secondary" />
 
-            <ui:VisualElement class="choice-list choice-list--stack">
+            <ui:VisualElement class="choice-list">
                 <ui:Button name="choice-sanatan" class="choice-card">
                     <ui:VisualElement class="art art--sanatan choice-card__icon" />
                     <ui:VisualElement class="choice-card__text">

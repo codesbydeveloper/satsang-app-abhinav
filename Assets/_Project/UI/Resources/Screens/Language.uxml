@@ -10,21 +10,21 @@
 
             <ui:VisualElement class="choice-list">
                 <ui:Button name="choice-en" class="choice-card">
-                    <ui:VisualElement class="choice-card__radio">
-                        <ui:VisualElement class="art art--check choice-card__check" />
-                    </ui:VisualElement>
                     <ui:VisualElement class="choice-card__text">
                         <ui:Label text="#language.name_en" class="choice-card__title" />
                         <ui:Label name="hint-en" class="choice-card__hint" />
                     </ui:VisualElement>
-                </ui:Button>
-                <ui:Button name="choice-gu" class="choice-card">
                     <ui:VisualElement class="choice-card__radio">
                         <ui:VisualElement class="art art--check choice-card__check" />
                     </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="choice-gu" class="choice-card">
                     <ui:VisualElement class="choice-card__text">
                         <ui:Label text="#language.name_gu" class="choice-card__title" />
                         <ui:Label name="hint-gu" class="choice-card__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
                     </ui:VisualElement>
                 </ui:Button>
             </ui:VisualElement>
