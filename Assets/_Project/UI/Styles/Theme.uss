@@ -626,3 +626,233 @@
 .app-scroll .unity-scroller--vertical .unity-base-slider__dragger-border {
     display: none;
 }
+
+/* ---------- Forms (Register, Login, Verify email, Forgot password) ---------- */
+
+.form-card {
+    margin-top: var(--space-l);
+    padding-top: var(--space-s);   /* the first .input brings its own top margin */
+}
+
+.input__hint {
+    font-size: var(--font-small);
+    color: var(--color-text-secondary);
+    margin: var(--space-xs) 0 0 var(--space-xs);
+}
+
+.form__error {
+    display: none;   /* FormField / screens show it when there is a message */
+    font-size: var(--font-small);
+    color: var(--color-error);
+    -unity-text-align: middle-center;
+    margin-top: var(--space-m);
+}
+
+.form__message {
+    display: none;
+    font-size: var(--font-body);
+    -unity-text-align: middle-center;
+    margin-top: var(--space-m);
+}
+
+.section-label {
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-text-secondary);
+    margin: var(--space-l) 0 0 var(--space-xs);
+}
+
+.auth__links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.auth__links > .unity-button.btn.btn--link,
+.auth__links > .unity-button.btn.btn--link:hover,
+.auth__links > .unity-button.btn.btn--link:active {
+    margin: 0 var(--space-s);
+    color: var(--color-primary);
+}
+
+/* Password fields: room for the eye button inside the box. */
+.input.input--password .unity-base-text-field__input {
+    padding-right: 52px;
+}
+
+.unity-button.input__eye,
+.unity-button.input__eye:hover,
+.unity-button.input__eye:focus,
+.unity-button.input__eye:active,
+.unity-button.input__eye:hover:active {
+    position: absolute;
+    right: 4px;
+    top: 0;
+    bottom: 0;
+    width: 44px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: var(--color-transparent);
+    align-items: center;
+    justify-content: center;
+}
+
+.input__eye-icon {
+    width: 24px;
+    height: 24px;
+    opacity: 0.5;
+    transition-property: opacity;
+    transition-duration: var(--motion-select);
+}
+
+.input__eye-icon--shown {
+    opacity: 1;
+}
+
+/* Six-box code input (CodeInput): the invisible field on top takes taps, typing and paste. */
+.code-input {
+    flex-direction: row;
+    justify-content: space-between;
+    margin: var(--space-l) 0 var(--space-s) 0;
+}
+
+.code-box {
+    width: 46px;
+    height: 58px;
+    border-radius: var(--radius-input);
+    border-width: 1.5px;
+    border-color: var(--color-peach);
+    background-color: var(--color-surface);
+    font-size: var(--font-heading);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    transition-property: border-color;
+    transition-duration: var(--motion-select);
+}
+
+.code-box--filled {
+    border-color: var(--color-gold);
+}
+
+.code-box--active {
+    border-color: var(--color-primary);
+    border-width: 2px;
+}
+
+.code-input--error .code-box {
+    border-color: var(--color-error);
+}
+
+.code-input__field {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    opacity: 0;   /* invisible but still focusable and tappable */
+}
+
+/* Busy button (BusyButton): the label hides, a small breathing diya shows; taps are ignored meanwhile. */
+.unity-button.btn.btn--busy,
+.unity-button.btn.btn--busy:hover,
+.unity-button.btn.btn--busy:active,
+.unity-button.btn.btn--busy:disabled {
+    color: var(--color-transparent);
+    opacity: 1;
+}
+
+.btn__busy {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+}
+
+/* ---------- Date select (Birthday): three themed dropdowns, label above like .input ---------- */
+
+.date-select {
+    flex-direction: row;
+    margin: var(--space-m) -4px 0 -4px;
+}
+
+.date-select__field {
+    flex-direction: column;
+    align-items: stretch;
+    flex-basis: 0;
+    flex-grow: 1;
+    min-width: 0;
+    margin: 0 4px;
+}
+
+.date-select__field--month {
+    flex-grow: 1.6;   /* month names are the longest */
+}
+
+.date-select__field > .unity-base-field__label {
+    min-width: 0;
+    margin: 0 0 var(--space-xs) var(--space-xs);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-text-secondary);
+}
+
+.date-select__field .unity-base-popup-field__input,
+.date-select__field:hover .unity-base-popup-field__input {
+    min-height: 52px;
+    margin: 0;
+    padding: 0 var(--space-s) 0 var(--space-m);
+    border-radius: var(--radius-input);
+    border-width: 1.5px;
+    border-color: var(--color-peach);
+    background-color: var(--color-surface);
+    transition-property: border-color;
+    transition-duration: var(--motion-select);
+}
+
+.date-select__field:focus .unity-base-popup-field__input {
+    border-color: var(--color-primary);
+}
+
+.date-select__field .unity-base-popup-field__text {
+    font-size: var(--font-body);
+    color: var(--color-text);
+}
+
+/* The dropdown list Unity opens over the screen. */
+.unity-base-dropdown__container-inner {
+    background-color: var(--color-surface);
+    border-radius: var(--radius-input);
+    border-width: 1.5px;
+    border-color: var(--color-peach);
+}
+
+.unity-base-dropdown__item {
+    min-height: 44px;
+}
+
+.unity-base-dropdown__label {
+    font-size: var(--font-body);
+    color: var(--color-text);
+    padding-left: var(--space-m);
+}
+
+.unity-base-dropdown__item:hover,
+.unity-base-dropdown__item:checked {
+    background-color: var(--color-peach);
+}
+
+.unity-base-dropdown .unity-scroller__low-button,
+.unity-base-dropdown .unity-scroller__high-button {
+    display: none;
+}
+
+.unity-base-dropdown .unity-scroller--vertical {
+    width: 4px;
+    min-width: 4px;
+    border-width: 0;
+    background-color: var(--color-transparent);
+}

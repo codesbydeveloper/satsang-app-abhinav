@@ -1,0 +1,4 @@
+.verify__success {
+    color: var(--color-success);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace SatsangSpark.UI.Screens
 {
-    /// <summary>Logged-out start screen: Log in / Create account (Part 5), language link, developer UI preview.</summary>
+    /// <summary>Logged-out start screen: Log in, Create account, language link, developer UI preview.</summary>
     public class WelcomeScreen : AppScreen
     {
         Button languageLink;
@@ -13,8 +13,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
-            OnClick("login-button", () => App.Screens.Push(new ComingSoonScreen("welcome.log_in")));
-            OnClick("register-button", () => App.Screens.Push(new ComingSoonScreen("welcome.create_account")));
+            OnClick("login-button", () => App.Screens.Push(new LoginScreen()));
+            OnClick("register-button", () => App.Screens.Push(new RegisterTypeScreen()));
             languageLink = OnClick("language-button", () => App.Screens.Push(new LanguageScreen(firstLaunch: false)));
 
             // Development builds (and the editor) only.

@@ -1,0 +1,3 @@
+.screen__content > .unity-button.btn.age-gate__button {
+    margin-top: var(--space-l);
+}

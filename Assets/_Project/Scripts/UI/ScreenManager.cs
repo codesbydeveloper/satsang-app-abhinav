@@ -19,6 +19,8 @@ namespace SatsangSpark.UI
         public AppServices Context { get; }
         public int FadeMs { get; set; } = AnimationConfig.Screen;
         public AppScreen Current => stack.Count == 0 ? null : stack[stack.Count - 1];
+        /// <summary>The screen Back returns to (null on the root screen).</summary>
+        public AppScreen Previous => stack.Count < 2 ? null : stack[stack.Count - 2];
         public int Count => stack.Count;
         public event Action<AppScreen> ScreenChanged;
 
@@ -68,6 +70,35 @@ namespace SatsangSpark.UI
             stack.RemoveAt(stack.Count - 1);
             Switch(top, Current, destroyFrom: true, back: true);
             return true;
+        }
+
+        /// <summary>
+        /// Leaves a whole flow in one step: removes the top screens while <paramref name="drop"/> says they belong to the
+        /// flow (e.g. the sign-up steps), then opens <paramref name="screen"/>. Back then skips the flow.
+        /// </summary>
+        public void ReplaceWhile(Func<AppScreen, bool> drop, AppScreen screen)
+        {
+            var from = Current;
+            while (stack.Count > 1 && drop(Current))
+            {
+                var removed = Current;
+                stack.RemoveAt(stack.Count - 1);
+                if (removed != from) removed.Destroy();
+            }
+            bool fromRemoved = !stack.Contains(from);
+            stack.Add(screen);
+            Switch(from, screen, destroyFrom: fromRemoved);
+        }
+
+        /// <summary>
+        /// Goes back from <paramref name="screen"/> without asking its OnBack (e.g. after the user confirmed
+        /// "Leave without verifying?", or tapped "Change email"). Does nothing if it is not the top screen or the root.
+        /// </summary>
+        public void PopWithoutAsking(AppScreen screen)
+        {
+            if (Current != screen || stack.Count <= 1) return;
+            stack.RemoveAt(stack.Count - 1);
+            Switch(screen, Current, destroyFrom: true, back: true);
         }
 
         /// <summary>Asks "Exit Satsang Spark?"; resolves true for Exit. Set by AppBootstrap (tests set a fake).</summary>

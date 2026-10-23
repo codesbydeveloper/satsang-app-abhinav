@@ -75,7 +75,7 @@ namespace SatsangSpark.Tests
         public void FirstLaunch_LoggedOut_ShowsLanguage()
         {
             Assert.IsFalse(settings.HasChosenLanguage);
-            Assert.AreEqual(StartScreen.Language, StartRoute.For(BootOutcome.LoggedOut, settings.HasChosenLanguage, settings.NeedsMode));
+            Assert.AreEqual(StartScreen.Language, StartRoute.For(BootOutcome.LoggedOut, settings.HasChosenLanguage, settings.NeedsProfileSetup, settings.NeedsMode));
         }
 
         [Test]
@@ -90,7 +90,7 @@ namespace SatsangSpark.Tests
             Assert.IsTrue(nextStart.HasChosenLanguage);
             nextStart.ApplySavedLanguage();
             Assert.AreEqual(Loc.Gujarati, Loc.Language);
-            Assert.AreEqual(StartScreen.Welcome, StartRoute.For(BootOutcome.LoggedOut, nextStart.HasChosenLanguage, nextStart.NeedsMode));
+            Assert.AreEqual(StartScreen.Welcome, StartRoute.For(BootOutcome.LoggedOut, nextStart.HasChosenLanguage, nextStart.NeedsProfileSetup, nextStart.NeedsMode));
         }
 
         [Test]
@@ -98,24 +98,24 @@ namespace SatsangSpark.Tests
         {
             api.Current = Session(mode: null);
             Assert.IsTrue(settings.NeedsMode);
-            Assert.AreEqual(StartScreen.Mode, StartRoute.For(BootOutcome.LoggedIn, true, settings.NeedsMode));
+            Assert.AreEqual(StartScreen.Mode, StartRoute.For(BootOutcome.LoggedIn, true, settings.NeedsProfileSetup, settings.NeedsMode));
 
             Wait(settings.SetMode(UserSettings.Satsang));
-            Assert.AreEqual(StartScreen.Home, StartRoute.For(BootOutcome.LoggedIn, true, settings.NeedsMode));
+            Assert.AreEqual(StartScreen.Home, StartRoute.For(BootOutcome.LoggedIn, true, settings.NeedsProfileSetup, settings.NeedsMode));
         }
 
         [TestCase(BootOutcome.UpdateRequired, StartScreen.UpdateRequired)]
         [TestCase(BootOutcome.Offline, StartScreen.Offline)]
         public void UpdateAndOffline_WinOverOnboarding(BootOutcome outcome, StartScreen expected)
         {
-            Assert.AreEqual(expected, StartRoute.For(outcome, hasChosenLanguage: false, needsMode: true));
+            Assert.AreEqual(expected, StartRoute.For(outcome, hasChosenLanguage: false, needsProfileSetup: true, needsMode: true));
         }
 
         [Test]
         public void ReturningLoggedInUser_GoesHome_EvenWithoutLocalLanguage()
         {
             api.Current = Session(mode: UserSettings.Sanatan);
-            Assert.AreEqual(StartScreen.Home, StartRoute.For(BootOutcome.LoggedIn, settings.HasChosenLanguage, settings.NeedsMode));
+            Assert.AreEqual(StartScreen.Home, StartRoute.For(BootOutcome.LoggedIn, settings.HasChosenLanguage, settings.NeedsProfileSetup, settings.NeedsMode));
             settings.AdoptAccountLanguage();   // reinstall: take the account's language
             Assert.AreEqual(Loc.Gujarati, Loc.Language);
             Assert.IsTrue(settings.HasChosenLanguage);

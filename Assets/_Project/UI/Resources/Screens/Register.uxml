@@ -1,0 +1,47 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Register.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:Label text="#register.title" class="title text-center" />
+            <ui:Label name="subtitle" class="body text-center text-secondary" />
+
+            <ui:VisualElement class="card form-card">
+                <ui:TextField name="email" label="#auth.email" placeholder-text="#auth.email_placeholder" class="input" />
+                <ui:Label name="email-error" class="input__error" />
+                <ui:Button name="login-instead" text="#register.login_instead" class="btn btn--link register__login-instead" />
+                <ui:TextField name="password" label="#auth.password" class="input" />
+                <ui:Label name="password-error" class="input__error" />
+                <ui:Label text="#auth.password_hint" class="input__hint" />
+                <ui:TextField name="confirm" label="#auth.confirm_password" class="input" />
+                <ui:Label name="confirm-error" class="input__error" />
+                <ui:TextField name="phone" label="#auth.phone" class="input" />
+                <ui:Label name="phone-error" class="input__error" />
+                <ui:Label text="#auth.phone_hint" class="input__hint" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="card form-card">
+                <ui:Button name="confirm-adult" class="switch-row">
+                    <ui:Label text="#register.confirm_adult" class="body switch-row__label" />
+                    <ui:VisualElement class="switch">
+                        <ui:VisualElement class="switch__knob" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="accept-policy" class="switch-row">
+                    <ui:Label text="#register.accept_policy" class="body switch-row__label" />
+                    <ui:VisualElement class="switch">
+                        <ui:VisualElement class="switch__knob" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:VisualElement class="auth__links">
+                    <ui:Button name="privacy-link" text="#register.privacy_link" class="btn btn--link" />
+                    <ui:Button name="terms-link" text="#register.terms_link" class="btn btn--link" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Label name="form-error" class="form__error" />
+            <ui:Button name="register-button" text="#welcome.create_account" class="btn" />
+            <ui:Button name="login-link" text="#register.have_account" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

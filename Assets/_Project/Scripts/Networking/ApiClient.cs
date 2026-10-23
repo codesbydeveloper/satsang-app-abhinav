@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
@@ -107,7 +108,9 @@ namespace SatsangSpark.Networking
             try
             {
                 var e = JObject.Parse(text)["error"];
-                if (e != null) return new ApiException(status, (string)e["code"] ?? "ERROR", (string)e["message"] ?? $"Request failed ({status})");
+                if (e != null)
+                    return new ApiException(status, (string)e["code"] ?? "ERROR", (string)e["message"] ?? $"Request failed ({status})",
+                        e["details"]?.ToObject<List<FieldError>>());
             }
             catch { /* not JSON */ }
             return new ApiException(status, "ERROR", $"Request failed ({status})");

@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="AgeGate.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:VisualElement class="screen__content screen__content--center">
+        <ui:VisualElement class="art art--lotus art--illustration" />
+        <ui:Label text="#age_gate.title" class="title text-center" />
+        <ui:Label text="#age_gate.message" class="body text-center text-secondary" />
+        <ui:Button name="start-button" text="#age_gate.back" class="btn age-gate__button" />
+    </ui:VisualElement>
+</ui:UXML>

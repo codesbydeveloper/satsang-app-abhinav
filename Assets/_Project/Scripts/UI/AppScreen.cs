@@ -72,13 +72,44 @@ namespace SatsangSpark.UI
             return button;
         }
 
+        bool submitting;
+        protected bool IsSubmitting => submitting;
+
+        /// <summary>
+        /// A form's main action: one request at a time (no double submit), the button shows the breathing diya while
+        /// it runs, API errors go to <paramref name="onError"/>. Logs only status and error code — never field values,
+        /// passwords or codes.
+        /// </summary>
+        protected async void Submit(Button button, Func<Task> work, Action<ApiException> onError)
+        {
+            if (submitting) return;
+            submitting = true;
+            var busy = BusyButton.Show(button);
+            try { await work(); }
+            catch (ApiException e)
+            {
+                if (!e.IsNetwork) Debug.LogWarning($"{GetType().Name}: call failed ({e.Status} {e.Code})");
+                onError?.Invoke(e);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                App?.Shell.Toast(Loc.Get("common.error"));
+            }
+            finally
+            {
+                busy.Dispose();
+                submitting = false;
+            }
+        }
+
         /// <summary>Runs async work from a button. Errors become a toast instead of being lost in an async void.</summary>
         protected async void Run(Func<Task> work)
         {
             try { await work(); }
             catch (ApiException e)
             {
-                if (!e.IsNetwork) Debug.LogWarning($"{GetType().Name}: {e.Status} {e.Code} {e.Message}");
+                if (!e.IsNetwork) Debug.LogWarning($"{GetType().Name}: call failed ({e.Status} {e.Code})");
                 App?.Shell.Toast(e.IsNetwork ? Loc.Get("common.offline_banner") : e.Message);
             }
             catch (Exception e)

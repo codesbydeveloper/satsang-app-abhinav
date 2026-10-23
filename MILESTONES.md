@@ -62,11 +62,23 @@
 - [x] Scrolling fix checked on the phone
 - [ ] Choice-card / word-wrap fix checked on the phone (English + Gujarati, Language, Mode, Motion preview); reduce motion on/off; Test Runner green; Om's artwork and exact colours
 
+### Part 5 – Register, Verify email, Login, Forgot password (branch `m1/auth`)
+- [x] Checked against the backend (routes + /api-docs.json): AuthService requests/responses match; added `phone` to RegisterRequest and validation `details` to ApiException
+- [x] Register: account type first (Independent / Parent); Independent → neutral birthday step (age gate before any personal detail, consent age from /meta/config, "ask a parent" screen, blocked for the rest of the session); then email, password (eye) + confirm, optional phone ("for account support only"), Privacy Policy & Terms switch (links in `AppLinks`, TODO URLs), "I am 18 or older" for parents only; inline validation, button disabled until valid, language sent; 409 EMAIL_TAKEN under Email with "Log in instead"
+- [x] Verify email: 6-box code (auto-advance, paste, numeric keyboard, auto-submit), resend with 60 s countdown, change email, shake on wrong code, celebrate + auto sign-in (API returns tokens), Back asks "Leave without verifying?"
+- [x] Login: 401 one generic message, 403 EMAIL_NOT_VERIFIED → resend + Verify, 429 message; success → Profile setup / Mode / Home
+- [x] Forgot password: same message whether or not the account exists; code + new password; "Password changed" → Login with email filled (backend signs out every device)
+- [x] Busy buttons (breathing diya, no double submit), keyboard types, Next between fields, keyboard avoidance, friendly network/server messages, no secrets in logs
+- [x] Profile setup placeholder ("coming in Part 6") with Log out
+- [x] EditMode tests: validation, age gate + birthday rules, error mapping, field mapping, login routing, ParseError details, dob only for independent, no secrets or DOB in logs; all keys in en + gu
+- [x] Backend (branch `m1/register-dob`): independent register with `dob` only, `POST /me/profile` for Part 6
+- [ ] Checked in Unity and on the phone (full flow, English + Gujarati); Test Runner green
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending
 - [x] API client, token storage, min-app-version check (written, not yet compiled in Unity)
-- [ ] Register (adult / parent), verify email, login, forgot/reset password
+- [x] Register (independent / parent), verify email, login, forgot/reset password — app (Part 5) + backend `m1/register-dob`
 - [ ] Avatar picker (16), DOB/age group, username availability check
 - [ ] Parent PIN, child profiles, profile switching, activity heartbeat
 - [ ] Account/profile deletion screens

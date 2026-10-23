@@ -200,6 +200,7 @@ namespace SatsangSpark.Core
                 screens.ResetTo(new SplashScreen());
                 var result = await BootFlow.Run(Application.version, Context.Auth.GetConfig, Context.Auth.TryResume, BootLog.Step);
                 if (this == null) return;   // app closed while waiting
+                if (result.Config != null) Context.Config = result.Config;
                 var settings = Context.Settings;
                 if (result.Outcome == BootOutcome.LoggedIn)
                 {
@@ -208,7 +209,7 @@ namespace SatsangSpark.Core
                     catch (Exception e) { Debug.LogException(e); }
                     if (this == null) return;
                 }
-                var start = StartRoute.For(result.Outcome, settings.HasChosenLanguage, settings.NeedsMode);
+                var start = StartRoute.For(result.Outcome, settings.HasChosenLanguage, settings.NeedsProfileSetup, settings.NeedsMode);
                 BootLog.Step($"Boot outcome: {result.Outcome} → {start} (language chosen: {settings.HasChosenLanguage}, " +
                              $"mode: {settings.Mode ?? "none"})");
                 Context.ShowStart(start, result);

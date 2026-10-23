@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Birthday.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <!-- Neutral age gate: no hint of any cut-off age anywhere on this screen. -->
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:VisualElement class="art art--lotus art--illustration" />
+            <ui:Label text="#birthday.title" class="title text-center" />
+            <ui:Label text="#birthday.subtitle" class="body text-center text-secondary" />
+
+            <ui:VisualElement class="card form-card">
+                <ui:VisualElement class="date-select">
+                    <ui:DropdownField name="day" label="#birthday.day" class="date-select__field date-select__field--day" />
+                    <ui:DropdownField name="month" label="#birthday.month" class="date-select__field date-select__field--month" />
+                    <ui:DropdownField name="year" label="#birthday.year" class="date-select__field date-select__field--year" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="birthday-error" class="form__error" />
+
+            <ui:Button name="continue-button" text="#common.continue" class="btn" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

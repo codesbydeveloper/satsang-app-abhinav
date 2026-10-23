@@ -1,0 +1,7 @@
+.form-card > .unity-button.btn.auth__forgot,
+.form-card > .unity-button.btn.auth__forgot:hover,
+.form-card > .unity-button.btn.auth__forgot:active {
+    align-self: flex-end;
+    margin-top: var(--space-xs);
+    padding: 0 var(--space-xs);
+}

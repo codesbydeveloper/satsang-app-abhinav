@@ -1,0 +1,27 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="VerifyEmail.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:VisualElement class="art art--mail art--illustration" />
+            <ui:Label text="#verify.title" class="title text-center" />
+            <ui:Label name="sent-to" class="body text-center text-secondary" />
+
+            <!-- Six boxes over one invisible numeric field (CodeInput): auto-advance, paste, auto-submit. -->
+            <ui:VisualElement name="code" class="code-input">
+                <ui:Label class="code-box" />
+                <ui:Label class="code-box" />
+                <ui:Label class="code-box" />
+                <ui:Label class="code-box" />
+                <ui:Label class="code-box" />
+                <ui:Label class="code-box" />
+                <ui:TextField name="code-field" class="code-input__field" />
+            </ui:VisualElement>
+            <ui:Label name="code-error" class="form__error" />
+            <ui:Label name="message" class="form__message verify__success" />
+
+            <ui:Button name="resend-button" text="#verify.resend" class="btn btn--secondary" />
+            <ui:Button name="change-email-button" text="#verify.change_email" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

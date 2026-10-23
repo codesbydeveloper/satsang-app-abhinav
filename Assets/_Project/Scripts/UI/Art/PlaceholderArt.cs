@@ -69,6 +69,13 @@ namespace SatsangSpark.UI
                     Circle(p, c, s * 0.5f, AnimationConfig.Peach);
                     Arrow(p, c, s * 0.42f, AnimationConfig.Primary);
                     break;
+                case "mail":
+                    Circle(p, c, s * 0.5f, AnimationConfig.Peach);
+                    Envelope(p, c, s * 0.5f);
+                    break;
+                case "eye":
+                    Eye(p, c, s);
+                    break;
                 default:   // "comingsoon" and any new slot without art yet
                     Circle(p, c, s * 0.5f, AnimationConfig.Peach);
                     Petal(p, c + new Vector2(0, s * 0.22f), s * 0.5f, s * 0.24f, 0f, AnimationConfig.Gold);
@@ -174,6 +181,45 @@ namespace SatsangSpark.UI
             p.LineTo(c + new Vector2(-s * 0.4f, s * 0.3f));
             p.ClosePath();
             p.Fill();
+        }
+
+        static void Envelope(Painter2D p, Vector2 c, float s)
+        {
+            var r = new Rect(c.x - s * 0.55f, c.y - s * 0.38f, s * 1.1f, s * 0.76f);
+            p.fillColor = AnimationConfig.Surface;
+            p.BeginPath();
+            p.MoveTo(new Vector2(r.xMin, r.yMin));
+            p.LineTo(new Vector2(r.xMax, r.yMin));
+            p.LineTo(new Vector2(r.xMax, r.yMax));
+            p.LineTo(new Vector2(r.xMin, r.yMax));
+            p.ClosePath();
+            p.Fill();
+            p.strokeColor = AnimationConfig.Primary;
+            p.lineWidth = s * 0.08f;
+            p.lineJoin = LineJoin.Round;
+            p.BeginPath();
+            p.MoveTo(new Vector2(r.xMin, r.yMin));
+            p.LineTo(new Vector2(r.xMax, r.yMin));
+            p.LineTo(new Vector2(r.xMax, r.yMax));
+            p.LineTo(new Vector2(r.xMin, r.yMax));
+            p.ClosePath();
+            p.MoveTo(new Vector2(r.xMin, r.yMin));
+            p.LineTo(new Vector2(c.x, c.y + s * 0.05f));
+            p.LineTo(new Vector2(r.xMax, r.yMin));
+            p.Stroke();
+        }
+
+        static void Eye(Painter2D p, Vector2 c, float s)
+        {
+            p.strokeColor = AnimationConfig.TextSecondary;
+            p.lineWidth = s * 0.08f;
+            p.BeginPath();
+            p.MoveTo(c + new Vector2(-s * 0.45f, 0));
+            p.QuadraticCurveTo(c + new Vector2(0, -s * 0.42f), c + new Vector2(s * 0.45f, 0));
+            p.QuadraticCurveTo(c + new Vector2(0, s * 0.42f), c + new Vector2(-s * 0.45f, 0));
+            p.ClosePath();
+            p.Stroke();
+            Circle(p, c, s * 0.13f, AnimationConfig.TextSecondary);
         }
 
         static void Arrow(Painter2D p, Vector2 c, float s, Color color)

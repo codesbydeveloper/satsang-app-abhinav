@@ -6,27 +6,29 @@ namespace SatsangSpark.Core
 {
     public enum BootOutcome { UpdateRequired, LoggedIn, LoggedOut, Offline }
 
-    public enum StartScreen { UpdateRequired, Offline, Language, Welcome, Mode, Home }
+    public enum StartScreen { UpdateRequired, Offline, Language, Welcome, ProfileSetup, Mode, Home }
 
     /// <summary>
-    /// Which screen follows the splash. First launch: Language → Welcome. Logged in: Mode (if the profile has none yet)
-    /// → Home. Logged out with a saved language: Welcome.
+    /// Which screen follows the splash, login or email verification. First launch: Language → Welcome.
+    /// Logged in: Profile setup (no playable profile yet) → Mode (profile has no mode yet) → Home.
+    /// Profile comes before Mode because the mode belongs to the profile.
     /// </summary>
     public static class StartRoute
     {
-        public static StartScreen For(BootOutcome outcome, bool hasChosenLanguage, bool needsMode)
+        public static StartScreen For(BootOutcome outcome, bool hasChosenLanguage, bool needsProfileSetup, bool needsMode)
         {
             switch (outcome)
             {
                 case BootOutcome.UpdateRequired: return StartScreen.UpdateRequired;
                 case BootOutcome.Offline: return StartScreen.Offline;
-                case BootOutcome.LoggedIn: return needsMode ? StartScreen.Mode : StartScreen.Home;
+                case BootOutcome.LoggedIn: return SignedIn(needsProfileSetup, needsMode);
                 default: return hasChosenLanguage ? StartScreen.Welcome : StartScreen.Language;
             }
         }
 
-        /// <summary>After login / registration (Part 5): Mode if the active profile has none yet, else Home.</summary>
-        public static StartScreen AfterLogin(bool needsMode) => needsMode ? StartScreen.Mode : StartScreen.Home;
+        /// <summary>After login, email verification or a resumed session.</summary>
+        public static StartScreen SignedIn(bool needsProfileSetup, bool needsMode) =>
+            needsProfileSetup ? StartScreen.ProfileSetup : needsMode ? StartScreen.Mode : StartScreen.Home;
     }
 
     public readonly struct BootResult

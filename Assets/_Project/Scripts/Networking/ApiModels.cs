@@ -76,8 +76,12 @@ namespace SatsangSpark.Networking
         public string accountType;        // "adult" | "parent"
         public string language = "en";
         public bool acceptPrivacyPolicy;
-        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public bool? confirmAdult;   // parents: true
-        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public ProfileInput profile; // adults only
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public bool? confirmAdult;   // required for parents ("I am 18 or older")
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string phone;         // optional, account support only (never a login)
+        // Independent ("adult") accounts only: date of birth YYYY-MM-DD (neutral age gate). Never sent for parents, never logged.
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string dob;
+        // Older one-step form (username + avatar + dob together). The app sends dob here and the profile later (POST /me/profile).
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public ProfileInput profile;
     }
 
     public class AppConfig

@@ -127,6 +127,19 @@ namespace SatsangSpark.Core
             }
         }
 
+        /// <summary>
+        /// Logged in but no playable profile yet: an adult without their own profile, or a parent without any child
+        /// profile. Profile setup (Part 6) comes first.
+        /// </summary>
+        public bool NeedsProfileSetup
+        {
+            get
+            {
+                var session = account.Current;
+                return session != null && (session.profiles == null || session.profiles.Count == 0);
+            }
+        }
+
         /// <summary>Logged in with a playable profile that has no mode yet: show the Mode screen before Home.</summary>
         public bool NeedsMode => ActiveProfile != null && Mode == null;
 

@@ -3,7 +3,8 @@
     <ui:VisualElement class="screen__content screen__content--center">
         <ui:VisualElement class="art art--comingsoon art--illustration" />
         <ui:Label name="title" class="title text-center" />
-        <ui:Label text="#comingsoon.part5" class="body text-center text-secondary" />
+        <ui:Label name="body" class="body text-center text-secondary" />
         <ui:Button name="back-button" text="#common.back" class="btn btn--secondary comingsoon__back" />
+        <ui:Button name="logout-button" text="#home.log_out" class="btn btn--secondary comingsoon__back" />
     </ui:VisualElement>
 </ui:UXML>

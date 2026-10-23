@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Login.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:VisualElement class="art art--logo art--hero-small" />
+            <ui:Label text="#login.title" class="title text-center" />
+            <ui:Label text="#login.subtitle" class="body text-center text-secondary" />
+
+            <ui:VisualElement class="card form-card">
+                <ui:TextField name="email" label="#auth.email" placeholder-text="#auth.email_placeholder" class="input" />
+                <ui:Label name="email-error" class="input__error" />
+                <ui:TextField name="password" label="#auth.password" class="input" />
+                <ui:Label name="password-error" class="input__error" />
+                <ui:Button name="forgot-button" text="#login.forgot" class="btn btn--link auth__forgot" />
+            </ui:VisualElement>
+
+            <ui:Label name="form-error" class="form__error" />
+            <ui:Button name="login-button" text="#welcome.log_in" class="btn" />
+            <ui:Button name="register-link" text="#login.create" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

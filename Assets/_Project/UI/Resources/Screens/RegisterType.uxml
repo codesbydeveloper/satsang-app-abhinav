@@ -1,0 +1,35 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="RegisterType.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:VisualElement class="art art--logo art--hero-small" />
+            <ui:Label text="#register.title" class="title text-center" />
+            <ui:Label text="#register.type_title" class="body text-center text-secondary" />
+
+            <ui:VisualElement class="choice-list">
+                <ui:Button name="type-independent" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#register.adult" class="choice-card__title" />
+                        <ui:Label text="#register.adult_hint" class="choice-card__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="type-parent" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#register.parent" class="choice-card__title" />
+                        <ui:Label text="#register.parent_hint" class="choice-card__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:Button name="continue-button" text="#common.continue" class="btn" />
+            <ui:Button name="login-link" text="#register.have_account" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

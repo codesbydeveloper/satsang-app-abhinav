@@ -1,0 +1,87 @@
+using SatsangSpark.Core;
+using SatsangSpark.Localization;
+using SatsangSpark.Networking;
+using UnityEngine.UIElements;
+
+namespace SatsangSpark.UI.Screens
+{
+    /// <summary>
+    /// Log in with email + password. Wrong login → one message that never says which part was wrong (401).
+    /// Email not verified (403) → a fresh code is sent and Verify email opens. Success → Profile setup / Mode / Home.
+    /// </summary>
+    public class LoginScreen : AppScreen
+    {
+        readonly string initialEmail;
+        FormField email, password;
+        Button submit;
+        Label formError;
+
+        public LoginScreen(string email = null) { initialEmail = email; }
+
+        protected override string UxmlPath => "Screens/Login";
+
+        protected override void OnCreate()
+        {
+            email = new FormField(Root, "email", FieldKind.Email, AuthValidation.Email);
+            password = new FormField(Root, "password", FieldKind.Password, p => string.IsNullOrEmpty(p) ? "validation.password_required" : null);
+            email.Next = password;
+            password.Submit = LogIn;
+            email.SetValue(initialEmail);
+
+            formError = Q<Label>("form-error");
+            submit = OnClick("login-button", LogIn);
+            OnClick("forgot-button", () => App.Screens.Push(new ForgotPasswordScreen(email.Trimmed)));
+            OnClick("register-link", () => App.Screens.Replace(new RegisterTypeScreen()));
+            email.Changed += UpdateState;
+            password.Changed += UpdateState;
+            KeyboardAvoider.Attach(Q<ScrollView>("scroll"));
+            UpdateState();
+        }
+
+        /// <summary>Fills the email when coming back from Forgot password.</summary>
+        public void Prefill(string value)
+        {
+            if (Root == null) return;
+            email.SetValue(value);
+            password.SetValue("");
+            UpdateState();
+        }
+
+        void UpdateState()
+        {
+            ShowFormError(null);
+            submit.SetEnabled(email.IsValid && password.IsValid);
+        }
+
+        void ShowFormError(string key)
+        {
+            formError.text = key == null ? "" : Loc.Get(key);
+            formError.style.display = key == null ? DisplayStyle.None : DisplayStyle.Flex;
+            if (key != null) Motion.GentleShake(formError);
+        }
+
+        void LogIn()
+        {
+            email.Touch();
+            password.Touch();
+            if (!email.IsValid || !password.IsValid || IsSubmitting) return;
+            string address = email.Trimmed;
+            Submit(submit, async () =>
+            {
+                await App.Auth.Login(address, password.Value);
+                password.SetValue("");
+                App.ShowSignedInStart();
+            }, async e =>
+            {
+                if (e.Code == "EMAIL_NOT_VERIFIED")
+                {
+                    try { await App.Auth.ResendCode(address); }
+                    catch (ApiException) { /* the Verify screen can resend */ }
+                    App.Screens.Push(new VerifyEmailScreen(address));
+                    return;
+                }
+                ShowFormError(AuthErrors.MessageKey(e));
+            });
+        }
+    }
+}

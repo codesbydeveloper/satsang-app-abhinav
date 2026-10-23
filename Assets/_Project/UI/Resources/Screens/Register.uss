@@ -1,0 +1,8 @@
+.form-card > .unity-button.btn.register__login-instead,
+.form-card > .unity-button.btn.register__login-instead:hover,
+.form-card > .unity-button.btn.register__login-instead:active {
+    align-self: flex-start;
+    margin-top: 0;
+    color: var(--color-primary);
+}
+
