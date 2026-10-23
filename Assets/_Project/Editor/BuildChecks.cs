@@ -5,8 +5,10 @@ using UnityEditor.Build.Reporting;
 namespace SatsangSpark.Editor
 {
     /// <summary>
-    /// Makes sure the project-wide Input Actions asset exists (when the editor loads and before every player build).
-    /// Without it, Input System 1.20.1 fails builds with "Destroy may not be called from edit mode".
+    /// Keeps the project's input setup correct, when the editor loads and before every player build:
+    /// - Active Input Handling = "Input System Package (New)" only ("Both" is not supported on Android);
+    /// - the project-wide Input Actions asset exists (without it Input System 1.20.1 fails builds with
+    ///   "Destroy may not be called from edit mode").
     /// </summary>
     [InitializeOnLoad]
     public class BuildChecks : IPreprocessBuildWithReport
@@ -15,7 +17,9 @@ namespace SatsangSpark.Editor
         {
             EditorApplication.delayCall += () =>
             {
-                if (!EditorApplication.isPlayingOrWillChangePlaymode) AppSetup.EnsureProjectWideInputActions();
+                if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+                AppSetup.EnsureProjectWideInputActions();
+                if (!AppSetup.UsesInputSystemOnly()) AppSetup.UseInputSystemOnly();   // asks to restart Unity
             };
         }
 
@@ -23,6 +27,10 @@ namespace SatsangSpark.Editor
 
         public void OnPreprocessBuild(BuildReport report)
         {
+            if (!AppSetup.UsesInputSystemOnly())
+                throw new BuildFailedException(
+                    "Active Input Handling must be 'Input System Package (New)' (the project's single input choice; 'Both' is not " +
+                    "supported on Android). Run Satsang Spark > Setup > Use Input System Only, restart Unity, then build again.");
             if (AppSetup.EnsureProjectWideInputActions() || AppSetup.AssignedThisSession)
                 throw new BuildFailedException(
                     "Project-wide Input Actions were just set up (Assets/_Project/Settings/InputSystem_Actions.inputactions) and Unity is " +

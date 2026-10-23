@@ -49,6 +49,14 @@ namespace SatsangSpark.Localization
             return key;
         }
 
+        /// <summary>The text in a specific language, whatever the current one is (e.g. the bilingual Language screen title).</summary>
+        public static string GetIn(string language, string key, params object[] args)
+        {
+            if (TryGet(language, key, out var text) || TryGet(FallbackLanguage, key, out text))
+                return Format(text, args);
+            return key;
+        }
+
         static bool TryGet(string language, string key, out string text)
         {
             text = null;

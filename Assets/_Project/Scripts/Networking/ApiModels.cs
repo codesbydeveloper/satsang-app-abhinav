@@ -10,9 +10,29 @@ namespace SatsangSpark.Networking
         public long id;
         public string email;
         public string accountType;        // "adult" | "parent"
-        public string preferredLanguage;  // "en" | "gu"
+        public string phone;
+        public string language;           // "en" | "gu" (the backend field is "language", not "preferredLanguage")
         public bool emailVerified;
+        public bool parentPinSet;
     }
+
+    /// <summary>PATCH /profiles/{id}. Null fields are not sent. The PIN is only needed when a parent edits a child from parent mode.</summary>
+    public class ProfilePatch
+    {
+        public int? avatarId;
+        public string language;           // "en" | "gu"
+        public string mode;               // "sanatan" | "satsang"
+        public string pin;
+    }
+
+    /// <summary>PATCH /me. Null fields are not sent.</summary>
+    public class AccountPatch
+    {
+        public string language;           // "en" | "gu"
+    }
+
+    public class ProfileResponse { public ProfileView profile; }
+    public class AccountResponse { public AccountView account; }
 
     public class ProfileView
     {

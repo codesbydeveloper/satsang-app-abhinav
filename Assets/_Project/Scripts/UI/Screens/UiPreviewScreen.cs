@@ -20,12 +20,13 @@ namespace SatsangSpark.UI.Screens
         {
             SetText(Q<Label>("depth"), "preview.depth", depth);
             OnClick("back-button", () => App.Screens.Back());
-            OnClick("language-button", WelcomeScreen.ToggleLanguage);
+            OnClick("language-button", () => Run(() => App.Settings.SetLanguage(Loc.Language == Loc.English ? Loc.Gujarati : Loc.English)));
             OnClick("toast-button", () => App.Shell.Toast(Loc.Get("preview.toast_message")));
             OnClick("confirm-button", ShowConfirm);
             OnClick("loading-button", ShowLoading);
             OnClick("banner-button", () => App.Shell.BannerForced = !App.Shell.BannerForced);
             OnClick("push-button", () => App.Screens.Push(new UiPreviewScreen(depth + 1)));
+            OnClick("mode-button", () => App.Screens.Push(new ModeScreen(onboarding: false)));
         }
 
         protected override void OnDestroy()

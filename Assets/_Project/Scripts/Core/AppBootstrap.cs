@@ -19,7 +19,6 @@ namespace SatsangSpark.Core
     [RequireComponent(typeof(UIDocument))]
     public class AppBootstrap : MonoBehaviour
     {
-        const string LanguagePrefKey = "ss_lang";
         const string EnglishPath = "Assets/_Project/Localization/en.json";
         const string GujaratiPath = "Assets/_Project/Localization/gu.json";
         const string PanelSettingsPath = "Assets/_Project/UI/Settings/PanelSettings.asset";
@@ -91,14 +90,17 @@ namespace SatsangSpark.Core
 
             var api = new ApiClient(new PlayerPrefsTokenStore());
             var auth = new AuthService(api);
-            BootLog.Step($"Services created (ApiClient → {SafeBaseUrl()})");
+            var settings = new UserSettings(new PlayerPrefsStore(), auth);
+            settings.ApplySavedLanguage();
+            BootLog.Step($"Services created (ApiClient → {SafeBaseUrl()}); language {Loc.Language} " +
+                         $"({(settings.HasChosenLanguage ? "saved" : "not chosen yet: first launch")})");
 
             var doc = GetComponent<UIDocument>();
             shell = new AppShell(doc.rootVisualElement);
             BootLog.Step($"Shell loaded from Resources/{AppShell.UxmlPath}.uxml; on a panel: {(shell.Root.panel != null ? "yes" : "NO – nothing will draw")}");
             var storeUrl = StoreLinks.For(Application.platform, Application.identifier, appStoreId);
 
-            Context = new AppServices(api, auth, shell, Boot, storeUrl);
+            Context = new AppServices(api, auth, shell, settings, Boot, storeUrl);
             Context.Screens = new ScreenManager(shell.ScreenLayer, Context);
             Context.Screens.ScreenChanged += OnScreenChanged;
             Context.Screens.ConfirmExit = ConfirmExit;
@@ -154,15 +156,8 @@ namespace SatsangSpark.Core
                 Debug.LogError($"AppBootstrap: assign {EnglishPath} and {GujaratiPath} in the inspector.");
             if (englishStrings != null) Loc.Load(Loc.English, englishStrings.text);
             if (gujaratiStrings != null) Loc.Load(Loc.Gujarati, gujaratiStrings.text);
-
-            var saved = PlayerPrefs.GetString(LanguagePrefKey, Loc.English);
-            if (Loc.HasLanguage(saved)) Loc.SetLanguage(saved);
-            BootLog.Step($"Strings loaded (en: {(englishStrings != null ? "yes" : "MISSING")}, gu: {(gujaratiStrings != null ? "yes" : "MISSING")}); language {Loc.Language}");
-            Loc.LanguageChanged += () =>
-            {
-                PlayerPrefs.SetString(LanguagePrefKey, Loc.Language);
-                PlayerPrefs.Save();
-            };
+            // The saved language is applied by UserSettings in Start (it owns saving it too).
+            BootLog.Step($"Strings loaded (en: {(englishStrings != null ? "yes" : "MISSING")}, gu: {(gujaratiStrings != null ? "yes" : "MISSING")})");
         }
 
         /// <summary>Config → version check → resume stored session. Also used by "Try again".</summary>
@@ -177,22 +172,18 @@ namespace SatsangSpark.Core
                 screens.ResetTo(new SplashScreen());
                 var result = await BootFlow.Run(Application.version, Context.Auth.GetConfig, Context.Auth.TryResume, BootLog.Step);
                 if (this == null) return;   // app closed while waiting
-                BootLog.Step($"Boot outcome: {result.Outcome}");
-                switch (result.Outcome)
+                var settings = Context.Settings;
+                if (result.Outcome == BootOutcome.LoggedIn)
                 {
-                    case BootOutcome.UpdateRequired:
-                        screens.ResetTo(new UpdateRequiredScreen(Application.version, result.Config.minAppVersion));
-                        break;
-                    case BootOutcome.LoggedIn:
-                        screens.ResetTo(new HomeScreen());
-                        break;
-                    case BootOutcome.LoggedOut:
-                        screens.ResetTo(new WelcomeScreen());
-                        break;
-                    default:
-                        screens.ResetTo(new OfflineScreen());
-                        break;
+                    settings.AdoptAccountLanguage();
+                    try { await settings.SyncPending(); }   // choices saved while offline
+                    catch (Exception e) { Debug.LogException(e); }
+                    if (this == null) return;
                 }
+                var start = StartRoute.For(result.Outcome, settings.HasChosenLanguage, settings.NeedsMode);
+                BootLog.Step($"Boot outcome: {result.Outcome} → {start} (language chosen: {settings.HasChosenLanguage}, " +
+                             $"mode: {settings.Mode ?? "none"})");
+                Context.ShowStart(start, result);
             }
             catch (Exception e)
             {
@@ -228,13 +219,12 @@ namespace SatsangSpark.Core
 
         static bool BackPressed()
         {
-            // The Input System reports the Android back button / back gesture as the Escape key.
+            // Input System Package (New) only (CLAUDE.md). It reports the Android back button / back gesture as the
+            // Escape key; taps reach UI Toolkit through the "UI" map of the project-wide Input Actions.
 #if ENABLE_INPUT_SYSTEM
             return Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
-#elif ENABLE_LEGACY_INPUT_MANAGER
-            return Input.GetKeyDown(KeyCode.Escape);
 #else
-            return false;
+            return false;   // Active Input Handling is not "Input System Package (New)": BuildChecks blocks such builds
 #endif
         }
 

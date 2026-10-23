@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using SatsangSpark.Core;
 using SatsangSpark.Localization;
 using SatsangSpark.Networking;
 using UnityEngine;
@@ -7,23 +8,50 @@ using UnityEngine.UIElements;
 
 namespace SatsangSpark.UI.Screens
 {
-    /// <summary>Placeholder for the Home tab (Milestone 2). Shows who is logged in and offers Log out.</summary>
+    /// <summary>
+    /// Placeholder for the Home tab (Milestone 2). Shows who is logged in and the chosen path, and opens the Mode and
+    /// Language screens for testing until the Settings screen exists.
+    /// </summary>
     public class HomeScreen : AppScreen
     {
+        Label signedIn, modeInfo;
+        Button modeButton;
+
         protected override string UxmlPath => "Screens/Home";
 
         protected override void OnCreate()
         {
-            OnClick("language-button", WelcomeScreen.ToggleLanguage);
+            signedIn = Q<Label>("signed-in");
+            modeInfo = Q<Label>("mode-info");
+            modeButton = OnClick("mode-button", () => App.Screens.Push(new ModeScreen(onboarding: false)));
+            OnClick("language-button", () => App.Screens.Push(new LanguageScreen(firstLaunch: false)));
             OnClick("logout-button", LogOut);
             var preview = OnClick("preview-button", () => App.Screens.Push(new UiPreviewScreen()));
             preview.style.display = Debug.isDebugBuild ? DisplayStyle.Flex : DisplayStyle.None;
+
+            Loc.LanguageChanged += Refresh;          // the mode name is an argument: re-translate it
+            App.Settings.ModeChanged += Refresh;
         }
 
-        protected override void OnShow()
+        protected override void OnDestroy()
         {
-            SetText(Q<Label>("signed-in"), "home.signed_in_as", ActiveUsername(App.Auth.Current) ?? "—");
+            Loc.LanguageChanged -= Refresh;
+            App.Settings.ModeChanged -= Refresh;
         }
+
+        protected override void OnShow() => Refresh();
+
+        void Refresh()
+        {
+            SetText(signedIn, "home.signed_in_as", ActiveUsername(App.Auth.Current) ?? "—");
+            var mode = App.Settings.Mode;
+            if (mode == null) SetText(modeInfo, "home.mode_none");
+            else SetText(modeInfo, "home.mode_info", Loc.Get(ModeNameKey(mode)));
+            // A parent in parent mode has no playable profile, so there is no mode to choose.
+            modeButton.style.display = App.Settings.ActiveProfile != null ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        internal static string ModeNameKey(string mode) => mode == UserSettings.Satsang ? "mode.satsang" : "mode.sanatan";
 
         static string ActiveUsername(AuthResponse session)
         {

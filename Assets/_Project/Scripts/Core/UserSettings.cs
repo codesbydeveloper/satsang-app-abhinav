@@ -1,0 +1,181 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using SatsangSpark.Localization;
+using SatsangSpark.Networking;
+using UnityEngine;
+
+namespace SatsangSpark.Core
+{
+    public enum SaveResult
+    {
+        Saved,          // stored on the server
+        SavedOnDevice,  // no connection: kept on this device, sent on the next start (SyncPending)
+        NoProfile,      // no active playable profile (logged out, or a parent in parent mode)
+    }
+
+    /// <summary>
+    /// The user's language and mode (Sanatan / Satsang). Screens and the later Settings screen change them only here.
+    /// Language: chosen on the device (first launch) and, when logged in, saved to the account (PATCH /me) and the
+    /// active profile (PATCH /profiles/{id}). Mode: belongs to the active profile (PATCH /profiles/{id}).
+    /// Both are written on the device first, so a missing connection never loses the choice.
+    /// </summary>
+    public sealed class UserSettings
+    {
+        public const string Sanatan = "sanatan";
+        public const string Satsang = "satsang";
+
+        public const string LanguageKey = "ss_lang";
+        public const string PendingLanguageKey = "ss_pending_lang";
+        public const string PendingModePrefix = "ss_pending_mode_";
+
+        readonly IKeyValueStore store;
+        readonly IAccountApi account;
+
+        public event Action ModeChanged;
+
+        public UserSettings(IKeyValueStore store, IAccountApi account)
+        {
+            this.store = store;
+            this.account = account;
+        }
+
+        public static bool IsValidMode(string mode) => mode == Sanatan || mode == Satsang;
+
+        // ---- Language ----
+
+        /// <summary>False on first launch: the Language screen is shown before Welcome.</summary>
+        public bool HasChosenLanguage => Loc.HasLanguage(store.Get(LanguageKey));
+
+        public string Language => Loc.Language;
+
+        /// <summary>At start-up: switch Loc to the language saved on this device (if any).</summary>
+        public void ApplySavedLanguage()
+        {
+            var saved = store.Get(LanguageKey);
+            if (Loc.HasLanguage(saved)) Loc.SetLanguage(saved);
+        }
+
+        /// <summary>
+        /// After resuming a session on a device without a saved language (e.g. a reinstall): use the account's language.
+        /// </summary>
+        public void AdoptAccountLanguage()
+        {
+            if (HasChosenLanguage) return;
+            var lang = account.Current?.account?.language;
+            if (!Loc.HasLanguage(lang)) return;
+            store.Set(LanguageKey, lang);
+            Loc.SetLanguage(lang);
+        }
+
+        /// <summary>
+        /// Saves the language on the device and switches the UI at once (before the first await). When logged in, the
+        /// returned task also saves it to the account and active profile; failures there are kept for SyncPending.
+        /// </summary>
+        public Task SetLanguage(string language)
+        {
+            if (!Loc.HasLanguage(language)) throw new ArgumentException($"Unknown language '{language}'.", nameof(language));
+            store.Set(LanguageKey, language);
+            Loc.SetLanguage(language);
+            if (account.Current == null) return Task.CompletedTask;
+            store.Set(PendingLanguageKey, language);
+            return SyncLanguage();
+        }
+
+        async Task<bool> SyncLanguage()
+        {
+            var lang = store.Get(PendingLanguageKey);
+            if (lang == null || account.Current == null) return true;
+            try
+            {
+                await account.UpdateAccount(new AccountPatch { language = lang });
+                var profile = ActiveProfile;
+                if (profile != null) await account.UpdateProfile(profile.id, new ProfilePatch { language = lang });
+                if (store.Get(PendingLanguageKey) == lang) store.Delete(PendingLanguageKey);
+                return true;
+            }
+            catch (ApiException e) when (IsRetryable(e)) { return false; }
+            catch (ApiException e)
+            {
+                store.Delete(PendingLanguageKey);   // rejected by the server: retrying would not help
+                Debug.LogWarning($"UserSettings: language not saved on the server: {e.Code} {e.Message}");
+                return false;
+            }
+        }
+
+        // ---- Mode ----
+
+        public ProfileView ActiveProfile
+        {
+            get
+            {
+                var session = account.Current;
+                if (session?.activeProfileId == null || session.profiles == null) return null;
+                return session.profiles.FirstOrDefault(p => p.id == session.activeProfileId.Value);
+            }
+        }
+
+        /// <summary>The active profile's mode: a not-yet-synced choice on this device wins over the server value.</summary>
+        public string Mode
+        {
+            get
+            {
+                var profile = ActiveProfile;
+                if (profile == null) return null;
+                var pending = store.Get(PendingModePrefix + profile.id);
+                return IsValidMode(pending) ? pending : (IsValidMode(profile.mode) ? profile.mode : null);
+            }
+        }
+
+        /// <summary>Logged in with a playable profile that has no mode yet: show the Mode screen before Home.</summary>
+        public bool NeedsMode => ActiveProfile != null && Mode == null;
+
+        /// <summary>
+        /// Saves the mode for the active profile. Network or server (5xx) errors keep it on the device
+        /// (SavedOnDevice); a 4xx rejection throws ApiException and nothing is kept.
+        /// </summary>
+        public async Task<SaveResult> SetMode(string mode)
+        {
+            if (!IsValidMode(mode)) throw new ArgumentException($"Unknown mode '{mode}'.", nameof(mode));
+            var profile = ActiveProfile;
+            if (profile == null) return SaveResult.NoProfile;
+
+            store.Set(PendingModePrefix + profile.id, mode);
+            ModeChanged?.Invoke();
+            return await SyncMode(profile.id, throwOnReject: true) ? SaveResult.Saved : SaveResult.SavedOnDevice;
+        }
+
+        async Task<bool> SyncMode(long profileId, bool throwOnReject)
+        {
+            var key = PendingModePrefix + profileId;
+            var mode = store.Get(key);
+            if (mode == null) return true;
+            try
+            {
+                await account.UpdateProfile(profileId, new ProfilePatch { mode = mode });
+                if (store.Get(key) == mode) store.Delete(key);
+                return true;
+            }
+            catch (ApiException e) when (IsRetryable(e)) { return false; }
+            catch (ApiException e)
+            {
+                store.Delete(key);
+                ModeChanged?.Invoke();
+                if (throwOnReject) throw;
+                Debug.LogWarning($"UserSettings: mode not saved on the server: {e.Code} {e.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>Sends choices that were saved while offline. Called after the session is resumed at start-up.</summary>
+        public async Task SyncPending()
+        {
+            if (account.Current == null) return;
+            await SyncLanguage();
+            var profile = ActiveProfile;
+            if (profile != null) await SyncMode(profile.id, throwOnReject: false);
+        }
+
+        static bool IsRetryable(ApiException e) => e.IsNetwork || e.Status >= 500;
+    }
+}

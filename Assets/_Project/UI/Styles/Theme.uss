@@ -298,3 +298,145 @@
     border-color: var(--color-primary-light);
     border-top-color: var(--color-primary);
 }
+
+/* ---------- Choice cards (Language, Mode): a big tappable card, one selected at a time ---------- */
+
+.choice-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 32px -8px 0 -8px;   /* cancels the cards' 8px side margins (USS has no calc) */
+}
+
+.choice-list--stack {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.unity-button.choice-card,
+.unity-button.choice-card:hover,
+.unity-button.choice-card:focus,
+.unity-button.choice-card:hover:focus,
+.unity-button.choice-card:active,
+.unity-button.choice-card:hover:active {
+    flex-grow: 1;
+    flex-basis: 300px;
+    min-height: 220px;
+    margin: 0 var(--space-xs) var(--space-m) var(--space-xs);
+    padding: var(--space-l) var(--space-m);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-m);
+    border-width: 4px;
+    border-bottom-width: 10px;
+    border-color: var(--color-border);
+    background-color: var(--color-surface);
+    transition-property: scale, border-color, background-color;
+    transition-duration: 0.12s;
+}
+
+.unity-button.choice-card:active,
+.unity-button.choice-card:hover:active {
+    scale: 0.98 0.98;
+}
+
+.choice-list--stack > .unity-button.choice-card,
+.choice-list--stack > .unity-button.choice-card:hover,
+.choice-list--stack > .unity-button.choice-card:focus,
+.choice-list--stack > .unity-button.choice-card:active,
+.choice-list--stack > .unity-button.choice-card:hover:active {
+    flex-basis: auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    margin: 0 0 var(--space-m) 0;
+}
+
+.unity-button.choice-card.choice-card--selected,
+.unity-button.choice-card.choice-card--selected:hover,
+.unity-button.choice-card.choice-card--selected:focus,
+.unity-button.choice-card.choice-card--selected:active,
+.unity-button.choice-card.choice-card--selected:hover:active {
+    border-color: var(--color-primary);
+    background-color: var(--color-surface-alt);
+}
+
+.choice-card__check {
+    width: 56px;
+    height: 56px;
+    margin-bottom: var(--space-s);
+    border-radius: var(--radius-round);
+    border-width: 6px;
+    border-color: var(--color-border);
+    background-color: var(--color-surface);
+}
+
+.choice-list--stack .choice-card__check {
+    margin: 0 var(--space-m) 0 0;
+}
+
+.choice-card--selected .choice-card__check {
+    border-color: var(--color-surface);
+    background-color: var(--color-primary);
+}
+
+.choice-card__icon {
+    width: 120px;
+    height: 120px;
+    margin-right: var(--space-m);
+    border-radius: var(--radius-round);
+    background-color: var(--color-primary-light);
+}
+
+.choice-card__text {
+    flex-shrink: 1;
+    flex-grow: 1;
+    align-items: center;
+}
+
+.choice-list--stack .choice-card__text {
+    align-items: flex-start;
+}
+
+.choice-card__title {
+    font-size: var(--font-size-l);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-text);
+    margin: 0;
+}
+
+.choice-card__hint {
+    font-size: var(--font-size-s);
+    color: var(--color-text-muted);
+    margin: var(--space-xs) 0 0 0;
+}
+
+.choice-card__title,
+.choice-card__hint {
+    -unity-text-align: middle-center;
+}
+
+.choice-list--stack .choice-card__title,
+.choice-list--stack .choice-card__hint {
+    -unity-text-align: middle-left;
+}
+
+/* Small text link (e.g. "Language: English") */
+.unity-button.btn.btn--link,
+.unity-button.btn.btn--link:hover,
+.unity-button.btn.btn--link:focus,
+.unity-button.btn.btn--link:active,
+.unity-button.btn.btn--link:hover:active {
+    min-height: 88px;
+    font-size: var(--font-size-s);
+    color: var(--color-text-muted);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.logo--small {
+    width: 160px;
+    height: 160px;
+    border-width: 12px;
+}

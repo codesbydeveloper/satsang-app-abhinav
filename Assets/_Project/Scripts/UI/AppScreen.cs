@@ -1,6 +1,8 @@
 using System;
+using System.Threading.Tasks;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
+using SatsangSpark.Networking;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -65,6 +67,22 @@ namespace SatsangSpark.UI
             var button = Q<Button>(name);
             button.clicked += action;
             return button;
+        }
+
+        /// <summary>Runs async work from a button. Errors become a toast instead of being lost in an async void.</summary>
+        protected async void Run(Func<Task> work)
+        {
+            try { await work(); }
+            catch (ApiException e)
+            {
+                if (!e.IsNetwork) Debug.LogWarning($"{GetType().Name}: {e.Status} {e.Code} {e.Message}");
+                App?.Shell.Toast(e.IsNetwork ? Loc.Get("common.offline_banner") : e.Message);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                App?.Shell.Toast(Loc.Get("common.error"));
+            }
         }
 
         /// <summary>Localized text set from code; kept up to date when the language changes.</summary>

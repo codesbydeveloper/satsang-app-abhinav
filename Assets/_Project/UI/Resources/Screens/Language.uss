@@ -1,0 +1,7 @@
+.language__content {
+    padding-top: var(--space-xl);
+}
+
+.language__title {
+    margin-bottom: 0;
+}

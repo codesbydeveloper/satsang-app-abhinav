@@ -136,6 +136,14 @@ namespace SatsangSpark.Editor
         public static bool HasProjectWideUiActions() =>
             InputSystem.actions != null && InputSystem.actions.FindActionMap("UI") != null;
 
+        /// <summary>True when Active Input Handling is "Input System Package (New)" only (the project's single choice).</summary>
+        public static bool UsesInputSystemOnly()
+        {
+            var handler = new SerializedObject(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings"))
+                .FindProperty("activeInputHandler");
+            return handler != null && handler.intValue == InputHandlingNew;
+        }
+
         /// <summary>
         /// Active Input Handling = "Input System Package (New)" only ("Both" shows a warning in Unity 6.3). The Android
         /// back button arrives as Keyboard.escapeKey. Unity must restart after a change.
@@ -151,6 +159,7 @@ namespace SatsangSpark.Editor
                 return;
             }
             if (handler.intValue == InputHandlingNew) return;
+            Debug.Log($"[AppSetup] Active Input Handling was {handler.intValue} (0 = old Input Manager, 2 = Both); setting 'Input System Package (New)'.");
 
             handler.intValue = InputHandlingNew;
             playerSettings.ApplyModifiedPropertiesWithoutUndo();

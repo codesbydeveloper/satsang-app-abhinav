@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Mode.uss" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content mode__content">
+            <ui:Label text="#mode.title" class="title text-center" />
+            <ui:Label text="#mode.subtitle" class="body text-center text-muted" />
+
+            <ui:VisualElement class="choice-list choice-list--stack">
+                <ui:Button name="choice-sanatan" class="choice-card">
+                    <ui:VisualElement class="choice-card__icon mode__icon--sanatan" />
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#mode.sanatan" class="choice-card__title" />
+                        <ui:Label text="#mode.sanatan_desc" class="choice-card__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__check mode__check" />
+                </ui:Button>
+                <ui:Button name="choice-satsang" class="choice-card">
+                    <ui:VisualElement class="choice-card__icon mode__icon--satsang" />
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#mode.satsang" class="choice-card__title" />
+                        <ui:Label text="#mode.satsang_desc" class="choice-card__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__check mode__check" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:Button name="continue-button" text="#common.continue" class="btn" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

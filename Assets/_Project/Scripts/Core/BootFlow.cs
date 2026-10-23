@@ -6,6 +6,29 @@ namespace SatsangSpark.Core
 {
     public enum BootOutcome { UpdateRequired, LoggedIn, LoggedOut, Offline }
 
+    public enum StartScreen { UpdateRequired, Offline, Language, Welcome, Mode, Home }
+
+    /// <summary>
+    /// Which screen follows the splash. First launch: Language → Welcome. Logged in: Mode (if the profile has none yet)
+    /// → Home. Logged out with a saved language: Welcome.
+    /// </summary>
+    public static class StartRoute
+    {
+        public static StartScreen For(BootOutcome outcome, bool hasChosenLanguage, bool needsMode)
+        {
+            switch (outcome)
+            {
+                case BootOutcome.UpdateRequired: return StartScreen.UpdateRequired;
+                case BootOutcome.Offline: return StartScreen.Offline;
+                case BootOutcome.LoggedIn: return needsMode ? StartScreen.Mode : StartScreen.Home;
+                default: return hasChosenLanguage ? StartScreen.Welcome : StartScreen.Language;
+            }
+        }
+
+        /// <summary>After login / registration (Part 5): Mode if the active profile has none yet, else Home.</summary>
+        public static StartScreen AfterLogin(bool needsMode) => needsMode ? StartScreen.Mode : StartScreen.Home;
+    }
+
     public readonly struct BootResult
     {
         public readonly BootOutcome Outcome;

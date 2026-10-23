@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Language.uss" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content language__content">
+            <ui:VisualElement class="logo logo--small" />
+            <!-- Title and hints are set from code in both languages at once (Loc.GetIn). -->
+            <ui:Label name="title-en" class="title text-center language__title" />
+            <ui:Label name="title-gu" class="title text-center language__title" />
+
+            <ui:VisualElement class="choice-list">
+                <ui:Button name="choice-en" class="choice-card">
+                    <ui:VisualElement class="choice-card__check" />
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#language.name_en" class="choice-card__title" />
+                        <ui:Label name="hint-en" class="choice-card__hint" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="choice-gu" class="choice-card">
+                    <ui:VisualElement class="choice-card__check" />
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#language.name_gu" class="choice-card__title" />
+                        <ui:Label name="hint-gu" class="choice-card__hint" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:Button name="continue-button" text="#common.continue" class="btn" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

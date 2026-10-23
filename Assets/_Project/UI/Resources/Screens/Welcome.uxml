@@ -2,13 +2,18 @@
     <Style src="Welcome.uss" />
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content welcome__content">
-            <ui:VisualElement class="logo" />
-            <ui:Label text="#app.name" class="title-xl" />
-            <ui:Label text="#welcome.title" class="title text-center" />
-            <ui:Label text="#welcome.subtitle" class="body text-center text-muted" />
-            <ui:Button name="language-button" text="#common.switch_language" class="btn btn--secondary" />
-            <ui:Button name="preview-button" text="#preview.open" class="btn btn--text" />
-            <ui:Label text="#common.placeholder_note" class="placeholder-note" />
+            <ui:VisualElement class="welcome__hero">
+                <ui:VisualElement class="logo" />
+                <ui:Label text="#app.name" class="title-xl" />
+                <ui:Label text="#welcome.tagline" class="body text-center text-muted welcome__tagline" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="welcome__actions">
+                <ui:Button name="login-button" text="#welcome.log_in" class="btn" />
+                <ui:Button name="register-button" text="#welcome.create_account" class="btn btn--secondary" />
+                <ui:Button name="language-button" class="btn btn--link" />
+                <ui:Button name="preview-button" text="#preview.open" class="btn btn--text" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

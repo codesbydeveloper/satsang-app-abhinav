@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ComingSoon.uss" />
+    <ui:VisualElement class="screen__content screen__content--center">
+        <ui:VisualElement class="icon-circle" />
+        <ui:Label name="title" class="title text-center" />
+        <ui:Label text="#comingsoon.part5" class="body text-center text-muted" />
+        <ui:Button name="back-button" text="#common.back" class="btn btn--secondary comingsoon__back" />
+    </ui:VisualElement>
+</ui:UXML>

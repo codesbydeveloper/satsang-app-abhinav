@@ -1,0 +1,16 @@
+.mode__content {
+    padding-top: var(--space-xl);
+}
+
+/* Placeholder art: Om's icons replace these circles later. */
+.mode__icon--sanatan {
+    background-color: var(--color-primary-light);
+}
+
+.mode__icon--satsang {
+    background-color: #E9D3EC;
+}
+
+.choice-list--stack .mode__check {
+    margin: 0 0 0 var(--space-m);
+}

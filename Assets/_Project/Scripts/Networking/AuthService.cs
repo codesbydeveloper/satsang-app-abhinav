@@ -3,8 +3,17 @@ using System.Threading.Tasks;
 
 namespace SatsangSpark.Networking
 {
+    /// <summary>The account calls UserSettings needs (a fake implements it in tests).</summary>
+    public interface IAccountApi
+    {
+        /// <summary>The current session (account, profiles, active profile), or null when logged out.</summary>
+        AuthResponse Current { get; }
+        Task<ProfileView> UpdateProfile(long profileId, ProfilePatch patch);
+        Task<AccountView> UpdateAccount(AccountPatch patch);
+    }
+
     /// <summary>Milestone 1 account calls. Screens call this, never ApiClient directly.</summary>
-    public class AuthService
+    public class AuthService : IAccountApi
     {
         readonly ApiClient api;
         public AuthResponse Current { get; private set; }
@@ -30,6 +39,27 @@ namespace SatsangSpark.Networking
             if (string.IsNullOrEmpty(api.Tokens.RefreshToken)) return null;
             try { return await Store(api.Post<AuthResponse>("/auth/refresh", new { refreshToken = api.Tokens.RefreshToken }, false)); }
             catch (ApiException e) when (e.Status >= 400 && e.Status < 500) { api.Tokens.Clear(); return null; }
+        }
+
+        /// <summary>PATCH /profiles/{id} (avatar, language, mode). Keeps <see cref="Current"/> in step with the server.</summary>
+        public async Task<ProfileView> UpdateProfile(long profileId, ProfilePatch patch)
+        {
+            var updated = (await api.Patch<ProfileResponse>($"/profiles/{profileId}", patch))?.profile;
+            var list = Current?.profiles;
+            if (updated != null && list != null)
+            {
+                int i = list.FindIndex(p => p.id == updated.id);
+                if (i >= 0) list[i] = updated;
+            }
+            return updated;
+        }
+
+        /// <summary>PATCH /me (account language). Keeps <see cref="Current"/> in step with the server.</summary>
+        public async Task<AccountView> UpdateAccount(AccountPatch patch)
+        {
+            var updated = (await api.Patch<AccountResponse>("/me", patch))?.account;
+            if (updated != null && Current != null) Current.account = updated;
+            return updated;
         }
 
         public async Task Logout()

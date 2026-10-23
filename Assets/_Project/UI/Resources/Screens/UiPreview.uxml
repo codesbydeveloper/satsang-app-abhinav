@@ -21,6 +21,7 @@
             <ui:Button name="loading-button" text="#preview.loading" class="btn" />
             <ui:Button name="banner-button" text="#preview.banner" class="btn btn--secondary" />
             <ui:Button name="push-button" text="#preview.push" class="btn btn--secondary" />
+            <ui:Button name="mode-button" text="#preview.mode" class="btn btn--secondary" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>
