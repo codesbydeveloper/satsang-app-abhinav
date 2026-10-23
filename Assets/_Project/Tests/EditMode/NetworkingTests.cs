@@ -1,6 +1,9 @@
+using System;
 using Newtonsoft.Json;
 using NUnit.Framework;
 using SatsangSpark.Networking;
+using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace SatsangSpark.Tests
 {
@@ -51,6 +54,42 @@ namespace SatsangSpark.Tests
         public void UpdateRequired_ComparesVersions(string installed, string minimum, bool expected)
         {
             Assert.AreEqual(expected, AuthService.IsUpdateRequired(installed, minimum));
+        }
+
+        [TestCase(ApiEnvironment.Development, "http://localhost:3000/api/v1")]
+        [TestCase(ApiEnvironment.Staging, "https://staging.example/api/v1")]
+        [TestCase(ApiEnvironment.Production, "https://api.example/api/v1")]
+        public void ApiSettings_PicksUrlForEnvironment(ApiEnvironment env, string expected)
+        {
+            var s = ScriptableObject.CreateInstance<ApiSettings>();
+            try
+            {
+                s.stagingUrl = "https://staging.example/api/v1/";
+                s.productionUrl = "https://api.example/api/v1";
+                s.environment = env;
+                Assert.AreEqual(expected, s.BaseUrl);
+            }
+            finally { Object.DestroyImmediate(s); }
+        }
+
+        [Test]
+        public void ApiSettings_EmptyUrlThrows()
+        {
+            var s = ScriptableObject.CreateInstance<ApiSettings>();
+            try
+            {
+                s.environment = ApiEnvironment.Production;
+                Assert.Throws<InvalidOperationException>(() => _ = s.BaseUrl);
+            }
+            finally { Object.DestroyImmediate(s); }
+        }
+
+        [Test]
+        public void ApiConfig_LoadsSettingsAssetFromResources()
+        {
+            ApiConfig.Settings = null;
+            Assert.IsNotNull(ApiConfig.Settings);
+            StringAssert.StartsWith("http", ApiConfig.BaseUrl);
         }
     }
 }

@@ -33,8 +33,11 @@
 Payments release only on approval of each milestone (see contract 11.1).
 
 ## This repo: satsang-spark-app
-- Unity 6 (6000.0.x), C#, Android + iOS (iOS built with Xcode). Use Git LFS for large assets and a standard Unity `.gitignore`.
+- Unity 6000.3.27f1 LTS (Unity 6.3 LTS; everyone uses exactly this version, as in `ProjectSettings/ProjectVersion.txt`), C#, Android + iOS (iOS built with Xcode). Note: Unity 6.0 LTS support ended 16 Oct 2026; Loyadham approved Unity 6.3 LTS (6000.3.27f1) in writing on 22 Oct 2026.
+- Android targets API 36 (Android 16), so the portrait lock is ignored on large screens (tablets, foldables). All UI must also work in landscape on tablets.
+- All runtime scripts compile into `Project.Runtime` (`Assets/_Project/Scripts/Project.Runtime.asmdef`); server URLs live in `Assets/_Project/Settings/Resources/ApiSettings.asset`. Use Git LFS for large assets and a standard Unity `.gitignore`.
 - Gujarati text: HarfBuzz-based shaping plugin + Noto Sans Gujarati (TextMeshPro alone cannot shape Gujarati).
+- **UI decision (Oct 2026, after the Gujarati test passed on Android; iPhone test pending):** the whole app uses **UI Toolkit** with the **Advanced text generator** (Unity's built-in HarfBuzz shaping; Project Settings → UI Toolkit → Enable Advanced Text stays on). Fonts: Noto Sans with Noto Sans Gujarati as fallback (`Assets/_Project/Fonts`, set in `UI/Settings/PanelTextSettings.asset`). No uGUI/TextMeshPro for app screens.
 - Networking: one API client class generated from the backend's `/api-docs.json`; access token + rotating refresh token; send the app version so the server can enforce `minAppVersion` from `/meta/config`.
 - Offline-first: cache content and queue actions locally; the server verifies and finalises everything.
 - Bhakti Blast uses the Block Blast Puzzle Toolkit (purchased in Loyadham's Unity Asset Store account). Cricket Quest ships as a visible "Coming Soon" screen with a trailer (Apple guideline 2.3.1).

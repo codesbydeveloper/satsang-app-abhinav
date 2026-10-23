@@ -10,8 +10,33 @@ namespace SatsangSpark.Networking
 {
     public static class ApiConfig
     {
-        // Android emulator: http://10.0.2.2:3000/api/v1. Production must be https.
-        public static string BaseUrl = "http://localhost:3000/api/v1";
+        static ApiSettings settings;
+
+        /// <summary>Loaded from Resources/ApiSettings (Assets/_Project/Settings/Resources). Tests may assign their own.</summary>
+        public static ApiSettings Settings
+        {
+            get
+            {
+                if (settings == null) settings = Resources.Load<ApiSettings>(ApiSettings.ResourcePath);
+                if (settings == null) throw new InvalidOperationException("ApiSettings asset not found in a Resources folder.");
+                return settings;
+            }
+            set => settings = value;
+        }
+
+        public static string BaseUrl => Settings.BaseUrl;
+    }
+
+    static class AsyncOperationExtensions
+    {
+        // Explicit Task wrapper so the code does not depend on Unity's built-in AsyncOperation awaiter.
+        public static Task AsTask(this AsyncOperation op)
+        {
+            if (op.isDone) return Task.CompletedTask;
+            var tcs = new TaskCompletionSource<bool>();
+            op.completed += _ => tcs.TrySetResult(true);
+            return tcs.Task;
+        }
     }
 
     /// <summary>
@@ -68,7 +93,7 @@ namespace SatsangSpark.Networking
             if (auth && !string.IsNullOrEmpty(Tokens.AccessToken)) req.SetRequestHeader("Authorization", "Bearer " + Tokens.AccessToken);
             req.timeout = 20;
 
-            await req.SendWebRequest();
+            await req.SendWebRequest().AsTask();
 
             if (req.result == UnityWebRequest.Result.ConnectionError)
                 throw new ApiException(0, "NETWORK", "Cannot reach the server. Check your internet connection.");
