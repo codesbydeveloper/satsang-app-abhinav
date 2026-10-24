@@ -1,0 +1,46 @@
+.profile-setup__step {
+    margin-bottom: var(--space-s);
+}
+
+.profile-setup__rules {
+    margin-top: var(--space-s);
+}
+
+.profile-setup__rule {
+    margin-top: var(--space-xs);
+}
+
+/* Step 2: big preview with the username under it. */
+.profile-setup__preview {
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.profile-setup__preview-avatar {
+    width: 120px;
+    height: 120px;
+}
+
+.profile-setup__preview-avatar > .avatar {
+    width: 120px;
+    height: 120px;
+}
+
+.profile-setup__preview-name {
+    margin: var(--space-s) 0 0 0;
+}
+
+.profile-setup__avatars {
+    margin-top: var(--space-l);
+    padding: var(--space-m);
+}
+
+.profile-setup__loading {
+    align-items: center;
+    padding: var(--space-l) 0;
+}
+
+.profile-setup__chip {
+    align-self: center;
+    margin-top: var(--space-s);
+}

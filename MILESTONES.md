@@ -75,12 +75,30 @@
 - [x] Backend (branch `m1/register-dob`): independent register with `dob` only, `POST /me/profile` for Part 6
 - [ ] Checked in Unity and on the phone (full flow, English + Gujarati); Test Runner green
 
+### Part 6 – Profile setup, independent accounts (branch `m1/profile-setup`)
+- [x] Checked against the backend: GET /avatars, GET /usernames/check (`available` / `reason`), POST /me/profile `{ username, avatarId, mode }`, GET /me (profiles with `ageGroup` + `mode`, `activeProfileId`)
+- [x] Routing: independent without profile → Profile setup → Mode → Home; parent without children → parent placeholder (Part 8); profile without mode → Mode; complete → Home
+- [x] Step 1 username: live check (500 ms debounce, stale answers ignored, answers remembered case-insensitively), ✓ Available / ✗ Already taken / ✗ Not allowed / format messages / "couldn't check" (offline: server checks on create); rules match the backend; "the only name other people will see"; no suggestions (backend has none)
+- [x] Step 2 avatar: 16 from GET /avatars, 4 per row on phones, 6 when wide, gold border + glow + check bloom, big preview with the username, "Customize avatar – Coming soon" chip; Om's PNGs from `Art/avatars/<id>.png`, vector placeholder (animal / human + number) until then
+- [x] Mode screen creates the profile in one request; new access token + active profile stored; 409 PROFILE_EXISTS → refresh session → Home; USERNAME_* / DUPLICATE → back to step 1 with the message; no internet → choices kept; busy button; soft celebration + "Welcome, …!"
+- [x] Back: step 2 → step 1; step 1 → "Log out and come back later?"
+- [x] Age-group badge (9 contract names, en + gu, from the server only); Home shows avatar, username, badge and path, rest "coming soon"
+- [x] Reusable for Part 8: `UsernameField`, `UsernameChecker`, `AvatarPicker`, `AvatarImage`, `AgeGroupBadge`
+- [x] `ProfileView` no longer reads `dob` (the server still sends it to the owner; the app drops it)
+- [x] EditMode tests (ProfileSetupTests): username rules + reason mapping, live check (debounce, stale, cache, offline), create errors, request body, session update, routing, avatar selection + grid columns, age groups en + gu, no DOB kept or logged
+- [x] Backend (branch `m1/profile-setup`): refresh moves an independent session without an active profile into its profile (PROFILE_EXISTS recovery) + tests
+- [x] Compiled outside the Editor with Unity's Roslyn (runtime + EditMode tests)
+- [x] Checked on an Android phone (English + Gujarati): login → username → avatar → path → Home
+- [x] Fixed after the phone test: keyboard stayed open on the avatar step; Back navigated while the keyboard was open; dark blinking oval ("t e") from Unity's mobile input box / a field left focused off-screen. Now global (`SoftKeyboard`): close on screen/step change, main button and tap outside; Back only closes an open keyboard; mobile input box hidden; focus only on visible fields; `KeyboardTests`
+- [ ] Keyboard fixes re-checked on the phone
+- [ ] Test Runner green in Unity; checked on the phone (English + Gujarati, phone + tablet/landscape); Gujarati age-group names reviewed by Loyadham; Om's avatar artwork
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending
 - [x] API client, token storage, min-app-version check (written, not yet compiled in Unity)
 - [x] Register (independent / parent), verify email, login, forgot/reset password — app (Part 5) + backend `m1/register-dob`
-- [ ] Avatar picker (16), DOB/age group, username availability check
+- [x] Avatar picker (16), DOB/age group, username availability check — Part 6 (child profiles: Part 8)
 - [ ] Parent PIN, child profiles, profile switching, activity heartbeat
 - [ ] Account/profile deletion screens
 - [ ] Wireframes + visual design approved by Loyadham

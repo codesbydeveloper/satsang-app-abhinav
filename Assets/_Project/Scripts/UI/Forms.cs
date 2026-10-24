@@ -80,7 +80,7 @@ namespace SatsangSpark.UI
         {
             Touched = true;
             Refresh();
-            if (Next != null) Next.Field.schedule.Execute(() => Next.Field.Focus());
+            if (Next != null) SoftKeyboard.FocusIfShown(Next.Field);
             else Submit?.Invoke();
         }
 
@@ -198,7 +198,7 @@ namespace SatsangSpark.UI
         }
 
         public string Value => field.value ?? "";
-        public void Focus() => field.schedule.Execute(() => field.Focus());
+        public void Focus() => SoftKeyboard.FocusIfShown(field);
 
         public void Clear()
         {

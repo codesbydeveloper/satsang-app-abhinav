@@ -1,0 +1,70 @@
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SatsangSpark.UI
+{
+    /// <summary>
+    /// One of the 16 fixed avatars (contract: 10 animal, 6 human), as a circle. Shows Om's artwork from
+    /// Assets/_Project/UI/Resources/Art/avatars/&lt;avatarId&gt;.png when it exists (1.png … 16.png, the ids of GET /avatars);
+    /// otherwise a themed vector placeholder (animal or human silhouette) with the avatar number. Id 0 = nothing
+    /// chosen yet (an empty peach circle). Size comes from USS (class "avatar") or the constructor.
+    /// </summary>
+    public sealed class AvatarImage : VisualElement
+    {
+        public const string ClassName = "avatar";
+        public const string PlaceholderClass = "avatar--placeholder";
+        public const string EmptyClass = "avatar--empty";
+        public const string ResourceFolder = "Art/avatars";
+        public const int Count = 16, AnimalCount = 10;
+
+        readonly Label number;
+        string kind;
+        bool placeholder = true;
+
+        public int AvatarId { get; private set; }
+
+        public static string ResourcePath(int avatarId) => ResourceFolder + "/" + avatarId;
+
+        /// <summary>
+        /// Kind when only the id is known (a profile has just avatarId): the fixed V1 set is seeded as ids 1–10 animal,
+        /// 11–16 human (backend migration 001). GET /avatars sends the kind itself.
+        /// </summary>
+        public static string KindOf(int avatarId) => avatarId > AnimalCount ? "human" : "animal";
+
+        public AvatarImage(float size = 0)
+        {
+            AddToClassList(ClassName);
+            pickingMode = PickingMode.Ignore;
+            if (size > 0)
+            {
+                style.width = size;
+                style.height = size;
+            }
+            number = new Label { pickingMode = PickingMode.Ignore };
+            number.AddToClassList("avatar__number");
+            Add(number);
+            generateVisualContent += Draw;
+            Set(0);
+        }
+
+        public void Set(int avatarId, string avatarKind = null)
+        {
+            AvatarId = avatarId;
+            kind = avatarKind ?? KindOf(avatarId);
+            var texture = avatarId > 0 ? Resources.Load<Texture2D>(ResourcePath(avatarId)) : null;
+            placeholder = texture == null;
+            style.backgroundImage = texture != null ? new StyleBackground(texture) : new StyleBackground(StyleKeyword.None);
+            EnableInClassList(PlaceholderClass, placeholder);
+            EnableInClassList(EmptyClass, avatarId <= 0);
+            bool showNumber = placeholder && avatarId > 0;
+            number.text = showNumber ? avatarId.ToString() : "";
+            number.style.display = showNumber ? DisplayStyle.Flex : DisplayStyle.None;
+            MarkDirtyRepaint();
+        }
+
+        void Draw(MeshGenerationContext mgc)
+        {
+            if (placeholder) PlaceholderArt.DrawAvatar(AvatarId, kind, mgc.painter2D, contentRect);
+        }
+    }
+}

@@ -14,6 +14,7 @@ namespace SatsangSpark.UI
     ///   .art.art--KEY                                       → Om's image or a vector placeholder (ArtLibrary)
     ///   .ambient-background                                 → slow floating golden petals
     ///   .diya-loader                                        → breathing diya (loading)
+    ///   TextField                                           → no mobile input box (SoftKeyboard)
     /// </summary>
     public static class Decorations
     {
@@ -40,6 +41,7 @@ namespace SatsangSpark.UI
             root.Query(className: ChoiceLayout.ListClass).ForEach(ChoiceLayout.Attach);
             root.Query<Label>().ForEach(TextFit.Attach);
             root.Query<Button>().ForEach(TextFit.Attach);
+            root.Query<TextField>().ForEach(SoftKeyboard.Configure);   // no Unity mobile input box above the keyboard
         }
     }
 

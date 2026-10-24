@@ -55,6 +55,7 @@ namespace SatsangSpark.UI
             popupCancel.clicked += () => ClosePopup(false);
             Motion.FxLayer = Q("fx-layer");
             datePicker = new DatePicker(Root);
+            SoftKeyboard.CloseOnTapOutside(Root);   // a tap outside a text field closes the keyboard
             Decorations.Apply(Root);   // shadows (popup card, toast, buttons), diya loader
 
             loc = new LocBinder(Root);

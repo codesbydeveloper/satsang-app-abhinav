@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using SatsangSpark.Networking;
+
+namespace SatsangSpark.Core
+{
+    /// <summary>
+    /// Username rules. They mirror the backend exactly (src/utils/schemas.js `username` + src/utils/usernameFilter.js
+    /// USERNAME_RE): trimmed, NFC, 3–20 characters, letters (any script, so Gujarati too) with their marks, digits,
+    /// "_" and "." only. Case-insensitive on the server ("Asha" and "asha" are the same name). Each method returns a
+    /// Loc key, or null when the value is fine. Blocked words and taken names are only known to the server.
+    /// </summary>
+    public static class UsernameRules
+    {
+        public const int Min = 3, Max = 20;
+
+        static readonly Regex Allowed = new Regex(@"^[\p{L}\p{M}\p{N}_.]+$");
+
+        /// <summary>What is sent to the server: trimmed and NFC-normalised (as the server stores it).</summary>
+        public static string Clean(string raw)
+        {
+            var s = (raw ?? "").Trim();
+            try { return s.Normalize(NormalizationForm.FormC); }
+            catch (ArgumentException) { return s; }   // invalid UTF-16 (lone surrogate): the format check rejects it
+        }
+
+        /// <summary>The key used to compare names (the server compares lower case).</summary>
+        public static string CompareKey(string raw) => Clean(raw).ToLowerInvariant();
+
+        public static string Validate(string raw)
+        {
+            var s = Clean(raw);
+            if (s.Length == 0) return "username.error.required";
+            if (s.Any(char.IsWhiteSpace)) return "username.error.spaces";
+            if (!Allowed.IsMatch(s)) return "username.error.characters";
+            if (s.Length < Min) return "username.error.too_short";
+            if (s.Length > Max) return "username.error.too_long";
+            return null;
+        }
+
+        /// <summary>The `reason` of GET /usernames/check (INVALID_FORMAT | BLOCKED_WORD | RESERVED | TAKEN) → message.</summary>
+        public static string ReasonKey(string reason)
+        {
+            switch (reason)
+            {
+                case "TAKEN": return "username.taken";
+                case "INVALID_FORMAT": return "username.error.characters";
+                default: return "username.not_allowed";   // BLOCKED_WORD, RESERVED (never says which word)
+            }
+        }
+
+        public static UsernameState ReasonState(string reason) =>
+            reason == "TAKEN" ? UsernameState.Taken : reason == "INVALID_FORMAT" ? UsernameState.Invalid : UsernameState.NotAllowed;
+    }
+
+    public enum UsernameState
+    {
+        Empty,
+        Waiting,     // typing: the check runs once the user pauses
+        Invalid,     // format (length, characters, spaces)
+        Checking,    // asking the server
+        Available,
+        Taken,
+        NotAllowed,  // blocked word or reserved name
+        Unchecked,   // could not ask the server (offline, rate limit): allowed, the server checks again on create
+    }
+
+    /// <summary>
+    /// Live username check: waits until the user stops typing (~500 ms), checks the format on the device, then asks
+    /// the server (GET /usernames/check). Older answers are ignored once the text has changed. Answers are kept per
+    /// name (case-insensitive) so going back to an earlier name is instant. Shared by Profile setup and Add child.
+    /// </summary>
+    public sealed class UsernameChecker
+    {
+        public const int DebounceMs = 500;
+
+        readonly Func<string, Task<UsernameCheck>> check;
+        readonly Func<int, Task> delay;
+        readonly Dictionary<string, (UsernameState state, string key)> answers = new Dictionary<string, (UsernameState, string)>();
+        int version;
+
+        public UsernameState State { get; private set; } = UsernameState.Empty;
+
+        /// <summary>Loc key of the message under the field (null: nothing to say).</summary>
+        public string MessageKey { get; private set; }
+
+        /// <summary>The cleaned name the state belongs to.</summary>
+        public string Name { get; private set; } = "";
+
+        public event Action Changed;
+
+        /// <param name="check">GET /usernames/check (AuthService.CheckUsername).</param>
+        /// <param name="delay">Waits the debounce time (UI: the element scheduler; tests: completes at once).</param>
+        public UsernameChecker(Func<string, Task<UsernameCheck>> check, Func<int, Task> delay)
+        {
+            this.check = check;
+            this.delay = delay;
+        }
+
+        /// <summary>Available, or not checkable right now (the server checks again when the profile is created).</summary>
+        public bool CanContinue => State == UsernameState.Available || State == UsernameState.Unchecked;
+
+        public bool IsError => State == UsernameState.Invalid || State == UsernameState.Taken || State == UsernameState.NotAllowed;
+
+        /// <summary>Call on every change of the text.</summary>
+        public async Task Update(string raw)
+        {
+            int mine = ++version;
+            Name = UsernameRules.Clean(raw);
+            if (Name.Length == 0)
+            {
+                Set(UsernameState.Empty, null);
+                return;
+            }
+            Set(UsernameState.Waiting, null);
+            await delay(DebounceMs);
+            if (mine != version) return;   // typed again meanwhile
+
+            var formatKey = UsernameRules.Validate(Name);
+            if (formatKey != null)
+            {
+                Set(UsernameState.Invalid, formatKey);
+                return;
+            }
+            var compare = UsernameRules.CompareKey(Name);
+            if (answers.TryGetValue(compare, out var known))
+            {
+                Set(known.state, known.key);
+                return;
+            }
+
+            Set(UsernameState.Checking, "username.checking");
+            try
+            {
+                var result = await check(Name);
+                if (mine != version) return;
+                var answer = result != null && result.available
+                    ? (UsernameState.Available, "username.available")
+                    : (UsernameRules.ReasonState(result?.reason), UsernameRules.ReasonKey(result?.reason));
+                answers[compare] = answer;
+                Set(answer.Item1, answer.Item2);
+            }
+            catch (ApiException e)
+            {
+                if (mine != version) return;
+                Set(UsernameState.Unchecked, e.IsRateLimited ? "username.check_later" : "username.check_offline");
+            }
+        }
+
+        /// <summary>The server refused the name when the profile was created (e.g. taken a moment ago).</summary>
+        public void Reject(string name, UsernameState state, string key)
+        {
+            var clean = UsernameRules.Clean(name);
+            if (state != UsernameState.Invalid) answers[UsernameRules.CompareKey(clean)] = (state, key);
+            version++;   // a pending check must not overwrite this
+            Name = clean;
+            Set(state, key);
+        }
+
+        void Set(UsernameState state, string key)
+        {
+            State = state;
+            MessageKey = key;
+            Changed?.Invoke();
+        }
+    }
+
+    /// <summary>The nine age groups of contract section 3.3 (server keys as in backend src/utils/ageGroup.js) → Loc key.</summary>
+    public static class AgeGroups
+    {
+        public static readonly string[] ServerKeys =
+        {
+            "Shishu", "Bals/Balikas A", "Bals/Balikas B", "Bals/Balikas C", "Kishors/Kishoris A", "Kishors/Kishoris B",
+            "Yuvak/Yuvatis A", "Yuvaks/Yuvatis B", "Vadil",
+        };
+
+        static readonly string[] LocKeys =
+        {
+            "age_group.shishu", "age_group.bals_a", "age_group.bals_b", "age_group.bals_c", "age_group.kishors_a",
+            "age_group.kishors_b", "age_group.yuvak_a", "age_group.yuvak_b", "age_group.vadil",
+        };
+
+        /// <summary>Null for an unknown or missing group (the badge is then hidden). Never computed on the phone.</summary>
+        public static string LocKey(string serverKey)
+        {
+            int i = Array.IndexOf(ServerKeys, serverKey);
+            return i < 0 ? null : LocKeys[i];
+        }
+    }
+
+    public enum ProfileCreateOutcome { ProfileExists, Username, ParentRequired, Network, Other }
+
+    /// <summary>Errors of POST /me/profile → what the app does next (see ModeScreen).</summary>
+    public static class ProfileCreateErrors
+    {
+        public static ProfileCreateOutcome Classify(ApiException e)
+        {
+            if (e.IsNetwork) return ProfileCreateOutcome.Network;
+            if (e.Code == "PROFILE_EXISTS") return ProfileCreateOutcome.ProfileExists;
+            if (e.Code == "PARENT_ACCOUNT_REQUIRED") return ProfileCreateOutcome.ParentRequired;
+            if (UsernameStateOf(e) != null) return ProfileCreateOutcome.Username;
+            return ProfileCreateOutcome.Other;
+        }
+
+        /// <summary>USERNAME_TAKEN / _BLOCKED_WORD / _RESERVED / _INVALID_FORMAT, 409 DUPLICATE (two people took the
+        /// same name at the same moment) or a VALIDATION_ERROR on "username" → the state for the field; else null.</summary>
+        public static UsernameState? UsernameStateOf(ApiException e)
+        {
+            if (e.Code == "DUPLICATE") return UsernameState.Taken;
+            if (e.Code != null && e.Code.StartsWith("USERNAME_", StringComparison.Ordinal))
+                return UsernameRules.ReasonState(e.Code.Substring("USERNAME_".Length));
+            if (e.Code == "VALIDATION_ERROR" && e.Details.Any(d => d.field == "username")) return UsernameState.Invalid;
+            return null;
+        }
+
+        public static string UsernameKey(ApiException e)
+        {
+            if (e.Code == "DUPLICATE") return "username.taken";
+            if (e.Code != null && e.Code.StartsWith("USERNAME_", StringComparison.Ordinal))
+                return UsernameRules.ReasonKey(e.Code.Substring("USERNAME_".Length));
+            return "username.error.characters";
+        }
+    }
+}

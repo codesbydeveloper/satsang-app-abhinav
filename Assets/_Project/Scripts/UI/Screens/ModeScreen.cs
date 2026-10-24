@@ -1,5 +1,8 @@
+using System;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
+using SatsangSpark.Networking;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SatsangSpark.UI.Screens
@@ -7,14 +10,29 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// "Choose your path": Sanatan or Satsang. Both are open to everyone (no code, no approval). After login it is the
     /// root screen when the profile has no mode yet (Continue → Home); opened from Home it returns there.
+    /// After Profile setup (<see cref="ForNewProfile"/>) Continue creates the profile with username, avatar and mode in
+    /// one request (POST /me/profile), celebrates softly and opens Home.
     /// </summary>
     public class ModeScreen : AppScreen
     {
+        const int CelebrateMs = 900;
+
         readonly bool onboarding;
+        readonly ProfileSetupScreen newProfile;   // set when the profile is created together with the mode
         readonly ChoiceGroup choices = new ChoiceGroup();
         Button continueButton;
+        bool done;
 
         public ModeScreen(bool onboarding) { this.onboarding = onboarding; }
+
+        ModeScreen(ProfileSetupScreen newProfile)
+        {
+            onboarding = true;
+            this.newProfile = newProfile;
+        }
+
+        /// <summary>Last step of Profile setup: the profile does not exist yet; Continue creates it.</summary>
+        public static ModeScreen ForNewProfile(ProfileSetupScreen setup) => new ModeScreen(setup);
 
         protected override string UxmlPath => "Screens/Mode";
 
@@ -23,15 +41,19 @@ namespace SatsangSpark.UI.Screens
             choices.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
             choices.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
             choices.Changed += _ => continueButton.SetEnabled(true);
-            continueButton = OnClick("continue-button", () => Run(Continue));
+            continueButton = newProfile != null
+                ? OnClick("continue-button", CreateProfile)
+                : OnClick("continue-button", () => Run(Continue));
         }
 
         protected override void OnShow()
         {
             var current = App.Settings.Mode;
             if (current != null) choices.Select(current, notify: false);
-            continueButton.SetEnabled(choices.Selected != null);
+            continueButton.SetEnabled(choices.Selected != null && !done);
         }
+
+        public override bool OnBack() => done;   // the profile is being opened: Back does nothing
 
         async System.Threading.Tasks.Task Continue()
         {
@@ -48,6 +70,65 @@ namespace SatsangSpark.UI.Screens
 
             if (onboarding) App.Screens.ResetTo(new HomeScreen());
             else App.Screens.Back();
+        }
+
+        void CreateProfile()
+        {
+            var mode = choices.Selected;
+            if (mode == null || done || IsSubmitting) return;
+            Submit(continueButton, async () =>
+            {
+                await App.Auth.CreateOwnProfile(newProfile.Username, newProfile.AvatarId, mode);
+                done = true;
+                continueButton.SetEnabled(false);
+                Motion.Celebrate(choices.Selected == UserSettings.Satsang ? Q<Button>("choice-satsang") : Q<Button>("choice-sanatan"));
+                App.Shell.Toast(Loc.Get("profile_setup.welcome", newProfile.Username));
+                Root.schedule.Execute(App.ShowSignedInStart).ExecuteLater(AnimationConfig.ReduceMotion ? 200 : CelebrateMs);
+            }, OnCreateFailed);
+        }
+
+        async void OnCreateFailed(ApiException e)
+        {
+            switch (ProfileCreateErrors.Classify(e))
+            {
+                case ProfileCreateOutcome.Username:
+                    // Taken a moment ago, blocked word …: back to the username step with the message.
+                    newProfile.ShowUsernameError(ProfileCreateErrors.UsernameStateOf(e) ?? UsernameState.Invalid,
+                        ProfileCreateErrors.UsernameKey(e));
+                    App.Screens.PopWithoutAsking(this);
+                    break;
+                case ProfileCreateOutcome.ProfileExists:
+                    // Created already (another device, or an earlier try whose answer was lost): load it and go on.
+                    AuthResponse session;
+                    try
+                    {
+                        using (App.Shell.Loading()) session = await App.Auth.TryResume();
+                    }
+                    catch (ApiException)
+                    {
+                        App.Shell.Toast(Loc.Get("profile_setup.offline"));   // network / server: try again
+                        break;
+                    }
+                    if (session != null) App.ShowSignedInStart();
+                    else
+                    {
+                        App.Screens.ResetTo(new WelcomeScreen());   // the session had ended
+                        App.Shell.Toast(Loc.Get("session.expired"));
+                    }
+                    break;
+                case ProfileCreateOutcome.ParentRequired:
+                    // The server's age check (e.g. the consent age changed): same friendly screen as at sign-up.
+                    try { await App.Auth.Logout(); } catch (Exception ex) { Debug.LogException(ex); }
+                    App.AgeGateBlocked = true;
+                    App.Screens.ResetTo(new AgeGateScreen());
+                    break;
+                case ProfileCreateOutcome.Network:
+                    App.Shell.Toast(Loc.Get("profile_setup.offline"));   // choices are kept: tap Continue again
+                    break;
+                default:
+                    App.Shell.Toast(Loc.Get(AuthErrors.MessageKey(e)));
+                    break;
+            }
         }
     }
 }

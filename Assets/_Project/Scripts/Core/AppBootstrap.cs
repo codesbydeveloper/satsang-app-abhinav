@@ -59,6 +59,7 @@ namespace SatsangSpark.Core
             EnsurePanelSettings();
             UseDpScale();
             AnimationConfig.RefreshSystemSetting();
+            TouchScreenKeyboard.hideInput = true;   // no input box above the keyboard (also per field: SoftKeyboard)
             BootLog.Step($"Reduce motion: {(AnimationConfig.ReduceMotion ? "on (simple fades only)" : "off")}");
             LoadStrings();
         }
@@ -209,7 +210,8 @@ namespace SatsangSpark.Core
                     catch (Exception e) { Debug.LogException(e); }
                     if (this == null) return;
                 }
-                var start = StartRoute.For(result.Outcome, settings.HasChosenLanguage, settings.NeedsProfileSetup, settings.NeedsMode);
+                var start = StartRoute.For(result.Outcome, settings.HasChosenLanguage, settings.NeedsProfileSetup, settings.NeedsMode,
+                    settings.IsParent);
                 BootLog.Step($"Boot outcome: {result.Outcome} → {start} (language chosen: {settings.HasChosenLanguage}, " +
                              $"mode: {settings.Mode ?? "none"})");
                 Context.ShowStart(start, result);
@@ -232,6 +234,7 @@ namespace SatsangSpark.Core
         {
             if (shell == null) return;
             RefreshSafeArea(force: false);
+            SoftKeyboard.Tick();
             if (BackPressed()) HandleBack();
             if (Time.unscaledTime >= nextReachabilityCheck)
             {

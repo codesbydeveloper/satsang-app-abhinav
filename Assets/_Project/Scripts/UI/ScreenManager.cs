@@ -29,6 +29,7 @@ namespace SatsangSpark.UI
         {
             this.layer = layer;
             Context = context;
+            CloseKeyboard = () => SoftKeyboard.CloseForBack(layer);
         }
 
         /// <summary>Opens a screen on top; Back returns to the current one.</summary>
@@ -111,11 +112,18 @@ namespace SatsangSpark.UI
         public bool IsExitPromptOpen { get; private set; }
 
         /// <summary>
+        /// First step of every Back press: closes the keyboard if it is open and returns true (Back then does nothing
+        /// else). Default: <see cref="SoftKeyboard.CloseForBack"/>; tests set a fake.
+        /// </summary>
+        public Func<bool> CloseKeyboard { get; set; }
+
+        /// <summary>
         /// Android back button / Escape: an open popup closes (as Cancel) and loading swallows it; otherwise go back
         /// one screen; on the root screen ask whether to exit. The back stack is never left empty.
         /// </summary>
         public void HandleBackButton()
         {
+            if (CloseKeyboard()) return;   // keyboard open: Back only closes it, never navigates
             var shell = Context?.Shell;
             if (shell != null && shell.HandleBack()) return;
             if (IsExitPromptOpen) return;
@@ -145,6 +153,8 @@ namespace SatsangSpark.UI
                 return;
             }
             float slide = AnimationConfig.ScreenSlide;
+            // A field left focused on the old screen would keep the keyboard (and Unity's input box) open.
+            SoftKeyboard.Dismiss(layer);
             if (from != null)
             {
                 from.Hide();

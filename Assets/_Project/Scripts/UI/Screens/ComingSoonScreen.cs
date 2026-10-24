@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 namespace SatsangSpark.UI.Screens
 {
-    /// <summary>Placeholder for a screen of a later part. As a root screen (Profile setup) it offers Log out instead of Back.</summary>
+    /// <summary>Placeholder for a screen of a later part. As a root screen (parent setup) it offers Log out instead of Back.</summary>
     public class ComingSoonScreen : AppScreen
     {
         readonly string titleKey, bodyKey;
@@ -18,8 +18,8 @@ namespace SatsangSpark.UI.Screens
             this.isRoot = isRoot;
         }
 
-        /// <summary>After login when there is no playable profile yet (adult without a profile, parent without children).</summary>
-        public static ComingSoonScreen ProfileSetup() => new ComingSoonScreen("profile_setup.title", "comingsoon.part6", isRoot: true);
+        /// <summary>After login for a parent without child profiles (the parent dashboard and Add child come in Part 8).</summary>
+        public static ComingSoonScreen ParentSetup() => new ComingSoonScreen("parent_setup.title", "comingsoon.part8", isRoot: true);
 
         protected override string UxmlPath => "Screens/ComingSoon";
 

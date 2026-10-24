@@ -221,9 +221,10 @@ namespace SatsangSpark.Tests
             var adultNoProfile = SettingsFor("adult", new List<ProfileView>(), null);
             Assert.AreEqual(StartScreen.ProfileSetup, StartRoute.SignedIn(adultNoProfile.NeedsProfileSetup, adultNoProfile.NeedsMode));
 
-            // Parent without children → profile setup (add the first child).
+            // Parent without children → parent placeholder (Add child comes in Part 8).
             var parentNoChildren = SettingsFor("parent", new List<ProfileView>(), null);
-            Assert.AreEqual(StartScreen.ProfileSetup, StartRoute.SignedIn(parentNoChildren.NeedsProfileSetup, parentNoChildren.NeedsMode));
+            Assert.AreEqual(StartScreen.ParentSetup,
+                StartRoute.SignedIn(parentNoChildren.NeedsProfileSetup, parentNoChildren.NeedsMode, parentNoChildren.IsParent));
 
             // Adult with a profile but no mode → Mode.
             var adultNoMode = SettingsFor("adult", new List<ProfileView> { new ProfileView { id = 3 } }, 3);

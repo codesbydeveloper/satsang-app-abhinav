@@ -83,6 +83,103 @@ namespace SatsangSpark.UI
             }
         }
 
+        /// <summary>
+        /// Avatar stand-in until Om's art arrives: a tinted circle with a calm animal (round, pointed or long ears) or
+        /// human (two hair styles) silhouette. Id 0 = nothing chosen yet: an empty peach circle with a faint outline.
+        /// </summary>
+        public static void DrawAvatar(int id, string kind, Painter2D p, Rect r)
+        {
+            if (r.width <= 0 || r.height <= 0) return;
+            float s = Mathf.Min(r.width, r.height);
+            var c = r.center;
+            Color[] tints =
+            {
+                AnimationConfig.Peach,
+                Color.Lerp(AnimationConfig.GoldGlow, AnimationConfig.Surface, 0.45f),
+                Color.Lerp(AnimationConfig.Primary, AnimationConfig.Surface, 0.78f),
+                Color.Lerp(AnimationConfig.Success, AnimationConfig.Surface, 0.78f),
+            };
+            if (id <= 0)
+            {
+                Circle(p, c, s * 0.5f, AnimationConfig.Peach);
+                var faint = AnimationConfig.TextSecondary;
+                faint.a = 0.25f;
+                Person(p, c, s, faint, faint, 0);
+                return;
+            }
+            var bg = tints[(id - 1) % tints.Length];
+            Circle(p, c, s * 0.5f, bg);
+            if (kind == "human")
+                Person(p, c, s, Color.Lerp(AnimationConfig.Gold, AnimationConfig.Text, 0.25f),
+                    Color.Lerp(AnimationConfig.Text, AnimationConfig.PrimaryPressed, 0.3f), id % 2);
+            else
+                Animal(p, c, s, Color.Lerp(AnimationConfig.Primary, AnimationConfig.Text, 0.2f), bg, id % 3);
+        }
+
+        static void Animal(Painter2D p, Vector2 c, float s, Color fur, Color bg, int ears)
+        {
+            var head = c + new Vector2(0, s * 0.06f);
+            float hr = s * 0.25f;
+            switch (ears)
+            {
+                case 0:   // round ears
+                    Circle(p, head + new Vector2(-hr * 0.85f, -hr * 0.8f), hr * 0.42f, fur);
+                    Circle(p, head + new Vector2(hr * 0.85f, -hr * 0.8f), hr * 0.42f, fur);
+                    break;
+                case 1:   // pointed ears
+                    Triangle(p, head + new Vector2(-hr * 0.95f, -hr * 0.2f), head + new Vector2(-hr * 0.75f, -hr * 1.45f),
+                        head + new Vector2(-hr * 0.1f, -hr * 0.85f), fur);
+                    Triangle(p, head + new Vector2(hr * 0.95f, -hr * 0.2f), head + new Vector2(hr * 0.75f, -hr * 1.45f),
+                        head + new Vector2(hr * 0.1f, -hr * 0.85f), fur);
+                    break;
+                default:  // long ears
+                    Petal(p, head + new Vector2(-hr * 0.38f, -hr * 0.6f), hr * 1.25f, hr * 0.5f, -12f, fur);
+                    Petal(p, head + new Vector2(hr * 0.38f, -hr * 0.6f), hr * 1.25f, hr * 0.5f, 12f, fur);
+                    break;
+            }
+            Circle(p, head, hr, fur);
+            Circle(p, head + new Vector2(0, hr * 0.38f), hr * 0.42f, Color.Lerp(fur, AnimationConfig.Surface, 0.55f));   // muzzle
+            Circle(p, head + new Vector2(-hr * 0.38f, -hr * 0.12f), hr * 0.11f, bg);                                    // eyes
+            Circle(p, head + new Vector2(hr * 0.38f, -hr * 0.12f), hr * 0.11f, bg);
+            Circle(p, head + new Vector2(0, hr * 0.25f), hr * 0.12f, AnimationConfig.Text);                              // nose
+        }
+
+        static void Person(Painter2D p, Vector2 c, float s, Color skin, Color hair, int style)
+        {
+            // Shoulders: a rounded hill that stays inside the circle.
+            p.fillColor = skin;
+            p.BeginPath();
+            p.MoveTo(c + new Vector2(-s * 0.32f, s * 0.36f));
+            p.BezierCurveTo(c + new Vector2(-s * 0.3f, s * 0.12f), c + new Vector2(-s * 0.14f, s * 0.08f), c + new Vector2(0, s * 0.08f));
+            p.BezierCurveTo(c + new Vector2(s * 0.14f, s * 0.08f), c + new Vector2(s * 0.3f, s * 0.12f), c + new Vector2(s * 0.32f, s * 0.36f));
+            p.ClosePath();
+            p.Fill();
+            var head = c + new Vector2(0, -s * 0.1f);
+            float hr = s * 0.17f;
+            if (style == 1) Circle(p, head + new Vector2(0, hr * 0.45f), hr * 1.12f, hair);   // longer hair behind the head
+            Circle(p, head, hr, skin);
+            // Hair cap on top of the head.
+            p.fillColor = hair;
+            p.BeginPath();
+            p.Arc(head, hr * 1.04f, new Angle(180, AngleUnit.Degree), new Angle(360, AngleUnit.Degree));
+            p.BezierCurveTo(head + new Vector2(hr * 0.6f, -hr * 0.35f), head + new Vector2(-hr * 0.6f, -hr * 0.35f),
+                head + new Vector2(-hr * 1.04f, 0));
+            p.ClosePath();
+            p.Fill();
+        }
+
+        static void Triangle(Painter2D p, Vector2 a, Vector2 b, Vector2 c, Color color)
+        {
+            p.fillColor = color;
+            p.lineJoin = LineJoin.Round;
+            p.BeginPath();
+            p.MoveTo(a);
+            p.LineTo(b);
+            p.LineTo(c);
+            p.ClosePath();
+            p.Fill();
+        }
+
         static void Circle(Painter2D p, Vector2 c, float radius, Color color)
         {
             p.fillColor = color;

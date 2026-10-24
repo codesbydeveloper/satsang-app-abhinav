@@ -2,6 +2,43 @@
     margin-bottom: var(--space-xs);
 }
 
+/* Profile header: avatar on the left, username + badges on the right. */
+.home__profile {
+    flex-direction: row;
+    align-items: center;
+}
+
+.home__avatar {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    margin-right: var(--space-m);
+}
+
+.home__avatar > .avatar {
+    width: 72px;
+    height: 72px;
+}
+
+.home__profile-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.home__username {
+    margin-bottom: var(--space-xs);
+}
+
+.home__badges {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.home__badges > .chip,
+.home__badges > .age-badge {
+    margin: var(--space-xs) var(--space-s) 0 0;
+}
+
 .home__card {
     min-height: 200px;
     align-items: center;

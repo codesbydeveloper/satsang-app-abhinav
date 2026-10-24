@@ -1,0 +1,49 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ProfileSetup.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <!-- Step 1: username -->
+        <ui:VisualElement name="step-username" class="screen__content auth__content">
+            <ui:Label name="step-label-1" class="small text-center profile-setup__step" />
+            <ui:Label text="#profile_setup.username_title" class="title text-center" />
+            <ui:Label text="#profile_setup.username_hint" class="body text-center text-secondary" />
+
+            <ui:VisualElement class="card form-card">
+                <ui:TextField name="username" label="#profile_setup.username_label" placeholder-text="#profile_setup.username_placeholder" class="input" />
+                <ui:VisualElement class="profile-setup__rules">
+                    <ui:Label text="#profile_setup.rule_length" class="input__hint profile-setup__rule" />
+                    <ui:Label text="#profile_setup.rule_characters" class="input__hint profile-setup__rule" />
+                    <ui:Label text="#profile_setup.rule_case" class="input__hint profile-setup__rule" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Button name="next-button" text="#common.continue" class="btn" />
+        </ui:VisualElement>
+
+        <!-- Step 2: avatar (shown by ProfileSetupScreen with a soft transition) -->
+        <ui:VisualElement name="step-avatar" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
+            <ui:Label name="step-label-2" class="small text-center profile-setup__step" />
+            <ui:Label text="#profile_setup.avatar_title" class="title text-center" />
+
+            <ui:VisualElement class="profile-setup__preview">
+                <ui:VisualElement name="preview-slot" class="profile-setup__preview-avatar" />
+                <ui:Label name="preview-name" class="heading text-center profile-setup__preview-name" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="card profile-setup__avatars">
+                <ui:VisualElement name="avatar-grid" />
+                <ui:VisualElement name="avatar-loading" class="profile-setup__loading">
+                    <ui:VisualElement class="diya-loader" />
+                </ui:VisualElement>
+                <ui:VisualElement name="avatar-error" class="profile-setup__avatar-error" style="display: none;">
+                    <ui:Label text="#profile_setup.avatars_failed" class="body text-center text-secondary" />
+                    <ui:Button name="avatar-retry" text="#common.try_again" class="btn btn--secondary" />
+                </ui:VisualElement>
+                <ui:Label text="#profile_setup.customize_soon" class="chip chip--disabled profile-setup__chip" />
+            </ui:VisualElement>
+
+            <ui:Button name="continue-button" text="#common.continue" class="btn" />
+            <ui:Button name="change-username" text="#profile_setup.change_username" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

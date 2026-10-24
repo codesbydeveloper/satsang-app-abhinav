@@ -43,7 +43,8 @@ namespace SatsangSpark.Networking
         public bool isChild;
         public string language;
         public string mode;               // "sanatan" | "satsang" | null
-        public string dob;                // only returned to the owning account
+        // The server also sends "dob" to the owning account. It is deliberately not read: the app never keeps, shows
+        // or logs a date of birth (the age group comes from the server).
     }
 
     public class AuthResponse
@@ -82,6 +83,22 @@ namespace SatsangSpark.Networking
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string dob;
         // Older one-step form (username + avatar + dob together). The app sends dob here and the profile later (POST /me/profile).
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public ProfileInput profile;
+    }
+
+    /// <summary>POST /me/profile (independent accounts, once): username, avatar and mode in one request.</summary>
+    public class CreateProfileRequest
+    {
+        public string username;
+        public int avatarId;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string mode;   // "sanatan" | "satsang"
+    }
+
+    /// <summary>201 from POST /me/profile: a new access token for the new active profile (the refresh token stays).</summary>
+    public class CreateProfileResponse
+    {
+        public string accessToken;
+        public long activeProfileId;
+        public ProfileView profile;
     }
 
     public class AppConfig

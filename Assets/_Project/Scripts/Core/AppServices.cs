@@ -53,7 +53,8 @@ namespace SatsangSpark.Core
                 case StartScreen.UpdateRequired: screen = new UpdateRequiredScreen(UnityEngine.Application.version, boot.Config?.minAppVersion); break;
                 case StartScreen.Language: screen = new LanguageScreen(firstLaunch: true); break;
                 case StartScreen.Welcome: screen = new WelcomeScreen(); break;
-                case StartScreen.ProfileSetup: screen = ComingSoonScreen.ProfileSetup(); break;   // Part 6
+                case StartScreen.ProfileSetup: screen = new ProfileSetupScreen(); break;
+                case StartScreen.ParentSetup: screen = ComingSoonScreen.ParentSetup(); break;   // parent dashboard: Part 8
                 case StartScreen.Mode: screen = new ModeScreen(onboarding: true); break;
                 case StartScreen.Home: screen = new HomeScreen(); break;
                 default: screen = new OfflineScreen(); break;
@@ -62,6 +63,6 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>After login, email verification or registration: Profile setup → Mode → Home (see StartRoute).</summary>
-        public void ShowSignedInStart() => ShowStart(StartRoute.SignedIn(Settings.NeedsProfileSetup, Settings.NeedsMode));
+        public void ShowSignedInStart() => ShowStart(StartRoute.SignedIn(Settings.NeedsProfileSetup, Settings.NeedsMode, Settings.IsParent));
     }
 }

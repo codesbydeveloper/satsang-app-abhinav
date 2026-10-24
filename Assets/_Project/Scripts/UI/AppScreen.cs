@@ -84,6 +84,7 @@ namespace SatsangSpark.UI
         {
             if (submitting) return;
             submitting = true;
+            SoftKeyboard.Dismiss(Root);   // the main button closes the keyboard
             var busy = BusyButton.Show(button);
             try { await work(); }
             catch (ApiException e)

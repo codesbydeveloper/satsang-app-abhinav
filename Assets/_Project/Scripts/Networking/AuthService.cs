@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace SatsangSpark.Networking
@@ -39,6 +40,29 @@ namespace SatsangSpark.Networking
             if (string.IsNullOrEmpty(api.Tokens.RefreshToken)) return null;
             try { return await Store(api.Post<AuthResponse>("/auth/refresh", new { refreshToken = api.Tokens.RefreshToken }, false)); }
             catch (ApiException e) when (e.Status >= 400 && e.Status < 500) { api.Tokens.Clear(); return null; }
+        }
+
+        /// <summary>
+        /// POST /me/profile: an independent account creates its own playable profile (username, avatar and mode in one
+        /// request). Stores the returned access token and makes the new profile the active one in <see cref="Current"/>.
+        /// </summary>
+        public async Task<ProfileView> CreateOwnProfile(string username, int avatarId, string mode)
+        {
+            var r = await api.Post<CreateProfileResponse>("/me/profile", new CreateProfileRequest { username = username, avatarId = avatarId, mode = mode });
+            if (!string.IsNullOrEmpty(r?.accessToken)) api.Tokens.AccessToken = r.accessToken;
+            ApplyNewProfile(Current, r);
+            return r?.profile;
+        }
+
+        /// <summary>Adds the created profile to the session and makes it active (the refresh token is unchanged).</summary>
+        public static void ApplyNewProfile(AuthResponse session, CreateProfileResponse created)
+        {
+            if (session == null || created?.profile == null) return;
+            session.profiles ??= new List<ProfileView>();
+            session.profiles.RemoveAll(p => p.id == created.profile.id);
+            session.profiles.Add(created.profile);
+            session.activeProfileId = created.activeProfileId > 0 ? created.activeProfileId : created.profile.id;
+            if (!string.IsNullOrEmpty(created.accessToken)) session.accessToken = created.accessToken;
         }
 
         /// <summary>PATCH /profiles/{id} (avatar, language, mode). Keeps <see cref="Current"/> in step with the server.</summary>

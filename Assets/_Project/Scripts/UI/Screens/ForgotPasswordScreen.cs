@@ -42,7 +42,7 @@ namespace SatsangSpark.UI.Screens
             confirm = new FormField(Root, "confirm", FieldKind.Password, v => AuthValidation.PasswordsMatch(password.Value, v));
             password.Next = confirm;
             confirm.Submit = ResetPassword;
-            code.Completed += _ => password.Field.schedule.Execute(() => password.Field.Focus());
+            code.Completed += _ => SoftKeyboard.FocusIfShown(password.Field);
             code.Changed += UpdateResetState;
             password.Changed += () => { confirm.Refresh(); UpdateResetState(); };
             confirm.Changed += UpdateResetState;
