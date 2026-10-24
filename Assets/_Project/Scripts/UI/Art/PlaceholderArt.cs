@@ -76,6 +76,25 @@ namespace SatsangSpark.UI
                 case "eye":
                     Eye(p, c, s);
                     break;
+                case "lock":   // padlock: parent area
+                    p.strokeColor = AnimationConfig.PrimaryPressed;
+                    p.lineWidth = s * 0.1f;
+                    p.BeginPath();
+                    p.Arc(c + new Vector2(0, -s * 0.08f), s * 0.2f, new Angle(180, AngleUnit.Degree), new Angle(360, AngleUnit.Degree));
+                    p.LineTo(c + new Vector2(s * 0.2f, s * 0.05f));
+                    p.MoveTo(c + new Vector2(-s * 0.2f, -s * 0.08f));
+                    p.LineTo(c + new Vector2(-s * 0.2f, s * 0.05f));
+                    p.Stroke();
+                    p.fillColor = AnimationConfig.Primary;
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-s * 0.34f, s * 0.02f));
+                    p.LineTo(c + new Vector2(s * 0.34f, s * 0.02f));
+                    p.LineTo(c + new Vector2(s * 0.34f, s * 0.44f));
+                    p.LineTo(c + new Vector2(-s * 0.34f, s * 0.44f));
+                    p.ClosePath();
+                    p.Fill();
+                    Circle(p, c + new Vector2(0, s * 0.2f), s * 0.07f, AnimationConfig.Surface);
+                    break;
                 default:   // "comingsoon" and any new slot without art yet
                     Circle(p, c, s * 0.5f, AnimationConfig.Peach);
                     Petal(p, c + new Vector2(0, s * 0.22f), s * 0.5f, s * 0.24f, 0f, AnimationConfig.Gold);

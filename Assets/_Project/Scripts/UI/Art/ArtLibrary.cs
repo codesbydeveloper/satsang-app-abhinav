@@ -20,7 +20,7 @@ namespace SatsangSpark.UI
         public static readonly string[] Keys =
         {
             "logo", "diya", "lotus", "petal", "spark", "glow", "check",
-            "sanatan", "satsang", "offline", "update", "comingsoon", "mail", "eye",
+            "sanatan", "satsang", "offline", "update", "comingsoon", "mail", "eye", "lock",
         };
 
         public static string KeyOf(VisualElement el) =>

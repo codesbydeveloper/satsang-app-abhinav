@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ParentPin.uss" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content pin__content">
+            <ui:VisualElement class="art art--lock pin__art" />
+            <ui:Label name="title" class="heading text-center" />
+            <ui:Label name="hint" class="body text-center text-secondary pin__hint" />
+            <ui:VisualElement name="pin-dots" />
+            <ui:Label name="message" class="body text-center pin__message" />
+            <ui:VisualElement name="keypad" />
+            <ui:Button name="forgot" text="#pin.forgot" class="btn btn--text" />
+            <ui:Button name="cancel" text="#common.cancel" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

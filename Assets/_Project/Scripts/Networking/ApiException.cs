@@ -19,15 +19,31 @@ namespace SatsangSpark.Networking
         /// <summary>Per-field problems for VALIDATION_ERROR (empty otherwise).</summary>
         public IReadOnlyList<FieldError> Details { get; }
 
-        public ApiException(long status, string code, string message, IReadOnlyList<FieldError> details = null) : base(message)
+        /// <summary>PIN_INCORRECT: tries left before the PIN locks (details.attemptsLeft).</summary>
+        public int? AttemptsLeft { get; }
+
+        /// <summary>PIN_LOCKED: seconds until the PIN can be tried again (details.retryAfterSeconds).</summary>
+        public int? RetryAfterSeconds { get; }
+
+        public ApiException(long status, string code, string message, IReadOnlyList<FieldError> details = null,
+            int? attemptsLeft = null, int? retryAfterSeconds = null) : base(message)
         {
             Status = status;
             Code = code;
             Details = details ?? Array.Empty<FieldError>();
+            AttemptsLeft = attemptsLeft;
+            RetryAfterSeconds = retryAfterSeconds;
         }
 
         public bool IsNetwork => Status == 0;
         public bool IsUnauthorized => Status == 401;
+
+        /// <summary>
+        /// A 401 about the access token itself (expired, revoked, missing): worth one refresh + retry. Other 401s are
+        /// answers (wrong PIN, wrong password) and must never be sent twice (a retry would use up a PIN try).
+        /// </summary>
+        public bool IsTokenProblem => Status == 401 &&
+            (Code == "TOKEN_INVALID" || Code == "TOKEN_REVOKED" || Code == "SESSION_ENDED" || Code == "UNAUTHORIZED");
         public bool IsRateLimited => Status == 429;
         public bool IsServerError => Status >= 500;
     }

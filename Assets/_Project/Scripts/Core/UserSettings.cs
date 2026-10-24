@@ -143,6 +143,12 @@ namespace SatsangSpark.Core
         /// <summary>A parent account (adds child profiles; no playable profile of its own).</summary>
         public bool IsParent => account.Current?.account?.accountType == "parent";
 
+        /// <summary>A parent session with no active child profile: "Who is playing?" / the parent area.</summary>
+        public bool IsInParentArea => IsParent && ActiveProfile == null;
+
+        /// <summary>The active profile's id when it is a child profile (daily time is tracked for these only).</summary>
+        public long? ActiveChildId => ActiveProfile is { isChild: true } p ? p.id : (long?)null;
+
         /// <summary>Logged in with a playable profile that has no mode yet: show the Mode screen before Home.</summary>
         public bool NeedsMode => ActiveProfile != null && Mode == null;
 

@@ -67,7 +67,7 @@ namespace SatsangSpark.Networking
         async Task<T> Send<T>(string method, string path, object body, bool auth)
         {
             try { return await SendOnce<T>(method, path, body, auth); }
-            catch (ApiException e) when (auth && e.IsUnauthorized && !string.IsNullOrEmpty(Tokens.RefreshToken))
+            catch (ApiException e) when (auth && e.IsTokenProblem && !string.IsNullOrEmpty(Tokens.RefreshToken))
             {
                 if (!await RefreshOnce()) { SessionExpired?.Invoke(); throw; }
                 return await SendOnce<T>(method, path, body, auth);
@@ -109,8 +109,13 @@ namespace SatsangSpark.Networking
             {
                 var e = JObject.Parse(text)["error"];
                 if (e != null)
+                {
+                    // details: a list of field errors (VALIDATION_ERROR) or an object ({ attemptsLeft } / { retryAfterSeconds }).
+                    var details = e["details"];
                     return new ApiException(status, (string)e["code"] ?? "ERROR", (string)e["message"] ?? $"Request failed ({status})",
-                        e["details"]?.ToObject<List<FieldError>>());
+                        details is JArray list ? list.ToObject<List<FieldError>>() : null,
+                        (int?)(details as JObject)?["attemptsLeft"], (int?)(details as JObject)?["retryAfterSeconds"]);
+                }
             }
             catch { /* not JSON */ }
             return new ApiException(status, "ERROR", $"Request failed ({status})");

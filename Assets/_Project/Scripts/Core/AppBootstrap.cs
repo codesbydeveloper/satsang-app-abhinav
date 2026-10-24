@@ -34,7 +34,7 @@ namespace SatsangSpark.Core
         AppShell shell;
         Rect lastSafeArea;
         Vector2Int lastScreen;
-        float nextReachabilityCheck;
+        float nextReachabilityCheck, nextActivityFlush;
         bool booting;
         PanelSettings runtimePanel;
 
@@ -130,7 +130,13 @@ namespace SatsangSpark.Core
             var storeUrl = StoreLinks.For(Application.platform, Application.identifier, appStoreId);
 
             Context = new AppServices(api, auth, shell, settings, Boot, storeUrl);
+            Context.Activity = new ActivityTracker(new PlayerPrefsStore(), Context.Parent.SendBeats);
+            shell.Root.RegisterCallback<PointerDownEvent>(_ => Context.ParentLock.Touch(DateTime.UtcNow), TrickleDown.TrickleDown);
             Context.Screens = new ScreenManager(shell.ScreenLayer, Context);
+            Context.ParentLock.Locked += () =>   // idle, background or leaving: parent-area screens close
+            {
+                if (Context.Screens.Current is IParentAreaScreen s && s.ClosesWhenLocked) Context.Screens.ResetTo(new ParentHomeScreen());
+            };
             Context.Screens.ScreenChanged += OnScreenChanged;
             Context.Screens.ConfirmExit = ConfirmExit;
             Context.Screens.ExitApp = ExitApp;
@@ -211,7 +217,7 @@ namespace SatsangSpark.Core
                     if (this == null) return;
                 }
                 var start = StartRoute.For(result.Outcome, settings.HasChosenLanguage, settings.NeedsProfileSetup, settings.NeedsMode,
-                    settings.IsParent);
+                    settings.IsInParentArea);
                 BootLog.Step($"Boot outcome: {result.Outcome} → {start} (language chosen: {settings.HasChosenLanguage}, " +
                              $"mode: {settings.Mode ?? "none"})");
                 Context.ShowStart(start, result);
@@ -240,7 +246,34 @@ namespace SatsangSpark.Core
             {
                 nextReachabilityCheck = Time.unscaledTime + 1f;
                 UpdateOfflineBanner();
+                Context.ParentLock.Check(DateTime.UtcNow);   // 5 minutes without a tap locks the parent area
             }
+            TrackDailyTime();
+        }
+
+        /// <summary>Daily time: counts while the app is in front and a child plays; sends queued beats about once a minute.</summary>
+        void TrackDailyTime()
+        {
+            var activity = Context.Activity;
+            if (activity == null) return;
+            var child = Context.Auth.Current != null ? Context.Settings.ActiveChildId : null;
+            activity.Tick(DateTime.UtcNow, child);
+            if (Time.unscaledTime < nextActivityFlush) return;
+            nextActivityFlush = Time.unscaledTime + ActivityTracker.BeatSeconds;
+            if (child != null && activity.PendingFor(child.Value) > 0) FlushDailyTime(child);
+        }
+
+        async void FlushDailyTime(long? child)
+        {
+            try { await Context.Activity.Flush(DateTime.UtcNow, child); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (!paused || Context == null) return;
+            Context.Activity?.Pause();   // time in the background does not count
+            Context.ParentLock.Lock();    // the parent area locks when the app leaves the screen
         }
 
         void HandleBack()

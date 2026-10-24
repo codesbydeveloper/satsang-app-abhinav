@@ -1103,3 +1103,179 @@
     color: var(--color-text-secondary);
     opacity: 0.75;
 }
+
+/* ---------- Parent features (Part 7) ---------- */
+
+/* Parent PIN keypad (PinPad): four dots + big round keys. No system keyboard. */
+.pin-dots {
+    flex-direction: row;
+    justify-content: center;
+    margin: var(--space-s) 0;
+}
+
+.pin-dot {
+    width: 18px;
+    height: 18px;
+    margin: 0 var(--space-s);
+    border-radius: var(--radius-circle);
+    border-width: 2px;
+    border-color: var(--color-gold);
+    background-color: var(--color-transparent);
+    transition-property: background-color;
+    transition-duration: var(--motion-select);
+}
+
+.pin-dot--filled {
+    background-color: var(--color-gold);
+}
+
+.keypad {
+    align-self: center;
+    margin-top: var(--space-s);
+}
+
+.keypad__row {
+    flex-direction: row;
+    justify-content: center;
+}
+
+.unity-button.keypad__key,
+.unity-button.keypad__key:hover,
+.unity-button.keypad__key:focus,
+.unity-button.keypad__key:active,
+.unity-button.keypad__key:hover:active {
+    width: 72px;
+    height: 72px;
+    margin: 6px 12px;
+    padding: 0;
+    border-radius: var(--radius-circle);
+    border-width: 1.5px;
+    border-color: var(--color-peach);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: 28px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    align-items: center;
+    justify-content: center;
+    transition-property: scale, background-color;
+    transition-duration: var(--motion-press);
+    transition-timing-function: ease-out-cubic;
+}
+
+.unity-button.keypad__key:active,
+.unity-button.keypad__key:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+    background-color: var(--color-peach);
+}
+
+.unity-button.keypad__key:disabled {
+    opacity: 0.45;
+}
+
+.unity-button.keypad__key--back,
+.unity-button.keypad__key--back:hover,
+.unity-button.keypad__key--back:focus {
+    border-color: var(--color-transparent);
+    background-color: var(--color-transparent);
+}
+
+.keypad__back-icon {
+    width: 30px;
+    height: 30px;
+}
+
+.keypad__gap {
+    width: 72px;
+    height: 72px;
+    margin: 6px 12px;
+}
+
+/* "Who is playing?" cards (ParentHomeScreen sets the width: 2 per row on phones, 3 when wide). */
+.unity-button.profile-card,
+.unity-button.profile-card:hover,
+.unity-button.profile-card:focus,
+.unity-button.profile-card:active,
+.unity-button.profile-card:hover:active {
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: var(--card-padding) var(--space-s);
+    border-radius: var(--radius-card);
+    border-width: 2px;
+    border-color: var(--color-transparent);
+    background-color: var(--color-surface);
+    transition-property: scale, border-color;
+    transition-duration: var(--motion-press), var(--motion-select);
+    transition-timing-function: ease-out-cubic;
+}
+
+.unity-button.profile-card:active,
+.unity-button.profile-card:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.unity-button.profile-card.profile-card--current {
+    border-color: var(--color-gold);
+}
+
+.profile-card__avatar {
+    width: 88px;
+    height: 88px;
+    margin-bottom: var(--space-s);
+}
+
+.profile-card__name {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    margin-bottom: var(--space-xs);
+}
+
+.profile-card__badge,
+.profile-card__now {
+    align-self: center;
+    margin-top: var(--space-xs);
+}
+
+/* 7-day time chart (ActivityChart): oldest left, today right in saffron. */
+.activity-chart {
+    flex-direction: row;
+    height: 96px;
+    margin-top: var(--space-s);
+}
+
+.activity-chart__column {
+    flex-grow: 1;
+    flex-basis: 0;
+    align-items: center;
+}
+
+.activity-chart__track {
+    flex-grow: 1;
+    width: 18px;
+    justify-content: flex-end;
+    border-radius: 9px;
+    background-color: var(--color-bg);
+}
+
+.activity-chart__bar {
+    width: 18px;
+    border-radius: 9px;
+    background-color: var(--color-gold-glow);
+}
+
+.activity-chart__bar--today {
+    background-color: var(--color-primary);
+}
+
+.activity-chart__bar--some {
+    min-height: 4px;
+}
+
+.activity-chart__label {
+    margin-top: var(--space-xs);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    -unity-text-align: middle-center;
+}

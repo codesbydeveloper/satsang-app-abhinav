@@ -85,6 +85,9 @@ namespace SatsangSpark.Core
 
         public UsernameState State { get; private set; } = UsernameState.Empty;
 
+        /// <summary>Edit child: the profile's current name, which is "available" to itself (the server would say TAKEN).</summary>
+        public string OwnName { get; set; }
+
         /// <summary>Loc key of the message under the field (null: nothing to say).</summary>
         public string MessageKey { get; private set; }
 
@@ -127,6 +130,11 @@ namespace SatsangSpark.Core
                 return;
             }
             var compare = UsernameRules.CompareKey(Name);
+            if (OwnName != null && compare == UsernameRules.CompareKey(OwnName))
+            {
+                Set(UsernameState.Available, "username.current");   // the profile already has this name (Edit child)
+                return;
+            }
             if (answers.TryGetValue(compare, out var known))
             {
                 Set(known.state, known.key);

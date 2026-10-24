@@ -34,6 +34,15 @@ namespace SatsangSpark.Core
         /// <summary>Store page for the "Please update" button; null when not known yet (iOS before App Store Connect).</summary>
         public string StoreUrl { get; }
 
+        /// <summary>Parent PIN, child profiles, who is playing, daily time (Part 7).</summary>
+        public ParentService Parent { get; }
+
+        /// <summary>The parent area's lock: open after a password login or the PIN; 5 min idle / background locks it.</summary>
+        public ParentAreaLock ParentLock { get; } = new ParentAreaLock();
+
+        /// <summary>Daily time of the active child profile (beats queued on the device, sent by AppBootstrap).</summary>
+        public ActivityTracker Activity { get; internal set; }
+
         public AppServices(ApiClient api, AuthService auth, AppShell shell, UserSettings settings, Action restart, string storeUrl)
         {
             Api = api;
@@ -42,6 +51,24 @@ namespace SatsangSpark.Core
             Settings = settings;
             Restart = restart;
             StoreUrl = storeUrl;
+            Parent = new ParentService(api, auth);
+            auth.PasswordSignIn += () => ParentLock.Unlock(DateTime.UtcNow);   // the first pick after login needs no PIN
+        }
+
+        /// <summary>
+        /// Who is playing on this device: switches on the server (PIN when needed) and opens that profile's start
+        /// (child: Mode / Home; null: the parent area). Daily time of the profile being left is sent first.
+        /// </summary>
+        public async System.Threading.Tasks.Task SwitchTo(long? profileId, string pin = null)
+        {
+            if (Activity != null)
+            {
+                try { await Activity.Flush(DateTime.UtcNow, Settings.ActiveChildId); }
+                catch (Exception e) { UnityEngine.Debug.LogException(e); }
+            }
+            await Parent.Switch(profileId, pin);
+            if (profileId == null) ParentLock.Unlock(DateTime.UtcNow);
+            else ParentLock.Lock();
         }
 
         /// <summary>Opens the first screen for a start route as the new root (no Back to the splash).</summary>
@@ -54,7 +81,7 @@ namespace SatsangSpark.Core
                 case StartScreen.Language: screen = new LanguageScreen(firstLaunch: true); break;
                 case StartScreen.Welcome: screen = new WelcomeScreen(); break;
                 case StartScreen.ProfileSetup: screen = new ProfileSetupScreen(); break;
-                case StartScreen.ParentSetup: screen = ComingSoonScreen.ParentSetup(); break;   // parent dashboard: Part 8
+                case StartScreen.ParentHome: screen = new ParentHomeScreen(); break;
                 case StartScreen.Mode: screen = new ModeScreen(onboarding: true); break;
                 case StartScreen.Home: screen = new HomeScreen(); break;
                 default: screen = new OfflineScreen(); break;
@@ -63,6 +90,6 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>After login, email verification or registration: Profile setup → Mode → Home (see StartRoute).</summary>
-        public void ShowSignedInStart() => ShowStart(StartRoute.SignedIn(Settings.NeedsProfileSetup, Settings.NeedsMode, Settings.IsParent));
+        public void ShowSignedInStart() => ShowStart(StartRoute.SignedIn(Settings.NeedsProfileSetup, Settings.NeedsMode, Settings.IsInParentArea));
     }
 }

@@ -1,0 +1,35 @@
+.parent-home__empty {
+    align-items: center;
+    margin-top: var(--space-l);
+}
+
+.parent-home__art {
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--space-m);
+}
+
+.parent-home__grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: var(--space-l);
+}
+
+.parent-home__lock {
+    width: 22px;
+    height: 22px;
+    margin-right: var(--space-s);
+}
+
+.unity-button.btn.parent-home__parent,
+.unity-button.btn.parent-home__parent:hover,
+.unity-button.btn.parent-home__parent:active {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.parent-home__parent-label {
+    color: var(--color-primary);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}

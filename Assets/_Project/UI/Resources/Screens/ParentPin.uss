@@ -1,0 +1,23 @@
+.pin__content {
+    align-items: center;
+}
+
+.pin__art {
+    width: 56px;
+    height: 56px;
+    margin-bottom: var(--space-m);
+}
+
+.pin__hint {
+    margin-bottom: var(--space-l);
+}
+
+.pin__message {
+    min-height: 52px;
+    margin: var(--space-m) 0 var(--space-s) 0;
+    color: var(--color-text-secondary);
+}
+
+.pin__message--error {
+    color: var(--color-error);
+}

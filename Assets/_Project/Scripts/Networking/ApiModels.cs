@@ -101,6 +101,66 @@ namespace SatsangSpark.Networking
         public ProfileView profile;
     }
 
+    /// <summary>POST /profiles: a child profile (parent accounts). The DOB goes only here; it is never shown again.</summary>
+    public class AddChildRequest
+    {
+        public string username;
+        public int avatarId;
+        public string dob;                // YYYY-MM-DD
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string mode;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string language;
+        public bool parentalConsent;
+    }
+
+    /// <summary>PATCH /profiles/{id} from the parent area (Edit child). Null fields are not sent.</summary>
+    public class EditChildRequest
+    {
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string username;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public int? avatarId;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string mode;
+    }
+
+    /// <summary>POST /me/active-profile: profileId null = the parent area.</summary>
+    public class ActiveProfileRequest
+    {
+        [JsonProperty(NullValueHandling = NullValueHandling.Include)] public long? profileId;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string pin;
+    }
+
+    public class ActiveProfileResponse
+    {
+        public string accessToken;
+        public long? activeProfileId;
+        public ProfileView profile;
+    }
+
+    /// <summary>One queued daily-time beat (POST /me/activity/heartbeat).</summary>
+    public class HeartbeatBeat
+    {
+        public string at;                 // ISO 8601 UTC
+        public int seconds;               // 1–60
+    }
+
+    public class HeartbeatRequest { public List<HeartbeatBeat> beats; }
+    public class HeartbeatResponse { public int counted; public int ignored; }
+
+    /// <summary>GET /me/children/{id}/activity: days oldest first, today last.</summary>
+    public class ChildActivity
+    {
+        public long profileId;
+        public string today;
+        public int todaySeconds;
+        public int todayMinutes;
+        public List<ActivityDay> days;
+    }
+
+    public class ActivityDay
+    {
+        public string day;
+        public int seconds;
+        public int minutes;
+    }
+
     public class AppConfig
     {
         public string minAppVersion;

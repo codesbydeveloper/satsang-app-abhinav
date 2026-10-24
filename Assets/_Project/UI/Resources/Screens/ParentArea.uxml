@@ -1,0 +1,15 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ParentArea.uss" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <ui:Label text="#parent_area.title" class="title" />
+            <ui:Label text="#parent_area.subtitle" class="body text-secondary" />
+            <!-- One card per child (built in code): avatar, name, age group, path, today's time, 7-day chart, Edit -->
+            <ui:VisualElement name="children" class="stagger-group" />
+            <ui:Button name="add-child" text="#parent_area.add_child" class="btn" />
+            <ui:Button name="change-pin" text="#parent_area.change_pin" class="btn btn--secondary" />
+            <ui:Button name="who" text="#parent_area.who" class="btn btn--secondary" />
+            <ui:Button name="logout" text="#home.log_out" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

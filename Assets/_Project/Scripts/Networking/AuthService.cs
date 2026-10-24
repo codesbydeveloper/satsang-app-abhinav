@@ -25,9 +25,22 @@ namespace SatsangSpark.Networking
         public Task<UsernameCheck> CheckUsername(string name) => api.Get<UsernameCheck>("/usernames/check?username=" + Uri.EscapeDataString(name), false);
 
         public Task<RegisterResponse> Register(RegisterRequest r) => api.Post<RegisterResponse>("/auth/register", r, false);
-        public Task<AuthResponse> VerifyEmail(string email, string code) => Store(api.Post<AuthResponse>("/auth/verify-email", new { email, code }, false));
+        public Task<AuthResponse> VerifyEmail(string email, string code) => SignedIn(Store(api.Post<AuthResponse>("/auth/verify-email", new { email, code }, false)));
         public Task ResendCode(string email) => api.Post<object>("/auth/resend-code", new { email }, false);
-        public Task<AuthResponse> Login(string email, string password) => Store(api.Post<AuthResponse>("/auth/login", new { email, password }, false));
+        public Task<AuthResponse> Login(string email, string password) => SignedIn(Store(api.Post<AuthResponse>("/auth/login", new { email, password }, false)));
+
+        /// <summary>
+        /// A fresh sign-in with the password (login, or verifying the email after registering): a parent may open the
+        /// parent area once without the PIN. Not raised when a stored session is resumed.
+        /// </summary>
+        public event Action PasswordSignIn;
+
+        async Task<AuthResponse> SignedIn(Task<AuthResponse> call)
+        {
+            var r = await call;
+            if (!string.IsNullOrEmpty(r?.accessToken)) PasswordSignIn?.Invoke();
+            return r;
+        }
         public Task ForgotPassword(string email) => api.Post<object>("/auth/forgot-password", new { email }, false);
         public Task ResetPassword(string email, string code, string newPassword) => api.Post<object>("/auth/reset-password", new { email, code, newPassword }, false);
 

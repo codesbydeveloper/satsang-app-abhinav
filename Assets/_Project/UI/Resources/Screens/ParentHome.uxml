@@ -1,0 +1,33 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ParentHome.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <ui:Label name="title" class="title text-center" />
+            <ui:Label name="subtitle" class="body text-center text-secondary" />
+
+            <!-- No children yet -->
+            <ui:VisualElement name="empty" class="card parent-home__empty">
+                <ui:VisualElement class="art art--lotus parent-home__art" />
+                <ui:Label text="#parent_home.empty_text" class="body text-center text-secondary" />
+                <ui:Button name="add-first" text="#parent_home.add_first" class="btn" />
+            </ui:VisualElement>
+
+            <!-- Children, but no Parent PIN yet (e.g. the app closed right after adding the first child) -->
+            <ui:VisualElement name="needs-pin" class="card parent-home__empty">
+                <ui:VisualElement class="art art--lock parent-home__art" />
+                <ui:Label text="#parent_home.needs_pin" class="body text-center text-secondary" />
+                <ui:Button name="set-pin" text="#parent_home.set_pin" class="btn" />
+            </ui:VisualElement>
+
+            <!-- Who is playing? (cards built in code) -->
+            <ui:VisualElement name="profiles" class="parent-home__grid" />
+
+            <ui:Button name="parent-area" class="btn btn--secondary parent-home__parent">
+                <ui:VisualElement class="art art--lock parent-home__lock" />
+                <ui:Label text="#parent_home.parent_area" class="parent-home__parent-label" />
+            </ui:Button>
+            <ui:Button name="logout" text="#home.log_out" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

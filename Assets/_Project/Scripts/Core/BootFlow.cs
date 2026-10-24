@@ -6,31 +6,32 @@ namespace SatsangSpark.Core
 {
     public enum BootOutcome { UpdateRequired, LoggedIn, LoggedOut, Offline }
 
-    public enum StartScreen { UpdateRequired, Offline, Language, Welcome, ProfileSetup, ParentSetup, Mode, Home }
+    public enum StartScreen { UpdateRequired, Offline, Language, Welcome, ProfileSetup, ParentHome, Mode, Home }
 
     /// <summary>
     /// Which screen follows the splash, login or email verification. First launch: Language → Welcome.
     /// Logged in: Profile setup (independent account without its profile) → Mode (profile has no mode yet) → Home.
-    /// Profile comes before Mode because the mode belongs to the profile. A parent without child profiles gets the
-    /// parent placeholder (ParentSetup; the parent dashboard comes in Part 8).
+    /// Profile comes before Mode because the mode belongs to the profile. A parent session without an active profile
+    /// (the parent area: right after login, or a parent who left the children's profiles) opens "Who is playing?"
+    /// (ParentHome); a parent session playing as a child follows the child's route (Mode → Home).
     /// </summary>
     public static class StartRoute
     {
         public static StartScreen For(BootOutcome outcome, bool hasChosenLanguage, bool needsProfileSetup, bool needsMode,
-            bool isParent = false)
+            bool isParentArea = false)
         {
             switch (outcome)
             {
                 case BootOutcome.UpdateRequired: return StartScreen.UpdateRequired;
                 case BootOutcome.Offline: return StartScreen.Offline;
-                case BootOutcome.LoggedIn: return SignedIn(needsProfileSetup, needsMode, isParent);
+                case BootOutcome.LoggedIn: return SignedIn(needsProfileSetup, needsMode, isParentArea);
                 default: return hasChosenLanguage ? StartScreen.Welcome : StartScreen.Language;
             }
         }
 
         /// <summary>After login, email verification or a resumed session.</summary>
-        public static StartScreen SignedIn(bool needsProfileSetup, bool needsMode, bool isParent = false) =>
-            needsProfileSetup ? (isParent ? StartScreen.ParentSetup : StartScreen.ProfileSetup)
+        public static StartScreen SignedIn(bool needsProfileSetup, bool needsMode, bool isParentArea = false) =>
+            isParentArea ? StartScreen.ParentHome : needsProfileSetup ? StartScreen.ProfileSetup
             : needsMode ? StartScreen.Mode : StartScreen.Home;
     }
 

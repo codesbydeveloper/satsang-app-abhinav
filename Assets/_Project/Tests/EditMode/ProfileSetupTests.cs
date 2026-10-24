@@ -223,7 +223,7 @@ namespace SatsangSpark.Tests
                 profiles = new List<ProfileView>(), activeProfileId = null,
             };
             var settings = new UserSettings(new MemoryStore(), new Session { Current = session });
-            Assert.AreEqual(StartScreen.ProfileSetup, StartRoute.SignedIn(settings.NeedsProfileSetup, settings.NeedsMode, settings.IsParent));
+            Assert.AreEqual(StartScreen.ProfileSetup, StartRoute.SignedIn(settings.NeedsProfileSetup, settings.NeedsMode, settings.IsInParentArea));
 
             AuthService.ApplyNewProfile(session, new CreateProfileResponse
             {
@@ -234,7 +234,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("r", session.refreshToken, "the refresh token stays");
             Assert.AreEqual(42, session.activeProfileId);
             Assert.AreEqual("lotus_star", settings.ActiveProfile.username);
-            Assert.AreEqual(StartScreen.Home, StartRoute.SignedIn(settings.NeedsProfileSetup, settings.NeedsMode, settings.IsParent));
+            Assert.AreEqual(StartScreen.Home, StartRoute.SignedIn(settings.NeedsProfileSetup, settings.NeedsMode, settings.IsInParentArea));
         }
 
         // ---- Routing ----
@@ -252,17 +252,17 @@ namespace SatsangSpark.Tests
                 Current = new AuthResponse { account = new AccountView { accountType = type }, profiles = profiles, activeProfileId = active },
             });
 
-        static StartScreen Route(UserSettings s) => StartRoute.SignedIn(s.NeedsProfileSetup, s.NeedsMode, s.IsParent);
+        static StartScreen Route(UserSettings s) => StartRoute.SignedIn(s.NeedsProfileSetup, s.NeedsMode, s.IsInParentArea);
 
         [Test]
         public void Routing_AfterLoginOrVerify()
         {
             Assert.AreEqual(StartScreen.ProfileSetup, Route(For("adult", new List<ProfileView>(), null)), "independent, no profile → setup");
-            Assert.AreEqual(StartScreen.ParentSetup, Route(For("parent", new List<ProfileView>(), null)), "parent → placeholder (Part 8)");
+            Assert.AreEqual(StartScreen.ParentHome, Route(For("parent", new List<ProfileView>(), null)), "parent → Who is playing? (empty state)");
             Assert.AreEqual(StartScreen.Mode, Route(For("adult", new List<ProfileView> { new ProfileView { id = 3 } }, 3)), "profile, no mode → Mode");
             Assert.AreEqual(StartScreen.Home, Route(For("adult", new List<ProfileView> { new ProfileView { id = 3, mode = "satsang" } }, 3)), "complete → Home");
             Assert.AreEqual(StartScreen.ProfileSetup,
-                StartRoute.For(BootOutcome.LoggedIn, true, needsProfileSetup: true, needsMode: false, isParent: false), "resumed session too");
+                StartRoute.For(BootOutcome.LoggedIn, true, needsProfileSetup: true, needsMode: false, isParentArea: false), "resumed session too");
         }
 
         // ---- Avatars ----

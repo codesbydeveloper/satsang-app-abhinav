@@ -1,0 +1,41 @@
+.child-card__header {
+    flex-direction: row;
+    align-items: center;
+}
+
+.child-card__avatar {
+    width: 56px;
+    height: 56px;
+    margin-right: var(--space-m);
+}
+
+.child-card__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.child-card__name {
+    margin-bottom: var(--space-xs);
+}
+
+.child-card__badges {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.child-card__badges > .chip,
+.child-card__badges > .age-badge {
+    margin: var(--space-xs) var(--space-s) 0 0;
+}
+
+.child-card__today {
+    margin: var(--space-m) 0 var(--space-s) 0;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.unity-button.btn.child-card__edit,
+.unity-button.btn.child-card__edit:hover,
+.unity-button.btn.child-card__edit:active {
+    align-self: flex-end;
+    margin-top: var(--space-s);
+}

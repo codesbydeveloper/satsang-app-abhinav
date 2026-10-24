@@ -1,0 +1,12 @@
+.add-child__done {
+    margin-top: var(--space-xl);
+}
+
+.add-child__badge {
+    align-items: center;
+    margin: var(--space-xs) 0 var(--space-m) 0;
+}
+
+.add-child__badge > .age-badge {
+    align-self: center;
+}

@@ -18,6 +18,7 @@
                 <ui:VisualElement class="art art--lotus home__art" />
                 <ui:Label text="#home.coming_soon" class="body text-center text-secondary" />
             </ui:VisualElement>
+            <ui:Button name="switch-button" text="#home.switch" class="btn" />
             <ui:Button name="mode-button" text="#mode.title" class="btn btn--secondary" />
             <ui:Button name="language-button" class="btn btn--secondary" text="#home.language" />
             <ui:Button name="logout-button" text="#home.log_out" class="btn btn--secondary" />

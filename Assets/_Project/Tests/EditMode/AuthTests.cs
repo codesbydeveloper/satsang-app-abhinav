@@ -221,10 +221,10 @@ namespace SatsangSpark.Tests
             var adultNoProfile = SettingsFor("adult", new List<ProfileView>(), null);
             Assert.AreEqual(StartScreen.ProfileSetup, StartRoute.SignedIn(adultNoProfile.NeedsProfileSetup, adultNoProfile.NeedsMode));
 
-            // Parent without children → parent placeholder (Add child comes in Part 8).
+            // Parent without children → "Who is playing?" (empty state: Add your first child).
             var parentNoChildren = SettingsFor("parent", new List<ProfileView>(), null);
-            Assert.AreEqual(StartScreen.ParentSetup,
-                StartRoute.SignedIn(parentNoChildren.NeedsProfileSetup, parentNoChildren.NeedsMode, parentNoChildren.IsParent));
+            Assert.AreEqual(StartScreen.ParentHome,
+                StartRoute.SignedIn(parentNoChildren.NeedsProfileSetup, parentNoChildren.NeedsMode, parentNoChildren.IsInParentArea));
 
             // Adult with a profile but no mode → Mode.
             var adultNoMode = SettingsFor("adult", new List<ProfileView> { new ProfileView { id = 3 } }, 3);
@@ -234,9 +234,9 @@ namespace SatsangSpark.Tests
             var ready = SettingsFor("adult", new List<ProfileView> { new ProfileView { id = 3, mode = "satsang" } }, 3);
             Assert.AreEqual(StartScreen.Home, StartRoute.SignedIn(ready.NeedsProfileSetup, ready.NeedsMode));
 
-            // Parent in parent mode with children → Home (no active playable profile, so no mode question).
+            // Parent in parent mode with children → "Who is playing?" (no active playable profile, so no mode question).
             var parent = SettingsFor("parent", new List<ProfileView> { new ProfileView { id = 9, isChild = true } }, null);
-            Assert.AreEqual(StartScreen.Home, StartRoute.SignedIn(parent.NeedsProfileSetup, parent.NeedsMode));
+            Assert.AreEqual(StartScreen.ParentHome, StartRoute.SignedIn(parent.NeedsProfileSetup, parent.NeedsMode, parent.IsInParentArea));
         }
 
         [Test]

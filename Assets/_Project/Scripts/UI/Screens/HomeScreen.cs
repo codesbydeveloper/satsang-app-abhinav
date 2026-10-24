@@ -17,7 +17,7 @@ namespace SatsangSpark.UI.Screens
         AvatarImage avatar;
         AgeGroupBadge ageBadge;
         Label username, modePill, parentMode;
-        Button modeButton;
+        Button modeButton, switchButton;
 
         protected override string UxmlPath => "Screens/Home";
 
@@ -33,6 +33,7 @@ namespace SatsangSpark.UI.Screens
             Q<VisualElement>("badges").Insert(0, ageBadge);
 
             modeButton = OnClick("mode-button", () => App.Screens.Push(new ModeScreen(onboarding: false)));
+            switchButton = OnClick("switch-button", () => App.Screens.Push(new ParentHomeScreen(asSwitcher: true)));
             OnClick("language-button", () => App.Screens.Push(new LanguageScreen(firstLaunch: false)));
             OnClick("logout-button", LogOut);
             var preview = OnClick("preview-button", () => App.Screens.Push(new UiPreviewScreen()));
@@ -58,6 +59,8 @@ namespace SatsangSpark.UI.Screens
             parentMode.style.display = hasProfile ? DisplayStyle.None : DisplayStyle.Flex;
             // A parent in parent mode has no playable profile, so there is no mode to choose.
             modeButton.style.display = hasProfile ? DisplayStyle.Flex : DisplayStyle.None;
+            // A parent's child: "Switch" opens "Who is playing?" (another child or the parent area needs the PIN).
+            switchButton.style.display = App.Settings.IsParent && hasProfile ? DisplayStyle.Flex : DisplayStyle.None;
             if (!hasProfile) return;
 
             username.text = profile.username;   // the user's own text, not a translation

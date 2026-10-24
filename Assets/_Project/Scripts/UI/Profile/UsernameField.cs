@@ -33,13 +33,14 @@ namespace SatsangSpark.UI
         /// <summary>Enter / "Done" on the keyboard.</summary>
         public Action Submit { get; set; }
 
-        public UsernameField(VisualElement root, string name, Func<string, Task<UsernameCheck>> check)
+        /// <param name="ownName">Edit child: the current name (counts as available, no request).</param>
+        public UsernameField(VisualElement root, string name, Func<string, Task<UsernameCheck>> check, string ownName = null)
         {
             Field = root.Q<TextField>(name) ?? throw new InvalidOperationException($"TextField '{name}' not found.");
             FormField.Configure(Field, FieldKind.Text);
             Field.textEdition.autoCorrection = false;   // names are not words: no autocorrect
             Field.textEdition.maxLength = UsernameRules.Max;
-            Checker = new UsernameChecker(check, Delay);
+            Checker = new UsernameChecker(check, Delay) { OwnName = ownName };
 
             status = new VisualElement { pickingMode = PickingMode.Ignore };
             status.AddToClassList(StatusClass);

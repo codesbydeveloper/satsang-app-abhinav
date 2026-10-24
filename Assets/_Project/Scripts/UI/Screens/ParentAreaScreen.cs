@@ -1,0 +1,136 @@
+using System;
+using SatsangSpark.Localization;
+using SatsangSpark.Networking;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SatsangSpark.UI.Screens
+{
+    /// <summary>
+    /// The parent area (opened with the PIN, or once right after a password login). For each child: avatar, username,
+    /// age group, path, "Today: 25 min" and a 7-day chart of minutes (America/New_York days, from the server), plus
+    /// Edit. Also Add child, Change PIN, "Who is playing?" and Log out. It locks after 5 minutes without a tap, when the
+    /// app goes to the background, and when the parent leaves it (Back → "Who is playing?").
+    /// </summary>
+    public class ParentAreaScreen : AppScreen, IParentAreaScreen
+    {
+        VisualElement list;
+
+        public bool ClosesWhenLocked => true;
+
+        protected override string UxmlPath => "Screens/ParentArea";
+
+        protected override void OnCreate()
+        {
+            list = Q<VisualElement>("children");
+            OnClick("add-child", () => App.Screens.Push(new AddChildScreen()));
+            OnClick("change-pin", () => App.Screens.Push(ParentPinScreen.Change(() => App.Screens.Back())));
+            OnClick("who", Leave);
+            OnClick("logout", LogOut);
+        }
+
+        protected override void OnShow() => Build();
+
+        /// <summary>Back: lock and return to "Who is playing?" (the lock guard in AppBootstrap opens it).</summary>
+        public override bool OnBack()
+        {
+            Leave();
+            return true;
+        }
+
+        void Leave()
+        {
+            App.ParentLock.Lock();
+            if (!IsDestroyed && App.Screens.Current == this) App.Screens.ResetTo(new ParentHomeScreen());
+        }
+
+        void Build()
+        {
+            list.Clear();
+            foreach (var child in ParentService.Children(App.Auth.Current)) list.Add(ChildCard(child));
+        }
+
+        VisualElement ChildCard(ProfileView child)
+        {
+            var card = new VisualElement();
+            card.AddToClassList("card");
+            ShadowLayer.Attach(card);
+
+            var header = new VisualElement();
+            header.AddToClassList("child-card__header");
+            var avatar = new AvatarImage();
+            avatar.AddToClassList("child-card__avatar");
+            avatar.Set(child.avatarId);
+            var text = new VisualElement();
+            text.AddToClassList("child-card__text");
+            var name = new Label();
+            name.AddToClassList("heading");
+            name.AddToClassList("child-card__name");
+            name.text = child.username;   // the child's own name
+            var badges = new VisualElement();
+            badges.AddToClassList("child-card__badges");
+            var age = new AgeGroupBadge();
+            age.SetGroup(child.ageGroup);
+            var path = new Label();
+            path.AddToClassList("chip");
+            path.AddToClassList("chip--mode");
+            if (child.mode == null) SetText(path, "home.mode_none");
+            else SetText(path, "home.mode_info", Loc.Get(HomeScreen.ModeNameKey(child.mode)));
+            badges.Add(age);
+            badges.Add(path);
+            text.Add(name);
+            text.Add(badges);
+            header.Add(avatar);
+            header.Add(text);
+            card.Add(header);
+
+            var today = new Label();
+            today.AddToClassList("body");
+            today.AddToClassList("child-card__today");
+            SetText(today, "parent_area.today_loading");
+            card.Add(today);
+            var chart = new ActivityChart();
+            card.Add(chart);
+
+            var edit = new Button(() => App.Screens.Push(new EditChildScreen(child.id)));
+            edit.AddToClassList("btn");
+            edit.AddToClassList("btn--text");
+            edit.AddToClassList("child-card__edit");
+            SetText(edit, "parent_area.edit");
+            card.Add(edit);
+            foreach (var t in new TextElement[] { name, today, edit }) TextFit.Attach(t);
+
+            LoadActivity(child.id, today, chart);
+            return card;
+        }
+
+        async void LoadActivity(long id, Label today, ActivityChart chart)
+        {
+            try
+            {
+                var activity = await App.Parent.GetActivity(id, 7);
+                if (IsDestroyed || activity == null) return;
+                SetText(today, "parent_area.today", activity.todayMinutes);
+                chart.SetDays(activity.days);
+            }
+            catch (ApiException e)
+            {
+                if (!e.IsNetwork) Debug.LogWarning($"ParentAreaScreen: activity failed ({e.Status} {e.Code})");
+                if (!IsDestroyed) SetText(today, "parent_area.today_unavailable");
+            }
+        }
+
+        async void LogOut()
+        {
+            var shell = App.Shell;
+            if (!await shell.Confirm(Loc.Get("home.log_out_title"), Loc.Get("home.log_out_message"), Loc.Get("home.log_out"))) return;
+            try
+            {
+                using (shell.Loading()) await App.Auth.Logout();
+            }
+            catch (Exception e) { Debug.LogException(e); }
+            App.Screens.ResetTo(new WelcomeScreen());
+            App.ParentLock.Lock();
+        }
+    }
+}

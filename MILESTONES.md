@@ -93,13 +93,26 @@
 - [ ] Keyboard fixes re-checked on the phone
 - [ ] Test Runner green in Unity; checked on the phone (English + Gujarati, phone + tablet/landscape); Gujarati age-group names reviewed by Loyadham; Om's avatar artwork
 
+### Part 7 – Parent features (branch `m1/parent`)
+- [x] Backend checked; missing pieces built on backend `m1/parent` (see its MILESTONES): `POST /me/active-profile`, `POST /me/activity/heartbeat`, `GET /me/children/{id}/activity`, `POST /parent/pin/change`, username in `PATCH /profiles/{id}`, 5-minute PIN lock with tries left / retry time, first child before the PIN
+- [x] "Who is playing?" (parent start): empty state → Add your first child; children without PIN → Set Parent PIN; big child cards (avatar, username, age badge, "Playing now") + Parent area (lock); Log out
+- [x] Add child in steps: username (live check, "don't use the real name") → birthday (date picker, neutral, ≤ 18) → avatar → path + parental consent → server age group with a soft celebration; first child → Set Parent PIN
+- [x] Parent PIN on a themed round keypad (no system keyboard): set (new → confirm, mismatch shakes), ask (tries left, locked → "Try again in X minutes" + Forgot PIN), change (current → new → confirm), forgot (account password → new PIN)
+- [x] Parent area: per child avatar, username, age badge, path, "Today: N min", 7-day bar chart; Add child, Edit child (username, avatar, path), Change PIN, Who is playing?, Log out; locks after 5 min idle, in the background and on leaving
+- [x] Switching: child Home → "Switch player" → Who is playing?; another child or the parent area needs the PIN; first pick after a password login needs none; new access token per profile
+- [x] Daily time: beats only in the foreground with a child active, queued offline (≤ 23 h), sent for the active profile only
+- [x] Back: parent area → Who is playing?; child Home is a root (exit prompt, never the parent area without the PIN); keyboard rule unchanged
+- [x] `ApiClient` refreshes + retries only on token errors (a wrong PIN was being sent twice)
+- [x] EditMode tests (`ParentTests`): PIN flow states, PIN errors, switch rules, parent routing, lock, heartbeat queue, chart, edit-child name, no PIN/DOB in logs or device storage; all keys en + gu; compiled with Unity's Roslyn
+- [ ] Test Runner green in Unity; checked on the phone (English + Gujarati); consent wording from Loyadham's counsel; Gujarati texts reviewed
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending
 - [x] API client, token storage, min-app-version check (written, not yet compiled in Unity)
 - [x] Register (independent / parent), verify email, login, forgot/reset password — app (Part 5) + backend `m1/register-dob`
 - [x] Avatar picker (16), DOB/age group, username availability check — Part 6 (child profiles: Part 8)
-- [ ] Parent PIN, child profiles, profile switching, activity heartbeat
+- [x] Parent PIN, child profiles, profile switching, activity heartbeat — Part 7 (`m1/parent`)
 - [ ] Account/profile deletion screens
 - [ ] Wireframes + visual design approved by Loyadham
 - [ ] Verified by Abhinav and merged
