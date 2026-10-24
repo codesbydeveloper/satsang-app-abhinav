@@ -17,7 +17,8 @@ namespace SatsangSpark.UI
         readonly List<AppScreen> stack = new List<AppScreen>();
 
         public AppServices Context { get; }
-        public int FadeMs { get; set; } = AnimationConfig.Screen;
+        public int FadeMs { get; set; } = AnimationConfig.ScreenIn;    // incoming screen
+        public int FadeOutMs { get; set; } = AnimationConfig.ScreenOut; // outgoing screen (the incoming one waits for it)
         public AppScreen Current => stack.Count == 0 ? null : stack[stack.Count - 1];
         /// <summary>The screen Back returns to (null on the root screen).</summary>
         public AppScreen Previous => stack.Count < 2 ? null : stack[stack.Count - 2];
@@ -133,8 +134,8 @@ namespace SatsangSpark.UI
         }
 
         /// <summary>
-        /// Forward (Push / Replace / ResetTo): the new screen fades in rising 16 px, the old one fades drifting up.
-        /// Back reverses it. A screen's first appearance also staggers its content in (60 ms apart).
+        /// Sequential, never overlapping: the old screen fades out first (drifting up; down on Back), then the new one
+        /// fades in rising 16 px (falling on Back). A screen's first appearance also staggers its content in (60 ms apart).
         /// </summary>
         void Switch(AppScreen from, AppScreen to, bool destroyFrom, bool back = false)
         {
@@ -150,15 +151,16 @@ namespace SatsangSpark.UI
                 if (destroyFrom) from.Destroy();
                 var old = from.Root;
                 old.pickingMode = PickingMode.Ignore;
-                UiFade.Out(old, FadeMs, () => { if (!UiFade.IsShown(old)) old.RemoveFromHierarchy(); },
+                UiFade.Out(old, FadeOutMs, () => { if (!UiFade.IsShown(old)) old.RemoveFromHierarchy(); },
                     to: new Vector2(0, back ? slide : -slide / 2f));
             }
 
             bool firstTime = to.Create(Context);
             to.Root.pickingMode = PickingMode.Position;
             layer.Add(to.Root);   // always last, so the incoming screen is on top and takes the taps
-            UiFade.In(to.Root, FadeMs, from: new Vector2(0, back ? -slide / 2f : slide));
-            if (firstTime) Motion.Stagger(Motion.StaggerTargets(to.Root));
+            int wait = from != null ? AnimationConfig.FadeMs(FadeOutMs) : 0;
+            UiFade.In(to.Root, FadeMs, from: new Vector2(0, back ? -slide / 2f : slide), delayMs: wait);
+            if (firstTime) Motion.Stagger(Motion.StaggerTargets(to.Root), wait);
             to.Show();
             ScreenChanged?.Invoke(to);
         }

@@ -121,13 +121,13 @@ namespace SatsangSpark.UI
         }
 
         /// <summary>Elements appear one after another (60 ms apart). Reduce motion: one quick fade for all.</summary>
-        public static void Stagger(IEnumerable<VisualElement> elements)
+        public static void Stagger(IEnumerable<VisualElement> elements, int baseDelayMs = 0)
         {
             int i = 0;
             foreach (var el in elements)
             {
-                if (AnimationConfig.ReduceMotion) FadeIn(el);
-                else SlideUp(el, delayMs: Math.Min(i, AnimationConfig.StaggerMaxItems - 1) * AnimationConfig.StaggerStep);
+                if (AnimationConfig.ReduceMotion) FadeIn(el, delayMs: baseDelayMs);
+                else SlideUp(el, delayMs: baseDelayMs + Math.Min(i, AnimationConfig.StaggerMaxItems - 1) * AnimationConfig.StaggerStep);
                 i++;
             }
         }

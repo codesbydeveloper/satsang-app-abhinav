@@ -772,87 +772,179 @@
     translate: -50% -50%;
 }
 
-/* ---------- Date select (Birthday): three themed dropdowns, label above like .input ---------- */
+/* ---------- Date field + date picker sheet (DatePicker.cs). Never Unity's DropdownField. ---------- */
 
-.date-select {
-    flex-direction: row;
-    margin: var(--space-m) -4px 0 -4px;
-}
-
-.date-select__field {
-    flex-direction: column;
-    align-items: stretch;
-    flex-basis: 0;
-    flex-grow: 1;
-    min-width: 0;
-    margin: 0 4px;
-}
-
-.date-select__field--month {
-    flex-grow: 1.6;   /* month names are the longest */
-}
-
-.date-select__field > .unity-base-field__label {
-    min-width: 0;
-    margin: 0 0 var(--space-xs) var(--space-xs);
+.field-label {
     font-size: var(--font-small);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-text-secondary);
+    margin: var(--space-m) 0 var(--space-xs) var(--space-xs);
 }
 
-.date-select__field .unity-base-popup-field__input,
-.date-select__field:hover .unity-base-popup-field__input {
-    min-height: 52px;
+/* Looks like an input; shows the full chosen date ("5 May 2001") or the placeholder. */
+.unity-button.date-field,
+.unity-button.date-field:hover,
+.unity-button.date-field:focus,
+.unity-button.date-field:active,
+.unity-button.date-field:hover:active {
+    flex-direction: row;
+    align-items: center;
+    min-height: 56px;
     margin: 0;
-    padding: 0 var(--space-s) 0 var(--space-m);
+    padding: 0 var(--space-m);
     border-radius: var(--radius-input);
     border-width: 1.5px;
     border-color: var(--color-peach);
     background-color: var(--color-surface);
-    transition-property: border-color;
-    transition-duration: var(--motion-select);
+    transition-property: border-color, scale;
+    transition-duration: var(--motion-select), var(--motion-press);
 }
 
-.date-select__field:focus .unity-base-popup-field__input {
+.unity-button.date-field:active,
+.unity-button.date-field:hover:active {
     border-color: var(--color-primary);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
 }
 
-.date-select__field .unity-base-popup-field__text {
+.unity-button.date-field.date-field--error {
+    border-color: var(--color-error);
+}
+
+.date-field__value {
+    flex-grow: 1;
+    flex-shrink: 1;
     font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-text);
+    -unity-text-align: middle-left;
 }
 
-/* The dropdown list Unity opens over the screen. */
-.unity-base-dropdown__container-inner {
+.date-field--empty .date-field__value {
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Regular%20SDF.asset");
+    color: var(--color-text-secondary);
+}
+
+/* A small chevron drawn with two borders. */
+.date-field__chevron {
+    width: 10px;
+    height: 10px;
+    margin: 0 var(--space-xs) 4px var(--space-s);
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-color: var(--color-text-secondary);
+    rotate: 45deg;
+}
+
+/* Bottom sheet */
+.scrim--sheet {
+    justify-content: flex-end;
+    padding: 0;
+}
+
+.sheet {
+    width: 100%;
+    max-width: 560px;
+    padding: var(--space-s) var(--space-l) var(--space-m) var(--space-l);
+    border-top-left-radius: var(--radius-card);
+    border-top-right-radius: var(--radius-card);
     background-color: var(--color-surface);
-    border-radius: var(--radius-input);
-    border-width: 1.5px;
-    border-color: var(--color-peach);
 }
 
-.unity-base-dropdown__item {
-    min-height: 44px;
-}
-
-.unity-base-dropdown__label {
-    font-size: var(--font-body);
-    color: var(--color-text);
-    padding-left: var(--space-m);
-}
-
-.unity-base-dropdown__item:hover,
-.unity-base-dropdown__item:checked {
+.sheet__handle {
+    width: 40px;
+    height: 4px;
+    align-self: center;
+    margin-bottom: var(--space-s);
+    border-radius: 2px;
     background-color: var(--color-peach);
 }
 
-.unity-base-dropdown .unity-scroller__low-button,
-.unity-base-dropdown .unity-scroller__high-button {
-    display: none;
+.sheet__header {
+    flex-direction: row;
+    align-items: center;
 }
 
-.unity-base-dropdown .unity-scroller--vertical {
-    width: 4px;
-    min-width: 4px;
-    border-width: 0;
-    background-color: var(--color-transparent);
+.sheet__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0;
+    font-size: var(--font-body);
+    -unity-text-align: middle-center;
+}
+
+.sheet__header > .unity-button.btn.sheet__action,
+.sheet__header > .unity-button.btn.sheet__action:hover,
+.sheet__header > .unity-button.btn.sheet__action:active {
+    min-width: 88px;
+    margin: 0;
+    padding: 0 var(--space-s);
+    color: var(--color-text-secondary);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Regular%20SDF.asset");
+}
+
+.sheet__header > .unity-button.btn.sheet__action--done,
+.sheet__header > .unity-button.btn.sheet__action--done:hover,
+.sheet__header > .unity-button.btn.sheet__action--done:active {
+    color: var(--color-primary);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+/* Wheels: Day narrow, Month widest (full names never cut), Year medium. */
+.wheels,
+.wheels__labels {
+    flex-direction: row;
+}
+
+.wheels__labels {
+    margin-top: var(--space-m);
+}
+
+.wheels__label {
+    -unity-text-align: middle-center;
+}
+
+.wheel--day {
+    flex-basis: 0;
+    flex-grow: 0.8;
+}
+
+.wheel--month {
+    flex-basis: 0;
+    flex-grow: 1.7;
+}
+
+.wheel--year {
+    flex-basis: 0;
+    flex-grow: 1.1;
+}
+
+.wheel {
+    margin: 0 2px;
+}
+
+.wheel__band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-radius: var(--radius-input);
+    background-color: rgba(244, 123, 32, 0.12);   /* --color-primary, soft */
+}
+
+.wheel__track {
+    position: absolute;
+    left: 0;
+    right: 0;
+}
+
+.wheel__row {
+    font-size: 20px;
+    color: var(--color-text);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    padding: 0 var(--space-xs);
+}
+
+.wheel__row--centre {
+    font-size: 22px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
 }

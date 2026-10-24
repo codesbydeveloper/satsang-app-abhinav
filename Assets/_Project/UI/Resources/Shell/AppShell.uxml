@@ -27,6 +27,24 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Bottom sheet: the date picker (DatePicker.cs). Slides up; tap above it = Cancel. -->
+        <ui:VisualElement name="sheet-scrim" class="scrim scrim--sheet is-hidden" style="display: none;">
+            <ui:VisualElement name="sheet" class="sheet is-hidden" style="display: none;">
+                <ui:VisualElement class="sheet__handle" />
+                <ui:VisualElement class="sheet__header">
+                    <ui:Button name="sheet-cancel" text="#common.cancel" class="btn btn--text sheet__action" />
+                    <ui:Label name="sheet-title" class="heading sheet__title" />
+                    <ui:Button name="sheet-done" text="#common.done" class="btn btn--text sheet__action sheet__action--done" />
+                </ui:VisualElement>
+                <ui:VisualElement class="wheels__labels">
+                    <ui:Label text="#birthday.day" class="small wheels__label wheel--day" />
+                    <ui:Label text="#birthday.month" class="small wheels__label wheel--month" />
+                    <ui:Label text="#birthday.year" class="small wheels__label wheel--year" />
+                </ui:VisualElement>
+                <ui:VisualElement name="date-wheels" class="wheels" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Loading: a calm breathing diya; blocks taps (and the back button) while a request runs. -->
         <ui:VisualElement name="loading" class="scrim scrim--light is-hidden" style="display: none;">
             <ui:VisualElement class="diya-loader" />

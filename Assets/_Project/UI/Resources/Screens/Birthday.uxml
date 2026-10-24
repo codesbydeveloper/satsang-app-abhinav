@@ -9,11 +9,12 @@
             <ui:Label text="#birthday.subtitle" class="body text-center text-secondary" />
 
             <ui:VisualElement class="card form-card">
-                <ui:VisualElement class="date-select">
-                    <ui:DropdownField name="day" label="#birthday.day" class="date-select__field date-select__field--day" />
-                    <ui:DropdownField name="month" label="#birthday.month" class="date-select__field date-select__field--month" />
-                    <ui:DropdownField name="year" label="#birthday.year" class="date-select__field date-select__field--year" />
-                </ui:VisualElement>
+                <ui:Label text="#birthday.label" class="field-label" />
+                <!-- Opens the date picker sheet (three wheels). Shows e.g. "5 May 2001". -->
+                <ui:Button name="birthday-field" class="date-field date-field--empty">
+                    <ui:Label name="birthday-value" class="date-field__value" />
+                    <ui:VisualElement class="date-field__chevron" />
+                </ui:Button>
             </ui:VisualElement>
             <ui:Label name="birthday-error" class="form__error" />
 

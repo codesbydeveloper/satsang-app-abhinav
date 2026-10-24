@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -291,6 +292,104 @@ namespace SatsangSpark.Tests
         {
             foreach (var file in AppUxml())
                 StringAssert.DoesNotContain("<ui:Toggle", File.ReadAllText(file), Path.GetFileName(file) + ": use class=\"switch-row\" (Theme.uss)");
+        }
+
+        [Test]
+        public void NoUnityDropdownField_UseTheDatePickerOrChoiceCards()
+        {
+            foreach (var file in AppUxml())
+                StringAssert.DoesNotContain("DropdownField", File.ReadAllText(file), Path.GetFileName(file) + ": no DropdownField (desktop look)");
+            foreach (var file in Directory.GetFiles(Path.Combine(Application.dataPath, "_Project/Scripts"), "*.cs", SearchOption.AllDirectories))
+            {
+                var code = Regex.Replace(File.ReadAllText(file), @"//.*", "");   // comments may name it
+                StringAssert.DoesNotContain("DropdownField", code, Path.GetFileName(file) + ": use App.Shell.PickDate / ChoiceGroup");
+            }
+        }
+
+        // ---- Date picker ----
+
+        static VisualElement PickerRoot()
+        {
+            var root = new VisualElement();
+            var scrim = new VisualElement { name = "sheet-scrim" };
+            var sheet = new VisualElement { name = "sheet" };
+            scrim.Add(sheet);
+            sheet.Add(new Label { name = "sheet-title" });
+            sheet.Add(new VisualElement { name = "date-wheels" });
+            sheet.Add(new Button { name = "sheet-done" });
+            sheet.Add(new Button { name = "sheet-cancel" });
+            root.Add(scrim);
+            return root;
+        }
+
+        static DatePickerOptions Options(DateTime? value) => new DatePickerOptions
+        {
+            TitleKey = "birthday.label", Value = value, FirstYear = 1926, LastYear = 2026, NeutralStart = new DateTime(1976, 1, 1),
+        };
+
+        [Test]
+        public void DatePicker_DayWheelFollowsMonthAndLeapYears()
+        {
+            Loc.Load("en", "{}");
+            var picker = new DatePicker(PickerRoot());
+            picker.Open(Options(new DateTime(2001, 1, 31)), 0);
+            Assert.AreEqual(31, picker.Days.Count);
+
+            picker.Months.Select(1, animate: false);   // February 2001
+            Assert.AreEqual(28, picker.Days.Count, "no 31 February");
+            Assert.AreEqual(27, picker.Days.Selected, "the 31st becomes the 28th");
+
+            picker.Years.Select(2000 - 1926, animate: false);   // leap year
+            Assert.AreEqual(29, picker.Days.Count);
+            Assert.AreEqual(new DateTime(2000, 2, 28), picker.Current);
+        }
+
+        [Test]
+        public void DatePicker_DoneReturnsTheDate_CancelReturnsNull()
+        {
+            Loc.Load("en", "{}");
+            var root = PickerRoot();
+            var picker = new DatePicker(root);
+            var done = picker.Open(Options(new DateTime(2001, 5, 5)), 0);
+            picker.Close(true);
+            Assert.AreEqual(new DateTime(2001, 5, 5), done.Result);
+            Assert.IsFalse(picker.IsOpen);
+
+            var cancelled = picker.Open(Options(null), 0);
+            Assert.AreEqual(new DateTime(1976, 1, 1), picker.Current, "starts at the neutral date");
+            picker.Close(false);
+            Assert.IsNull(cancelled.Result);
+        }
+
+        [Test]
+        public void DatePicker_FormatsTheFullDate_InTheCurrentLanguage()
+        {
+            Loc.Load("en", "{\"month.5\":\"May\",\"month.9\":\"September\"}");
+            Loc.Load("gu", "{\"month.5\":\"મે\",\"month.9\":\"સપ્ટેમ્બર\"}");
+            Assert.AreEqual("5 May 2001", DatePicker.Format(new DateTime(2001, 5, 5)));
+            Loc.SetLanguage("gu");
+            Assert.AreEqual("30 સપ્ટેમ્બર 1999", DatePicker.Format(new DateTime(1999, 9, 30)));
+        }
+
+        [Test]
+        public void BirthdayWheel_Covers100Years_AndStartsAtANeutralMiddleYear()
+        {
+            var today = new DateTime(2026, 10, 23);
+            var o = SatsangSpark.UI.Screens.BirthdayScreen.BirthdayOptions(today, null);
+            Assert.AreEqual(2026, o.LastYear);
+            Assert.AreEqual(1926, o.FirstYear);
+            Assert.AreEqual(1976, o.NeutralStart.Year, "the middle, not this year");
+            Assert.Greater(today.Year - o.NeutralStart.Year, 18, "nowhere near the consent age: no hint of a cut-off");
+        }
+
+        [Test]
+        public void WheelColumn_ClampsSelection()
+        {
+            var wheel = new WheelColumn();
+            wheel.SetItems(new[] { "a", "b", "c" }, 5);
+            Assert.AreEqual(2, wheel.Selected);
+            wheel.Select(-3, animate: false);
+            Assert.AreEqual(0, wheel.Selected);
         }
 
         [Test]

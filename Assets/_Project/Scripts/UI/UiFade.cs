@@ -47,7 +47,8 @@ namespace SatsangSpark.UI
 
         /// <param name="from">Start offset in px (e.g. (0, 16) = rises from 16 px below).</param>
         /// <param name="fromScale">Start scale (e.g. 0.95 for the popup card).</param>
-        public static void In(VisualElement el, int ms, Vector2 from = default, float fromScale = 1f)
+        /// <param name="delayMs">Wait (fully transparent) before appearing, e.g. until the previous screen has faded out.</param>
+        public static void In(VisualElement el, int ms, Vector2 from = default, float fromScale = 1f, int delayMs = 0)
         {
             var s = States.GetOrCreateValue(el);
             if (s.Shown) return;
@@ -59,7 +60,7 @@ namespace SatsangSpark.UI
             if (AnimationConfig.ReduceMotion) { from = Vector2.zero; fromScale = 1f; }
             SetTransition(el, ms);
 
-            if (el.panel == null || ms <= 0 || fadingOut)
+            if (el.panel == null || ms <= 0 || (fadingOut && delayMs <= 0))
             {
                 el.RemoveFromClassList(HiddenClass);
                 SetTransform(el, Vector2.zero, 1f);
@@ -67,7 +68,7 @@ namespace SatsangSpark.UI
             }
             el.AddToClassList(HiddenClass);
             SetTransform(el, from, fromScale);
-            Later(el, s, StartDelayMs, () =>
+            Later(el, s, StartDelayMs + Math.Max(0, delayMs), () =>
             {
                 el.RemoveFromClassList(HiddenClass);
                 SetTransform(el, Vector2.zero, 1f);

@@ -70,6 +70,7 @@
 - [x] Forgot password: same message whether or not the account exists; code + new password; "Password changed" → Login with email filled (backend signs out every device)
 - [x] Busy buttons (breathing diya, no double submit), keyboard types, Next between fields, keyboard avoidance, friendly network/server messages, no secrets in logs
 - [x] Profile setup placeholder ("coming in Part 6") with Log out
+- [x] Birthday: themed date field + bottom-sheet date picker with Day / Month / Year wheels (full localized month names, Day follows month/leap year, last 100 years from a neutral middle year); Unity DropdownField banned (test); "Terms" link same size as "Privacy Policy" (TextFit fix); screen transitions sequential (no overlap)
 - [x] EditMode tests: validation, age gate + birthday rules, error mapping, field mapping, login routing, ParseError details, dob only for independent, no secrets or DOB in logs; all keys in en + gu
 - [x] Backend (branch `m1/register-dob`): independent register with `dob` only, `POST /me/profile` for Part 6
 - [ ] Checked in Unity and on the phone (full flow, English + Gujarati); Test Runner green

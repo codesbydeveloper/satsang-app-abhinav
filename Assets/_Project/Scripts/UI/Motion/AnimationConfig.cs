@@ -15,7 +15,10 @@ namespace SatsangSpark.UI
         public const int Press = 120;            // --motion-press: button / card press and release
         public const int Select = 250;           // --motion-select: card selection glow + check bloom
         public const int Fade = 180;             // --motion-fade: overlays, banner, every reduced-motion fade
-        public const int Screen = 300;           // screen transition (fade + slight slide)
+        public const int Screen = 300;           // total screen change: the old screen fades out, then the new one fades in
+        public const int ScreenOut = 120;        // outgoing screen fade (the new one waits for it: no overlap)
+        public const int ScreenIn = 260;         // incoming screen fade + rise
+        public const int Sheet = 280;            // bottom sheet (date picker) slide-up
         public const int Popup = 220;            // confirm popup: backdrop fade + card 0.95 → 1
         public const int Toast = 260;            // toast slide-up
         public const int ToastHold = 2500;       // toast visible time

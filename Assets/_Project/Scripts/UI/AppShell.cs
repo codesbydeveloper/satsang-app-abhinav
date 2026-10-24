@@ -24,6 +24,7 @@ namespace SatsangSpark.UI
         readonly Label toast, popupTitle, popupMessage;
         readonly Button popupOk, popupCancel;
         readonly LocBinder loc;
+        readonly DatePicker datePicker;
         TaskCompletionSource<bool> pendingConfirm;
         IVisualElementScheduledItem toastTimer;
         int loadingDepth;
@@ -53,6 +54,7 @@ namespace SatsangSpark.UI
             popupOk.clicked += () => ClosePopup(true);
             popupCancel.clicked += () => ClosePopup(false);
             Motion.FxLayer = Q("fx-layer");
+            datePicker = new DatePicker(Root);
             Decorations.Apply(Root);   // shadows (popup card, toast, buttons), diya loader
 
             loc = new LocBinder(Root);
@@ -162,9 +164,23 @@ namespace SatsangSpark.UI
             else UiFade.Out(banner, AnimationConfig.Fade, to: new Vector2(0, -AnimationConfig.BannerSlide));
         }
 
-        /// <summary>Back button: closes the popup (as Cancel) and is swallowed while loading.</summary>
+        // ---- Date picker bottom sheet ----
+
+        /// <summary>
+        /// Opens the date picker sheet (Day / Month / Year wheels). Resolves with the date (Done) or null (Cancel, Back
+        /// or a tap above the sheet). Never use Unity's DropdownField for dates or anything else.
+        /// </summary>
+        public Task<DateTime?> PickDate(DatePickerOptions options) =>
+            datePicker.Open(options, SafeRoot.resolvedStyle.paddingBottom);
+
+        /// <summary>Back button: closes the date sheet or the popup (as Cancel) and is swallowed while loading.</summary>
         public bool HandleBack()
         {
+            if (datePicker.IsOpen)
+            {
+                datePicker.Close(false);
+                return true;
+            }
             if (IsPopupOpen)
             {
                 ClosePopup(false);
@@ -178,6 +194,7 @@ namespace SatsangSpark.UI
             loc.Dispose();
             Loc.LanguageChanged -= ApplyLanguageClass;
             ClosePopup(false);
+            datePicker.Close(false);
         }
     }
 }

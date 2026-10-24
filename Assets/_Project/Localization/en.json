@@ -161,5 +161,8 @@
   "month.12": "December",
   "age_gate.title": "Let us ask a parent",
   "age_gate.message": "Please ask a parent to create a Parent account for you.",
-  "age_gate.back": "Back to start"
+  "age_gate.back": "Back to start",
+  "common.done": "Done",
+  "birthday.label": "Birthday",
+  "birthday.placeholder": "Select your birthday"
 }

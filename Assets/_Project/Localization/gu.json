@@ -161,5 +161,8 @@
   "month.12": "ડિસેમ્બર",
   "age_gate.title": "ચાલો વાલીને પૂછીએ",
   "age_gate.message": "કૃપા કરીને વાલીને તમારા માટે વાલી એકાઉન્ટ બનાવવા કહો.",
-  "age_gate.back": "શરૂઆત પર પાછા જાઓ"
+  "age_gate.back": "શરૂઆત પર પાછા જાઓ",
+  "common.done": "થઈ ગયું",
+  "birthday.label": "જન્મદિવસ",
+  "birthday.placeholder": "તમારો જન્મદિવસ પસંદ કરો"
 }

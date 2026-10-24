@@ -80,6 +80,7 @@ namespace SatsangSpark.UI
     public static class TextFit
     {
         public const float MinScale = 0.72f;
+        const float FitTolerance = 1.5f;   // px of measuring/rounding slack
         static readonly char[] Separators = { ' ', '\n', '\t', '​' };
 
         sealed class State { public float BaseSize = -1f; }
@@ -89,7 +90,7 @@ namespace SatsangSpark.UI
         /// <summary>Font size so that the longest word (measured at <paramref name="baseSize"/>) fits <paramref name="available"/>.</summary>
         public static float TargetSize(float baseSize, float longestWordAtBase, float available)
         {
-            if (longestWordAtBase <= available || longestWordAtBase <= 0 || available <= 0) return baseSize;
+            if (longestWordAtBase <= available + FitTolerance || longestWordAtBase <= 0 || available <= 0) return baseSize;
             float size = baseSize * available / longestWordAtBase * 0.98f;
             size = Mathf.Max(baseSize * MinScale, size);
             return Mathf.Floor(size * 2f) / 2f;   // half-px steps: no endless re-layout
@@ -101,7 +102,12 @@ namespace SatsangSpark.UI
             var state = States.GetOrCreateValue(t);
             t.RegisterCallback<GeometryChangedEvent>(_ => Fit(t, state));
 
-            Action onLanguage = () => t.schedule.Execute(() => Fit(t, state));
+            // New text: start again from the theme size, then check once it is laid out.
+            Action onLanguage = () =>
+            {
+                if (t.style.fontSize.keyword != StyleKeyword.Null) t.style.fontSize = StyleKeyword.Null;
+                t.schedule.Execute(() => Fit(t, state)).ExecuteLater(16);
+            };
             t.RegisterCallback<AttachToPanelEvent>(_ => Loc.LanguageChanged += onLanguage);
             t.RegisterCallback<DetachFromPanelEvent>(_ => Loc.LanguageChanged -= onLanguage);
             if (t.panel != null) Loc.LanguageChanged += onLanguage;
@@ -114,6 +120,12 @@ namespace SatsangSpark.UI
             float current = t.resolvedStyle.fontSize;
             if (float.IsNaN(available) || available <= 1f || current <= 0) return;
             if (state.BaseSize < 0 || t.style.fontSize.keyword == StyleKeyword.Null) state.BaseSize = current;   // the USS size
+
+            // Whole text on one line: nothing can break, leave it alone. This also matters for elements that size to
+            // their own text (e.g. a "Terms" link): their width equals the text width, give or take rounding, and
+            // shrinking them would shrink their box, then the text again, down to the minimum.
+            float full = t.MeasureTextSize(t.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            if (full <= available + FitTolerance) return;
 
             float longest = 0f;
             foreach (var word in t.text.Split(Separators, StringSplitOptions.RemoveEmptyEntries))
