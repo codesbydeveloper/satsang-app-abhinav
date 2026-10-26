@@ -1,0 +1,4 @@
+/* Settings: grouped rows (Theme.uss .settings-row); Delete account keeps a little distance from Log out. */
+.settings__delete {
+    margin-top: var(--space-l);
+}

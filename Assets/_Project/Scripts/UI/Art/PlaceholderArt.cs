@@ -95,6 +95,13 @@ namespace SatsangSpark.UI
                     p.Fill();
                     Circle(p, c + new Vector2(0, s * 0.2f), s * 0.07f, AnimationConfig.Surface);
                     break;
+                case "settings":   // gear: 8 rounded teeth around a ring
+                    Gear(p, c, s * 0.5f, AnimationConfig.TextSecondary);
+                    break;
+                case "farewell":   // a calm lotus on peach: account deleted
+                    Circle(p, c, s * 0.5f, AnimationConfig.Peach);
+                    Lotus(p, c + new Vector2(0, s * 0.14f), s * 0.6f);
+                    break;
                 default:   // "comingsoon" and any new slot without art yet
                     Circle(p, c, s * 0.5f, AnimationConfig.Peach);
                     Petal(p, c + new Vector2(0, s * 0.22f), s * 0.5f, s * 0.24f, 0f, AnimationConfig.Gold);
@@ -197,6 +204,25 @@ namespace SatsangSpark.UI
             p.LineTo(c);
             p.ClosePath();
             p.Fill();
+        }
+
+        static void Gear(Painter2D p, Vector2 c, float radius, Color color)
+        {
+            const int teeth = 8;
+            float outer = radius * 0.92f, inner = radius * 0.7f;
+            p.fillColor = color;
+            p.BeginPath();
+            for (int i = 0; i < teeth * 4; i++)
+            {
+                // each tooth: two points on the outer radius, then two on the inner one
+                float a = (i - 0.5f) * Mathf.PI * 2f / (teeth * 4);
+                float rr = (i % 4 == 0 || i % 4 == 1) ? outer : inner;
+                var pt = c + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * rr;
+                if (i == 0) p.MoveTo(pt); else p.LineTo(pt);
+            }
+            p.ClosePath();
+            p.Fill();
+            Circle(p, c, radius * 0.28f, AnimationConfig.Background);
         }
 
         static void Circle(Painter2D p, Vector2 c, float radius, Color color)

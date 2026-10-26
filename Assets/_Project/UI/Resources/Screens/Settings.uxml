@@ -1,0 +1,52 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Settings.uss" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <ui:Label text="#settings.title" class="title" />
+
+            <!-- Preferences: language (everyone) and path (independent accounts; a parent sets each child's path in Edit child) -->
+            <ui:Label text="#settings.preferences" class="section-label" />
+            <ui:VisualElement class="card settings-group">
+                <ui:Button name="language-row" class="settings-row">
+                    <ui:Label text="#settings.language" class="settings-row__title" />
+                    <ui:Label name="language-value" class="settings-row__value" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+                <ui:Button name="path-row" class="settings-row settings-row--last">
+                    <ui:Label text="#settings.path" class="settings-row__title" />
+                    <ui:Label name="path-value" class="settings-row__value" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:Label text="#settings.account" class="section-label" />
+            <ui:VisualElement class="card settings-group">
+                <ui:Button name="password-row" class="settings-row settings-row--last">
+                    <ui:Label text="#settings.change_password" class="settings-row__title" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <!-- Privacy Policy and Terms open in the browser behind the parental gate ("Ask a grown-up"). -->
+            <ui:Label text="#settings.about" class="section-label" />
+            <ui:VisualElement class="card settings-group">
+                <ui:Button name="privacy-row" class="settings-row">
+                    <ui:Label text="#settings.privacy" class="settings-row__title" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+                <ui:Button name="terms-row" class="settings-row">
+                    <ui:Label text="#settings.terms" class="settings-row__title" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+                <ui:Button name="licenses-row" class="settings-row settings-row--last">
+                    <ui:Label text="#settings.licenses" class="settings-row__title" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:Button name="logout" text="#home.log_out" class="btn btn--secondary" />
+            <!-- Irreversible: red, quiet, at the very bottom. -->
+            <ui:Button name="delete-account" text="#settings.delete_account" class="btn btn--text btn--danger-text settings__delete" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

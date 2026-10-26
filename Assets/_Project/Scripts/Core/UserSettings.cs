@@ -206,6 +206,16 @@ namespace SatsangSpark.Core
             }
         }
 
+        /// <summary>
+        /// The account was deleted: choices still waiting to be sent for it are dropped. The device language stays (it
+        /// is a device setting, not personal data), so the farewell and Welcome screens keep the user's language.
+        /// </summary>
+        public void ForgetAccount()
+        {
+            store.Delete(PendingLanguageKey);
+            foreach (var p in account.Current?.profiles ?? Enumerable.Empty<ProfileView>()) store.Delete(PendingModePrefix + p.id);
+        }
+
         /// <summary>Sends choices that were saved while offline. Called after the session is resumed at start-up.</summary>
         public async Task SyncPending()
         {

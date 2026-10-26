@@ -1,0 +1,19 @@
+.notice-card {
+    margin-top: var(--space-m);
+}
+
+.unity-button.btn.notice-card__view,
+.unity-button.btn.notice-card__view:hover,
+.unity-button.btn.notice-card__view:active {
+    align-self: flex-start;
+    margin-top: var(--space-s);
+    padding-left: 0;
+}
+
+/* License text: plain, readable, wraps at spaces. */
+.license__text {
+    margin-top: var(--space-m);
+    font-size: var(--font-small);
+    color: var(--color-text);
+    white-space: normal;
+}

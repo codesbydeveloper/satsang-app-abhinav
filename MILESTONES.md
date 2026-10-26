@@ -107,6 +107,15 @@
 - [x] Phone-test fixes (26 Oct 2026): the dark "P / I" oval was the toast squashed to one letter per line (its shadow was a child of the toast Label, so the Label stopped measuring its text): the toast is now a box around a plain Label, sized to its text (min 200 dp, max screen − 32 dp, centred), `ToastTests` + UI preview "Check toast size"; Unity's mobile input box hidden for every TextField in one place (`SoftKeyboard.Configure` / `CreateField`, shell guard), keyboard closed when a screen, step or popup hides, test that no app code creates a TextField any other way; child Home shows only "Switch player" (path and language per child in Edit child, behind the PIN; independent Home unchanged); "Log out" on Who is playing? asks for the PIN while a child is active; Change PIN hides "Forgot PIN?" once the current PIN is accepted (checked with the server first); Edit child: "Save changes" footer (disabled until a change), username / avatar / path / language, "Saved" toast, "Discard changes?" on Back; PIN lock: "Try again in 5 minutes" with a live countdown, keypad disabled, "Forgot PIN?" kept
 - [ ] Test Runner green in Unity; checked on the phone (English + Gujarati); consent wording from Loyadham's counsel; Gujarati texts reviewed
 
+### Part 8 – Settings, Change password, Delete child, Delete account (branch `m1/settings-delete`, contract 3.1 / 3.4 / 3.5)
+- [x] Backend `m1/settings-delete` (see its MILESTONES): `DELETE /me` deletes at once (shared `deleteAccountCompletely`, every session ended, completed `app` row in the history), `DELETE /profiles/:id` (PIN, parent area), `POST /me/password` (others logged out, this device kept), `PATCH /me/settings`, 401 `ACCOUNT_DELETED` for tokens of a deleted account
+- [x] Settings (gear on Home; "Settings" in the parent area): independent opens directly, a parent's child gets the Parent PIN first (then the parent area); Language, Path (independent only), Change password, Privacy Policy + Terms behind a parental gate ("Ask a grown-up: what is 7 × 8?"), Open-source notices (Noto Sans + Noto Sans Gujarati with OFL texts, Newtonsoft.Json MIT, Unity Input System), Log out, Delete account (red, last). Home lost Path / Language / Log out
+- [x] Change password: current, new, confirm (Register rules, must differ), "Password changed" toast, stays logged in (new access token)
+- [x] Delete child: Edit child → "Delete this profile" → PIN → what is lost → type the child's username → "Delete permanently" → parent area; already deleted / no internet / PIN changed handled
+- [x] Delete account: what is lost ("All X child profiles will also be deleted" for parents), "cannot be undone", password, red "Delete permanently" → loading → this device cleared (tokens, cached account, queued daily time, unsent choices) → farewell → Welcome; wrong password, no internet ("Nothing was deleted"), already deleted (farewell from any screen via `ApiClient.AccountGone`)
+- [x] EditMode tests (`SettingsTests`): routing to Settings (PIN for parents), parental gate, change-password rules, delete warnings + username confirm, error mapping, session/device cleanup, screens (red buttons, what is lost, contract 3.4 wording), licences load, no passwords/PINs kept or logged; all keys en + gu; compiled with Unity's Roslyn
+- [ ] Test Runner green in Unity; checked on the phone; Privacy Policy / Terms URLs from Loyadham's counsel (`AppLinks`); Gujarati texts reviewed
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending
@@ -114,6 +123,6 @@
 - [x] Register (independent / parent), verify email, login, forgot/reset password — app (Part 5) + backend `m1/register-dob`
 - [x] Avatar picker (16), DOB/age group, username availability check — Part 6 (child profiles: Part 8)
 - [x] Parent PIN, child profiles, profile switching, activity heartbeat — Part 7 (`m1/parent`)
-- [ ] Account/profile deletion screens
+- [x] Account/profile deletion screens — Part 8 (`m1/settings-delete`)
 - [ ] Wireframes + visual design approved by Loyadham
 - [ ] Verified by Abhinav and merged

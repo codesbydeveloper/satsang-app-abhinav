@@ -19,6 +19,7 @@
     --color-text-secondary: #8A6A52;
     --color-success: #4CAF7A;          /* soft green */
     --color-error: #E06A5A;            /* soft red, never harsh */
+    --color-error-pressed: #C95A4B;    /* danger buttons while pressed */
     --color-on-primary: #FFFFFF;
     --color-scrim: rgba(59, 35, 20, 0.40);
     --color-scrim-light: rgba(255, 246, 229, 0.86);
@@ -236,6 +237,144 @@
 .unity-button.btn--text:active,
 .unity-button.btn--link:active {
     opacity: 0.6;
+}
+
+/* Irreversible actions (Delete account / Delete permanently): soft red fill, never harsh. .btn--danger-text is the
+   quiet red link that opens such a flow ("Delete account", "Delete this profile"). */
+.unity-button.btn--danger,
+.unity-button.btn--danger:hover,
+.unity-button.btn--danger:focus,
+.unity-button.btn--danger:hover:focus {
+    background-color: var(--color-error);
+    color: var(--color-on-primary);
+}
+
+.unity-button.btn--danger:active,
+.unity-button.btn--danger:hover:active,
+.unity-button.btn--danger:active:focus {
+    background-color: var(--color-error-pressed);
+}
+
+.unity-button.btn--danger-text,
+.unity-button.btn--danger-text:hover,
+.unity-button.btn--danger-text:focus,
+.unity-button.btn--danger-text:hover:focus,
+.unity-button.btn--danger-text:active,
+.unity-button.btn--danger-text:hover:active {
+    min-height: 44px;
+    background-color: var(--color-transparent);
+    border-width: 0;
+    color: var(--color-error);
+}
+
+.unity-button.btn--danger-text:active {
+    opacity: 0.6;
+}
+
+/* Round icon button (e.g. the Settings gear on Home): a 48 dp tap target around a 26 dp icon. */
+.unity-button.icon-button,
+.unity-button.icon-button:hover,
+.unity-button.icon-button:focus,
+.unity-button.icon-button:hover:focus,
+.unity-button.icon-button:active,
+.unity-button.icon-button:hover:active {
+    width: 48px;
+    height: 48px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: var(--radius-circle);
+    background-color: var(--color-transparent);
+    align-items: center;
+    justify-content: center;
+    transition-property: scale, background-color;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.icon-button:active,
+.unity-button.icon-button:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+    background-color: var(--color-peach);
+}
+
+.icon-button__icon {
+    width: 26px;
+    height: 26px;
+}
+
+/* ---------- Settings rows (a card holding .settings-row Buttons: title, current value, chevron) ---------- */
+
+.settings-group {
+    padding: var(--space-xs) var(--space-m);
+}
+
+.unity-button.settings-row,
+.unity-button.settings-row:hover,
+.unity-button.settings-row:focus,
+.unity-button.settings-row:hover:focus,
+.unity-button.settings-row:active,
+.unity-button.settings-row:hover:active {
+    flex-direction: row;
+    align-items: center;
+    min-height: 56px;
+    margin: 0;
+    padding: var(--space-s) 0;
+    border-width: 0;
+    border-bottom-width: 1px;
+    border-color: var(--color-peach);
+    border-radius: 0;
+    background-color: var(--color-transparent);
+    transition-property: opacity;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.settings-row:active,
+.unity-button.settings-row:hover:active {
+    opacity: 0.6;
+}
+
+.unity-button.settings-row--last,
+.unity-button.settings-row--last:hover,
+.unity-button.settings-row--last:active {
+    border-bottom-width: 0;
+}
+
+.settings-row__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: var(--font-body);
+    color: var(--color-text);
+    -unity-text-align: middle-left;
+}
+
+.settings-row__value {
+    flex-shrink: 1;
+    margin-left: var(--space-s);
+    font-size: var(--font-small);
+    color: var(--color-text-secondary);
+    -unity-text-align: middle-right;
+}
+
+/* A small chevron drawn with two borders (like the date field's). */
+.settings-row__chevron {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    margin-left: var(--space-s);
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-color: var(--color-text-secondary);
+    rotate: 45deg;
+}
+
+/* What is lost when deleting: a soft red-edged card with a short list. */
+.danger-card {
+    border-width: 1.5px;
+    border-color: var(--color-error);
+}
+
+.danger-card__item {
+    margin-top: var(--space-s);
 }
 
 /* ---------- Inputs (TextField class="input"): label above, error text below (.input__error) ---------- */

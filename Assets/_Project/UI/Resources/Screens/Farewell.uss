@@ -1,0 +1,4 @@
+/* Farewell after the account was deleted: calm, centred, one button. */
+.farewell__thanks {
+    margin-top: var(--space-m);
+}

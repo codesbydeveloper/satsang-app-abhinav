@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="OpenSource.uss" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <ui:Label name="name" class="title" />
+            <ui:Label name="license" class="body text-secondary" />
+            <ui:Label text="#licenses.english_only" class="small text-secondary" />
+            <ui:VisualElement class="card">
+                <ui:Label name="text" class="license__text" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

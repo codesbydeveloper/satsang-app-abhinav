@@ -1,0 +1,18 @@
+/* Delete child / Delete account: what is lost (Theme.uss .danger-card), the final warning, then the confirmation. */
+.delete__lead {
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.delete__warning {
+    margin-top: var(--space-m);
+    color: var(--color-error);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.delete__confirm {
+    margin-top: 0;
+}
+
+#form-error {
+    display: none;   /* shown by the screen for no internet / server trouble */
+}

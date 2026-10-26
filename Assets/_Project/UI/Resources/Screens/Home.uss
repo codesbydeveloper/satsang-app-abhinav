@@ -51,3 +51,10 @@
     height: 72px;
     margin-bottom: var(--space-m);
 }
+
+/* The Settings gear sits at the top right, above the profile card. */
+.home__top {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-bottom: var(--space-xs);
+}

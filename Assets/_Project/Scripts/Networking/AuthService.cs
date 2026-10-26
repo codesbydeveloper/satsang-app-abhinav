@@ -102,7 +102,33 @@ namespace SatsangSpark.Networking
         public async Task Logout()
         {
             try { await api.Post<object>("/auth/logout"); } catch (ApiException) { /* already expired */ }
-            api.Tokens.Clear(); Current = null;
+            ForgetSession();
+        }
+
+        /// <summary>
+        /// POST /me/password (contract 3.5): every other device is logged out; this one stays logged in with the new
+        /// access token (its refresh token stays valid). Passwords are sent, never kept or logged.
+        /// </summary>
+        public async Task ChangePassword(string currentPassword, string newPassword)
+        {
+            var r = await api.Post<ChangePasswordResponse>("/me/password", new { currentPassword, newPassword });
+            if (string.IsNullOrEmpty(r?.accessToken)) return;
+            api.Tokens.AccessToken = r.accessToken;
+            if (Current != null) Current.accessToken = r.accessToken;
+        }
+
+        /// <summary>
+        /// DELETE /me (contract 3.4): deletes the account at once, with every profile and all their data, and ends every
+        /// session. The caller then clears this device (AppServices.ForgetAccountOnDevice).
+        /// </summary>
+        public Task<DeleteAccountResponse> DeleteAccount(string password) =>
+            api.Delete<DeleteAccountResponse>("/me", new { password, confirm = true });
+
+        /// <summary>Forgets the session on this device: tokens and the cached account (no server call).</summary>
+        public void ForgetSession()
+        {
+            api.Tokens.Clear();
+            Current = null;
         }
 
         async Task<AuthResponse> Store(Task<AuthResponse> call)

@@ -94,7 +94,7 @@ namespace SatsangSpark.UI
             catch (ApiException e)
             {
                 if (!e.IsNetwork) Debug.LogWarning($"{GetType().Name}: call failed ({e.Status} {e.Code})");
-                onError?.Invoke(e);
+                if (!IsDestroyed) onError?.Invoke(e);   // e.g. ACCOUNT_DELETED: the app already left this screen
             }
             catch (Exception e)
             {

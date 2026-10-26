@@ -92,7 +92,7 @@ namespace SatsangSpark.UI.Screens
         void CheckToasts()
         {
             var result = Q<Label>("toast-check-result");
-            result.text = "";
+            result.text = string.Empty;
             void Show(string message, Action next)
             {
                 App.Shell.Toast(message);

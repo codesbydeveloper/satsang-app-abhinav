@@ -1,0 +1,13 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Farewell.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--center">
+            <ui:VisualElement class="art art--farewell art--illustration" />
+            <ui:Label name="title" class="title text-center" />
+            <ui:Label name="message" class="body text-center text-secondary" />
+            <ui:Label text="#farewell.thanks" class="body text-center farewell__thanks" />
+            <ui:Button name="done-button" text="#common.done" class="btn" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

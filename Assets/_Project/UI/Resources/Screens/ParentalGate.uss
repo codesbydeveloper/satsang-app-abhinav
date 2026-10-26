@@ -1,0 +1,4 @@
+/* "Ask a grown-up: what is 7 × 8?" */
+.gate__question {
+    margin: var(--space-s) 0;
+}

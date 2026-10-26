@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Delete.uss" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <ui:Label name="title" class="title" />
+            <!-- What is lost (contract 3.4). The parent account and the other children are not affected. -->
+            <ui:VisualElement class="card danger-card">
+                <ui:Label text="#delete_child.lost_intro" class="body delete__lead" />
+                <ui:Label text="#delete.lost_progress" class="body danger-card__item" />
+                <ui:Label text="#delete.lost_sparks" class="body danger-card__item" />
+                <ui:Label text="#delete.lost_dress_up" class="body danger-card__item" />
+                <ui:Label text="#delete.lost_identity" class="body danger-card__item" />
+                <ui:Label text="#delete_child.lost_time" class="body danger-card__item" />
+            </ui:VisualElement>
+            <ui:Label text="#delete_child.others_safe" class="body text-secondary" />
+            <ui:Label text="#delete.irreversible" class="body delete__warning" />
+
+            <ui:VisualElement class="card form-card">
+                <ui:Label name="confirm-label" class="field-label" />
+                <ui:TextField name="confirm" class="input delete__confirm" />
+                <ui:Label name="confirm-error" class="input__error" />
+            </ui:VisualElement>
+            <ui:Label name="form-error" class="form__error" />
+            <ui:Button name="delete-button" text="#delete.permanently" class="btn btn--danger" />
+            <ui:Button name="cancel" text="#common.cancel" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

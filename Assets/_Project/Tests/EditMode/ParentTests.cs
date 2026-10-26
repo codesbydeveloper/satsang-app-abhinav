@@ -422,19 +422,18 @@ namespace SatsangSpark.Tests
         // ---- Child safety (contract 3.3) ----
 
         [Test]
-        public void ChildHome_OnlySwitchPlayer_IndependentKeepsItsSettings()
+        public void ChildHome_SwitchPlayerAndSettingsBehindThePin_IndependentOpensSettings()
         {
+            // Path, Language and Log out moved into Settings (Part 8); a child reaches Settings only with the PIN.
             var child = HomeButtons.For(isParent: true, hasProfile: true);
             Assert.IsTrue(child.Switch);
-            Assert.IsFalse(child.Path, "path: Edit child (PIN)");
-            Assert.IsFalse(child.Language, "language: Edit child (PIN)");
-            Assert.IsFalse(child.LogOut, "log out: Who is playing? (PIN)");
+            Assert.IsTrue(child.Settings);
+            Assert.AreEqual(SettingsEntry.ParentPin, SettingsAccess.For(isParent: true, activeProfileId: 5, parentAreaUnlocked: true));
 
             var independent = HomeButtons.For(isParent: false, hasProfile: true);
-            Assert.IsTrue(independent.Path);
-            Assert.IsTrue(independent.Language);
-            Assert.IsTrue(independent.LogOut);
+            Assert.IsTrue(independent.Settings);
             Assert.IsFalse(independent.Switch);
+            Assert.AreEqual(SettingsEntry.Open, SettingsAccess.For(isParent: false, activeProfileId: 3, parentAreaUnlocked: false));
         }
 
         [Test]

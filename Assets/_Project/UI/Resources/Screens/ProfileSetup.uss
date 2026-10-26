@@ -62,3 +62,8 @@
 .edit-child__error {
     margin: 0 0 var(--space-s) 0;
 }
+
+/* Edit child: "Delete this profile" at the end of the form, away from Save. */
+.edit-child__delete {
+    margin-top: var(--space-xl);
+}

@@ -77,6 +77,16 @@ namespace SatsangSpark.Core
         /// <summary>The app went to the background: time stops counting (the partial minute is kept).</summary>
         public void Pause() => lastTick = null;
 
+        /// <summary>The account was deleted: every queued beat is dropped from the device.</summary>
+        public void Clear()
+        {
+            queue.Clear();
+            tracking = null;
+            accumulated = 0;
+            lastTick = null;
+            Save();
+        }
+
         /// <summary>
         /// Sends the active profile's queued beats. Network / server errors keep them for later; a rejection (4xx)
         /// drops them (retrying would not help). Beats older than <see cref="MaxAge"/> are dropped.

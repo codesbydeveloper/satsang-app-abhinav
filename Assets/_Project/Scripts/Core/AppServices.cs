@@ -72,6 +72,20 @@ namespace SatsangSpark.Core
             Settings.ApplyLanguageOf(profileId == null ? Auth.Current?.account?.language : Settings.ActiveProfile?.language);
         }
 
+        /// <summary>
+        /// After the account was deleted (or found already deleted): nothing of it stays on this device — tokens, the
+        /// cached account and profiles, queued daily time and unsent choices. The parent area locks. Call it once the
+        /// farewell screen is showing: locking raises ParentLock.Locked, which would otherwise reset an open parent-area
+        /// screen to "Who is playing?" for an account that no longer exists.
+        /// </summary>
+        public void ForgetAccountOnDevice()
+        {
+            Settings.ForgetAccount();          // needs the profile list: before the session is forgotten
+            Activity?.Clear();
+            Auth.ForgetSession();
+            ParentLock.Lock();
+        }
+
         /// <summary>Opens the first screen for a start route as the new root (no Back to the splash).</summary>
         public void ShowStart(StartScreen start, BootResult boot = default)
         {

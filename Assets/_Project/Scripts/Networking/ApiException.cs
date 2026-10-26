@@ -44,6 +44,8 @@ namespace SatsangSpark.Networking
         /// </summary>
         public bool IsTokenProblem => Status == 401 &&
             (Code == "TOKEN_INVALID" || Code == "TOKEN_REVOKED" || Code == "SESSION_ENDED" || Code == "UNAUTHORIZED");
+        /// <summary>The account no longer exists (deleted in the app, on another device or by an admin). No refresh.</summary>
+        public bool IsAccountGone => Status == 401 && Code == "ACCOUNT_DELETED";
         public bool IsRateLimited => Status == 429;
         public bool IsServerError => Status >= 500;
     }

@@ -135,6 +135,29 @@ namespace SatsangSpark.Networking
         public ProfileView profile;
     }
 
+    /// <summary>POST /me/password: this device keeps its session with a new access token; other devices are logged out.</summary>
+    public class ChangePasswordResponse
+    {
+        public string accessToken;
+        public long? activeProfileId;
+        public int otherSessionsEnded;
+    }
+
+    /// <summary>DELETE /me: the account and every profile are gone; every session has ended.</summary>
+    public class DeleteAccountResponse
+    {
+        public bool deleted;
+        public int profilesDeleted;
+    }
+
+    /// <summary>DELETE /profiles/{id}: one child profile and its data are gone.</summary>
+    public class DeleteChildResponse
+    {
+        public bool deleted;
+        public long profileId;
+        public int sessionsEnded;
+    }
+
     /// <summary>One queued daily-time beat (POST /me/activity/heartbeat).</summary>
     public class HeartbeatBeat
     {

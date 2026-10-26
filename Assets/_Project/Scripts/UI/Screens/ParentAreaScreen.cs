@@ -25,6 +25,7 @@ namespace SatsangSpark.UI.Screens
             list = Q<VisualElement>("children");
             OnClick("add-child", () => App.Screens.Push(new AddChildScreen()));
             OnClick("change-pin", () => App.Screens.Push(ParentPinScreen.Change(() => App.Screens.Back())));
+            OnClick("settings", () => SettingsScreen.Open(App));
             OnClick("who", Leave);
             OnClick("logout", LogOut);
         }

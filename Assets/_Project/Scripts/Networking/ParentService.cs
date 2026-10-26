@@ -58,6 +58,24 @@ namespace SatsangSpark.Networking
             return updated;
         }
 
+        /// <summary>
+        /// DELETE /profiles/{id} with the Parent PIN (parent area): the child profile and all its data are deleted; the
+        /// parent and the other children are untouched. Also removed from <see cref="AuthService.Current"/>.
+        /// </summary>
+        public async Task DeleteChild(long profileId, string pin)
+        {
+            await api.Delete<DeleteChildResponse>($"/profiles/{profileId}", new { pin, confirm = true });
+            RemoveProfile(auth.Current, profileId);
+        }
+
+        /// <summary>Drops a deleted profile from the session (and makes nobody active if it was the active one).</summary>
+        public static void RemoveProfile(AuthResponse session, long profileId)
+        {
+            if (session?.profiles == null) return;
+            session.profiles.RemoveAll(p => p.id == profileId);
+            if (session.activeProfileId == profileId) session.activeProfileId = null;
+        }
+
         public Task<ChildActivity> GetActivity(long profileId, int days = 7) =>
             api.Get<ChildActivity>($"/me/children/{profileId}/activity?days={days}");
 

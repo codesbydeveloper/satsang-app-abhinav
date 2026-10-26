@@ -8,6 +8,7 @@
             <ui:VisualElement name="children" class="stagger-group" />
             <ui:Button name="add-child" text="#parent_area.add_child" class="btn" />
             <ui:Button name="change-pin" text="#parent_area.change_pin" class="btn btn--secondary" />
+            <ui:Button name="settings" text="#settings.title" class="btn btn--secondary" />
             <ui:Button name="who" text="#parent_area.who" class="btn btn--secondary" />
             <ui:Button name="logout" text="#home.log_out" class="btn btn--text" />
         </ui:VisualElement>

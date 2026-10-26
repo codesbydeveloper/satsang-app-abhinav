@@ -68,6 +68,9 @@
                     </ui:VisualElement>
                 </ui:Button>
             </ui:VisualElement>
+
+            <!-- Irreversible: Parent PIN → what is lost → type the username → Delete permanently (DeleteChildScreen). -->
+            <ui:Button name="delete-profile" text="#edit_child.delete" class="btn btn--text btn--danger-text edit-child__delete" />
         </ui:VisualElement>
     </ui:ScrollView>
 

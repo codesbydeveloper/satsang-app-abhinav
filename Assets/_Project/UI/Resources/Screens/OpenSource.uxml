@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="OpenSource.uss" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <ui:Label text="#licenses.title" class="title" />
+            <ui:Label text="#licenses.intro" class="body text-secondary" />
+            <!-- One card per library or font (OpenSourceScreen.Notices) -->
+            <ui:VisualElement name="notices" class="stagger-group" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

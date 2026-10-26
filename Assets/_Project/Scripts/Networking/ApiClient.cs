@@ -54,6 +54,7 @@ namespace SatsangSpark.Networking
 
         public ITokenStore Tokens { get; }
         public event Action SessionExpired;           // refresh failed: show the login screen
+        public event Action AccountGone;              // 401 ACCOUNT_DELETED: tokens cleared, show the farewell screen
         public event Action<AuthResponse> TokensRenewed;
         Task<bool> refreshing;
 
@@ -67,6 +68,12 @@ namespace SatsangSpark.Networking
         async Task<T> Send<T>(string method, string path, object body, bool auth)
         {
             try { return await SendOnce<T>(method, path, body, auth); }
+            catch (ApiException e) when (auth && e.IsAccountGone)
+            {
+                Tokens.Clear();   // nothing to refresh: the account is gone
+                AccountGone?.Invoke();
+                throw;
+            }
             catch (ApiException e) when (auth && e.IsTokenProblem && !string.IsNullOrEmpty(Tokens.RefreshToken))
             {
                 if (!await RefreshOnce()) { SessionExpired?.Invoke(); throw; }

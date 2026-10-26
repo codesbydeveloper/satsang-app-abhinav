@@ -141,6 +141,7 @@ namespace SatsangSpark.Core
             Context.Screens.ConfirmExit = ConfirmExit;
             Context.Screens.ExitApp = ExitApp;
             api.SessionExpired += OnSessionExpired;
+            api.AccountGone += OnAccountGone;
 
             shell.Root.RegisterCallback<GeometryChangedEvent>(_ => RefreshSafeArea(force: true));
             Boot();
@@ -234,6 +235,13 @@ namespace SatsangSpark.Core
         {
             Context.Screens.ResetTo(new WelcomeScreen());
             shell.Toast(Loc.Get("session.expired"));
+        }
+
+        /// <summary>The server says the account no longer exists: clear this device and say goodbye.</summary>
+        void OnAccountGone()
+        {
+            Context.Screens.ResetTo(new FarewellScreen(alreadyDeleted: true));
+            Context.ForgetAccountOnDevice();   // after the farewell is showing (see ForgetAccountOnDevice)
         }
 
         void Update()

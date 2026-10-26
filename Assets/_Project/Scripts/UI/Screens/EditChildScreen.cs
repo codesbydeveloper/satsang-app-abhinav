@@ -61,6 +61,10 @@ namespace SatsangSpark.UI.Screens
             saveError = Q<Label>("save-error");
             save = OnClick("save-button", Save);
             OnClick("cancel", Leave);
+            OnClick("delete-profile", () =>
+            {
+                if (child != null && !IsSubmitting) DeleteChildScreen.Start(App, child);   // unsaved edits are simply not kept
+            });
             KeyboardAvoider.Attach(Q<ScrollView>("scroll"));
             LoadAvatars();
             Run(() => username.Checker.Update(child?.username));   // shows "Current name"

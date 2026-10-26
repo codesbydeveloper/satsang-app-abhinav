@@ -2,6 +2,12 @@
     <Style src="Home.uss" />
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content">
+            <!-- Settings (gear): independent accounts open it directly; a parent's child needs the Parent PIN first. -->
+            <ui:VisualElement class="home__top no-stagger">
+                <ui:Button name="settings-button" class="icon-button">
+                    <ui:VisualElement class="art art--settings icon-button__icon" />
+                </ui:Button>
+            </ui:VisualElement>
             <!-- Active profile: avatar, username, age group (from the server) and path. Hidden in parent mode. -->
             <ui:VisualElement name="profile-card" class="card home__profile">
                 <ui:VisualElement name="avatar-slot" class="home__avatar" />
@@ -19,9 +25,6 @@
                 <ui:Label text="#home.coming_soon" class="body text-center text-secondary" />
             </ui:VisualElement>
             <ui:Button name="switch-button" text="#home.switch" class="btn" />
-            <ui:Button name="mode-button" text="#mode.title" class="btn btn--secondary" />
-            <ui:Button name="language-button" class="btn btn--secondary" text="#home.language" />
-            <ui:Button name="logout-button" text="#home.log_out" class="btn btn--secondary" />
             <ui:Button name="preview-button" text="#preview.open" class="btn btn--text" />
         </ui:VisualElement>
     </ui:ScrollView>

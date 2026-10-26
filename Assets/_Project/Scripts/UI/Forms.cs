@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace SatsangSpark.UI
 {
-    public enum FieldKind { Text, Email, Password, Phone }
+    public enum FieldKind { Text, Email, Password, Phone, Number }
 
     /// <summary>
     /// A themed text field (TextField class="input") with its error label below (a Label named "&lt;field&gt;-error",
@@ -67,6 +67,7 @@ namespace SatsangSpark.UI
             {
                 case FieldKind.Email: edit.keyboardType = TouchScreenKeyboardType.EmailAddress; edit.maxLength = 254; break;
                 case FieldKind.Phone: edit.keyboardType = TouchScreenKeyboardType.PhonePad; edit.maxLength = 20; break;
+                case FieldKind.Number: edit.keyboardType = TouchScreenKeyboardType.NumberPad; edit.maxLength = 4; break;
                 case FieldKind.Password:
                     edit.keyboardType = TouchScreenKeyboardType.Default;
                     edit.isPassword = true;

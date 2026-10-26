@@ -224,27 +224,21 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
-    /// Which settings buttons Home shows (contract 3.3: a child's sensitive settings need the Parent PIN). A parent's
-    /// child gets only "Switch player"; path and language are set in Edit child (parent area, PIN). Independent
-    /// accounts keep Path, Language and Log out on their own Home.
+    /// Which buttons Home shows (contract 3.3: a child's sensitive settings need the Parent PIN). Path, Language and
+    /// Log out live in Settings (the gear, Part 8): an independent account opens it directly; a parent's child gets
+    /// the PIN first (SettingsAccess). A parent's child also gets "Switch player".
     /// </summary>
     public readonly struct HomeButtons
     {
-        public readonly bool Path, Language, LogOut, Switch;
+        public readonly bool Settings, Switch;
 
-        HomeButtons(bool path, bool language, bool logOut, bool @switch)
+        HomeButtons(bool settings, bool @switch)
         {
-            Path = path;
-            Language = language;
-            LogOut = logOut;
+            Settings = settings;
             Switch = @switch;
         }
 
-        public static HomeButtons For(bool isParent, bool hasProfile)
-        {
-            if (isParent && hasProfile) return new HomeButtons(false, false, false, true);   // a child is playing
-            return new HomeButtons(path: hasProfile && !isParent, language: true, logOut: true, @switch: false);
-        }
+        public static HomeButtons For(bool isParent, bool hasProfile) => new HomeButtons(settings: true, @switch: isParent && hasProfile);
     }
 
     /// <summary>Edit child: what changed (null = nothing) and when "Save changes" is enabled.</summary>

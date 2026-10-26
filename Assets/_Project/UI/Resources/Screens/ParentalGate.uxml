@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ParentalGate.uss" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:VisualElement class="art art--lock art--hero-small" />
+            <ui:Label text="#gate.title" class="title text-center" />
+            <ui:Label text="#gate.intro" class="body text-center text-secondary" />
+            <ui:VisualElement class="card form-card">
+                <ui:Label name="question" class="heading text-center gate__question" />
+                <ui:TextField name="answer" label="#gate.answer" class="input" />
+                <ui:Label name="answer-error" class="input__error" />
+            </ui:VisualElement>
+            <ui:Button name="continue-button" text="#common.continue" class="btn" />
+            <ui:Button name="cancel" text="#common.cancel" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>
