@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -6,17 +5,18 @@ namespace SatsangSpark.UI
 {
     /// <summary>
     /// The on-screen keyboard, in one place for every screen (CLAUDE.md "Keyboard"):
-    /// - every TextField goes through <see cref="Configure"/> (the only place): it hides Unity's mobile input box (the
-    ///   small dark bar/oval that showed the typed text, e.g. "P I") and closes the field's keyboard when the field
-    ///   leaves the screen. UXML fields are configured by Decorations, fields made in code with <see cref="CreateField"/>,
-    ///   and the shell's guard (<see cref="Install"/>) configures any other field before its keyboard opens;
+    /// - every TextField goes through <see cref="Configure"/> (the only place): it hides Unity's mobile input box above
+    ///   the keyboard. UXML fields are configured by Decorations, fields made in code with <see cref="CreateField"/>, and
+    ///   the shell's guard (<see cref="Install"/>) configures any other field before its keyboard opens; plus
+    ///   TouchScreenKeyboard.hideInput at start-up;
     /// - the keyboard closes (the focused text field is blurred and its OS keyboard closed) when a screen, step or
     ///   popup hides, when a form's main button is tapped, and when the user taps outside a text field (not when they
-    ///   scroll). Each frame <see cref="Tick"/> also closes a keyboard whose field is no longer focused or shown: UI
-    ///   Toolkit stops watching a keyboard once its field leaves the panel, which left the dark oval on the next screen;
+    ///   scroll);
     /// - the Android back button only closes the keyboard while it is open (ScreenManager.HandleBackButton);
     /// - a field is focused from code only while it is really on screen, so screens without text fields (or a hidden
     ///   step) never open the keyboard.
+    /// (The dark "P I" oval from the Part 7 phone test was the toast squashed to one letter per line, not the
+    /// keyboard's input box: see ToastTests.)
     /// </summary>
     public static class SoftKeyboard
     {
@@ -30,26 +30,18 @@ namespace SatsangSpark.UI
         const float TapSlop = 12f;   // px a finger may move and still count as a tap (more = scrolling)
 
         static float lastVisibleTime = float.NegativeInfinity;
-        static readonly HashSet<TextField> OnPanel = new HashSet<TextField>();   // configured fields now on a panel
-        static readonly List<TextField> Scratch = new List<TextField>();
 
-        /// <summary>
-        /// Each frame (AppBootstrap.Update): remembers when the keyboard was last on screen, and closes any keyboard
-        /// whose field is no longer focused or no longer shown.
-        /// </summary>
+        /// <summary>Each frame (AppBootstrap.Update): remembers when the keyboard was last on screen.</summary>
         public static void Tick()
         {
-            if (!TouchScreenKeyboard.isSupported) return;
-            if (TouchScreenKeyboard.visible) lastVisibleTime = Time.unscaledTime;
-            TouchScreenKeyboard.hideInput = true;
-            CloseStale();
+            if (TouchScreenKeyboard.isSupported && TouchScreenKeyboard.visible) lastVisibleTime = Time.unscaledTime;
         }
 
         static bool RecentlyVisible => Time.unscaledTime - lastVisibleTime <= RecentlyVisibleSeconds;
 
         /// <summary>
-        /// The one set-up for every TextField: no Unity mobile input box (the keyboard alone is enough), and the
-        /// keyboard closes when the field leaves the panel. Safe to call more than once.
+        /// The one set-up for every TextField: no Unity mobile input box (the keyboard alone is enough). Safe to call
+        /// more than once.
         /// </summary>
         public static void Configure(TextField field)
         {
@@ -57,13 +49,6 @@ namespace SatsangSpark.UI
             field.textEdition.hideMobileInput = true;
             if (field.ClassListContains(ConfiguredClass)) return;
             field.AddToClassList(ConfiguredClass);
-            field.RegisterCallback<AttachToPanelEvent>(_ => OnPanel.Add(field));
-            field.RegisterCallback<DetachFromPanelEvent>(_ =>
-            {
-                Close(field);
-                OnPanel.Remove(field);
-            });
-            if (field.panel != null) OnPanel.Add(field);
         }
 
         /// <summary>Every TextField under <paramref name="root"/> (Decorations does this for each screen).</summary>
@@ -112,14 +97,6 @@ namespace SatsangSpark.UI
 
         /// <summary>Closes the keyboard of every field under <paramref name="root"/> (a screen, step or popup that hides).</summary>
         public static void CloseIn(VisualElement root) => root?.Query<TextField>().ForEach(Close);
-
-        static void CloseStale()
-        {
-            Scratch.Clear();
-            foreach (var field in OnPanel)
-                if (field.touchScreenKeyboard != null && !(IsFocused(field) && IsShown(field))) Scratch.Add(field);
-            foreach (var field in Scratch) Close(field);
-        }
 
         /// <summary>True for a TextField or anything inside one (its text input, the password eye …).</summary>
         public static bool IsTextInput(VisualElement element) =>

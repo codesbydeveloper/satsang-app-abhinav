@@ -80,8 +80,8 @@ namespace SatsangSpark.Tests
         [Test]
         public void TextFields_AreCreatedOnlyThroughSoftKeyboard()
         {
-            // Every TextField must go through SoftKeyboard.Configure (no Unity mobile input box, keyboard closes when the
-            // field leaves). Fields made in code: SoftKeyboard.CreateField; UXML fields: Decorations (test below).
+            // Every TextField must go through SoftKeyboard.Configure (no Unity mobile input box). Fields made in code:
+            // SoftKeyboard.CreateField; UXML fields: Decorations (test below).
             var created = new Regex(@"new\s+(UnityEngine\.UIElements\.)?TextField\s*[({]|TextField\s+\w+\s*=\s*new\s*\(");
             var scripts = Path.Combine(Application.dataPath, "_Project/Scripts");
             foreach (var file in Directory.GetFiles(scripts, "*.cs", SearchOption.AllDirectories))

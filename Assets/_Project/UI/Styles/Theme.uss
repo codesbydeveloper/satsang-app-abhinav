@@ -33,6 +33,7 @@
     /* ---- Shape and space ---- */
     --radius-button: 28px;             /* pill = half the 56 px button height (999px would draw an ellipse in UI Toolkit) */
     --radius-toast: 24px;
+    --toast-min-width: 200px;          /* the toast grows with its text up to the screen width − 32 */
     --radius-circle: 50%;              /* radio rings and other circles */
     --radius-card: 20px;
     --radius-input: 14px;

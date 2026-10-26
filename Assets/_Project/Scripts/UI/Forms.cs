@@ -60,7 +60,7 @@ namespace SatsangSpark.UI
 
         public static void Configure(TextField field, FieldKind kind)
         {
-            SoftKeyboard.Configure(field);   // no mobile input box; keyboard closes when the field leaves
+            SoftKeyboard.Configure(field);   // no Unity mobile input box (the one shared helper)
             var edit = field.textEdition;
             edit.autoCorrection = kind == FieldKind.Text;
             switch (kind)

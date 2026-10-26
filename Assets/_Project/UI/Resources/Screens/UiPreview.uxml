@@ -17,6 +17,9 @@
 
             <ui:Button name="language-button" text="#common.switch_language" class="btn btn--secondary" />
             <ui:Button name="toast-button" text="#preview.toast" class="btn" />
+            <!-- Shows "Parent PIN saved", then a long Gujarati message, and reports each toast's width and lines. -->
+            <ui:Button name="toast-check-button" text="#preview.toast_check" class="btn btn--secondary" />
+            <ui:Label name="toast-check-result" class="small text-secondary" />
             <ui:Button name="confirm-button" text="#preview.confirm" class="btn" />
             <ui:Button name="loading-button" text="#preview.loading" class="btn" />
             <ui:Button name="banner-button" text="#preview.banner" class="btn btn--secondary" />

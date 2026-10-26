@@ -41,7 +41,7 @@ namespace SatsangSpark.UI
             root.Query(className: ChoiceLayout.ListClass).ForEach(ChoiceLayout.Attach);
             root.Query<Label>().ForEach(TextFit.Attach);
             root.Query<Button>().ForEach(TextFit.Attach);
-            SoftKeyboard.ConfigureAll(root);   // no Unity mobile input box; the keyboard closes when the field leaves
+            SoftKeyboard.ConfigureAll(root);   // no Unity mobile input box (the one shared helper)
         }
     }
 

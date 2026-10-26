@@ -29,6 +29,7 @@ namespace SatsangSpark.UI.Screens
             OnClick("back-button", () => App.Screens.Back());
             OnClick("language-button", () => Run(() => App.Settings.SetLanguage(Loc.Language == Loc.English ? Loc.Gujarati : Loc.English)));
             OnClick("toast-button", () => App.Shell.Toast(Loc.Get("preview.toast_message")));
+            OnClick("toast-check-button", CheckToasts);
             OnClick("confirm-button", ShowConfirm);
             OnClick("loading-button", ShowLoading);
             OnClick("banner-button", () => App.Shell.BannerForced = !App.Shell.BannerForced);
@@ -85,6 +86,27 @@ namespace SatsangSpark.UI.Screens
         {
             breathing?.Dispose();
             if (depth == 1) App.Shell.BannerForced = false;
+        }
+
+        /// <summary>Toast size check: a short message ("Parent PIN saved"), then a long Gujarati one.</summary>
+        void CheckToasts()
+        {
+            var result = Q<Label>("toast-check-result");
+            result.text = "";
+            void Show(string message, Action next)
+            {
+                App.Shell.Toast(message);
+                App.Shell.CheckToastLayout((width, lines, ok) =>
+                {
+                    string line = Loc.Get("preview.toast_result", message, Math.Round(width), lines,
+                        Loc.Get(ok ? "preview.check_ok" : "preview.check_fail"));
+                    result.text = string.IsNullOrEmpty(result.text) ? line : result.text + "\n" + line;
+                    if (!ok) UnityEngine.Debug.LogError($"Toast layout: {width} dp, {lines} lines");
+                    next?.Invoke();
+                });
+            }
+            Show(Loc.Get("pin.saved"), () => Root.schedule.Execute(() =>
+                Show(Loc.GetIn(Loc.Gujarati, "preview.toast_long"), null)).ExecuteLater(AnimationConfig.ToastHold + 400));
         }
 
         async void ShowConfirm()

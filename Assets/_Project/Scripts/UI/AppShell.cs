@@ -21,7 +21,8 @@ namespace SatsangSpark.UI
         public VisualElement ScreenLayer { get; }
 
         readonly VisualElement banner, popup, popupCard, loading;
-        readonly Label toast, popupTitle, popupMessage;
+        readonly VisualElement toast;
+        readonly Label toastText, popupTitle, popupMessage;
         readonly Button popupOk, popupCancel;
         readonly LocBinder loc;
         readonly DatePicker datePicker;
@@ -42,7 +43,8 @@ namespace SatsangSpark.UI
             SafeRoot = Q("safe-area");
             ScreenLayer = Q("screen-layer");
             banner = Q("offline-banner");
-            toast = Q<Label>("toast");
+            toast = Q("toast");
+            toastText = Q<Label>("toast-text");
             popup = Q("popup");
             popupCard = Q("popup-card");
             popupTitle = Q<Label>("popup-title");
@@ -110,12 +112,32 @@ namespace SatsangSpark.UI
         public void Toast(string message, int holdMs = AnimationConfig.ToastHold)
         {
             toastTimer?.Pause();
-            toast.text = message;
+            toastText.text = message;
             UiFade.In(toast, AnimationConfig.Toast, from: new Vector2(0, AnimationConfig.ToastSlide));
             toastTimer = toast.schedule.Execute(() =>
                 UiFade.Out(toast, AnimationConfig.Toast, to: new Vector2(0, AnimationConfig.ToastSlide / 2f)));
             toastTimer.ExecuteLater(holdMs);
         }
+
+        /// <summary>
+        /// Developer check (UI preview): once the shown toast is laid out, reports its width (dp), its number of text
+        /// lines and whether that is right (<see cref="ToastLooksRight"/>).
+        /// </summary>
+        public void CheckToastLayout(Action<float, int, bool> result)
+        {
+            toast.schedule.Execute(() =>
+            {
+                float width = toast.layout.width;
+                float lineHeight = toastText.MeasureTextSize("Ag", 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).y;
+                int lines = lineHeight > 0 ? Mathf.RoundToInt(toastText.contentRect.height / lineHeight) : 0;
+                float maxWidth = toast.parent.contentRect.width;
+                result(width, lines, ToastLooksRight(width, lines, toast.resolvedStyle.minWidth.value, maxWidth));
+            }).ExecuteLater(AnimationConfig.Toast + 100);
+        }
+
+        /// <summary>A toast sizes to its text: at least the min width, at most the screen − 32, one or two lines.</summary>
+        public static bool ToastLooksRight(float width, int lines, float minWidth, float maxWidth) =>
+            width >= minWidth - 1f && width <= maxWidth + 1f && lines >= 1 && lines <= 2;
 
         // ---- Confirm popup (one at a time; opening a new one cancels the previous) ----
 

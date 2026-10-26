@@ -46,23 +46,35 @@
 
 /* ---------- Toast: slides up from the bottom ---------- */
 
+/* The layer spans the screen with a 16 dp gutter each side, so the toast is at most screen width − 32 dp. */
 .toast-layer {
     position: absolute;
     left: 0;
     right: 0;
     bottom: var(--space-xl);
+    padding: 0 var(--space-m);
     align-items: center;
 }
 
+/* Sizes to its text (the Label inside measures it), from --toast-min-width up to the layer's width; centred. */
 .toast {
-    max-width: 420px;
-    margin: 0 var(--space-l);
-    padding: var(--space-m) var(--space-l);
+    min-width: var(--toast-min-width);
+    max-width: 100%;
+    flex-shrink: 1;
+    padding: var(--space-s) var(--space-l);
     border-radius: var(--radius-toast);
     background-color: var(--color-text);
+    align-items: center;
+    justify-content: center;
+}
+
+.toast__text {
+    margin: 0;
+    padding: 0;
     color: var(--color-bg);
     font-size: var(--font-small);
     -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 /* ---------- Scrim, popup, loading ---------- */

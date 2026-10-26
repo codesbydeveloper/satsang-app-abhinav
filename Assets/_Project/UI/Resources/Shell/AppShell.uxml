@@ -7,8 +7,12 @@
             <ui:VisualElement name="offline-banner" class="banner is-hidden" picking-mode="Ignore" style="display: none;">
                 <ui:Label text="#common.offline_banner" class="banner__text" picking-mode="Ignore" />
             </ui:VisualElement>
+            <!-- The toast is a box around a plain Label: the shadow goes on the box. A Label with a child element
+                 (e.g. a shadow) no longer measures its text, which squashed the toast to one letter per line. -->
             <ui:VisualElement class="toast-layer" picking-mode="Ignore">
-                <ui:Label name="toast" class="toast is-hidden" picking-mode="Ignore" style="display: none;" />
+                <ui:VisualElement name="toast" class="toast is-hidden" picking-mode="Ignore" style="display: none;">
+                    <ui:Label name="toast-text" class="toast__text" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
 
