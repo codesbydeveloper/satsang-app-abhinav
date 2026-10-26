@@ -78,6 +78,14 @@ namespace SatsangSpark.UI.Screens
             else SetText(path, "home.mode_info", Loc.Get(HomeScreen.ModeNameKey(child.mode)));
             badges.Add(age);
             badges.Add(path);
+            if (Loc.HasLanguage(child.language))
+            {
+                var language = new Label();
+                language.AddToClassList("chip");
+                language.AddToClassList("chip--mode");
+                SetText(language, child.language == Loc.Gujarati ? "language.name_gu" : "language.name_en");
+                badges.Add(language);
+            }
             text.Add(name);
             text.Add(badges);
             header.Add(avatar);

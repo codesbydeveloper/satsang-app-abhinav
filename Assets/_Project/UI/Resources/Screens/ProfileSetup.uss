@@ -44,3 +44,21 @@
     align-self: center;
     margin-top: var(--space-s);
 }
+
+/* Edit child: the save bar stays at the bottom, under the scrolling form. */
+.edit-child__footer {
+    background-color: var(--color-bg);
+    border-top-width: 1px;
+    border-top-color: var(--color-peach);
+    padding: var(--space-s) var(--space-l) var(--space-m) var(--space-l);
+}
+
+.edit-child__footer-content {
+    width: 100%;
+    max-width: var(--content-max-width);
+    align-self: center;
+}
+
+.edit-child__error {
+    margin: 0 0 var(--space-s) 0;
+}

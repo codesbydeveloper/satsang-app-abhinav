@@ -7,6 +7,7 @@
             <ui:Label name="hint" class="body text-center text-secondary pin__hint" />
             <ui:VisualElement name="pin-dots" />
             <ui:Label name="message" class="body text-center pin__message" />
+            <ui:Label name="countdown" class="heading text-center pin__countdown" />
             <ui:VisualElement name="keypad" />
             <ui:Button name="forgot" text="#pin.forgot" class="btn btn--text" />
             <ui:Button name="cancel" text="#common.cancel" class="btn btn--text" />

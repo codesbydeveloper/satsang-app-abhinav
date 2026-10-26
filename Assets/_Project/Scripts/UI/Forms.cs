@@ -60,6 +60,7 @@ namespace SatsangSpark.UI
 
         public static void Configure(TextField field, FieldKind kind)
         {
+            SoftKeyboard.Configure(field);   // no mobile input box; keyboard closes when the field leaves
             var edit = field.textEdition;
             edit.autoCorrection = kind == FieldKind.Text;
             switch (kind)
@@ -181,6 +182,7 @@ namespace SatsangSpark.UI
             Root = root.Q(name) ?? throw new InvalidOperationException($"Code input '{name}' not found.");
             field = Root.Q<TextField>(className: "code-input__field");
             Root.Query<Label>(className: "code-box").ForEach(boxes.Add);
+            SoftKeyboard.Configure(field);
             field.textEdition.keyboardType = TouchScreenKeyboardType.NumberPad;
             field.textEdition.maxLength = 32;   // room for a pasted sentence; cleaned to 6 digits
             field.textEdition.autoCorrection = false;

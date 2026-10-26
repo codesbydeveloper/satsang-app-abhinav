@@ -94,6 +94,15 @@ namespace SatsangSpark.Core
             Stage = change ? PinStage.Current : (create ? PinStage.New : PinStage.Current);
         }
 
+        /// <summary>
+        /// "Forgot PIN?" belongs to asking for the existing PIN only: never while choosing a new one ("Choose a Parent
+        /// PIN" / "Enter the PIN again"), so it disappears once Change accepted the current PIN.
+        /// </summary>
+        public bool ShowsForgotPin => Stage == PinStage.Current;
+
+        /// <summary>Change: the current PIN is checked with the server before a new one is chosen.</summary>
+        public bool ChecksCurrentFirst => change;
+
         /// <summary>Title key for the stage.</summary>
         public string TitleKey(string askTitleKey) => Stage switch
         {
@@ -131,7 +140,7 @@ namespace SatsangSpark.Core
                         ? new PinFeedback(PinProblem.Incorrect, left == 1 ? "pin.wrong_one_left" : "pin.wrong_left", left)
                         : new PinFeedback(PinProblem.Incorrect, "pin.wrong");
                 case "PIN_LOCKED":
-                    return new PinFeedback(PinProblem.Locked, "pin.locked", LockMinutes(e.RetryAfterSeconds));
+                    return Locked(LockSeconds(e.RetryAfterSeconds));
                 case "PIN_NOT_SET":
                     return new PinFeedback(PinProblem.NotSet, "pin.not_set");
             }
@@ -141,6 +150,24 @@ namespace SatsangSpark.Core
         /// <summary>Whole minutes to wait, rounded up (5 when the server did not say).</summary>
         public static int LockMinutes(int? retryAfterSeconds) =>
             retryAfterSeconds is int s && s > 0 ? (s + 59) / 60 : 5;
+
+        /// <summary>Seconds to wait (5 minutes when the server did not say).</summary>
+        public static int LockSeconds(int? retryAfterSeconds) =>
+            retryAfterSeconds is int s && s > 0 ? s : 5 * 60;
+
+        /// <summary>The lock message for the seconds still to wait ("Try again in 5 minutes" / "in 1 minute").</summary>
+        public static PinFeedback Locked(int secondsLeft)
+        {
+            int minutes = LockMinutes(secondsLeft);
+            return new PinFeedback(PinProblem.Locked, minutes == 1 ? "pin.locked_one" : "pin.locked", minutes);
+        }
+
+        /// <summary>The countdown under the lock message: "4:05". Digits only, the same in every language.</summary>
+        public static string Countdown(int secondsLeft)
+        {
+            int s = Math.Max(0, secondsLeft);
+            return $"{s / 60}:{s % 60:00}";
+        }
     }
 
     /// <summary>When switching the active profile needs the Parent PIN (mirrors POST /me/active-profile).</summary>
@@ -194,6 +221,55 @@ namespace SatsangSpark.Core
             IsUnlocked = false;
             Locked?.Invoke();
         }
+    }
+
+    /// <summary>
+    /// Which settings buttons Home shows (contract 3.3: a child's sensitive settings need the Parent PIN). A parent's
+    /// child gets only "Switch player"; path and language are set in Edit child (parent area, PIN). Independent
+    /// accounts keep Path, Language and Log out on their own Home.
+    /// </summary>
+    public readonly struct HomeButtons
+    {
+        public readonly bool Path, Language, LogOut, Switch;
+
+        HomeButtons(bool path, bool language, bool logOut, bool @switch)
+        {
+            Path = path;
+            Language = language;
+            LogOut = logOut;
+            Switch = @switch;
+        }
+
+        public static HomeButtons For(bool isParent, bool hasProfile)
+        {
+            if (isParent && hasProfile) return new HomeButtons(false, false, false, true);   // a child is playing
+            return new HomeButtons(path: hasProfile && !isParent, language: true, logOut: true, @switch: false);
+        }
+    }
+
+    /// <summary>Edit child: what changed (null = nothing) and when "Save changes" is enabled.</summary>
+    public static class ChildEdits
+    {
+        public static EditChildRequest Diff(ProfileView child, string username, int? avatarId, string mode, string language)
+        {
+            if (child == null) return null;
+            var r = new EditChildRequest();
+            if (username != child.username) r.username = username;
+            if (avatarId.HasValue && avatarId != child.avatarId) r.avatarId = avatarId;
+            if (mode != null && mode != child.mode) r.mode = mode;
+            if (language != null && language != child.language) r.language = language;
+            return r.username == null && r.avatarId == null && r.mode == null && r.language == null ? null : r;
+        }
+
+        /// <summary>Something changed, and a changed username has passed its check.</summary>
+        public static bool CanSave(EditChildRequest changes, bool usernameChanged, bool usernameOk) =>
+            changes != null && (!usernameChanged || usernameOk);
+    }
+
+    public static class LogOutRules
+    {
+        /// <summary>Logging out of a parent account while a child profile is active needs the Parent PIN.</summary>
+        public static bool NeedsPin(bool isParent, long? activeProfileId) => isParent && activeProfileId.HasValue;
     }
 
     public enum ParentHomeState { NoChildren, NeedsPin, ChooseProfile }

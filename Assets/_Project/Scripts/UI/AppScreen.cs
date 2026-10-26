@@ -44,7 +44,11 @@ namespace SatsangSpark.UI
         }
 
         internal void Show() => OnShow();
-        internal void Hide() => OnHide();
+        internal void Hide()
+        {
+            SoftKeyboard.CloseIn(Root);   // a hidden screen never keeps the keyboard (or its input box) open
+            OnHide();
+        }
 
         internal void Destroy()
         {

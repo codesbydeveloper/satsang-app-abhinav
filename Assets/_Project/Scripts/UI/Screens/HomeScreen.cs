@@ -8,7 +8,8 @@ namespace SatsangSpark.UI.Screens
 {
     /// <summary>
     /// Placeholder for the Home tab (Milestone 2). Shows the active profile (avatar, username, age group from the
-    /// server, chosen path) and opens the Mode and Language screens for testing until the Settings screen exists.
+    /// server, chosen path). Independent accounts also get Path, Language and Log out here until the Settings screen
+    /// exists; a parent's child gets only "Switch player" (path and language are set in Edit child, behind the PIN).
     /// Everything else is "coming soon". A parent in parent mode has no active profile: the header is hidden.
     /// </summary>
     public class HomeScreen : AppScreen
@@ -17,7 +18,7 @@ namespace SatsangSpark.UI.Screens
         AvatarImage avatar;
         AgeGroupBadge ageBadge;
         Label username, modePill, parentMode;
-        Button modeButton, switchButton;
+        Button modeButton, switchButton, languageButton, logoutButton;
 
         protected override string UxmlPath => "Screens/Home";
 
@@ -34,8 +35,8 @@ namespace SatsangSpark.UI.Screens
 
             modeButton = OnClick("mode-button", () => App.Screens.Push(new ModeScreen(onboarding: false)));
             switchButton = OnClick("switch-button", () => App.Screens.Push(new ParentHomeScreen(asSwitcher: true)));
-            OnClick("language-button", () => App.Screens.Push(new LanguageScreen(firstLaunch: false)));
-            OnClick("logout-button", LogOut);
+            languageButton = OnClick("language-button", () => App.Screens.Push(new LanguageScreen(firstLaunch: false)));
+            logoutButton = OnClick("logout-button", LogOut);
             var preview = OnClick("preview-button", () => App.Screens.Push(new UiPreviewScreen()));
             preview.style.display = Debug.isDebugBuild ? DisplayStyle.Flex : DisplayStyle.None;
 
@@ -55,12 +56,13 @@ namespace SatsangSpark.UI.Screens
         {
             var profile = App.Settings.ActiveProfile;
             bool hasProfile = profile != null;
+            var buttons = HomeButtons.For(App.Settings.IsParent, hasProfile);
             profileCard.style.display = hasProfile ? DisplayStyle.Flex : DisplayStyle.None;
             parentMode.style.display = hasProfile ? DisplayStyle.None : DisplayStyle.Flex;
-            // A parent in parent mode has no playable profile, so there is no mode to choose.
-            modeButton.style.display = hasProfile ? DisplayStyle.Flex : DisplayStyle.None;
-            // A parent's child: "Switch" opens "Who is playing?" (another child or the parent area needs the PIN).
-            switchButton.style.display = App.Settings.IsParent && hasProfile ? DisplayStyle.Flex : DisplayStyle.None;
+            modeButton.style.display = buttons.Path ? DisplayStyle.Flex : DisplayStyle.None;
+            languageButton.style.display = buttons.Language ? DisplayStyle.Flex : DisplayStyle.None;
+            logoutButton.style.display = buttons.LogOut ? DisplayStyle.Flex : DisplayStyle.None;
+            switchButton.style.display = buttons.Switch ? DisplayStyle.Flex : DisplayStyle.None;
             if (!hasProfile) return;
 
             username.text = profile.username;   // the user's own text, not a translation

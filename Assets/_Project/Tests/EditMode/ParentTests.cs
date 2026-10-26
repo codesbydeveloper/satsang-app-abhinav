@@ -101,9 +101,54 @@ namespace SatsangSpark.Tests
         {
             var f = PinFeedback.From(new ApiException(429, "PIN_LOCKED", "locked", retryAfterSeconds: seconds));
             Assert.AreEqual(PinProblem.Locked, f.Problem);
-            Assert.AreEqual("pin.locked", f.MessageKey);
+            Assert.AreEqual(minutes == 1 ? "pin.locked_one" : "pin.locked", f.MessageKey);
             Assert.AreEqual(minutes, f.Number);
             Assert.AreEqual(5, PinFeedback.LockMinutes(null), "5 minutes when the server did not say");
+            Assert.AreEqual(300, PinFeedback.LockSeconds(null));
+            Assert.AreEqual(seconds, PinFeedback.LockSeconds(seconds));
+        }
+
+        [TestCase(300, "5:00")]
+        [TestCase(299, "4:59")]
+        [TestCase(65, "1:05")]
+        [TestCase(9, "0:09")]
+        [TestCase(0, "0:00")]
+        [TestCase(-3, "0:00")]
+        public void LockedPin_Countdown(int seconds, string text) =>
+            Assert.AreEqual(text, PinFeedback.Countdown(seconds));
+
+        [Test]
+        public void LockedPin_MessageFollowsTheCountdown()
+        {
+            Assert.AreEqual("pin.locked", PinFeedback.Locked(300).MessageKey);
+            Assert.AreEqual(5, PinFeedback.Locked(300).Number);
+            Assert.AreEqual(2, PinFeedback.Locked(61).Number);
+            Assert.AreEqual("pin.locked_one", PinFeedback.Locked(60).MessageKey);
+            Assert.AreEqual("pin.locked_one", PinFeedback.Locked(1).MessageKey);
+        }
+
+        [Test]
+        public void ForgotPin_OnlyWhileAskingForTheExistingPin()
+        {
+            var change = PinFlow.Change();
+            Assert.IsTrue(change.ShowsForgotPin, "Enter your current PIN");
+            Assert.IsTrue(change.ChecksCurrentFirst);
+            change.Submit("1234");
+            Assert.IsFalse(change.ShowsForgotPin, "Choose a Parent PIN");
+            change.Submit("5678");
+            Assert.IsFalse(change.ShowsForgotPin, "Enter the PIN again");
+            change.Submit("0000");   // mismatch: back to New, still no Forgot PIN
+            Assert.AreEqual(PinStage.New, change.Stage);
+            Assert.IsFalse(change.ShowsForgotPin);
+            change.RestartAtCurrent();
+            Assert.IsTrue(change.ShowsForgotPin, "the current PIN was refused: asked again");
+
+            Assert.IsTrue(PinFlow.Ask().ShowsForgotPin);
+            Assert.IsFalse(PinFlow.Ask().ChecksCurrentFirst);
+            var create = PinFlow.Create();
+            Assert.IsFalse(create.ShowsForgotPin);
+            create.Submit("1234");
+            Assert.IsFalse(create.ShowsForgotPin);
         }
 
         [Test]
@@ -210,7 +255,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(StartScreen.ParentHome, Route(Parent(new List<ProfileView>(), null)), "no children: Add your first child");
             var kids = new List<ProfileView> { new ProfileView { id = 5, isChild = true }, new ProfileView { id = 6, isChild = true, mode = "satsang" } };
             Assert.AreEqual(StartScreen.ParentHome, Route(Parent(kids, null)), "parent area: Who is playing?");
-            Assert.AreEqual(StartScreen.Mode, Route(Parent(kids, 5)), "a child without a path chooses one");
+            Assert.AreEqual(StartScreen.Home, Route(Parent(kids, 5)), "a child without a path still goes Home: only the parent sets it");
             Assert.AreEqual(StartScreen.Home, Route(Parent(kids, 6)), "a child plays");
             Assert.AreEqual(6, Parent(kids, 6).ActiveChildId);
             Assert.IsNull(Parent(kids, null).ActiveChildId);
@@ -372,6 +417,76 @@ namespace SatsangSpark.Tests
             foreach (var file in Directory.GetFiles(scripts, "*.cs", SearchOption.AllDirectories))
             foreach (var line in File.ReadAllLines(file))
                 Assert.IsFalse(risky.IsMatch(line), $"{Path.GetFileName(file)} may log a PIN, password or DOB: {line.Trim()}");
+        }
+
+        // ---- Child safety (contract 3.3) ----
+
+        [Test]
+        public void ChildHome_OnlySwitchPlayer_IndependentKeepsItsSettings()
+        {
+            var child = HomeButtons.For(isParent: true, hasProfile: true);
+            Assert.IsTrue(child.Switch);
+            Assert.IsFalse(child.Path, "path: Edit child (PIN)");
+            Assert.IsFalse(child.Language, "language: Edit child (PIN)");
+            Assert.IsFalse(child.LogOut, "log out: Who is playing? (PIN)");
+
+            var independent = HomeButtons.For(isParent: false, hasProfile: true);
+            Assert.IsTrue(independent.Path);
+            Assert.IsTrue(independent.Language);
+            Assert.IsTrue(independent.LogOut);
+            Assert.IsFalse(independent.Switch);
+        }
+
+        [Test]
+        public void LogOut_NeedsThePin_OnlyWhileAChildIsActive()
+        {
+            Assert.IsTrue(LogOutRules.NeedsPin(isParent: true, activeProfileId: 5));
+            Assert.IsFalse(LogOutRules.NeedsPin(isParent: true, activeProfileId: null), "parent area");
+            Assert.IsFalse(LogOutRules.NeedsPin(isParent: false, activeProfileId: 5), "independent account");
+        }
+
+        [Test]
+        public void EditChild_SendsOnlyWhatChanged_SaveEnabledOnlyThen()
+        {
+            var child = new ProfileView { id = 5, username = "Asha", avatarId = 3, mode = "satsang", language = "en", isChild = true };
+            Assert.IsNull(ChildEdits.Diff(child, "Asha", 3, "satsang", "en"), "nothing changed");
+            Assert.IsFalse(ChildEdits.CanSave(null, false, true), "Save changes disabled");
+
+            var r = ChildEdits.Diff(child, "Asha", 7, "sanatan", "gu");
+            Assert.IsNull(r.username);
+            Assert.AreEqual(7, r.avatarId);
+            Assert.AreEqual("sanatan", r.mode);
+            Assert.AreEqual("gu", r.language);
+            Assert.IsTrue(ChildEdits.CanSave(r, usernameChanged: false, usernameOk: false), "the name check is not needed for an unchanged name");
+            var json = JsonConvert.SerializeObject(ChildEdits.Diff(child, "Asha", 3, "satsang", "gu"));
+            Assert.AreEqual("{\"language\":\"gu\"}", json, "only the change is sent");
+
+            var renamed = ChildEdits.Diff(child, "Asha2", 3, "satsang", "en");
+            Assert.AreEqual("Asha2", renamed.username);
+            Assert.IsFalse(ChildEdits.CanSave(renamed, usernameChanged: true, usernameOk: false), "wait for the name check");
+            Assert.IsTrue(ChildEdits.CanSave(renamed, usernameChanged: true, usernameOk: true));
+        }
+
+        [Test]
+        public void Switching_ShowsThatProfilesLanguage_OnTheDeviceOnly()
+        {
+            var store = new MemoryStore();
+            var settings = new UserSettings(store, new Session());
+            SatsangSpark.Localization.Loc.Reset();
+            SatsangSpark.Localization.Loc.Load("en", "{}");
+            SatsangSpark.Localization.Loc.Load("gu", "{}");
+            try
+            {
+                settings.ApplyLanguageOf("gu");
+                Assert.AreEqual("gu", SatsangSpark.Localization.Loc.Language);
+                Assert.AreEqual("gu", store.Get(UserSettings.LanguageKey));
+                Assert.IsNull(store.Get(UserSettings.PendingLanguageKey), "nothing is queued for the server");
+                settings.ApplyLanguageOf("xx");
+                Assert.AreEqual("gu", store.Get(UserSettings.LanguageKey), "unknown languages are ignored");
+                settings.ApplyLanguageOf(null);
+                Assert.AreEqual("gu", store.Get(UserSettings.LanguageKey));
+            }
+            finally { SatsangSpark.Localization.Loc.Reset(); }
         }
 
         [Test]

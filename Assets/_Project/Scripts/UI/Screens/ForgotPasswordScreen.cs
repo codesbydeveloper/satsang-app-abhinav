@@ -57,6 +57,7 @@ namespace SatsangSpark.UI.Screens
         {
             var show = step == 1 ? step1 : step2;
             var hide = step == 1 ? step2 : step1;
+            SoftKeyboard.CloseIn(hide);   // a hidden step never keeps the keyboard open
             hide.style.display = DisplayStyle.None;
             show.style.display = DisplayStyle.Flex;
             Motion.SlideUp(show);

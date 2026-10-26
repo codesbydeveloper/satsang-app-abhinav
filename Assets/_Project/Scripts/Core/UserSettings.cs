@@ -86,6 +86,9 @@ namespace SatsangSpark.Core
         {
             var lang = store.Get(PendingLanguageKey);
             if (lang == null || account.Current == null) return true;
+            // A parent's settings change only in the parent area (server: 403 PARENT_MODE_REQUIRED from a child's
+            // session): keep the choice queued until the parent area is active again.
+            if (IsParent && ActiveProfile != null) return false;
             try
             {
                 await account.UpdateAccount(new AccountPatch { language = lang });
@@ -149,8 +152,22 @@ namespace SatsangSpark.Core
         /// <summary>The active profile's id when it is a child profile (daily time is tracked for these only).</summary>
         public long? ActiveChildId => ActiveProfile is { isChild: true } p ? p.id : (long?)null;
 
-        /// <summary>Logged in with a playable profile that has no mode yet: show the Mode screen before Home.</summary>
-        public bool NeedsMode => ActiveProfile != null && Mode == null;
+        /// <summary>
+        /// Logged in with a playable profile that has no mode yet: show the Mode screen before Home. Never for a parent's
+        /// child: only the parent sets a child's path (Edit child, behind the PIN).
+        /// </summary>
+        public bool NeedsMode => ActiveProfile != null && Mode == null && !IsParent;
+
+        /// <summary>
+        /// Who is playing changed (AppServices.SwitchTo): the app shows that profile's language (a child: the one the
+        /// parent chose in Edit child; the parent area: the account's). Device only: nothing is sent to the server.
+        /// </summary>
+        public void ApplyLanguageOf(string language)
+        {
+            if (!Loc.HasLanguage(language)) return;
+            store.Set(LanguageKey, language);
+            if (Loc.Language != language) Loc.SetLanguage(language);
+        }
 
         /// <summary>
         /// Saves the mode for the active profile. Network or server (5xx) errors keep it on the device

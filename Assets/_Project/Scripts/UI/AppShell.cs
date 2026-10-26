@@ -55,7 +55,7 @@ namespace SatsangSpark.UI
             popupCancel.clicked += () => ClosePopup(false);
             Motion.FxLayer = Q("fx-layer");
             datePicker = new DatePicker(Root);
-            SoftKeyboard.CloseOnTapOutside(Root);   // a tap outside a text field closes the keyboard
+            SoftKeyboard.Install(Root);   // every TextField configured; a tap outside a text field closes the keyboard
             Decorations.Apply(Root);   // shadows (popup card, toast, buttons), diya loader
 
             loc = new LocBinder(Root);
@@ -123,6 +123,7 @@ namespace SatsangSpark.UI
 
         public Task<bool> Confirm(string title, string message, string okText = null, string cancelText = null)
         {
+            SoftKeyboard.Dismiss(Root);   // a popup never opens over an open keyboard
             ClosePopup(false);
             popupTitle.text = title;
             popupMessage.text = message ?? "";
@@ -171,8 +172,11 @@ namespace SatsangSpark.UI
         /// Opens the date picker sheet (Day / Month / Year wheels). Resolves with the date (Done) or null (Cancel, Back
         /// or a tap above the sheet). Never use Unity's DropdownField for dates or anything else.
         /// </summary>
-        public Task<DateTime?> PickDate(DatePickerOptions options) =>
-            datePicker.Open(options, SafeRoot.resolvedStyle.paddingBottom);
+        public Task<DateTime?> PickDate(DatePickerOptions options)
+        {
+            SoftKeyboard.Dismiss(Root);
+            return datePicker.Open(options, SafeRoot.resolvedStyle.paddingBottom);
+        }
 
         /// <summary>Back button: closes the date sheet or the popup (as Cancel) and is swallowed while loading.</summary>
         public bool HandleBack()

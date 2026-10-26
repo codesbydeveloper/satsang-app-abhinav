@@ -104,6 +104,7 @@
 - [x] Back: parent area → Who is playing?; child Home is a root (exit prompt, never the parent area without the PIN); keyboard rule unchanged
 - [x] `ApiClient` refreshes + retries only on token errors (a wrong PIN was being sent twice)
 - [x] EditMode tests (`ParentTests`): PIN flow states, PIN errors, switch rules, parent routing, lock, heartbeat queue, chart, edit-child name, no PIN/DOB in logs or device storage; all keys en + gu; compiled with Unity's Roslyn
+- [x] Phone-test fixes (26 Oct 2026): Unity's mobile input box hidden for every TextField in one place (`SoftKeyboard.Configure` / `CreateField`, shell guard), keyboard closed when a screen, step or popup hides, test that no app code creates a TextField any other way; child Home shows only "Switch player" (path and language per child in Edit child, behind the PIN; independent Home unchanged); "Log out" on Who is playing? asks for the PIN while a child is active; Change PIN hides "Forgot PIN?" once the current PIN is accepted (checked with the server first); Edit child: "Save changes" footer (disabled until a change), username / avatar / path / language, "Saved" toast, "Discard changes?" on Back; PIN lock: "Try again in 5 minutes" with a live countdown, keypad disabled, "Forgot PIN?" kept
 - [ ] Test Runner green in Unity; checked on the phone (English + Gujarati); consent wording from Loyadham's counsel; Gujarati texts reviewed
 
 ### Features

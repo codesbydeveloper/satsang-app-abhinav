@@ -78,6 +78,82 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
+        public void TextFields_AreCreatedOnlyThroughSoftKeyboard()
+        {
+            // Every TextField must go through SoftKeyboard.Configure (no Unity mobile input box, keyboard closes when the
+            // field leaves). Fields made in code: SoftKeyboard.CreateField; UXML fields: Decorations (test below).
+            var created = new Regex(@"new\s+(UnityEngine\.UIElements\.)?TextField\s*[({]|TextField\s+\w+\s*=\s*new\s*\(");
+            var scripts = Path.Combine(Application.dataPath, "_Project/Scripts");
+            foreach (var file in Directory.GetFiles(scripts, "*.cs", SearchOption.AllDirectories))
+            {
+                var name = Path.GetFileName(file);
+                if (name == "SoftKeyboard.cs") continue;
+                foreach (var line in File.ReadAllLines(file))
+                    Assert.IsFalse(created.IsMatch(line), $"{name}: create text fields with SoftKeyboard.CreateField: {line.Trim()}");
+            }
+        }
+
+        [Test]
+        public void EveryUxmlTextField_IsConfiguredWhenTheScreenIsBuilt()
+        {
+            // AppScreen.Create and AppShell run Decorations.Apply on every UXML they load.
+            var trees = Resources.LoadAll<VisualTreeAsset>("");
+            Assert.IsNotEmpty(trees);
+            int fields = 0;
+            foreach (var tree in trees)
+            {
+                var root = tree.Instantiate();
+                Decorations.Apply(root);
+                root.Query<TextField>().ForEach(f =>
+                {
+                    fields++;
+                    Assert.IsTrue(f.ClassListContains(SoftKeyboard.ConfiguredClass), $"{tree.name}: TextField '{f.name}' not configured");
+                    Assert.IsTrue(f.textEdition.hideMobileInput, $"{tree.name}: TextField '{f.name}' shows Unity's mobile input box");
+                });
+            }
+            Assert.Greater(fields, 5, "the auth and profile screens have text fields");
+        }
+
+        [Test]
+        public void SharedHelper_ConfiguresOnce_AndCatchesLateFields()
+        {
+            var made = SoftKeyboard.CreateField();
+            Assert.IsTrue(made.textEdition.hideMobileInput);
+            Assert.IsTrue(made.ClassListContains(SoftKeyboard.ConfiguredClass));
+            SoftKeyboard.Configure(made);   // twice is harmless
+            Assert.IsTrue(made.textEdition.hideMobileInput);
+
+            // A field that reached the panel some other way: the shell guard configures it on its first tap / focus.
+            var late = new TextField();   // (tests may; the app code may not)
+            var inner = late.Q(className: "unity-base-text-field__input") ?? late.Children().First();
+            SoftKeyboard.ConfigureOwnerOf(inner);
+            Assert.IsTrue(late.textEdition.hideMobileInput);
+            Assert.IsTrue(late.ClassListContains(SoftKeyboard.ConfiguredClass));
+
+            var form = FormFieldHost(out var field);
+            new FormField(form, "f", FieldKind.Password);
+            Assert.IsTrue(field.ClassListContains(SoftKeyboard.ConfiguredClass), "FormField goes through the helper");
+        }
+
+        [Test]
+        public void Close_IsSafeWithoutAKeyboard()
+        {
+            var root = new VisualElement();
+            root.Add(SoftKeyboard.CreateField());
+            Assert.DoesNotThrow(() => SoftKeyboard.CloseIn(root));
+            Assert.DoesNotThrow(() => SoftKeyboard.Close(null));
+            Assert.DoesNotThrow(() => SoftKeyboard.CloseIn(null));
+        }
+
+        static VisualElement FormFieldHost(out TextField field)
+        {
+            var root = new VisualElement();
+            field = new TextField { name = "f" };   // raw: FormField itself must configure it
+            root.Add(field);
+            return root;
+        }
+
+        [Test]
         public void Focus_OnlyWhenTheFieldIsOnScreen()
         {
             var field = new TextField();

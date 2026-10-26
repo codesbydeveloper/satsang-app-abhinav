@@ -21,3 +21,11 @@
 .pin__message--error {
     color: var(--color-error);
 }
+
+/* Locked: the time left ("4:59") under the message; the keypad is disabled until it reaches 0:00. */
+.pin__countdown {
+    display: none;   /* ParentPinScreen shows it while the PIN is locked */
+    color: var(--color-primary);
+    -unity-font-style: bold;
+    margin-bottom: var(--space-m);
+}

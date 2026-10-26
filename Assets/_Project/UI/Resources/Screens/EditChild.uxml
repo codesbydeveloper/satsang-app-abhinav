@@ -48,9 +48,35 @@
                 </ui:Button>
             </ui:VisualElement>
 
-            <ui:Label name="save-error" class="form__error" />
+            <!-- The child's app language (used while the child plays); only a parent changes it, here. -->
+            <ui:Label text="#edit_child.language" class="section-label" />
+            <ui:VisualElement class="choice-list">
+                <ui:Button name="choice-en" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#language.name_en" class="choice-card__title" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="choice-gu" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#language.name_gu" class="choice-card__title" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+
+    <!-- Always on screen: "Save changes" (disabled until something changed) and Cancel. -->
+    <ui:VisualElement class="edit-child__footer">
+        <ui:VisualElement class="edit-child__footer-content">
+            <ui:Label name="save-error" class="form__error edit-child__error" />
             <ui:Button name="save-button" text="#edit_child.save" class="btn" />
             <ui:Button name="cancel" text="#common.cancel" class="btn btn--text" />
         </ui:VisualElement>
-    </ui:ScrollView>
+    </ui:VisualElement>
 </ui:UXML>

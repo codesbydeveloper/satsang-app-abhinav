@@ -13,7 +13,8 @@ namespace SatsangSpark.UI.Screens
     /// The parent's start screen. No children → "Add your first child". Children but no PIN yet → "Set your Parent
     /// PIN". Otherwise "Who is playing?": a big card per child (avatar, username, age group) and a "Parent area"
     /// button. Also opened by "Switch" while a child plays: picking another child or the parent area then needs the
-    /// PIN (SwitchRules); the first pick after a password login needs none.
+    /// PIN (SwitchRules); the first pick after a password login needs none. "Log out" needs the PIN while a child
+    /// profile is active (LogOutRules).
     /// </summary>
     public class ParentHomeScreen : AppScreen
     {
@@ -44,8 +45,7 @@ namespace SatsangSpark.UI.Screens
             OnClick("add-first", () => App.Screens.Push(new AddChildScreen()));
             OnClick("set-pin", SetPin);
             parentArea = OnClick("parent-area", OpenParentArea);
-            var logout = OnClick("logout", LogOut);
-            logout.style.display = asSwitcher ? DisplayStyle.None : DisplayStyle.Flex;
+            OnClick("logout", LogOut);   // asks for the PIN while a child profile is active (LogOutRules)
         }
 
         protected override void OnShow() => Refresh();
@@ -189,10 +189,26 @@ namespace SatsangSpark.UI.Screens
             }));
         }
 
-        async void LogOut()
+        void LogOut()
+        {
+            if (!LogOutRules.NeedsPin(isParent: true, Active))
+            {
+                ConfirmLogOut();
+                return;
+            }
+            // A child is playing: the PIN proves it is the parent, then the logout runs (no second question).
+            App.Screens.Push(ParentPinScreen.Ask("pin.title_log_out", pin => App.Parent.VerifyPin(pin), DoLogOut));
+        }
+
+        async void ConfirmLogOut()
+        {
+            if (!await App.Shell.Confirm(Loc.Get("home.log_out_title"), Loc.Get("home.log_out_message"), Loc.Get("home.log_out"))) return;
+            DoLogOut();
+        }
+
+        async void DoLogOut()
         {
             var shell = App.Shell;
-            if (!await shell.Confirm(Loc.Get("home.log_out_title"), Loc.Get("home.log_out_message"), Loc.Get("home.log_out"))) return;
             try
             {
                 using (shell.Loading()) await App.Auth.Logout();

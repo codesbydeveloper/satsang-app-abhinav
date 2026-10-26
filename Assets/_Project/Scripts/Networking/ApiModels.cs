@@ -118,6 +118,7 @@ namespace SatsangSpark.Networking
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string username;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public int? avatarId;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string mode;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string language;
     }
 
     /// <summary>POST /me/active-profile: profileId null = the parent area.</summary>

@@ -9,8 +9,11 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Edit child (parent area): username (live check; the current name counts as available), avatar and path.
-    /// Saves only what changed with PATCH /profiles/{id}. The birthday is not editable and never shown.
+    /// Edit child (parent area, behind the PIN): username (live check; the current name counts as available), avatar,
+    /// path and the child's language. "Save changes" stays at the bottom, enabled only once something changed; it
+    /// saves only what changed with PATCH /profiles/{id}, shows "Saved" and returns to the parent area (which shows
+    /// the new values). Back or Cancel with unsaved changes asks "Discard changes?". The birthday is not editable and
+    /// never shown.
     /// </summary>
     public class EditChildScreen : AppScreen, IParentAreaScreen
     {
@@ -20,8 +23,10 @@ namespace SatsangSpark.UI.Screens
         AvatarPicker avatars;
         AvatarImage preview;
         readonly ChoiceGroup path = new ChoiceGroup();
+        readonly ChoiceGroup language = new ChoiceGroup();
         Button save;
         Label saveError;
+        bool asking;
 
         public EditChildScreen(long profileId) { this.profileId = profileId; }
 
@@ -49,9 +54,13 @@ namespace SatsangSpark.UI.Screens
             path.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
             if (child?.mode != null) path.Select(child.mode, notify: false);
             path.Changed += _ => UpdateState();
+            language.Add(Loc.English, Q<Button>("choice-en"));
+            language.Add(Loc.Gujarati, Q<Button>("choice-gu"));
+            if (Loc.HasLanguage(child?.language)) language.Select(child.language, notify: false);
+            language.Changed += _ => UpdateState();
             saveError = Q<Label>("save-error");
             save = OnClick("save-button", Save);
-            OnClick("cancel", () => App.Screens.PopWithoutAsking(this));
+            OnClick("cancel", Leave);
             KeyboardAvoider.Attach(Q<ScrollView>("scroll"));
             LoadAvatars();
             Run(() => username.Checker.Update(child?.username));   // shows "Current name"
@@ -78,17 +87,35 @@ namespace SatsangSpark.UI.Screens
             }
         }
 
-        EditChildRequest Changes()
+        EditChildRequest Changes() => child == null ? null : ChildEdits.Diff(child,
+            username.Value, avatars.Selected, path.Selected, language.Selected);
+
+        void UpdateState() => save.SetEnabled(ChildEdits.CanSave(Changes(), username.Value != child?.username, username.CanContinue));
+
+        /// <summary>Back: unsaved changes ask first.</summary>
+        public override bool OnBack()
         {
-            if (child == null) return null;
-            var r = new EditChildRequest();
-            if (username.Value != child.username) r.username = username.Value;
-            if (avatars.Selected.HasValue && avatars.Selected != child.avatarId) r.avatarId = avatars.Selected;
-            if (path.Selected != null && path.Selected != child.mode) r.mode = path.Selected;
-            return r.username == null && r.avatarId == null && r.mode == null ? null : r;
+            Leave();
+            return true;
         }
 
-        void UpdateState() => save.SetEnabled(username.CanContinue && Changes() != null);
+        async void Leave()
+        {
+            if (asking || IsSubmitting) return;
+            if (Changes() != null)
+            {
+                asking = true;
+                bool discard;
+                try
+                {
+                    discard = await App.Shell.Confirm(Loc.Get("edit_child.discard_title"), Loc.Get("edit_child.discard_message"),
+                        Loc.Get("edit_child.discard"), Loc.Get("edit_child.keep_editing"));
+                }
+                finally { asking = false; }
+                if (!discard) return;
+            }
+            App.Screens.PopWithoutAsking(this);
+        }
 
         void Save()
         {
@@ -99,7 +126,7 @@ namespace SatsangSpark.UI.Screens
             {
                 await App.Parent.EditChild(profileId, changes);
                 App.Shell.Toast(Loc.Get("edit_child.saved"));
-                App.Screens.PopWithoutAsking(this);
+                App.Screens.PopWithoutAsking(this);   // the parent area rebuilds with the new values (OnShow)
             }, e =>
             {
                 var nameState = ProfileCreateErrors.UsernameStateOf(e);

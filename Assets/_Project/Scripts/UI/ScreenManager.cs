@@ -157,7 +157,7 @@ namespace SatsangSpark.UI
             SoftKeyboard.Dismiss(layer);
             if (from != null)
             {
-                from.Hide();
+                from.Hide();   // also closes the keyboard of every field on it (SoftKeyboard.CloseIn)
                 if (destroyFrom) from.Destroy();
                 var old = from.Root;
                 old.pickingMode = PickingMode.Ignore;

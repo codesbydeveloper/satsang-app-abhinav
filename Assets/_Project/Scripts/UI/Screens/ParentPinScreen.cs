@@ -32,9 +32,11 @@ namespace SatsangSpark.UI.Screens
         readonly Action onSuccess;
 
         PinPad pad;
-        Label title, hint, message;
+        Label title, hint, message, countdown;
         Button forgot;
         bool locked;
+        DateTime lockedUntil;
+        IVisualElementScheduledItem lockTimer;
 
         /// <summary>Forgot-PIN flow: lets the caller handle an error (e.g. wrong password) itself. True = handled.</summary>
         public Func<ApiException, bool> HandleError { get; set; }
@@ -71,12 +73,14 @@ namespace SatsangSpark.UI.Screens
             message = Q<Label>("message");
             pad = new PinPad(Q<VisualElement>("pin-dots"), Q<VisualElement>("keypad"));
             pad.Completed += Finish;
+            countdown = Q<Label>("countdown");
             forgot = OnClick("forgot", () => App.Screens.Push(new ForgotPinScreen()));
-            forgot.style.display = kind == Kind.Create ? DisplayStyle.None : DisplayStyle.Flex;
             OnClick("cancel", () => App.Screens.PopWithoutAsking(this));
             ShowMessage(null);
             RenderStage();
         }
+
+        protected override void OnDestroy() => lockTimer?.Pause();
 
         void RenderStage()
         {
@@ -87,6 +91,10 @@ namespace SatsangSpark.UI.Screens
                 PinStage.New => "pin.hint_new",
                 _ => "pin.hint_confirm",
             });
+            // Only while the existing PIN is asked for (or it is locked): never on "Choose a Parent PIN" / "Enter the
+            // PIN again", so Change no longer offers it once the current PIN was accepted.
+            forgot.style.display = flow.ShowsForgotPin || locked ? DisplayStyle.Flex : DisplayStyle.None;
+            countdown.style.display = locked ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         void ShowMessage(string key, bool error = false, int number = 0)
@@ -98,9 +106,12 @@ namespace SatsangSpark.UI.Screens
 
         async void Finish(string pin)
         {
+            bool checkCurrent = flow.ChecksCurrentFirst && flow.Stage == PinStage.Current;
             var step = flow.Submit(pin);
             if (step == PinStep.Next)
             {
+                // Change: the current PIN is checked now, so a wrong one never leads to choosing a new PIN.
+                if (checkCurrent && !await Check(() => App.Parent.VerifyPin(flow.CurrentPin))) return;
                 ShowMessage(null);
                 pad.Clear();
                 RenderStage();
@@ -115,51 +126,79 @@ namespace SatsangSpark.UI.Screens
                 return;
             }
 
+            if (!await Check(() => kind switch
+                {
+                    Kind.Ask => action(flow.CurrentPin),
+                    Kind.Create => action(flow.NewPin),
+                    _ => App.Parent.ChangePin(flow.CurrentPin, flow.NewPin),
+                })) return;
+            if (kind != Kind.Ask)
+            {
+                Motion.Celebrate(Q<VisualElement>("pin-dots"));
+                App.Shell.Toast(Loc.Get("pin.saved"));
+            }
+            onSuccess?.Invoke();
+        }
+
+        /// <summary>
+        /// Runs a server call with the keypad disabled. False when refused: the message (tries left / locked) is
+        /// shown, the dots shake and empty, and the flow starts again at its first stage.
+        /// </summary>
+        async Task<bool> Check(Func<Task> call)
+        {
             pad.Enabled = false;
             try
             {
-                using (App.Shell.Loading())
-                {
-                    switch (kind)
-                    {
-                        case Kind.Ask: await action(flow.CurrentPin); break;
-                        case Kind.Create: await action(flow.NewPin); break;
-                        default: await App.Parent.ChangePin(flow.CurrentPin, flow.NewPin); break;
-                    }
-                }
-                if (kind != Kind.Ask)
-                {
-                    Motion.Celebrate(Q<VisualElement>("pin-dots"));
-                    App.Shell.Toast(Loc.Get("pin.saved"));
-                }
-                onSuccess?.Invoke();
+                using (App.Shell.Loading()) await call();
+                return true;
             }
             catch (ApiException e)
             {
-                if (HandleError != null && HandleError(e)) return;
+                if (HandleError != null && HandleError(e)) return false;
                 var feedback = PinFeedback.From(e);
                 ShowMessage(feedback.MessageKey, error: true, feedback.Number);
                 pad.Reject();
                 if (kind != Kind.Ask) flow.RestartAtCurrent();   // Change: ask the current PIN again; Create: start over
+                if (feedback.Problem == PinProblem.Locked) StartLock(PinFeedback.LockSeconds(e.RetryAfterSeconds));
                 RenderStage();
-                if (feedback.Problem == PinProblem.Locked)
-                {
-                    locked = true;
-                    forgot.style.display = DisplayStyle.Flex;
-                    Motion.FadeIn(forgot);
-                    long waitMs = (e.RetryAfterSeconds ?? feedback.Number * 60) * 1000L;
-                    Root.schedule.Execute(() =>
-                    {
-                        locked = false;
-                        pad.Enabled = true;
-                        ShowMessage(null);
-                    }).ExecuteLater(waitMs);
-                }
+                return false;
             }
             finally
             {
                 if (!IsDestroyed) pad.Enabled = !locked;
             }
+        }
+
+        /// <summary>
+        /// 5 wrong PINs: "Try again in 5 minutes" with a live countdown, the keypad disabled, "Forgot PIN?" still
+        /// there (a reset with the password also clears the lock). When the time is up the keypad works again.
+        /// </summary>
+        void StartLock(int seconds)
+        {
+            locked = true;
+            pad.Enabled = false;
+            lockedUntil = DateTime.UtcNow.AddSeconds(seconds);
+            Motion.FadeIn(forgot);
+            lockTimer?.Pause();
+            lockTimer = Root.schedule.Execute(TickLock).Every(1000);
+            TickLock();
+        }
+
+        void TickLock()
+        {
+            int left = (int)Math.Ceiling((lockedUntil - DateTime.UtcNow).TotalSeconds);
+            if (left <= 0)
+            {
+                lockTimer?.Pause();
+                locked = false;
+                if (!IsDestroyed) pad.Enabled = true;
+                ShowMessage(null);
+                RenderStage();
+                return;
+            }
+            var feedback = PinFeedback.Locked(left);
+            ShowMessage(feedback.MessageKey, error: true, feedback.Number);
+            countdown.text = PinFeedback.Countdown(left);   // digits only, the same in every language
         }
     }
 }

@@ -57,7 +57,7 @@ namespace SatsangSpark.Core
 
         /// <summary>
         /// Who is playing on this device: switches on the server (PIN when needed) and opens that profile's start
-        /// (child: Mode / Home; null: the parent area). Daily time of the profile being left is sent first.
+        /// (child: Home; null: the parent area) in that profile's language. Daily time of the profile being left is sent first.
         /// </summary>
         public async System.Threading.Tasks.Task SwitchTo(long? profileId, string pin = null)
         {
@@ -69,6 +69,7 @@ namespace SatsangSpark.Core
             await Parent.Switch(profileId, pin);
             if (profileId == null) ParentLock.Unlock(DateTime.UtcNow);
             else ParentLock.Lock();
+            Settings.ApplyLanguageOf(profileId == null ? Auth.Current?.account?.language : Settings.ActiveProfile?.language);
         }
 
         /// <summary>Opens the first screen for a start route as the new root (no Back to the splash).</summary>
