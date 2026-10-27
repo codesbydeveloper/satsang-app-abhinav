@@ -40,8 +40,9 @@ namespace SatsangSpark.UI
         static bool RecentlyVisible => Time.unscaledTime - lastVisibleTime <= RecentlyVisibleSeconds;
 
         /// <summary>
-        /// The one set-up for every TextField: no Unity mobile input box (the keyboard alone is enough). Safe to call
-        /// more than once.
+        /// The one set-up for every TextField: no Unity mobile input box (the keyboard alone is enough), and phone
+        /// editing rules (<see cref="TextEditing"/>: placeholder hides on focus, cursor at the end, selections the
+        /// keyboard respects, long-press Select all / Copy / Paste). Safe to call more than once.
         /// </summary>
         public static void Configure(TextField field)
         {
@@ -49,6 +50,7 @@ namespace SatsangSpark.UI
             field.textEdition.hideMobileInput = true;
             if (field.ClassListContains(ConfiguredClass)) return;
             field.AddToClassList(ConfiguredClass);
+            TextEditing.Attach(field);
         }
 
         /// <summary>Every TextField under <paramref name="root"/> (Decorations does this for each screen).</summary>
@@ -166,7 +168,8 @@ namespace SatsangSpark.UI
                 if (!down) return;
                 down = false;
                 if (((Vector2)e.position - downAt).sqrMagnitude > TapSlop * TapSlop) return;
-                if (!IsTextInput(e.target as VisualElement)) Dismiss(root);
+                var target = e.target as VisualElement;
+                if (!IsTextInput(target) && !TextEditMenu.Owns(target)) Dismiss(root);   // the Copy/Paste bubble keeps it open
             }, TrickleDown.TrickleDown);
         }
     }

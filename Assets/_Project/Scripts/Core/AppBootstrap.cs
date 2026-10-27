@@ -34,7 +34,7 @@ namespace SatsangSpark.Core
         AppShell shell;
         Rect lastSafeArea;
         Vector2Int lastScreen;
-        float nextReachabilityCheck, nextActivityFlush;
+        float nextReachabilityCheck, nextActivityFlush, nextInsetsCheck;
         bool booting;
         PanelSettings runtimePanel;
 
@@ -247,7 +247,7 @@ namespace SatsangSpark.Core
         void Update()
         {
             if (shell == null) return;
-            RefreshSafeArea(force: false);
+            RefreshSafeArea(force: RefreshSystemInsets());
             SoftKeyboard.Tick();
             if (BackPressed()) HandleBack();
             if (Time.unscaledTime >= nextReachabilityCheck)
@@ -315,6 +315,14 @@ namespace SatsangSpark.Core
             // The Offline screen already says so; the banner is for every other screen.
             bool noNetwork = Application.internetReachability == NetworkReachability.NotReachable;
             shell.SetOffline(noNetwork && !(Context.Screens.Current is OfflineScreen));
+        }
+
+        /// <summary>Android's navigation bar can appear, hide or change size: read its inset 4 times a second (JNI).</summary>
+        bool RefreshSystemInsets()
+        {
+            if (Time.unscaledTime < nextInsetsCheck) return false;
+            nextInsetsCheck = Time.unscaledTime + 0.25f;
+            return SystemInsets.Refresh();
         }
 
         void RefreshSafeArea(bool force)

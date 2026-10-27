@@ -261,12 +261,16 @@ namespace SatsangSpark.UI
 
     /// <summary>
     /// Keeps the focused text field visible above the on-screen keyboard: while a field inside the ScrollView has
-    /// focus, the content gets bottom padding the height of the keyboard and is scrolled so the field sits in the
-    /// upper part of the visible area. Applied by the auth screens to their ScrollView.
+    /// focus, the content gets bottom padding for the part of the screen the keyboard covers, decorative hero art
+    /// steps aside (<see cref="OpenClass"/>, Theme.uss) and the view scrolls only as far as needed to show the field
+    /// (<see cref="ScrollTarget"/>), so the screen title stays in view whenever the field fits below it
+    /// (Part 8 phone test: Change password's title was cut off). Applied by the form screens to their ScrollView.
     /// </summary>
     public static class KeyboardAvoider
     {
+        public const string OpenClass = "keyboard-open";
         const float FallbackKeyboardShare = 0.42f;   // when the OS does not report the keyboard height
+        const float Margin = 16f;                    // space kept above and below the field
 
         public static void Attach(ScrollView scroll)
         {
@@ -275,9 +279,11 @@ namespace SatsangSpark.UI
 
             scroll.RegisterCallback<FocusInEvent>(e =>
             {
-                if (!(e.target is VisualElement target) || target.GetFirstAncestorOfType<TextField>() == null && !(target is TextField)) return;
+                var target = e.target as VisualElement;
+                var field = target as TextField ?? target?.GetFirstAncestorOfType<TextField>();
+                if (field == null) return;
                 release?.Pause();
-                var field = target as TextField ?? target.GetFirstAncestorOfType<TextField>();
+                scroll.AddToClassList(OpenClass);
                 // Wait for the keyboard to open (it animates in), then make room and scroll.
                 scroll.schedule.Execute(() => Reveal(scroll, content, field)).ExecuteLater(250);
             }, TrickleDown.TrickleDown);
@@ -286,28 +292,55 @@ namespace SatsangSpark.UI
             {
                 release ??= scroll.schedule.Execute(() =>
                 {
-                    if (TouchScreenKeyboard.visible) return;
+                    if (SoftKeyboard.FocusedTextInput(scroll) != null) return;   // focus moved to the next field
                     content.style.paddingBottom = StyleKeyword.Null;
+                    scroll.RemoveFromClassList(OpenClass);
                 });
                 release.ExecuteLater(300);
             }, TrickleDown.TrickleDown);
         }
 
-        static void Reveal(ScrollView scroll, VisualElement content, VisualElement field)
+        static void Reveal(ScrollView scroll, VisualElement content, TextField field)
         {
             var panelRoot = scroll.panel?.visualTree;
             if (panelRoot == null || field.panel == null) return;
-            float panelHeight = panelRoot.layout.height;
-            float pxToPanel = Screen.height > 0 ? panelHeight / Screen.height : 1f;
-            float keyboard = TouchScreenKeyboard.area.height * pxToPanel;
-            if (keyboard <= 1f) keyboard = Application.isMobilePlatform ? panelHeight * FallbackKeyboardShare : 0f;
-            content.style.paddingBottom = keyboard;
+            // The viewport already ends above the navigation bar (safe area): pad only for the rest of the keyboard.
+            float safeBottom = SafeArea.ComputeInsets(SafeArea.Current, new Vector2(Screen.width, Screen.height), panelRoot.layout.size).Bottom;
+            float covered = Mathf.Max(0f, KeyboardHeight(panelRoot) - safeBottom);
+            content.style.paddingBottom = covered;
+            // One frame later the padding (and the hidden hero art) are laid out, so the scroll range is right.
+            scroll.schedule.Execute(() =>
+            {
+                if (field.panel == null) return;
+                float visible = Mathf.Max(80f, scroll.contentViewport.layout.height - covered);
+                float top = field.ChangeCoordinatesTo(content, Vector2.zero).y;
+                float bottom = top + field.layout.height;
+                var error = field.parent?.Q<Label>(field.name + "-error");   // keep a shown error line in view too
+                if (error != null && error.resolvedStyle.display == DisplayStyle.Flex)
+                    bottom = Mathf.Max(bottom, error.ChangeCoordinatesTo(content, Vector2.zero).y + error.layout.height);
+                scroll.scrollOffset = new Vector2(0, ScrollTarget(scroll.scrollOffset.y, top, bottom, visible, Margin));
+            });
+        }
 
-            // Put the field about a third of the way down the part of the viewport that the keyboard leaves free.
-            float visible = Mathf.Max(80f, scroll.contentViewport.layout.height - keyboard);
-            float fieldTop = field.ChangeCoordinatesTo(content, Vector2.zero).y;
-            float target = Mathf.Max(0f, fieldTop - visible * 0.3f);
-            scroll.scrollOffset = new Vector2(0, target);
+        static float KeyboardHeight(VisualElement panelRoot)
+        {
+            float px = SystemInsets.Keyboard;                  // Android reports it exactly
+            if (px <= 1f) px = TouchScreenKeyboard.area.height;  // iOS
+            if (px > 1f) return SafeArea.ToPanel(panelRoot, px);
+            return Application.isMobilePlatform ? panelRoot.layout.height * FallbackKeyboardShare : 0f;
+        }
+
+        /// <summary>
+        /// The scroll offset that shows a field spanning [top, bottom] (content coordinates) in a viewport of
+        /// <paramref name="visible"/> height above the keyboard, moving as little as possible from
+        /// <paramref name="current"/>: no move when it is already in view; a field taller than the view shows its top.
+        /// </summary>
+        public static float ScrollTarget(float current, float top, float bottom, float visible, float margin)
+        {
+            float lowest = bottom + margin - visible;   // smallest offset that shows the field's bottom
+            float highest = top - margin;               // largest offset that still shows its top
+            if (current >= lowest && current <= highest) return current;
+            return Mathf.Max(0f, current < lowest ? Mathf.Min(lowest, highest) : highest);
         }
     }
 }

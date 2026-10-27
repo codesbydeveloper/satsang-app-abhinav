@@ -24,6 +24,7 @@
     --color-scrim: rgba(59, 35, 20, 0.40);
     --color-scrim-light: rgba(255, 246, 229, 0.86);
     --color-transparent: rgba(0, 0, 0, 0);
+    --color-text-selection: rgba(244, 123, 32, 0.28);   /* selected text in fields: soft saffron, not desktop blue */
 
     /* ---- Type (Noto Sans + Noto Sans Gujarati; bold for titles and buttons) ---- */
     --font-title: 32px;
@@ -422,6 +423,48 @@
     font-size: var(--font-small);
     color: var(--color-error);
     margin: var(--space-xs) 0 0 var(--space-xs);
+}
+
+/* Cursor and selection in every field (TextEditing: placeholder hides on focus, cursor at the end). */
+.unity-base-text-field__input {
+    --unity-cursor-color: var(--color-primary);
+    --unity-selection-color: var(--color-text-selection);
+}
+
+/* While the keyboard is open (KeyboardAvoider), decorative hero art steps aside so the title stays in view. */
+.keyboard-open .art--hero,
+.keyboard-open .art--hero-small,
+.keyboard-open .art--illustration {
+    display: none;
+}
+
+/* Long press in a text field (TextEditMenu): a small white bubble with Select all / Copy / Paste. */
+.text-menu {
+    position: absolute;
+    flex-direction: row;
+    padding: var(--space-xs);
+    border-radius: var(--radius-input);
+    background-color: var(--color-surface);
+}
+
+.text-menu__item {
+    min-height: 44px;
+    margin: 0;
+    padding: 0 var(--space-m);
+    border-width: 0;
+    border-radius: var(--radius-input);
+    background-color: var(--color-transparent);
+    color: var(--color-text);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.text-menu__item:hover {
+    background-color: var(--color-transparent);
+}
+
+.text-menu__item:active {
+    background-color: var(--color-peach);
 }
 
 /* ---------- Cards (white, 20 px radius, soft shadow from Decorations, 20 px padding) ---------- */
