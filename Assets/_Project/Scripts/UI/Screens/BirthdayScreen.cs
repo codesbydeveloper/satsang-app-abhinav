@@ -80,14 +80,15 @@ namespace SatsangSpark.UI.Screens
         {
             if (!chosen.HasValue || AgeGate.Birthday(chosen.Value.Day, chosen.Value.Month, chosen.Value.Year, AgeGate.Today(), out var dob) != null)
                 return;
-            if (AgeGate.NeedsParentAccount(dob, AgeGate.Today(), App.ConsentAge))
+            var next = RegisterFlow.AfterBirthday(dob, AgeGate.Today(), App.ConsentAge);
+            if (next is AgeGateScreen)
             {
                 chosen = null;
                 App.AgeGateBlocked = true;
-                App.Screens.ResetTo(new AgeGateScreen());   // no way back to this date in this session
+                App.Screens.ResetTo(next);   // no way back to this date in this session
                 return;
             }
-            App.Screens.Push(new DetailsScreen("adult", dob));
+            App.Screens.Push(next);
         }
     }
 }

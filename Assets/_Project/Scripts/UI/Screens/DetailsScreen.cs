@@ -30,6 +30,11 @@ namespace SatsangSpark.UI.Screens
 
         bool IsParent => accountType == "parent";
 
+        public string AccountType => accountType;
+
+        /// <summary>True when the birthday step came first (independent accounts).</summary>
+        public bool HasBirthday => dob.HasValue;
+
         protected override string UxmlPath => "Screens/Details";
 
         protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form (startup brand)

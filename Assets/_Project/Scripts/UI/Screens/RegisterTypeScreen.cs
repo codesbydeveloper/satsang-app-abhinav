@@ -29,18 +29,29 @@ namespace SatsangSpark.UI.Screens
 
         void Continue()
         {
-            if (type.Selected == "parent")
-                App.Screens.Push(new DetailsScreen("parent", null));
-            else if (App.AgeGateBlocked)
-                App.Screens.ResetTo(new AgeGateScreen());   // same session: the date cannot be tried again
-            else
-                App.Screens.Push(new BirthdayScreen());
+            var next = RegisterFlow.AfterType(type.Selected, App.AgeGateBlocked);
+            if (next is AgeGateScreen) App.Screens.ResetTo(next);   // same session: the date cannot be tried again
+            else if (next != null) App.Screens.Push(next);
         }
     }
 
     /// <summary>Helpers shared by the sign-up steps.</summary>
     public static class RegisterFlow
     {
+        /// <summary>After the account type: Parent → Your details; Just me → Birthday first (or "ask a parent" again
+        /// if the age gate already stopped this session). Null without a choice.</summary>
+        public static AppScreen AfterType(string accountType, bool ageGateBlocked)
+        {
+            if (accountType == "parent") return new DetailsScreen("parent", null);
+            if (accountType != "adult") return null;
+            return ageGateBlocked ? new AgeGateScreen() : (AppScreen)new BirthdayScreen();
+        }
+
+        /// <summary>After the birthday: under the consent age → "ask a parent" (no personal detail is asked); otherwise
+        /// Your details.</summary>
+        public static AppScreen AfterBirthday(System.DateTime dob, System.DateTime today, int consentAge) =>
+            AgeGate.NeedsParentAccount(dob, today, consentAge) ? new AgeGateScreen() : (AppScreen)new DetailsScreen("adult", dob);
+
         public static bool IsStep(AppScreen s) => s is RegisterTypeScreen || s is BirthdayScreen || s is DetailsScreen || s is RegisterScreen;
 
         /// <summary>Leaves the sign-up steps for Login (Back from Login then returns to Welcome, not into the steps).</summary>
