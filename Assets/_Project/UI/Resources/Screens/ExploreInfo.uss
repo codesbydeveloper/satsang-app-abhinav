@@ -33,8 +33,5 @@
 }
 
 .explore-info__signup-spark {
-    width: 24px;
-    height: 24px;
     margin-left: var(--space-s);
-    flex-shrink: 0;
 }

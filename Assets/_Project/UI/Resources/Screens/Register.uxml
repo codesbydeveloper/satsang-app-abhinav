@@ -47,7 +47,11 @@
 
             <ui:Label name="form-error" class="form__error" />
             <ui:Button name="register-button" text="#welcome.create_account" class="btn" />
-            <ui:Button name="login-link" text="#register.have_account" class="btn btn--text" />
+            <!-- The question and the link are separate, so "Log in" never breaks apart (it moves to its own line). -->
+            <ui:VisualElement class="auth__switch">
+                <ui:Label text="#auth.have_account" class="auth__switch-text" />
+                <ui:Button name="login-link" text="#welcome.log_in" class="btn btn--text auth__switch-link" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

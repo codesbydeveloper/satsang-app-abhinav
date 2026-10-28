@@ -45,6 +45,9 @@
     --color-icon-on-navy: rgba(255, 255, 255, 0.10);    /* circle behind a card icon on navy */
     --color-icon-on-orange: rgba(255, 255, 255, 0.22);  /* circle behind the icon on the orange card */
     --color-orange-soft: rgba(244, 123, 32, 0.20);      /* circle behind the Explore info icons, Explore chip */
+    --color-placeholder: #9AA3B5;                       /* placeholder text in fields on light cards */
+    --color-disabled-on-navy: rgba(244, 123, 32, 0.35); /* disabled primary button on navy */
+    --color-disabled-text-on-navy: rgba(255, 255, 255, 0.60);
 
     /* ---- Type (Noto Sans + Noto Sans Gujarati; bold for titles and buttons) ---- */
     --font-title: 32px;
@@ -210,6 +213,11 @@
 
 .unity-button.btn:disabled {
     opacity: 0.45;
+}
+
+/* A disabled button has no glow or shadow under it (it would make the faded fill look muddy). */
+.unity-button.btn:disabled > .shadow-layer {
+    opacity: 0;
 }
 
 .unity-button.btn--secondary,
@@ -443,6 +451,14 @@
     font-size: var(--font-small);
     color: var(--color-error);
     margin: var(--space-xs) 0 0 var(--space-xs);
+}
+
+/* Placeholder ("you@example.com"): light grey, never as dark as real text. Unity adds this class to the input while
+   the placeholder shows (TextField.placeholderUssClassName; TextEditingTests checks the name). The text element inside
+   needs it too: .unity-text-element sets every text's colour. */
+.input.unity-base-text-field .unity-base-text-field__input--placeholder,
+.input.unity-base-text-field .unity-base-text-field__input--placeholder .unity-text-element {
+    color: var(--color-placeholder);
 }
 
 /* Cursor and selection in every field (TextEditing: placeholder hides on focus, cursor at the end). */
@@ -1024,7 +1040,7 @@
 
 .date-field--empty .date-field__value {
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Regular%20SDF.asset");
-    color: var(--color-text-secondary);
+    color: var(--color-placeholder);
 }
 
 /* A small chevron drawn with two borders. */
@@ -1532,12 +1548,12 @@
 .screen--navy .title,
 .screen--navy .heading,
 .screen--navy .body,
-.screen--navy .choice-card__title,
-.screen--navy .field-label,
-.screen--navy .input > .unity-base-field__label {
+.screen--navy .choice-card__title {
     color: var(--color-on-navy);
 }
 
+/* Field labels, hints and secondary text on navy: light blue-grey (field labels in every state: see "Fields on navy"). */
+.screen--navy .field-label,
 .screen--navy .small,
 .screen--navy .text-secondary,
 .screen--navy .choice-card__hint,
@@ -1888,4 +1904,114 @@
 
 .screen--light .brand-header .title {
     color: var(--color-on-navy);
+}
+
+/* ---- Fields on navy: dark input, white text; label, hints and placeholder in light blue-grey (#B8C4E0).
+   Every state is listed: Unity's own focus rules for field labels are more specific than a plain selector. ---- */
+.screen--navy .input.unity-base-text-field > .unity-base-field__label,
+.screen--navy .input.unity-base-text-field:hover > .unity-base-field__label,
+.screen--navy .input.unity-base-text-field:focus > .unity-base-field__label,
+.screen--navy .input.unity-base-text-field:hover:focus > .unity-base-field__label,
+.screen--navy .input.unity-base-text-field:focus:enabled > .unity-base-field__label,
+.screen--navy .input.unity-base-text-field:hover:focus:enabled > .unity-base-field__label {
+    color: var(--color-on-navy-secondary);
+}
+
+.screen--navy .input.unity-base-text-field .unity-base-text-field__input,
+.screen--navy .input.unity-base-text-field:hover .unity-base-text-field__input {
+    background-color: var(--color-navy-deep);
+    border-color: var(--color-navy-border);
+}
+
+.screen--navy .input.unity-base-text-field:focus .unity-base-text-field__input,
+.screen--navy .input.unity-base-text-field .unity-base-text-field__input:focus {
+    border-color: var(--color-brand-orange);
+}
+
+.screen--navy .input--error.unity-base-text-field .unity-base-text-field__input,
+.screen--navy .input--error.unity-base-text-field:hover .unity-base-text-field__input {
+    border-color: var(--color-error);
+}
+
+.screen--navy .input.unity-base-text-field .unity-base-text-field__input,
+.screen--navy .input.unity-base-text-field .unity-base-text-field__input .unity-text-element {
+    color: var(--color-on-navy);
+}
+
+.screen--navy .input.unity-base-text-field .unity-base-text-field__input--placeholder,
+.screen--navy .input.unity-base-text-field .unity-base-text-field__input--placeholder .unity-text-element {
+    color: var(--color-on-navy-secondary);
+}
+
+/* ---- Disabled primary button on navy: orange at 35 %, white text at 60 % (never a muddy brown) ---- */
+.screen--navy .unity-button.btn:disabled,
+.screen--navy .unity-button.btn:hover:disabled {
+    opacity: 1;
+    background-color: var(--color-disabled-on-navy);
+    color: var(--color-disabled-text-on-navy);
+}
+
+.screen--navy .unity-button.btn.btn--secondary:disabled,
+.screen--navy .unity-button.btn.btn--text:disabled,
+.screen--navy .unity-button.btn.btn--link:disabled {
+    opacity: 0.45;
+    background-color: var(--color-transparent);
+}
+
+.screen--navy .unity-button.btn.btn--secondary:disabled {
+    background-color: var(--color-navy-card);
+}
+
+.screen--navy .unity-button.btn.btn--busy:disabled {
+    color: var(--color-transparent);   /* busy: the breathing diya shows instead of the text */
+}
+
+/* ---- "Already have an account?" + "Log in": the link is its own button, so it never breaks apart ---- */
+.auth__switch {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.auth__switch-text {
+    font-size: var(--font-body);
+    color: var(--color-text-secondary);
+    -unity-text-align: middle-center;
+}
+
+.auth__switch > .unity-button.btn.btn--text,
+.auth__switch > .unity-button.btn.btn--text:hover,
+.auth__switch > .unity-button.btn.btn--text:focus,
+.auth__switch > .unity-button.btn.btn--text:active {
+    min-height: 44px;
+    margin: 0 0 0 var(--space-xs);
+    padding: 0 var(--space-xs);
+}
+
+/* The Spark on an orange surface (Explore banner, Sign Up button): in a navy circle so the whole star shows. */
+.spark-badge {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: var(--radius-circle);
+    background-color: var(--color-navy-deep);
+    align-items: center;
+    justify-content: center;
+}
+
+.spark-badge__art {
+    width: 28px;
+    height: 28px;
+}
+
+.spark-badge--small {
+    width: 32px;
+    height: 32px;
+}
+
+.spark-badge--small .spark-badge__art {
+    width: 22px;
+    height: 22px;
 }

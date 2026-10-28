@@ -49,7 +49,9 @@
 
             <ui:Button name="signup-button" class="btn explore-info__signup">
                 <ui:Label text="#explore.signup_button" class="explore-info__signup-text" />
-                <ui:VisualElement class="art art--spark explore-info__signup-spark" />
+                <ui:VisualElement class="spark-badge spark-badge--small explore-info__signup-spark">
+                    <ui:VisualElement class="art art--spark spark-badge__art" />
+                </ui:VisualElement>
             </ui:Button>
             <ui:Button name="continue-button" text="#explore.continue" class="btn btn--secondary" />
         </ui:VisualElement>

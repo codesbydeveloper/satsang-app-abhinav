@@ -55,6 +55,7 @@ namespace SatsangSpark.UI
 
             popupOk.clicked += () => ClosePopup(true);
             popupCancel.clicked += () => ClosePopup(false);
+            popupOk.parent.RegisterCallback<GeometryChangedEvent>(_ => LayoutPopupButtons());
             Motion.FxLayer = Q("fx-layer");
             datePicker = new DatePicker(Root);
             SoftKeyboard.Install(Root);   // every TextField configured; a tap outside a text field closes the keyboard
@@ -152,10 +153,33 @@ namespace SatsangSpark.UI
             popupMessage.style.display = string.IsNullOrEmpty(message) ? DisplayStyle.None : DisplayStyle.Flex;
             popupOk.text = okText ?? Loc.Get("common.ok");
             popupCancel.text = cancelText ?? Loc.Get("common.cancel");
+            LayoutPopupButtons();
+            popupCard.schedule.Execute(LayoutPopupButtons);   // again once the new texts are laid out
             pendingConfirm = new TaskCompletionSource<bool>();
             UiFade.In(popup, AnimationConfig.Popup);   // backdrop
             Motion.PopIn(popupCard);                   // card 0.95 → 1 with fade
             return pendingConfirm.Task;
+        }
+
+        /// <summary>
+        /// Side by side when both texts fit on one line; otherwise stacked, full width, main button on top
+        /// (<see cref="PopupLayout"/>). Never squeezed or clipped, in English and Gujarati.
+        /// </summary>
+        void LayoutPopupButtons()
+        {
+            var row = popupOk.parent;
+            float width = row.contentRect.width;
+            if (float.IsNaN(width) || width <= 0) return;
+            row.EnableInClassList(PopupLayout.StackedClass, PopupLayout.ShouldStack(width, Needed(popupOk), Needed(popupCancel)));
+        }
+
+        /// <summary>Width a button needs to show its text on one line (text + padding + border).</summary>
+        static float Needed(Button button)
+        {
+            if (string.IsNullOrEmpty(button.text)) return 0f;
+            var s = button.resolvedStyle;
+            float text = button.MeasureTextSize(button.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            return text + s.paddingLeft + s.paddingRight + s.borderLeftWidth + s.borderRightWidth;
         }
 
         void ClosePopup(bool result)
@@ -228,6 +252,23 @@ namespace SatsangSpark.UI
             Loc.LanguageChanged -= ApplyLanguageClass;
             ClosePopup(false);
             datePicker.Close(false);
+        }
+    }
+
+    /// <summary>
+    /// Confirm popup buttons: side by side only when each text fits on one line in half the row; otherwise stacked,
+    /// full width (USS .popup__buttons--stacked: main button on top). Pure, for tests.
+    /// </summary>
+    public static class PopupLayout
+    {
+        public const string StackedClass = "popup__buttons--stacked";
+        public const float ButtonMargin = 4f;   // --space-xs on each side of a side-by-side button (AppShell.uss)
+        const float Tolerance = 1.5f;           // px of measuring / rounding slack
+
+        public static bool ShouldStack(float rowWidth, float okNeeded, float cancelNeeded)
+        {
+            float half = (rowWidth - 4f * ButtonMargin) / 2f;
+            return okNeeded > half + Tolerance || cancelNeeded > half + Tolerance;
         }
     }
 }

@@ -114,6 +114,22 @@
     flex-basis: 0;
     min-width: 0;
     margin: 0 var(--space-xs);
+    padding-left: var(--space-m);
+    padding-right: var(--space-m);
+}
+
+/* A text that does not fit on one line in half the row (PopupLayout): stacked, full width, main button on top. */
+.popup__buttons--stacked {
+    flex-direction: column-reverse;
+    align-items: stretch;
+}
+
+.popup__buttons--stacked > .unity-button.btn.popup__button,
+.popup__buttons--stacked > .unity-button.btn.popup__button:hover,
+.popup__buttons--stacked > .unity-button.btn.popup__button:active {
+    flex-grow: 0;
+    flex-basis: auto;
+    margin: var(--space-s) 0 0 0;
 }
 
 .loading__text {

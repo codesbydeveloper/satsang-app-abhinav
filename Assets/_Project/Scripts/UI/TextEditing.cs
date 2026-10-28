@@ -52,6 +52,45 @@ namespace SatsangSpark.UI
             return Replace(before, selStart, selEnd, typed, maxLength, out caret);
         }
 
+        /// <summary>
+        /// True if the keyboard's edit replaced exactly the selection [selStart, selEnd): what is left and right of the
+        /// selection is unchanged (after = before[..selStart] + typed + before[selEnd..]).
+        /// </summary>
+        public static bool HonoursSelection(string before, int selStart, int selEnd, string after)
+        {
+            before ??= "";
+            after ??= "";
+            Order(ref selStart, ref selEnd, before.Length);
+            int right = before.Length - selEnd;
+            return after.Length >= selStart + right
+                   && string.CompareOrdinal(after, 0, before, 0, selStart) == 0
+                   && string.CompareOrdinal(after, after.Length - right, before, selEnd, right) == 0;
+        }
+
+        /// <summary>
+        /// The keyboard changed <paramref name="before"/> into <paramref name="after"/> while [selStart, selEnd) was
+        /// selected on screen. Returns the text the user meant, or null when the keyboard got it right. Wrong are: an
+        /// edit outside the selection (e.g. Samsung Keyboard's Backspace deleting the letter before the selection,
+        /// even when it was told about the selection), and any edit by a keyboard that did not know the selection.
+        /// </summary>
+        public static string FixKeyboardEdit(string before, int selStart, int selEnd, string after, bool keyboardKnewSelection,
+            int maxLength, out int caret)
+        {
+            caret = 0;
+            if (selStart == selEnd || before == after) return null;
+            if (keyboardKnewSelection && HonoursSelection(before, selStart, selEnd, after)) return null;
+            var meant = ApplyToSelection(before, selStart, selEnd, after, maxLength, out caret);
+            return meant == after ? null : meant;
+        }
+
+        /// <summary>Backspace / Delete on a selection: the selection is removed. Null when nothing is selected.</summary>
+        public static string DeleteSelection(string text, int selStart, int selEnd, out int caret)
+        {
+            caret = 0;
+            if (selStart == selEnd) return null;
+            return Replace(text, selStart, selEnd, "", 0, out caret);
+        }
+
         /// <summary>The word around <paramref name="index"/> (letters between spaces), for a long press.</summary>
         public static void WordAt(string text, int index, out int start, out int end)
         {
@@ -94,8 +133,13 @@ namespace SatsangSpark.UI
         public const int LongPressMs = 500;
         const float TapSlop = 12f;
 
+        /// <summary>Marks a field these rules are attached to (TextEditingTests: every TextField has it).</summary>
+        public const string AttachedClass = "text-editing";
+
         public static void Attach(TextField field)
         {
+            if (field.ClassListContains(AttachedClass)) return;
+            field.AddToClassList(AttachedClass);
             field.textEdition.hidePlaceholderOnFocus = true;
             var sel = field.textSelection;
             sel.selectAllOnFocus = false;
@@ -255,6 +299,7 @@ namespace SatsangSpark.UI
             /// that selection (read before the keyboard's next edit arrives).</summary>
             void Remember()
             {
+                if (DeleteKeyOnUnchangedSelection()) return;
                 seenText = field.value ?? "";
                 (seenStart, seenEnd) = Selection(field);
                 var keyboard = field.touchScreenKeyboard;
@@ -267,21 +312,53 @@ namespace SatsangSpark.UI
                 else keyboardHadSelection = keyboard.canSetSelection;   // we hand it every selection (PushToKeyboard)
             }
 
+            /// <summary>
+            /// Backspace / Delete while a selection is on screen, and the keyboard changed nothing: some keyboards
+            /// (Samsung) delete the letter *before* the selection, which does nothing when the selection starts at the
+            /// beginning (Select all). The key itself still reaches the app: the selection is removed here.
+            /// </summary>
+            bool DeleteKeyOnUnchangedSelection()
+            {
+                var keyboard = field.touchScreenKeyboard;
+                if (keyboard == null || !keyboard.active || seenStart == seenEnd || (field.value ?? "") != seenText) return false;
+                if (!DeleteKeyPressed()) return false;
+                var meant = TextEditRules.DeleteSelection(seenText, seenStart, seenEnd, out int caret);
+                if (meant == null) return false;
+                Apply(meant, caret);
+                seenText = meant;
+                seenStart = seenEnd = caret;
+                return true;
+            }
+
+            static bool DeleteKeyPressed()
+            {
+#if ENABLE_INPUT_SYSTEM
+                var keys = UnityEngine.InputSystem.Keyboard.current;
+                return keys != null && (keys.backspaceKey.wasPressedThisFrame || keys.deleteKey.wasPressedThisFrame);
+#else
+                return false;
+#endif
+            }
+
             void OnChanged(ChangeEvent<string> e)
             {
                 if (applying) return;
                 TextEditMenu.HideFor(field);
                 var before = e.previousValue ?? "";
-                bool fix = !keyboardHadSelection && seenStart != seenEnd && before == seenText && field.touchScreenKeyboard != null;
+                bool hadSelection = seenStart != seenEnd && before == seenText && field.touchScreenKeyboard != null;
                 int caret = 0;
-                var meant = fix ? TextEditRules.ApplyToSelection(before, seenStart, seenEnd, e.newValue, field.textEdition.maxLength, out caret) : null;
-                if (meant != null && meant != e.newValue)
-                {
-                    applying = true;
-                    try { SetText(field, meant, caret); }
-                    finally { applying = false; }
-                }
+                var meant = hadSelection
+                    ? TextEditRules.FixKeyboardEdit(before, seenStart, seenEnd, e.newValue, keyboardHadSelection, field.textEdition.maxLength, out caret)
+                    : null;
+                if (meant != null) Apply(meant, caret);
                 Remember();
+            }
+
+            void Apply(string text, int caret)
+            {
+                applying = true;
+                try { SetText(field, text, caret); }
+                finally { applying = false; }
             }
         }
     }

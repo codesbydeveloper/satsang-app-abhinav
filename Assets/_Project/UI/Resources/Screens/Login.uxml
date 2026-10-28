@@ -22,7 +22,10 @@
 
             <ui:Label name="form-error" class="form__error" />
             <ui:Button name="login-button" text="#welcome.log_in" class="btn" />
-            <ui:Button name="register-link" text="#login.create" class="btn btn--text" />
+            <ui:VisualElement class="auth__switch">
+                <ui:Label text="#auth.new_here" class="auth__switch-text" />
+                <ui:Button name="register-link" text="#welcome.create_account" class="btn btn--text auth__switch-link" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>
