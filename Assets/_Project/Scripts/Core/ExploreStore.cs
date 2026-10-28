@@ -29,18 +29,52 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
-    /// Moving Explore data into a new account at sign-up (startup flow decision, Oct 2026).
-    /// TODO(startup flow, later step): implement when sign-up from Explore is wired:
-    ///   1. before Register: <see cref="Prepare"/> (null when there is no Explore profile);
-    ///   2. Profile setup: pre-fill the username with SuggestedUsername (live server check as usual) and select AvatarId;
-    ///      Mode: pre-select Mode; the account and profile get Language (UserSettings);
-    ///   3. once POST /me/profile succeeded: <see cref="Complete"/> deletes the local Explore profile.
-    /// Nothing is sent before the user has an account; if sign-up is abandoned the Explore profile stays.
+    /// Moving Explore data into a new account at sign-up (startup flow decision, Oct 2026; wired in Step C):
+    ///   1. Profile setup (independent accounts) calls <see cref="Prepare"/> (null when there is no Explore profile);
+    ///   2. it pre-fills the username with SuggestedUsername (live server check as usual) and selects AvatarId; the Mode
+    ///      step pre-selects Mode (<see cref="ExploreHandoverFlow"/>);
+    ///   3. once POST /me/profile succeeded (or the profile already existed): the account gets Language and
+    ///      <see cref="Complete"/> deletes the local Explore profile.
+    /// Nothing is sent before the user has an account; if sign-up is abandoned the Explore profile stays. Parent
+    /// accounts have no profile of their own: their Explore profile stays on the device (shown again after logging out).
     /// </summary>
     public interface IExploreHandover
     {
         ExploreHandover Prepare();
         void Complete();
+    }
+
+    /// <summary>Pure hand-over rules used by Profile setup and the Mode step (tests: StartupFlowTests).</summary>
+    public static class ExploreHandoverFlow
+    {
+        /// <summary>The nickname as the username to suggest, if it still follows the username rules (else empty field).</summary>
+        public static string SuggestedUsername(ExploreHandover h)
+        {
+            if (h == null) return null;
+            var clean = UsernameRules.Clean(h.SuggestedUsername);
+            return UsernameRules.Validate(clean) == null ? clean : null;
+        }
+
+        /// <summary>The Explore avatar, once the avatar list has it, unless the user already picked one.</summary>
+        public static int? AvatarToSelect(ExploreHandover h, System.Collections.Generic.ICollection<int> available, int? current)
+        {
+            if (h == null || current.HasValue || h.AvatarId <= 0) return null;
+            return available != null && available.Contains(h.AvatarId) ? h.AvatarId : (int?)null;
+        }
+
+        /// <summary>The path to pre-select on the Mode step: the profile's own, else the Explore path.</summary>
+        public static string ModeToSelect(string current, ExploreHandover h) =>
+            current ?? (h != null && UserSettings.IsValidMode(h.Mode) ? h.Mode : null);
+
+        /// <summary>The Explore language to give the new account, when it differs from the current one.</summary>
+        public static string LanguageToApply(ExploreHandover h, string current) =>
+            h != null && Loc.HasLanguage(h.Language) && h.Language != current ? h.Language : null;
+
+        /// <summary>The profile exists now: the local Explore profile is deleted (once).</summary>
+        public static void Finish(IExploreHandover store, ExploreHandover h)
+        {
+            if (h != null) store?.Complete();
+        }
     }
 
     /// <summary>The device store of the Explore profile (plain device storage: no personal data in it).</summary>

@@ -15,6 +15,9 @@ namespace SatsangSpark.UI.Screens
     /// Continue → Mode screen, which creates the profile with username, avatar and mode in one request
     /// (POST /me/profile) and comes back here with a message if the username was refused.
     /// Back: step 2 → step 1; step 1 → "Log out and come back later?" (nothing is created yet).
+    /// Signed up from Explore (<see cref="IExploreHandover"/>): the nickname is suggested as the username (still checked
+    /// live), the Explore avatar is selected and the Mode step pre-selects the Explore path; once the profile exists the
+    /// local Explore profile is deleted.
     /// </summary>
     public class ProfileSetupScreen : AppScreen
     {
@@ -35,6 +38,9 @@ namespace SatsangSpark.UI.Screens
         public string Username => username.Value;
 
         public int AvatarId => avatars.Selected ?? 0;
+
+        /// <summary>What an Explore profile on this device brings in (null without one).</summary>
+        public ExploreHandover Handover { get; private set; }
 
         protected override string UxmlPath => "Screens/ProfileSetup";
 
@@ -69,6 +75,9 @@ namespace SatsangSpark.UI.Screens
             OnClick("change-username", () => ShowStep(1));
 
             KeyboardAvoider.Attach(scroll);
+            Handover = App.Explore?.Prepare();
+            var suggested = ExploreHandoverFlow.SuggestedUsername(Handover);
+            if (suggested != null) TextEditing.SetText(username.Field, suggested, suggested.Length);   // live check starts
             LoadAvatars();   // while the user types the username
             UpdateState();
         }
@@ -94,8 +103,12 @@ namespace SatsangSpark.UI.Screens
             {
                 var list = await App.Auth.GetAvatars();
                 if (IsDestroyed) return;
-                avatars.SetAvatars(list?.avatars ?? new System.Collections.Generic.List<AvatarView>());
+                var available = list?.avatars ?? new System.Collections.Generic.List<AvatarView>();
+                avatars.SetAvatars(available);
                 if (avatars.Count == 0) avatarError.style.display = DisplayStyle.Flex;
+                var explore = ExploreHandoverFlow.AvatarToSelect(Handover, available.ConvertAll(a => a.id), avatars.Selected);
+                if (explore.HasValue) avatars.Select(explore.Value, notify: false);
+                if (avatars.Selected.HasValue) preview.Set(avatars.Selected.Value, avatars.KindOf(avatars.Selected.Value));
             }
             catch (ApiException e)
             {

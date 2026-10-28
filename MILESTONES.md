@@ -156,11 +156,12 @@
 - [x] Text and cursor vertically centred in every single-line field (empty and filled); the Paste bubble only on a real long press (lost release / scroll ends the press)
 - [ ] Phone re-test of these fixes (Samsung Keyboard + Gboard, English + Gujarati, 360 dp)
 - [ ] Test Runner green in Unity; checked on the phone (English + Gujarati, phone + tablet/landscape)
-- [ ] Not built yet (later steps): Explore → account hand-over wiring; Sparks (Milestone 2)
+- [ ] Not built yet (later steps): Sparks (Milestone 2)
 
 ### Startup flow, Step C – Sign Up fields + 100 Sparks (app `m1/startup-flow`, backend `m1/signup-fields`)
 - [x] (b) "Your details" for both account types: first name, last name (backend rules mirrored), gender chips (Male / Female / Prefer not to say), "Private — only your username is shown to others."; independent order Birthday → Details → Email/password, parent Details → Email/password (+ 18+); server field errors return to the details step; phone field removed from Sign Up; en + gu
 - [x] (c) After email verification: "You've earned 100 Sparks!" (navy, big breathing Spark with glow, +100 count-up, celebration, our Spark icon instead of an emoji, "Your Sparks will be ready when Sparks launch.") → Continue → signed-in start (Profile setup / "Who is playing?"); Home shows "100 Sparks reserved" from `GET /me` `signupBonus` (pending; not while a parent's child plays)
+- [x] (d) Explore → account: Profile setup suggests the Explore nickname as the username (live-checked), selects the Explore avatar, Mode pre-selects the Explore path; after the profile is created the account gets the Explore language and the local Explore profile is deleted (independent accounts; a parent account keeps it on the device)
 - [ ] Gujarati texts reviewed by Loyadham; exact brand colour codes from the client; Om's Spark / logo / icon artwork
 
 ### Features

@@ -55,7 +55,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnShow()
         {
-            var current = explore ? App.Explore.Current?.mode : App.Settings.Mode;
+            var current = explore ? App.Explore.Current?.mode
+                : ExploreHandoverFlow.ModeToSelect(App.Settings.Mode, newProfile?.Handover);   // new profile from Explore: its path
             if (current != null) choices.Select(current, notify: false);
             continueButton.SetEnabled(choices.Selected != null && !done);
         }
@@ -93,11 +94,22 @@ namespace SatsangSpark.UI.Screens
             {
                 await App.Auth.CreateOwnProfile(newProfile.Username, newProfile.AvatarId, mode);
                 done = true;
+                FinishExploreHandover();
                 continueButton.SetEnabled(false);
                 Motion.Celebrate(choices.Selected == UserSettings.Satsang ? Q<Button>("choice-satsang") : Q<Button>("choice-sanatan"));
                 App.Shell.Toast(Loc.Get("profile_setup.welcome", newProfile.Username));
                 Root.schedule.Execute(App.ShowSignedInStart).ExecuteLater(AnimationConfig.ReduceMotion ? 200 : CelebrateMs);
             }, OnCreateFailed);
+        }
+
+        /// <summary>The profile exists: the account gets the Explore language and the local Explore profile is deleted.</summary>
+        void FinishExploreHandover()
+        {
+            var handover = newProfile?.Handover;
+            if (handover == null) return;
+            var language = ExploreHandoverFlow.LanguageToApply(handover, App.Settings.Language);
+            if (language != null) Run(() => App.Settings.SetLanguage(language));
+            ExploreHandoverFlow.Finish(App.Explore, handover);
         }
 
         async void OnCreateFailed(ApiException e)
@@ -122,7 +134,11 @@ namespace SatsangSpark.UI.Screens
                         App.Shell.Toast(Loc.Get("profile_setup.offline"));   // network / server: try again
                         break;
                     }
-                    if (session != null) App.ShowSignedInStart();
+                    if (session != null)
+                    {
+                        FinishExploreHandover();
+                        App.ShowSignedInStart();
+                    }
                     else
                     {
                         App.Screens.ResetTo(new WelcomeScreen());   // the session had ended
