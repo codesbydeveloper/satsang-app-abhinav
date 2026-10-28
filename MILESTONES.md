@@ -119,6 +119,21 @@
 - [ ] Optional (not built): Language and Path in Settings as a bottom-sheet picker instead of the onboarding screens
 - [ ] Test Runner green in Unity; checked on the phone; Privacy Policy / Terms URLs from Loyadham's counsel (`AppLinks`); Gujarati texts reviewed
 
+### Part 9 – Security & privacy before release (branch `m1/security`, contract Section 4)
+- [x] Secure token storage: refresh token in the Android Keystore (AES-256-GCM, own Java plugin, no third-party code) / iOS Keychain (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `.mm` plugin) / editor + desktop fallback (development only); access token in memory only; `PlayerPrefsTokenStore` removed
+- [x] Migration: a refresh token or queued daily time in plain PlayerPrefs is moved once and deleted (dropped, never left in plain text, if secure storage refuses); a new install wipes Keychain items left by a deleted install (iOS keeps them)
+- [x] Queued daily time (`ss_activity_beats`) moved to secure storage; the account and profiles were never cached on the device (memory only); plain PlayerPrefs keep only the language, unsent language/mode choices and the "secure storage ready" flag (no DOB, email, username or token)
+- [x] Secure storage cleared on log out (new `AuthService.SessionForgotten` also drops queued daily time), account deletion and "already deleted"
+- [x] Privacy audit: every log call scanned (runtime + editor, `[Boot]` included): no DOB, PIN, password, code, email, token or field value (`SecurityTests`); native plugins never log
+- [x] Packages and plugins reviewed: Input System, Newtonsoft.Json, Test Framework, uGUI, IDE integrations (editor only), Unity built-in modules; plugins `ReduceMotion.mm`, `SecureStore.mm`, `SatsangSecureStore.java` (all ours). None collect analytics, ads or tracking. Unity Services, Analytics, Cloud Diagnostics, Engine Diagnostics, Insights, Ads and Performance Reporting are off (tests + build check); hardware statistics (`submitAnalytics`) set to 0. Open-source notices unchanged (nothing third-party added)
+- [x] Release builds: Production API over https only (selected environment ignored; the build stops without an https Production URL), "UI preview (developer)" removed from Welcome / Home (`BuildMode.DevOnly`), `[Boot]` logs off, only errors/exceptions logged, debug build options and test scenes stop the build (`ReleaseChecks`); development builds unchanged; README "Release build" checklist
+- [x] EditMode tests (`SecurityTests`): TokenStore save / load / clear / migration / failing store / new install, daily-time move + clear, plain storage, log scan, tracking settings + packages, plugin list, https-only release URL, release build checks, dev-only UI
+- [x] Compiled outside the Editor with Unity's Roslyn (runtime for Editor / Android / iOS, editor, EditMode tests); Java plugin compiled with Unity's JDK against android-36; scan logic run on the project files
+- [ ] Test Runner green in Unity
+- [ ] Android phone: update over the Part 8 build keeps the login (migration); login survives a restart; log out / delete account, then restart → Welcome; release build without the UI preview button
+- [ ] iPhone (needs a Mac with Xcode): `SecureStore.mm` compiles, login survives a restart, reinstall → logged out, log out clears the Keychain item
+- [ ] Production URL from Loyadham / hosting; confirm hardware statistics can stay off with the project's Unity licence
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending

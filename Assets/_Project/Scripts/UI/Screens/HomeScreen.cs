@@ -34,8 +34,7 @@ namespace SatsangSpark.UI.Screens
 
             OnClick("settings-button", () => SettingsScreen.Open(App));
             switchButton = OnClick("switch-button", () => App.Screens.Push(new ParentHomeScreen(asSwitcher: true)));
-            var preview = OnClick("preview-button", () => App.Screens.Push(new UiPreviewScreen()));
-            preview.style.display = Debug.isDebugBuild ? DisplayStyle.Flex : DisplayStyle.None;
+            BuildMode.DevOnly(OnClick("preview-button", () => App.Screens.Push(new UiPreviewScreen())));   // removed in release builds
 
             Loc.LanguageChanged += Refresh;          // the mode name is an argument: re-translate it
             App.Settings.ModeChanged += Refresh;

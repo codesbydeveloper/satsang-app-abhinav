@@ -124,11 +124,15 @@ namespace SatsangSpark.Networking
         public Task<DeleteAccountResponse> DeleteAccount(string password) =>
             api.Delete<DeleteAccountResponse>("/me", new { password, confirm = true });
 
-        /// <summary>Forgets the session on this device: tokens and the cached account (no server call).</summary>
+        /// <summary>Raised when the session is forgotten (log out, account deleted): other device data of it is cleared too.</summary>
+        public event Action SessionForgotten;
+
+        /// <summary>Forgets the session on this device: tokens (secure storage) and the cached account (no server call).</summary>
         public void ForgetSession()
         {
             api.Tokens.Clear();
             Current = null;
+            SessionForgotten?.Invoke();
         }
 
         async Task<AuthResponse> Store(Task<AuthResponse> call)

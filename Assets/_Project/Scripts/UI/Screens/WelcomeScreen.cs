@@ -1,3 +1,4 @@
+using SatsangSpark.Core;
 using SatsangSpark.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -17,9 +18,7 @@ namespace SatsangSpark.UI.Screens
             OnClick("register-button", () => App.Screens.Push(new RegisterTypeScreen()));
             languageLink = OnClick("language-button", () => App.Screens.Push(new LanguageScreen(firstLaunch: false)));
 
-            // Development builds (and the editor) only.
-            var preview = OnClick("preview-button", () => App.Screens.Push(new UiPreviewScreen()));
-            preview.style.display = Debug.isDebugBuild ? DisplayStyle.Flex : DisplayStyle.None;
+            BuildMode.DevOnly(OnClick("preview-button", () => App.Screens.Push(new UiPreviewScreen())));   // removed in release builds
         }
 
         protected override void OnShow() =>

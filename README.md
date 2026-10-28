@@ -21,7 +21,7 @@ Unity app (Android + iOS) for Satsang Spark Version 1. So far this repo holds th
   - `Core/` — `AppBootstrap` (the one long-lived object: services, UI shell, start-up flow, back button), `BootFlow` (config → minimum version → resume session), `AppServices`, `StoreLinks`.
   - `UI/` — `ScreenManager` (one screen at a time, fade, back stack), `AppScreen` (base class for screens), `AppShell` (loading overlay, toast, confirm popup, no-internet banner), `SafeArea`, `UiFade`, `Spinner`; `UI/Screens/` holds one controller per screen.
   - `Localization/` — `Loc` (`Loc.Get("key")`, language switching) and `LocBinder` (fills `#key` texts in UXML).
-  - `Networking/` — `ApiClient` (HTTP, Bearer token, automatic refresh once on an expired token), `AuthService` (register, verify email, login, forgot/reset password, logout, startup config + minimum-version check), `TokenStore`, `ApiModels`, `ApiException`, `ApiSettings`.
+  - `Networking/` — `ApiClient` (HTTP, Bearer token, automatic refresh once on an expired token), `AuthService` (register, verify email, login, forgot/reset password, logout, startup config + minimum-version check), `TokenStore` (`SecureTokenStore`: refresh token in secure storage, access token in memory only), `ApiModels`, `ApiException`, `ApiSettings`.
 - `Assets/_Project/UI/` — `Resources/Screens/*.uxml|uss` (one pair per screen), `Resources/Shell/AppShell.*`, `Styles/Theme.uss` (colours, buttons, inputs, cards), PanelSettings and the runtime theme.
 - `Assets/_Project/Localization/en.json`, `gu.json` — every UI string. Add a key to **both** files; the tests fail otherwise.
 - `Assets/_Project/Settings/Resources/ApiSettings.asset` — server addresses.
@@ -33,7 +33,21 @@ Unity app (Android + iOS) for Satsang Spark Version 1. So far this repo holds th
 3. Open it with `App.Screens.Push(new MyThingScreen())` (Back returns) or `ResetTo(...)` (new root, e.g. after login).
 
 ## Set the server address
-Select `Assets/_Project/Settings/Resources/ApiSettings.asset` and pick the **Environment** (Development / Staging / Production). Development defaults to `http://localhost:3000/api/v1`; on an Android emulator use `http://10.0.2.2:3000/api/v1`. Staging and Production must use HTTPS. Plain HTTP is allowed in development builds only (Player Settings → *Allow downloads over HTTP*). Release builds must use **Production**.
+Select `Assets/_Project/Settings/Resources/ApiSettings.asset` and pick the **Environment** (Development / Staging / Production). Development defaults to `http://localhost:3000/api/v1`; on an Android emulator use `http://10.0.2.2:3000/api/v1`. Staging and Production must use HTTPS. Plain HTTP is allowed in development builds only (Player Settings → *Allow downloads over HTTP*). The environment applies to the editor and development builds only: **release builds always use Production, over HTTPS** (`ApiSettings.UrlFor`), and the build stops if the Production URL is missing or not HTTPS.
 
 ## Player settings
 Company `Loyadham`, product `Satsang Spark`, bundle ID `org.loyadham.satsangspark` (to be confirmed by Loyadham), version `0.1.0`, Android version code 1, iOS build number 1, portrait only. Android: min SDK 26, target SDK 36, IL2CPP, ARM64. iOS: minimum 15.0.
+
+## Secure storage
+The refresh token and the queued daily time are kept in secure storage (`Core/SecureStore.cs`), never in plain PlayerPrefs: Android = AES-256-GCM with a key in the Android Keystore (`Assets/Plugins/Android/SatsangSecureStore.java`); iOS = Keychain, *after first unlock, this device only* (`Assets/Plugins/iOS/SecureStore.mm`, **untested until a Mac is available**); editor / desktop = a plain PlayerPrefs fallback for development only. The access token lives in memory only. A token left in PlayerPrefs by an older build is moved once and deleted. Log out, account deletion and "already deleted" clear it all. PlayerPrefs keep device choices only (language, unsent language/mode choice, a "secure storage ready" flag).
+
+## Release build
+A release build is any build **without** *Development Build* ticked. Development builds keep today's behaviour (UI preview, `[Boot]` logs, HTTP to a local server). `Editor/BuildChecks.cs` stops a release build that breaks the first four points.
+1. `ApiSettings.asset`: **Production URL filled in and `https://`** (release builds ignore the selected environment and always use Production).
+2. File → Build Profiles: *Development Build*, *Script Debugging*, *Autoconnect Profiler* and *Deep Profiling* **off**.
+3. Player Settings → *Allow downloads over HTTP* = **Allowed in development builds** (release builds: HTTPS only).
+4. Scenes in build: **`Boot.unity` only** (GujaratiTest unticked).
+5. Unity Services / Analytics / Cloud Diagnostics / Ads / Performance Reporting **off** (the build stops if one is on; `SecurityTests` checks the project too). No analytics, ads or tracking packages.
+6. Android: signed with the upload keystore (never committed); minify stays off unless a ProGuard rule keeps `org.loyadham.satsangspark.secure.**` (called through JNI).
+7. Run the EditMode tests (all green), install the build and check: no "UI preview (developer)" button on Welcome / Home, login survives an app restart, log out returns to Welcome.
+8. iOS: build on a Mac with Xcode and test the Keychain (see MILESTONES Part 9).

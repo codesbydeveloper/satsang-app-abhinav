@@ -53,6 +53,7 @@ namespace SatsangSpark.Core
             StoreUrl = storeUrl;
             Parent = new ParentService(api, auth);
             auth.PasswordSignIn += () => ParentLock.Unlock(DateTime.UtcNow);   // the first pick after login needs no PIN
+            auth.SessionForgotten += () => Activity?.Clear();   // log out / deleted: no queued daily time stays behind
         }
 
         /// <summary>

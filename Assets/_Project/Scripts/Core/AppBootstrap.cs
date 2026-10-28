@@ -55,6 +55,7 @@ namespace SatsangSpark.Core
             }
             instance = this;
             DontDestroyOnLoad(gameObject);
+            BuildMode.ApplyLogging();   // release builds: errors and exceptions only
             BootLog.Step($"Awake: Satsang Spark {Application.version} on {Application.platform}");
             EnsurePanelSettings();
             UseDpScale();
@@ -86,7 +87,7 @@ namespace SatsangSpark.Core
                 return;
             }
 #endif
-            Debug.LogError($"[Boot] UIDocument on '{name}' has no Panel Settings, so no UI can be drawn. Assign {PanelSettingsPath}.");
+            Debug.LogError($"AppBootstrap: UIDocument on '{name}' has no Panel Settings, so no UI can be drawn. Assign {PanelSettingsPath}.");
         }
 
         /// <summary>
@@ -117,9 +118,13 @@ namespace SatsangSpark.Core
         {
             if (instance != this) return;
 
-            var api = new ApiClient(new PlayerPrefsTokenStore());
+            // Secrets (refresh token, queued daily time) live in secure storage; plain PlayerPrefs keep device choices only.
+            var prefs = new PlayerPrefsStore();
+            var secure = SecureStorage.ForThisDevice();
+            SecureStorage.ResetIfNewInstall(secure, prefs);
+            var api = new ApiClient(new SecureTokenStore(secure, prefs));
             var auth = new AuthService(api);
-            var settings = new UserSettings(new PlayerPrefsStore(), auth);
+            var settings = new UserSettings(prefs, auth);
             settings.ApplySavedLanguage();
             BootLog.Step($"Services created (ApiClient → {SafeBaseUrl()}); language {Loc.Language} " +
                          $"({(settings.HasChosenLanguage ? "saved" : "not chosen yet: first launch")})");
@@ -130,7 +135,8 @@ namespace SatsangSpark.Core
             var storeUrl = StoreLinks.For(Application.platform, Application.identifier, appStoreId);
 
             Context = new AppServices(api, auth, shell, settings, Boot, storeUrl);
-            Context.Activity = new ActivityTracker(new PlayerPrefsStore(), Context.Parent.SendBeats);
+            SecureStorage.MoveFromPlain(secure, prefs, ActivityTracker.StoreKey);
+            Context.Activity = new ActivityTracker(new SecureKeyValueStore(secure), Context.Parent.SendBeats);
             shell.Root.RegisterCallback<PointerDownEvent>(_ => Context.ParentLock.Touch(DateTime.UtcNow), TrickleDown.TrickleDown);
             Context.Screens = new ScreenManager(shell.ScreenLayer, Context);
             Context.ParentLock.Locked += () =>   // idle, background or leaving: parent-area screens close

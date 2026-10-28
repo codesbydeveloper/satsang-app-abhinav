@@ -1,7 +1,7 @@
 {
   "name": "Project.Tests.EditMode",
   "rootNamespace": "SatsangSpark.Tests",
-  "references": ["Project.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["Project.Runtime", "Project.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
