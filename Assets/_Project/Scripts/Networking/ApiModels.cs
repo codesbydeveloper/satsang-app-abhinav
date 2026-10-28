@@ -78,6 +78,10 @@ namespace SatsangSpark.Networking
         public string language = "en";
         public bool acceptPrivacyPolicy;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public bool? confirmAdult;   // required for parents ("I am 18 or older")
+        // Both account types ("Your details"): private, never shown to others, never logged.
+        public string firstName;
+        public string lastName;
+        public string gender;             // "male" | "female" | "prefer_not_to_say"
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string phone;         // optional, account support only (never a login)
         // Independent ("adult") accounts only: date of birth YYYY-MM-DD (neutral age gate). Never sent for parents, never logged.
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string dob;

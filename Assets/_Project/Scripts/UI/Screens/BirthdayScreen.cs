@@ -9,7 +9,7 @@ namespace SatsangSpark.UI.Screens
     /// "When is your birthday?" — the neutral age gate for independent accounts, asked before any personal detail
     /// (contract 4.1). One field ("5 May 2001" / "Select your birthday") opens the date picker sheet; nothing hints at
     /// the cut-off age (the wheels start at a neutral middle year). Under the regional consent age → "ask a parent"
-    /// (nothing sent or stored, the date cannot be changed again this session). Otherwise → email / password.
+    /// (nothing sent or stored, the date cannot be changed again this session). Otherwise → Your details → email / password.
     /// The date of birth is never shown elsewhere or logged; it only travels to the register call.
     /// </summary>
     public class BirthdayScreen : AppScreen
@@ -87,7 +87,7 @@ namespace SatsangSpark.UI.Screens
                 App.Screens.ResetTo(new AgeGateScreen());   // no way back to this date in this session
                 return;
             }
-            App.Screens.Push(new RegisterScreen("adult", dob));
+            App.Screens.Push(new DetailsScreen("adult", dob));
         }
     }
 }

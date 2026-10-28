@@ -47,6 +47,38 @@ namespace SatsangSpark.Core
 
         public static string Code(string code) => CodePattern.IsMatch(code ?? "") ? null : "validation.code";
 
+        public const int NameMax = 50;
+        // Letters of any script with their marks (Gujarati vowel signs are marks), spaces, '-' and apostrophes (backend NAME_RE).
+        static readonly Regex NamePattern = new Regex(@"^[\p{L}\p{M}' -]+$");
+        static readonly Regex HasLetter = new Regex(@"\p{L}");
+
+        /// <summary>What the server stores: NFC, typographic apostrophes (iOS keyboards) as ', trimmed.</summary>
+        public static string CleanName(string name)
+        {
+            name ??= "";
+            try { name = name.Normalize(System.Text.NormalizationForm.FormC); }
+            catch (Exception) { /* no normalization data on this device: the server normalizes */ }
+            return name.Replace('‘', '\'').Replace('’', '\'').Replace('ʼ', '\'').Trim();
+        }
+
+        /// <summary>First / last name: 1–50 characters after trimming, letters, spaces, - and ' only (one message).</summary>
+        public static string Name(string name)
+        {
+            name = CleanName(name);
+            if (name.Length == 0) return "validation.name_required";
+            if (name.Length > NameMax) return "validation.name_length";
+            if (!NamePattern.IsMatch(name)) return "validation.name_chars";
+            if (!HasLetter.IsMatch(name)) return "validation.name_letter";
+            return null;
+        }
+
+        public static readonly string[] Genders = { "male", "female", "prefer_not_to_say" };
+
+        public static string Gender(string gender) => Array.IndexOf(Genders, gender) >= 0 ? null : "validation.gender";
+
+        public static bool DetailsValid(SignupDetails d) =>
+            d != null && Name(d.FirstName) == null && Name(d.LastName) == null && Gender(d.Gender) == null;
+
         /// <summary>Only digits, at most 6 (the code boxes accept typing and pasting "123 456" or "Code: 123456").</summary>
         public static string CleanCode(string text) =>
             new string((text ?? "").Where(char.IsDigit).Take(CodeLength).ToArray());
@@ -64,6 +96,18 @@ namespace SatsangSpark.Core
             if (accountType == "adult") return common && hasDob;
             return false;
         }
+    }
+
+    /// <summary>
+    /// "Your details" from Sign Up (both account types): the account owner's first name, last name and gender.
+    /// Private like the date of birth (only the username is public): sent only with POST /auth/register, returned
+    /// only by GET /me, never shown to others and never logged. <see cref="ToString"/> hides the values.
+    /// </summary>
+    public sealed class SignupDetails
+    {
+        public string FirstName, LastName, Gender;   // gender: "male" | "female" | "prefer_not_to_say"
+
+        public override string ToString() => "SignupDetails(private)";
     }
 
     /// <summary>
@@ -126,7 +170,11 @@ namespace SatsangSpark.Core
             return e.IsRateLimited ? "auth.error.rate_limited" : "common.error";
         }
 
-        /// <summary>The form field the error belongs to ("email", "password", "phone", "code"), or null for a form-level message.</summary>
+        /// <summary>The fields of the "Your details" step (Sign Up), as the server names them.</summary>
+        public static readonly string[] DetailFields = { "firstName", "lastName", "gender" };
+
+        /// <summary>The form field the error belongs to ("email", "password", "phone", "code", "firstName", "lastName",
+        /// "gender"), or null for a form-level message. A details field comes first: that step is shown again.</summary>
         public static string FieldOf(ApiException e)
         {
             switch (e.Code)
@@ -135,7 +183,10 @@ namespace SatsangSpark.Core
                 case "CODE_INVALID":
                 case "CODE_LOCKED": return "code";
                 case "VALIDATION_ERROR":
-                    var field = e.Details.FirstOrDefault()?.field;
+                    var fields = e.Details.Select(d => d?.field).ToList();
+                    var detail = DetailFields.FirstOrDefault(fields.Contains);
+                    if (detail != null) return detail;
+                    var field = fields.FirstOrDefault();
                     return field == "newPassword" ? "password" : field is "email" or "password" or "phone" or "code" ? field : null;
             }
             return null;
@@ -149,6 +200,9 @@ namespace SatsangSpark.Core
                 case "phone": return "validation.phone";
                 case "code": return "validation.code";
                 case "password": return "auth.password_hint";
+                case "firstName":
+                case "lastName": return "validation.name_chars";   // the app checks the rest before sending
+                case "gender": return "validation.gender";
             }
             return null;
         }

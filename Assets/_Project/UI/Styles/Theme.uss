@@ -937,6 +937,57 @@
     height: 24px;
 }
 
+/* Choice chips (one of a few short answers, e.g. Gender on "Your details"): ChoiceGroup.Chips(). They sit side by side
+   and wrap whole onto the next line when a label does not fit (never squeezed, never a Toggle or Dropdown). */
+.chip-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0;
+}
+
+.unity-button.choice-chip,
+.unity-button.choice-chip:hover,
+.unity-button.choice-chip:focus,
+.unity-button.choice-chip:hover:focus,
+.unity-button.choice-chip:active,
+.unity-button.choice-chip:hover:active {
+    flex-grow: 1;
+    min-height: 48px;
+    margin: var(--space-xs);
+    padding: var(--space-s) var(--space-m);
+    border-radius: 24px;
+    border-width: 1.5px;
+    border-color: var(--color-peach);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-body);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    transition-property: scale, border-color, background-color, color;
+    transition-duration: var(--motion-press), var(--motion-select), var(--motion-select), var(--motion-select);
+    transition-timing-function: ease-out-cubic;
+}
+
+.unity-button.choice-chip:active,
+.unity-button.choice-chip:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.unity-button.choice-chip.choice-chip--selected,
+.unity-button.choice-chip.choice-chip--selected:hover,
+.unity-button.choice-chip.choice-chip--selected:focus,
+.unity-button.choice-chip.choice-chip--selected:active {
+    border-width: 2px;
+    border-color: var(--color-primary);
+    background-color: var(--color-orange-soft);
+    color: var(--color-primary-pressed);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.chip-list--error .unity-button.choice-chip {
+    border-color: var(--color-error);
+}
+
 /* Six-box code input (CodeInput): the invisible field on top takes taps, typing and paste. */
 .code-input {
     flex-direction: row;

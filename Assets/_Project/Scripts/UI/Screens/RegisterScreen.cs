@@ -7,24 +7,30 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Create account, last step: email, password (+ confirm), optional phone (support only, never a login),
-    /// Privacy Policy / Terms, and for parents "I am 18 or older". Independent accounts arrive here only after the
-    /// birthday step; their date of birth is sent with the request and nowhere else. The button stays disabled until
-    /// everything is valid. Sends the language chosen on the Language screen. Success → Verify email.
+    /// Create account, last step: email, password (+ confirm), Privacy Policy / Terms, and for parents "I am 18 or
+    /// older". Independent accounts arrive here after the birthday and "Your details" steps, parents after "Your
+    /// details"; the date of birth and the details are sent with the request and nowhere else. The button stays
+    /// disabled until everything is valid. Sends the language chosen on the Language screen. Success → Verify email.
+    /// A server error for a details field goes Back to "Your details" and shows it there.
+    /// (No phone field: the client's Sign Up has none; the API still accepts an optional phone.)
     /// </summary>
     public class RegisterScreen : AppScreen
     {
         readonly string accountType;   // "adult" (independent) | "parent"
         DateTime? dob;                 // independent only; never shown or logged
-        FormField email, password, confirm, phone;
+        SignupDetails details;         // "Your details"; never shown or logged
+        readonly Action<string, string> detailsError;   // (field, message key) on the details step
+        FormField email, password, confirm;
         SwitchControl adult, policy;
         Button submit, loginInstead;
         Label formError;
 
-        public RegisterScreen(string accountType, DateTime? dob)
+        public RegisterScreen(string accountType, DateTime? dob, SignupDetails details, Action<string, string> detailsError = null)
         {
             this.accountType = accountType;
             this.dob = dob;
+            this.details = details;
+            this.detailsError = detailsError;
         }
 
         bool IsParent => accountType == "parent";
@@ -39,11 +45,9 @@ namespace SatsangSpark.UI.Screens
             email = new FormField(Root, "email", FieldKind.Email, AuthValidation.Email);
             password = new FormField(Root, "password", FieldKind.Password, AuthValidation.Password);
             confirm = new FormField(Root, "confirm", FieldKind.Password, v => AuthValidation.PasswordsMatch(password.Value, v));
-            phone = new FormField(Root, "phone", FieldKind.Phone, AuthValidation.Phone);
             email.Next = password;
             password.Next = confirm;
-            confirm.Next = phone;
-            phone.Submit = () => Q<ScrollView>("scroll").ScrollTo(submit);
+            confirm.Submit = () => Q<ScrollView>("scroll").ScrollTo(submit);
 
             adult = new SwitchControl(Root, "confirm-adult");
             adult.Button.style.display = IsParent ? DisplayStyle.Flex : DisplayStyle.None;   // parents only
@@ -60,7 +64,6 @@ namespace SatsangSpark.UI.Screens
             email.Changed += () => { loginInstead.style.display = DisplayStyle.None; UpdateState(); };
             password.Changed += () => { confirm.Refresh(); UpdateState(); };
             confirm.Changed += UpdateState;
-            phone.Changed += UpdateState;
             adult.Changed += _ => UpdateState();
             policy.Changed += _ => UpdateState();
             KeyboardAvoider.Attach(Q<ScrollView>("scroll"));
@@ -72,8 +75,8 @@ namespace SatsangSpark.UI.Screens
             if (!AppLinks.Open(url)) App.Shell.Toast(Loc.Get("legal.unavailable"));
         }
 
-        bool FormValid => AuthValidation.RegisterFormValid(email.Value, password.Value, confirm.Value, phone.Value,
-            accountType, adult.Value, policy.Value, dob.HasValue);
+        bool FormValid => AuthValidation.DetailsValid(details) &&
+            AuthValidation.RegisterFormValid(email.Value, password.Value, confirm.Value, "", accountType, adult.Value, policy.Value, dob.HasValue);
 
         void UpdateState()
         {
@@ -83,7 +86,7 @@ namespace SatsangSpark.UI.Screens
 
         void CreateAccount()
         {
-            foreach (var f in new[] { email, password, confirm, phone }) f.Touch();
+            foreach (var f in new[] { email, password, confirm }) f.Touch();
             if (!FormValid || IsSubmitting) return;
 
             var address = email.Trimmed;
@@ -96,12 +99,15 @@ namespace SatsangSpark.UI.Screens
                 acceptPrivacyPolicy = policy.Value,
                 confirmAdult = IsParent ? true : (bool?)null,             // parents: "I am 18 or older"
                 dob = IsParent || !dob.HasValue ? null : AgeGate.ToIso(dob.Value),
-                phone = string.IsNullOrEmpty(phone.Trimmed) ? null : phone.Trimmed,
+                firstName = details.FirstName,
+                lastName = details.LastName,
+                gender = details.Gender,
             };
             Submit(submit, async () =>
             {
                 var result = await App.Auth.Register(request);
                 dob = null;   // sent; not kept
+                details = null;
                 App.Screens.Push(new VerifyEmailScreen(result?.email ?? address));
             }, e =>
             {
@@ -114,7 +120,14 @@ namespace SatsangSpark.UI.Screens
                     return;
                 }
                 var key = AuthErrors.MessageKey(e);
-                switch (AuthErrors.FieldOf(e))
+                var field = AuthErrors.FieldOf(e);
+                if (Array.IndexOf(AuthErrors.DetailFields, field) >= 0 && detailsError != null)
+                {
+                    App.Screens.Back();          // "Your details" again, with the message under the field
+                    detailsError(field, key);
+                    return;
+                }
+                switch (field)
                 {
                     case "email":
                         email.ShowServerError(key);
@@ -122,7 +135,6 @@ namespace SatsangSpark.UI.Screens
                         Q<ScrollView>("scroll").ScrollTo(email.Field);
                         break;
                     case "password": password.ShowServerError(key); break;
-                    case "phone": phone.ShowServerError(key); break;
                     default:
                         formError.text = Loc.Get(key);
                         formError.style.display = DisplayStyle.Flex;

@@ -21,9 +21,6 @@
                 <ui:Label text="#auth.password_hint" class="input__hint" />
                 <ui:TextField name="confirm" label="#auth.confirm_password" class="input" />
                 <ui:Label name="confirm-error" class="input__error" />
-                <ui:TextField name="phone" label="#auth.phone" class="input" />
-                <ui:Label name="phone-error" class="input__error" />
-                <ui:Label text="#auth.phone_hint" class="input__hint" />
             </ui:VisualElement>
 
             <ui:VisualElement class="card form-card">

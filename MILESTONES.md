@@ -156,7 +156,10 @@
 - [x] Text and cursor vertically centred in every single-line field (empty and filled); the Paste bubble only on a real long press (lost release / scroll ends the press)
 - [ ] Phone re-test of these fixes (Samsung Keyboard + Gboard, English + Gujarati, 360 dp)
 - [ ] Test Runner green in Unity; checked on the phone (English + Gujarati, phone + tablet/landscape)
-- [ ] Not built yet (later steps): Explore → account hand-over wiring; first/last name and gender at sign-up (backend first); Sparks (Milestone 2)
+- [ ] Not built yet (later steps): Explore → account hand-over wiring; Sparks (Milestone 2)
+
+### Startup flow, Step C – Sign Up fields + 100 Sparks (app `m1/startup-flow`, backend `m1/signup-fields`)
+- [x] (b) "Your details" for both account types: first name, last name (backend rules mirrored), gender chips (Male / Female / Prefer not to say), "Private — only your username is shown to others."; independent order Birthday → Details → Email/password, parent Details → Email/password (+ 18+); server field errors return to the details step; phone field removed from Sign Up; en + gu
 - [ ] Gujarati texts reviewed by Loyadham; exact brand colour codes from the client; Om's Spark / logo / icon artwork
 
 ### Features

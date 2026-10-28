@@ -1,0 +1,36 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Details.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <!-- Sign Up, "Your details" (both account types): private, only the username is ever shown to others. -->
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:VisualElement class="spark-hero spark-hero--header">
+                    <ui:VisualElement class="brand-glow" />
+                    <ui:VisualElement class="art art--logo art--hero-small spark-hero__art" />
+                </ui:VisualElement>
+                <ui:Label text="#details.title" class="title text-center" />
+                <ui:Label name="subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="card form-card">
+                <ui:TextField name="first-name" label="#details.first_name" class="input" />
+                <ui:Label name="first-name-error" class="input__error" />
+                <ui:TextField name="last-name" label="#details.last_name" class="input" />
+                <ui:Label name="last-name-error" class="input__error" />
+                <ui:Label text="#details.private_hint" class="input__hint" />
+
+                <ui:Label text="#details.gender" class="field-label" />
+                <!-- Three themed chips (never a Toggle or Dropdown): one is chosen. -->
+                <ui:VisualElement name="gender" class="chip-list">
+                    <ui:Button name="gender-male" text="#gender.male" class="choice-chip" />
+                    <ui:Button name="gender-female" text="#gender.female" class="choice-chip" />
+                    <ui:Button name="gender-prefer_not_to_say" text="#gender.prefer_not_to_say" class="choice-chip" />
+                </ui:VisualElement>
+                <ui:Label name="gender-error" class="input__error" />
+            </ui:VisualElement>
+
+            <ui:Button name="continue-button" text="#common.continue" class="btn" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>
