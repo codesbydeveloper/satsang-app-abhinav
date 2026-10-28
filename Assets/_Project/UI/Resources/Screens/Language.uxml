@@ -2,8 +2,11 @@
     <Style src="Language.uss" />
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView class="screen__scroll">
-        <ui:VisualElement class="screen__content language__content">
-            <ui:VisualElement class="art art--logo art--hero-small" />
+        <ui:VisualElement class="screen__content screen__content--brand language__content">
+            <ui:VisualElement class="spark-hero spark-hero--small">
+                <ui:VisualElement class="brand-glow" />
+                <ui:VisualElement name="language-spark" class="art art--logo spark-hero__art" />
+            </ui:VisualElement>
             <!-- Title and hints are set from code in both languages at once (Loc.GetIn). -->
             <ui:Label name="title-en" class="heading text-center language__title" />
             <ui:Label name="title-gu" class="heading text-center language__title" />

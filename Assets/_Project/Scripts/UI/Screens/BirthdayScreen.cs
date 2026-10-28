@@ -22,6 +22,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/Birthday";
 
+        protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form (startup brand)
+
         protected override void OnCreate()
         {
             field = OnClick("birthday-field", Pick);

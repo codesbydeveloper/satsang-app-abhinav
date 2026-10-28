@@ -12,6 +12,7 @@ namespace SatsangSpark.UI.Screens
     /// root screen when the profile has no mode yet (Continue → Home); opened from Home it returns there.
     /// After Profile setup (<see cref="ForNewProfile"/>) Continue creates the profile with username, avatar and mode in
     /// one request (POST /me/profile), celebrates softly and opens Home.
+    /// In Explore mode (<see cref="ForExplore"/>, from Explore Settings) the path is saved on the device only.
     /// </summary>
     public class ModeScreen : AppScreen
     {
@@ -19,6 +20,7 @@ namespace SatsangSpark.UI.Screens
 
         readonly bool onboarding;
         readonly ProfileSetupScreen newProfile;   // set when the profile is created together with the mode
+        bool explore;                             // Explore mode: the device-only Explore profile
         readonly ChoiceGroup choices = new ChoiceGroup();
         Button continueButton;
         bool done;
@@ -34,6 +36,9 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Last step of Profile setup: the profile does not exist yet; Continue creates it.</summary>
         public static ModeScreen ForNewProfile(ProfileSetupScreen setup) => new ModeScreen(setup);
 
+        /// <summary>Explore Settings: the path of the Explore profile (device only, nothing sent).</summary>
+        public static ModeScreen ForExplore() => new ModeScreen(onboarding: false) { explore = true };
+
         protected override string UxmlPath => "Screens/Mode";
 
         protected override void OnCreate()
@@ -48,7 +53,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnShow()
         {
-            var current = App.Settings.Mode;
+            var current = explore ? App.Explore.Current?.mode : App.Settings.Mode;
             if (current != null) choices.Select(current, notify: false);
             continueButton.SetEnabled(choices.Selected != null && !done);
         }
@@ -58,6 +63,12 @@ namespace SatsangSpark.UI.Screens
         async System.Threading.Tasks.Task Continue()
         {
             if (choices.Selected == null) return;
+            if (explore)
+            {
+                App.Explore.SetMode(choices.Selected);
+                App.Screens.Back();
+                return;
+            }
             SaveResult result;
             using (App.Shell.Loading()) result = await App.Settings.SetMode(choices.Selected);
 

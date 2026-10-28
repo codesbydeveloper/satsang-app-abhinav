@@ -6,7 +6,7 @@ namespace SatsangSpark.Core
 {
     public enum BootOutcome { UpdateRequired, LoggedIn, LoggedOut, Offline }
 
-    public enum StartScreen { UpdateRequired, Offline, Language, Welcome, ProfileSetup, ParentHome, Mode, Home }
+    public enum StartScreen { UpdateRequired, Offline, Language, Welcome, ProfileSetup, ParentHome, Mode, Home, ExploreHome }
 
     /// <summary>
     /// Which screen follows the splash, login or email verification. First launch: Language → Welcome.
@@ -14,18 +14,20 @@ namespace SatsangSpark.Core
     /// Profile comes before Mode because the mode belongs to the profile. A parent session without an active profile
     /// (the parent area: right after login, or a parent who left the children's profiles) opens "Who is playing?"
     /// (ParentHome); a parent session playing as a child follows the child's route (Mode → Home).
+    /// Explore (startup flow): without an account session, an Explore profile on this device opens Explore Home, also
+    /// offline (Explore lives on the device only). An account session always wins; an update is always required first.
     /// </summary>
     public static class StartRoute
     {
         public static StartScreen For(BootOutcome outcome, bool hasChosenLanguage, bool needsProfileSetup, bool needsMode,
-            bool isParentArea = false)
+            bool isParentArea = false, bool hasExploreProfile = false)
         {
             switch (outcome)
             {
                 case BootOutcome.UpdateRequired: return StartScreen.UpdateRequired;
-                case BootOutcome.Offline: return StartScreen.Offline;
+                case BootOutcome.Offline: return hasExploreProfile ? StartScreen.ExploreHome : StartScreen.Offline;
                 case BootOutcome.LoggedIn: return SignedIn(needsProfileSetup, needsMode, isParentArea);
-                default: return hasChosenLanguage ? StartScreen.Welcome : StartScreen.Language;
+                default: return hasExploreProfile ? StartScreen.ExploreHome : hasChosenLanguage ? StartScreen.Welcome : StartScreen.Language;
             }
         }
 

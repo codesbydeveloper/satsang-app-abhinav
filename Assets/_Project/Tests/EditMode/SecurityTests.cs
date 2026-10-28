@@ -187,7 +187,7 @@ namespace SatsangSpark.Tests
 
         /// <summary>Values that must never reach a log (identifiers inside a log call, not the fixed words of its message).</summary>
         static readonly Regex Sensitive = new Regex(
-            @"password|\bpin\w*|\w*Pin\b|\bdob\w*|birth|e-?mail|token|refresh|secret|verif|otp|(?<![.\w])code\w*|\.Value\b|\.text\b|\brequest\b|\bbody\b|\bvalue\b|credential|\bphone",
+            @"password|\bpin\w*|\w*Pin\b|\bdob\w*|birth|e-?mail|token|refresh|secret|verif|otp|(?<![.\w])code\w*|\.Value\b|\.text\b|\brequest\b|\bbody\b|\bvalue\b|credential|\bphone|nickname",
             RegexOptions.IgnoreCase);
 
         [Test]

@@ -42,6 +42,15 @@ namespace SatsangSpark.Tests
         [TestCase("color-text-secondary", "TextSecondary")]
         [TestCase("color-success", "Success")]
         [TestCase("color-error", "Error")]
+        [TestCase("color-navy-deep", "NavyDeep")]
+        [TestCase("color-navy", "Navy")]
+        [TestCase("color-navy-card", "NavyCard")]
+        [TestCase("color-brand-orange", "BrandOrange")]
+        [TestCase("color-orange-light", "OrangeLight")]
+        [TestCase("color-orange-glow", "OrangeGlow")]
+        [TestCase("color-on-navy", "OnNavy")]
+        [TestCase("color-on-navy-secondary", "OnNavySecondary")]
+        [TestCase("color-content-bg", "ContentBackground")]
         public void ThemeColours_MatchAnimationConfig(string variable, string field)
         {
             var css = RootVariables()[variable];

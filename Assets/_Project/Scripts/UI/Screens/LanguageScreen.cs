@@ -1,3 +1,4 @@
+using System;
 using SatsangSpark.Localization;
 using UnityEngine.UIElements;
 
@@ -7,6 +8,7 @@ namespace SatsangSpark.UI.Screens
     /// English / ગુજરાતી. On first launch it is the root screen (Back asks to exit) and Continue goes to Welcome;
     /// opened again later it returns to the previous screen. Tapping a card previews the language at once;
     /// Continue saves it (UserSettings), Back without Continue restores the previous language.
+    /// Navy brand look (startup flow): two large cards with an orange selection glow, orange Continue.
     /// </summary>
     public class LanguageScreen : AppScreen
     {
@@ -14,10 +16,13 @@ namespace SatsangSpark.UI.Screens
         readonly ChoiceGroup choices = new ChoiceGroup();
         string languageWhenOpened;
         Button continueButton;
+        IDisposable breathing;
 
         public LanguageScreen(bool firstLaunch) { this.firstLaunch = firstLaunch; }
 
         protected override string UxmlPath => "Screens/Language";
+
+        protected override ScreenLook Look => ScreenLook.Navy;
 
         protected override void OnCreate()
         {
@@ -39,6 +44,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnShow()
         {
+            breathing = Motion.Breathe(Q<VisualElement>("language-spark"));
             languageWhenOpened = Loc.Language;
             // First launch: nothing chosen yet, so Continue waits for a tap. Later: the current language is selected.
             if (firstLaunch && !App.Settings.HasChosenLanguage)
@@ -46,6 +52,8 @@ namespace SatsangSpark.UI.Screens
             else
                 choices.Select(Loc.Language, notify: false);
         }
+
+        protected override void OnHide() => breathing?.Dispose();
 
         void Continue()
         {

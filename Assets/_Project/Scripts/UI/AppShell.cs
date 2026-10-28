@@ -169,6 +169,12 @@ namespace SatsangSpark.UI
 
         // ---- No-internet banner ----
 
+        /// <summary>
+        /// The colour behind the screens, matching the screen being shown (also under the status bar and between two
+        /// screens while they fade), so navy screens never flash cream. Called on every screen change.
+        /// </summary>
+        public void SetBackdrop(ScreenLook look) => Q("shell").style.backgroundColor = Brand.BackdropOf(look);
+
         public void SetOffline(bool isOffline)
         {
             offline = isOffline;

@@ -67,6 +67,20 @@ namespace SatsangSpark.UI
         public static readonly Color Success = Hex("#4CAF7A");         // --color-success
         public static readonly Color Error = Hex("#E06A5A");           // --color-error
 
+        // ---- Brand (client, Oct 2026: navy + orange + the Spark; startup flow; exact codes from the client later) ----
+        public static readonly Color NavyDeep = Hex("#0B1733");          // --color-navy-deep: gradient ends, backdrop
+        public static readonly Color Navy = Hex("#14254A");              // --color-navy: gradient middle, headings
+        public static readonly Color NavyCard = Hex("#16295A");          // --color-navy-card: cards on navy
+        public static readonly Color BrandOrange = Hex("#F47B20");       // --color-brand-orange (= saffron primary)
+        public static readonly Color OrangeLight = Hex("#FF9A3C");       // --color-orange-light: gradient end, links on navy
+        public static readonly Color OrangeGlow = Hex("#FFB25B");        // --color-orange-glow: glows, Spark, particles
+        public static readonly Color OnNavy = Hex("#FFFFFF");            // --color-on-navy: text on navy
+        public static readonly Color OnNavySecondary = Hex("#B8C4E0");   // --color-on-navy-secondary
+        public static readonly Color ContentBackground = Hex("#F7F8FC"); // --color-content-bg: light form screens
+
+        /// <summary>Orange selection glow on navy (language cards, Sign Up card).</summary>
+        public static readonly Color BrandGlow = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, 0.70f);
+
         // Shadows: warm brown at ~10 %, never black. Glow: gold, for selection.
         public static readonly Color Shadow = new Color(Text.r, Text.g, Text.b, 0.10f);
         public static readonly Color Glow = new Color(GoldGlow.r, GoldGlow.g, GoldGlow.b, 0.75f);

@@ -131,10 +131,13 @@ namespace SatsangSpark.Core
 
             var doc = GetComponent<UIDocument>();
             shell = new AppShell(doc.rootVisualElement);
+            shell.SetBackdrop(ScreenLook.Navy);   // the first screen is always the navy splash
             BootLog.Step($"Shell loaded from Resources/{AppShell.UxmlPath}.uxml; on a panel: {(shell.Root.panel != null ? "yes" : "NO – nothing will draw")}");
             var storeUrl = StoreLinks.For(Application.platform, Application.identifier, appStoreId);
 
             Context = new AppServices(api, auth, shell, settings, Boot, storeUrl);
+            Context.Explore = new ExploreStore(prefs);   // Explore mode: device only, no personal data
+            settings.LanguageSaved += Context.Explore.SetLanguage;
             SecureStorage.MoveFromPlain(secure, prefs, ActivityTracker.StoreKey);
             Context.Activity = new ActivityTracker(new SecureKeyValueStore(secure), Context.Parent.SendBeats);
             shell.Root.RegisterCallback<PointerDownEvent>(_ => Context.ParentLock.Touch(DateTime.UtcNow), TrickleDown.TrickleDown);
@@ -161,6 +164,7 @@ namespace SatsangSpark.Core
 
         void OnScreenChanged(AppScreen screen)
         {
+            shell.SetBackdrop(screen.ScreenLook);   // navy behind navy screens (no cream flash while fading)
             UpdateOfflineBanner();
             BootLog.Step($"Showing {screen.GetType().Name} (back stack: {Context.Screens.Count})");
             if (Debug.isDebugBuild) CheckVisibleAfterFade(screen);
@@ -223,9 +227,11 @@ namespace SatsangSpark.Core
                     catch (Exception e) { Debug.LogException(e); }
                     if (this == null) return;
                 }
+                // Explore Home only without an account session on this device (an account always wins).
+                bool explore = Context.Explore.Exists && string.IsNullOrEmpty(Context.Api.Tokens.RefreshToken);
                 var start = StartRoute.For(result.Outcome, settings.HasChosenLanguage, settings.NeedsProfileSetup, settings.NeedsMode,
-                    settings.IsInParentArea);
-                BootLog.Step($"Boot outcome: {result.Outcome} → {start} (language chosen: {settings.HasChosenLanguage}, " +
+                    settings.IsInParentArea, explore);
+                BootLog.Step($"Boot outcome: {result.Outcome} → {start} (explore: {explore}, language chosen: {settings.HasChosenLanguage}, " +
                              $"mode: {settings.Mode ?? "none"})");
                 Context.ShowStart(start, result);
             }

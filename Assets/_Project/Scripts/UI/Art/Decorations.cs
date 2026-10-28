@@ -14,19 +14,24 @@ namespace SatsangSpark.UI
     ///   .art.art--KEY                                       → Om's image or a vector placeholder (ArtLibrary)
     ///   .ambient-background                                 → slow floating golden petals
     ///   .diya-loader                                        → breathing diya (loading)
+    ///   .brand-background / .brand-glow / .brand-fill-orange → navy gradient, orange glow, orange fill (BrandArt)
+    ///   inside .screen--navy: cards and choice cards get an orange glow instead of the warm shadow / gold glow
     ///   TextField                                           → no mobile input box (SoftKeyboard)
     /// </summary>
     public static class Decorations
     {
         public static void Apply(VisualElement root)
         {
-            root.Query(className: "card").ForEach(e => ShadowLayer.Attach(e));
+            root.Query(className: "card").ForEach(e => { if (!Brand.IsNavy(e)) ShadowLayer.Attach(e); });
             root.Query(className: "toast").ForEach(e => ShadowLayer.Attach(e));
             root.Query(className: "choice-card").ForEach(e =>
             {
-                ShadowLayer.Attach(e);
-                ShadowLayer.Attach(e, ShadowLayer.Kind.Glow);
+                bool navy = Brand.IsNavy(e);
+                if (!navy) ShadowLayer.Attach(e);
+                ShadowLayer.Attach(e, navy ? ShadowLayer.Kind.BrandGlow : ShadowLayer.Kind.Glow);
             });
+            root.Query(className: "brand-glow-card").ForEach(e => ShadowLayer.Attach(e, ShadowLayer.Kind.BrandGlow));
+            BrandArt.Apply(root);
             root.Query(className: "btn").ForEach(e =>
             {
                 if (e.ClassListContains("btn--text") || e.ClassListContains("btn--link")) return;

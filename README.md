@@ -14,7 +14,8 @@ Unity app (Android + iOS) for Satsang Spark Version 1. So far this repo holds th
 ## Run the app in the editor
 1. First time only: **Satsang Spark → Setup → Build Boot Scene**. It creates `Assets/_Project/Scenes/Boot.unity`, puts it first in the build list (GujaratiTest unticked) and sets Active Input Handling to *Input System Package (New)* (Unity asks to restart once).
 2. Open `Assets/_Project/Scenes/Boot.unity` and press **Play**. Set the Game view to a phone size such as 1080×1920 (Portrait); try a tablet size in landscape too.
-3. With the backend running you see the Welcome placeholder (or Home if a login is stored). Without it you see "No internet" with **Try again**. Escape in the editor = Android back.
+3. First launch: Splash → Language → Welcome (Explore / Sign Up / Login). With a stored login you go to Home; with an Explore profile (no login) to Explore Home, even without the backend. Without the backend and without Explore you see "No internet" with **Try again**. Escape in the editor = Android back.
+4. Start again like a fresh install: stop Play, then **Satsang Spark → Dev → Reset to First Launch** (clears the editor's saved language, Explore profile and session). On a phone: Settings → Apps → Satsang Spark → Storage → **Clear storage** (or uninstall).
 
 ## What is here
 - `Assets/_Project/Scripts/` — all runtime code, compiled into the `Project.Runtime` assembly.

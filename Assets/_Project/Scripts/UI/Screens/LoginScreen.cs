@@ -20,6 +20,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/Login";
 
+        protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form (startup brand)
+
         protected override void OnCreate()
         {
             email = new FormField(Root, "email", FieldKind.Email, AuthValidation.Email);

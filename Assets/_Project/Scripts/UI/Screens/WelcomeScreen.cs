@@ -1,28 +1,74 @@
+using System;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SatsangSpark.UI.Screens
 {
-    /// <summary>Logged-out start screen: Log in, Create account, language link, developer UI preview.</summary>
+    /// <summary>The three ways in from Welcome (startup flow).</summary>
+    public enum WelcomeChoice { Explore, SignUp, Login }
+
+    /// <summary>
+    /// Logged-out start screen (startup flow, navy brand): "English | ગુજરાતી" toggle at the top right, the breathing
+    /// Spark, "Welcome to Satsang Spark" and three cards: Explore (try the app; device only), Sign Up (main call to
+    /// action, orange: the existing sign-up flow, account type first) and Login. Developer UI preview in development
+    /// builds only.
+    /// </summary>
     public class WelcomeScreen : AppScreen
     {
-        Button languageLink;
+        Button langEn, langGu;
+        IDisposable breathing;
 
         protected override string UxmlPath => "Screens/Welcome";
 
-        protected override void OnCreate()
-        {
-            OnClick("login-button", () => App.Screens.Push(new LoginScreen()));
-            OnClick("register-button", () => App.Screens.Push(new RegisterTypeScreen()));
-            languageLink = OnClick("language-button", () => App.Screens.Push(new LanguageScreen(firstLaunch: false)));
+        protected override ScreenLook Look => ScreenLook.Navy;
 
-            BuildMode.DevOnly(OnClick("preview-button", () => App.Screens.Push(new UiPreviewScreen())));   // removed in release builds
+        /// <summary>Where each card leads (Sign Up / Login: the existing screens for now).</summary>
+        public static AppScreen ScreenFor(WelcomeChoice choice)
+        {
+            switch (choice)
+            {
+                case WelcomeChoice.Explore: return new ExploreInfoScreen();
+                case WelcomeChoice.SignUp: return new RegisterTypeScreen();
+                default: return new LoginScreen();
+            }
         }
 
-        protected override void OnShow() =>
-            SetText(languageLink, "welcome.language_link", Loc.Get(LanguageNameKey(Loc.Language)));
+        protected override void OnCreate()
+        {
+            OnClick("explore-card", () => App.Screens.Push(ScreenFor(WelcomeChoice.Explore)));
+            OnClick("signup-card", () => App.Screens.Push(ScreenFor(WelcomeChoice.SignUp)));
+            OnClick("login-card", () => App.Screens.Push(ScreenFor(WelcomeChoice.Login)));
+            langEn = OnClick("lang-en", () => ChooseLanguage(Loc.English));
+            langGu = OnClick("lang-gu", () => ChooseLanguage(Loc.Gujarati));
+            BuildMode.DevOnly(OnClick("preview-button", () => App.Screens.Push(new UiPreviewScreen())));   // removed in release builds
+            Loc.LanguageChanged += RefreshToggle;
+        }
+
+        protected override void OnDestroy() => Loc.LanguageChanged -= RefreshToggle;
+
+        protected override void OnShow()
+        {
+            RefreshToggle();
+            breathing = Motion.Breathe(Q<VisualElement>("welcome-spark-art"));
+        }
+
+        protected override void OnHide() => breathing?.Dispose();
+
+        /// <summary>Every text switches at once; saved on the device (UserSettings), like the Language screen.</summary>
+        void ChooseLanguage(string language)
+        {
+            if (Loc.Language == language) return;
+            Run(() => App.Settings.SetLanguage(language));
+        }
+
+        void RefreshToggle()
+        {
+            langEn.EnableInClassList(SelectedClass, Loc.Language == Loc.English);
+            langGu.EnableInClassList(SelectedClass, Loc.Language == Loc.Gujarati);
+        }
+
+        public const string SelectedClass = "lang-toggle__option--selected";
 
         /// <summary>"English" / "ગુજરાતી" (the same in both files: each language is shown in its own script).</summary>
         internal static string LanguageNameKey(string language) =>

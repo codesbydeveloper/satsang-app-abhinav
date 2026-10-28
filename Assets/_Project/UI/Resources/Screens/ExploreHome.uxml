@@ -1,0 +1,53 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Home.uss" />
+    <Style src="ExploreHome.uss" />
+    <!-- Navy brand screen: the Explore profile lives on this device only. -->
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand">
+            <ui:VisualElement class="home__top no-stagger">
+                <ui:Button name="settings-button" class="icon-button">
+                    <ui:VisualElement class="art art--settings icon-button__icon" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <!-- Avatar, nickname and the "Explore mode" chip. -->
+            <ui:VisualElement class="card home__profile">
+                <ui:VisualElement name="avatar-slot" class="home__avatar" />
+                <ui:VisualElement class="home__profile-text">
+                    <ui:Label name="nickname" class="heading home__username" />
+                    <ui:VisualElement class="home__badges">
+                        <ui:Label text="#explore.chip" class="chip chip--explore" />
+                        <ui:Label name="mode-pill" class="chip chip--mode" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Gentle invitation: create a free account (the existing sign-up flow). -->
+            <ui:Button name="signup-banner" class="explore-banner brand-fill-orange brand-glow-card">
+                <ui:VisualElement class="art art--spark explore-banner__spark" />
+                <ui:Label text="#explore.banner" class="explore-banner__text" />
+                <ui:VisualElement class="art art--chevron explore-banner__chevron" />
+            </ui:Button>
+
+            <!-- Built in Milestone 2: tapping says so. -->
+            <ui:VisualElement class="explore-tiles">
+                <ui:Button name="sparks-tile" class="explore-tile">
+                    <ui:VisualElement class="art art--spark explore-tile__icon" />
+                    <ui:Label text="#explore.sparks" class="explore-tile__title" />
+                    <ui:Label text="#explore.coming_m2_short" class="explore-tile__hint" />
+                </ui:Button>
+                <ui:Button name="leaderboard-tile" class="explore-tile explore-tile--second">
+                    <ui:VisualElement class="art art--trophy explore-tile__icon" />
+                    <ui:Label text="#explore.leaderboard" class="explore-tile__title" />
+                    <ui:Label text="#explore.coming_m2_short" class="explore-tile__hint" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="card home__card">
+                <ui:VisualElement class="art art--logo home__art" />
+                <ui:Label text="#home.coming_soon" class="body text-center text-secondary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

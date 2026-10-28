@@ -1,10 +1,17 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Splash.uss" />
+    <!-- Navy brand screen (SplashScreen.Look): the gradient is added by AppScreen, embers by the ambient background. -->
     <ui:VisualElement class="ambient-background" />
     <!-- Animated by SplashScreen.cs (not the automatic stagger). -->
-    <ui:VisualElement class="screen__content screen__content--center no-stagger">
-        <ui:VisualElement name="splash-art" class="art art--diya splash__art" />
-        <ui:Label name="splash-title" text="#app.name" class="title title--brand splash__title" />
+    <ui:VisualElement class="screen__content screen__content--center screen__content--brand no-stagger">
+        <ui:VisualElement name="splash-art" class="spark-hero">
+            <ui:VisualElement class="brand-glow" />
+            <ui:VisualElement class="art art--logo spark-hero__art" />
+        </ui:VisualElement>
+        <ui:VisualElement name="splash-title" class="brand-title splash__title">
+            <ui:Label text="#brand.word_satsang" class="brand-title__word" />
+            <ui:Label text="#brand.word_spark" class="brand-title__word brand-title__word--accent" />
+        </ui:VisualElement>
         <ui:Label name="splash-tagline" text="#splash.tagline" class="body text-center text-secondary" />
     </ui:VisualElement>
 </ui:UXML>

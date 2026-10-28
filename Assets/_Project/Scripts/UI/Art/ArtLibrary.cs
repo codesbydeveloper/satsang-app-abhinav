@@ -21,7 +21,12 @@ namespace SatsangSpark.UI
         {
             "logo", "diya", "lotus", "petal", "spark", "glow", "check",
             "sanatan", "satsang", "offline", "update", "comingsoon", "mail", "eye", "lock", "settings", "farewell",
+            // Startup brand (navy + orange): Welcome / Explore icons, chevron, Explore info list, ember particles.
+            "ember", "compass", "signup", "login", "chevron", "cloud", "phone", "trophy", "restore",
         };
+
+        /// <summary>Until Om delivers logo.png, the app emblem is the Spark (spark.png, or its placeholder).</summary>
+        static string FallbackOf(string key) => key == "logo" ? "spark" : null;
 
         public static string KeyOf(VisualElement el) =>
             el.GetClasses().FirstOrDefault(c => c.StartsWith(KeyPrefix))?.Substring(KeyPrefix.Length);
@@ -35,13 +40,15 @@ namespace SatsangSpark.UI
             el.pickingMode = PickingMode.Ignore;
 
             var texture = Resources.Load<Texture2D>(ResourcesFolder + "/" + key);
+            var fallback = FallbackOf(key);
+            if (texture == null && fallback != null) texture = Resources.Load<Texture2D>(ResourcesFolder + "/" + fallback);
             if (texture != null)
             {
                 el.style.backgroundImage = new StyleBackground(texture);
                 return;
             }
             el.AddToClassList("art--placeholder");
-            el.generateVisualContent += mgc => PlaceholderArt.Draw(key, mgc.painter2D, el.contentRect);
+            el.generateVisualContent += mgc => PlaceholderArt.Draw(fallback ?? key, mgc.painter2D, el.contentRect, Brand.IsNavy(el));
         }
 
         sealed class ArtMarker { }

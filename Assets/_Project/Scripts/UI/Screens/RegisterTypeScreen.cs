@@ -15,6 +15,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/RegisterType";
 
+        protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form (startup brand)
+
         protected override void OnCreate()
         {
             type.Add("adult", Q<Button>("type-independent"));   // "adult" is the API's name for independent accounts

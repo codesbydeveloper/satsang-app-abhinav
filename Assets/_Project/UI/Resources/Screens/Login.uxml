@@ -3,9 +3,14 @@
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content auth__content">
-            <ui:VisualElement class="art art--logo art--hero-small" />
-            <ui:Label text="#login.title" class="title text-center" />
-            <ui:Label text="#login.subtitle" class="body text-center text-secondary" />
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:VisualElement class="spark-hero spark-hero--header">
+                    <ui:VisualElement class="brand-glow" />
+                    <ui:VisualElement class="art art--logo art--hero-small spark-hero__art" />
+                </ui:VisualElement>
+                <ui:Label text="#login.title" class="title text-center" />
+                <ui:Label text="#login.subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
 
             <ui:VisualElement class="card form-card">
                 <ui:TextField name="email" label="#auth.email" placeholder-text="#auth.email_placeholder" class="input" />

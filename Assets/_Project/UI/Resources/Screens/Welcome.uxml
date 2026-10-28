@@ -1,20 +1,66 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Welcome.uss" />
+    <!-- Navy brand screen (WelcomeScreen.Look): navy gradient from AppScreen, slow orange embers. -->
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView class="screen__scroll">
-        <ui:VisualElement class="screen__content welcome__content">
-            <ui:VisualElement class="welcome__hero stagger-group">
-                <ui:VisualElement class="art art--logo art--hero" />
-                <ui:Label text="#app.name" class="title title--brand" />
-                <ui:Label text="#welcome.tagline" class="body text-center welcome__tagline" />
+        <ui:VisualElement class="screen__content screen__content--brand welcome__content">
+            <!-- English | ગુજરાતી: switches every text at once (saved on the device). Each name in its own script. -->
+            <ui:VisualElement class="welcome__top no-stagger">
+                <ui:VisualElement class="lang-toggle">
+                    <ui:Button name="lang-en" text="#language.name_en" class="lang-toggle__option" />
+                    <ui:Button name="lang-gu" text="#language.name_gu" class="lang-toggle__option" />
+                </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:VisualElement class="welcome__actions stagger-group">
-                <ui:Button name="login-button" text="#welcome.log_in" class="btn" />
-                <ui:Button name="register-button" text="#welcome.create_account" class="btn btn--secondary" />
-                <ui:Button name="language-button" class="btn btn--link" />
-                <ui:Button name="preview-button" text="#preview.open" class="btn btn--text" />
+            <ui:VisualElement name="welcome-spark" class="spark-hero">
+                <ui:VisualElement class="brand-glow" />
+                <ui:VisualElement name="welcome-spark-art" class="art art--logo spark-hero__art" />
             </ui:VisualElement>
+
+            <ui:VisualElement class="welcome__heading">
+                <ui:Label text="#welcome.welcome_to" class="heading text-center welcome__welcome-to" />
+                <ui:VisualElement class="brand-title">
+                    <ui:Label text="#brand.word_satsang" class="brand-title__word" />
+                    <ui:Label text="#brand.word_spark" class="brand-title__word brand-title__word--accent" />
+                </ui:VisualElement>
+                <ui:Label text="#welcome.subtitle" class="body text-center text-secondary welcome__subtitle" />
+            </ui:VisualElement>
+
+            <!-- Three choices; they stagger in after the Spark. Sign Up is the main call to action (orange). -->
+            <ui:VisualElement name="welcome-cards" class="welcome__cards stagger-group">
+                <ui:Button name="explore-card" class="welcome-card">
+                    <ui:VisualElement class="welcome-card__icon">
+                        <ui:VisualElement class="art art--compass welcome-card__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="welcome-card__text">
+                        <ui:Label text="#welcome.explore_title" class="welcome-card__title" />
+                        <ui:Label text="#welcome.explore_text" class="welcome-card__desc" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="art art--chevron welcome-card__chevron" />
+                </ui:Button>
+                <ui:Button name="signup-card" class="welcome-card welcome-card--primary brand-fill-orange brand-glow-card">
+                    <ui:VisualElement class="welcome-card__icon">
+                        <ui:VisualElement class="art art--signup welcome-card__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="welcome-card__text">
+                        <ui:Label text="#welcome.signup_title" class="welcome-card__title" />
+                        <ui:Label text="#welcome.signup_text" class="welcome-card__desc" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="art art--chevron welcome-card__chevron" />
+                </ui:Button>
+                <ui:Button name="login-card" class="welcome-card">
+                    <ui:VisualElement class="welcome-card__icon">
+                        <ui:VisualElement class="art art--login welcome-card__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="welcome-card__text">
+                        <ui:Label text="#welcome.login_title" class="welcome-card__title" />
+                        <ui:Label text="#welcome.login_text" class="welcome-card__desc" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="art art--chevron welcome-card__chevron" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:Button name="preview-button" text="#preview.open" class="btn btn--text" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

@@ -40,6 +40,9 @@ namespace SatsangSpark.Core
         /// <summary>The parent area's lock: open after a password login or the PIN; 5 min idle / background locks it.</summary>
         public ParentAreaLock ParentLock { get; } = new ParentAreaLock();
 
+        /// <summary>The Explore profile (startup flow): someone trying the app without an account, on this device only.</summary>
+        public ExploreStore Explore { get; internal set; }
+
         /// <summary>Daily time of the active child profile (beats queued on the device, sent by AppBootstrap).</summary>
         public ActivityTracker Activity { get; internal set; }
 
@@ -100,6 +103,7 @@ namespace SatsangSpark.Core
                 case StartScreen.ParentHome: screen = new ParentHomeScreen(); break;
                 case StartScreen.Mode: screen = new ModeScreen(onboarding: true); break;
                 case StartScreen.Home: screen = new HomeScreen(); break;
+                case StartScreen.ExploreHome: screen = new ExploreHomeScreen(); break;
                 default: screen = new OfflineScreen(); break;
             }
             Screens.ResetTo(screen);

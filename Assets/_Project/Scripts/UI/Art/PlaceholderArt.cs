@@ -9,7 +9,8 @@ namespace SatsangSpark.UI
     /// </summary>
     public static class PlaceholderArt
     {
-        public static void Draw(string key, Painter2D p, Rect r)
+        /// <param name="onNavy">Inside a navy brand screen: line icons (the gear) are drawn light.</param>
+        public static void Draw(string key, Painter2D p, Rect r, bool onNavy = false)
         {
             if (r.width <= 0 || r.height <= 0) return;
             float s = Mathf.Min(r.width, r.height);
@@ -30,8 +31,99 @@ namespace SatsangSpark.UI
                 case "petal":
                     Petal(p, c + new Vector2(0, s * 0.45f), s * 0.9f, s * 0.42f, 0f, AnimationConfig.GoldGlow);
                     break;
-                case "spark":
-                    Star(p, c, s * 0.5f, s * 0.14f, AnimationConfig.Gold);
+                case "spark":   // the brand Spark (also the app emblem until logo.png arrives)
+                    Spark(p, c, s * 0.5f);
+                    break;
+                case "ember":   // soft orange particle on navy screens
+                    for (int i = 4; i >= 1; i--)
+                    {
+                        var g = AnimationConfig.OrangeGlow;
+                        g.a = 0.18f;
+                        Circle(p, c, s * 0.5f * i / 4f, g);
+                    }
+                    Circle(p, c, s * 0.14f, AnimationConfig.OrangeLight);
+                    break;
+                case "compass":   // Welcome: Explore
+                    Ring(p, c, s * 0.4f, s * 0.07f, AnimationConfig.OnNavy);
+                    Quad(p, c + Dir(-45f) * s * 0.24f, c + Dir(45f) * s * 0.08f, c + Dir(135f) * s * 0.24f, c + Dir(225f) * s * 0.08f, AnimationConfig.OnNavy);
+                    break;
+                case "signup":   // Welcome: Sign Up (a person with a plus)
+                    StrokeStyle(p, s * 0.075f);
+                    p.BeginPath();
+                    p.Arc(c + new Vector2(-s * 0.08f, -s * 0.14f), s * 0.12f, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree));
+                    p.Stroke();
+                    p.BeginPath();
+                    p.Arc(c + new Vector2(-s * 0.08f, s * 0.3f), s * 0.24f, new Angle(200, AngleUnit.Degree), new Angle(340, AngleUnit.Degree));
+                    p.Stroke();
+                    Line(p, c + new Vector2(s * 0.27f, -s * 0.16f), c + new Vector2(s * 0.27f, s * 0.04f));
+                    Line(p, c + new Vector2(s * 0.17f, -s * 0.06f), c + new Vector2(s * 0.37f, -s * 0.06f));
+                    break;
+                case "login":   // Welcome: Login (an arrow going through a door)
+                    StrokeStyle(p, s * 0.075f);
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(s * 0.02f, -s * 0.3f));
+                    p.LineTo(c + new Vector2(s * 0.3f, -s * 0.3f));
+                    p.LineTo(c + new Vector2(s * 0.3f, s * 0.3f));
+                    p.LineTo(c + new Vector2(s * 0.02f, s * 0.3f));
+                    p.Stroke();
+                    Line(p, c + new Vector2(-s * 0.32f, 0), c + new Vector2(s * 0.12f, 0));
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-s * 0.02f, -s * 0.13f));
+                    p.LineTo(c + new Vector2(s * 0.12f, 0));
+                    p.LineTo(c + new Vector2(-s * 0.02f, s * 0.13f));
+                    p.Stroke();
+                    break;
+                case "chevron":   // ">" at the right of the Welcome / Explore cards
+                    StrokeStyle(p, s * 0.12f, AnimationConfig.OnNavySecondary);
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-s * 0.12f, -s * 0.26f));
+                    p.LineTo(c + new Vector2(s * 0.14f, 0));
+                    p.LineTo(c + new Vector2(-s * 0.12f, s * 0.26f));
+                    p.Stroke();
+                    break;
+                case "cloud":   // Explore info: protect your progress
+                    Circle(p, c + new Vector2(-s * 0.16f, s * 0.06f), s * 0.17f, AnimationConfig.OnNavy);
+                    Circle(p, c + new Vector2(s * 0.04f, -s * 0.06f), s * 0.22f, AnimationConfig.OnNavy);
+                    Circle(p, c + new Vector2(s * 0.22f, s * 0.08f), s * 0.15f, AnimationConfig.OnNavy);
+                    Quad(p, c + new Vector2(-s * 0.16f, s * 0.08f), c + new Vector2(s * 0.22f, s * 0.08f),
+                        c + new Vector2(s * 0.22f, s * 0.23f), c + new Vector2(-s * 0.16f, s * 0.23f), AnimationConfig.OnNavy);
+                    break;
+                case "phone":   // Explore info: other devices
+                    StrokeStyle(p, s * 0.07f);
+                    p.BeginPath();
+                    RoundedRect(p, new Rect(c.x - s * 0.18f, c.y - s * 0.32f, s * 0.36f, s * 0.64f), s * 0.07f);
+                    p.Stroke();
+                    Circle(p, c + new Vector2(0, s * 0.2f), s * 0.04f, AnimationConfig.OnNavy);
+                    break;
+                case "trophy":   // Explore info: leaderboards and achievements
+                    p.fillColor = AnimationConfig.OnNavy;
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(-s * 0.22f, -s * 0.3f));
+                    p.LineTo(c + new Vector2(s * 0.22f, -s * 0.3f));
+                    p.BezierCurveTo(c + new Vector2(s * 0.22f, s * 0.02f), c + new Vector2(s * 0.08f, s * 0.08f), c + new Vector2(0, s * 0.08f));
+                    p.BezierCurveTo(c + new Vector2(-s * 0.08f, s * 0.08f), c + new Vector2(-s * 0.22f, s * 0.02f), c + new Vector2(-s * 0.22f, -s * 0.3f));
+                    p.ClosePath();
+                    p.Fill();
+                    Quad(p, c + new Vector2(-s * 0.04f, s * 0.06f), c + new Vector2(s * 0.04f, s * 0.06f),
+                        c + new Vector2(s * 0.04f, s * 0.22f), c + new Vector2(-s * 0.04f, s * 0.22f), AnimationConfig.OnNavy);
+                    Quad(p, c + new Vector2(-s * 0.16f, s * 0.22f), c + new Vector2(s * 0.16f, s * 0.22f),
+                        c + new Vector2(s * 0.16f, s * 0.3f), c + new Vector2(-s * 0.16f, s * 0.3f), AnimationConfig.OnNavy);
+                    StrokeStyle(p, s * 0.05f);
+                    p.BeginPath();
+                    p.Arc(c + new Vector2(-s * 0.22f, -s * 0.18f), s * 0.1f, new Angle(90, AngleUnit.Degree), new Angle(270, AngleUnit.Degree));
+                    p.Stroke();
+                    p.BeginPath();
+                    p.Arc(c + new Vector2(s * 0.22f, -s * 0.18f), s * 0.1f, new Angle(-90, AngleUnit.Degree), new Angle(90, AngleUnit.Degree));
+                    p.Stroke();
+                    break;
+                case "restore":   // Explore info: restore on a new device (a circular arrow)
+                    StrokeStyle(p, s * 0.075f);
+                    p.BeginPath();
+                    p.Arc(c, s * 0.28f, new Angle(-60, AngleUnit.Degree), new Angle(230, AngleUnit.Degree));
+                    p.Stroke();
+                    var tip = c + Dir(-60f) * s * 0.28f;   // where the arc starts (upper right): the arrow head
+                    Triangle(p, tip + new Vector2(-s * 0.15f, -s * 0.06f), tip + new Vector2(s * 0.09f, -s * 0.12f),
+                        tip + new Vector2(s * 0.02f, s * 0.12f), AnimationConfig.OnNavy);
                     break;
                 case "glow":
                     for (int i = 6; i >= 1; i--)
@@ -96,7 +188,7 @@ namespace SatsangSpark.UI
                     Circle(p, c + new Vector2(0, s * 0.2f), s * 0.07f, AnimationConfig.Surface);
                     break;
                 case "settings":   // gear: 8 rounded teeth around a ring
-                    Gear(p, c, s * 0.5f, AnimationConfig.TextSecondary);
+                    Gear(p, c, s * 0.5f, onNavy ? AnimationConfig.OnNavySecondary : AnimationConfig.TextSecondary, onNavy ? AnimationConfig.NavyCard : AnimationConfig.Background);
                     break;
                 case "farewell":   // a calm lotus on peach: account deleted
                     Circle(p, c, s * 0.5f, AnimationConfig.Peach);
@@ -206,7 +298,7 @@ namespace SatsangSpark.UI
             p.Fill();
         }
 
-        static void Gear(Painter2D p, Vector2 c, float radius, Color color)
+        static void Gear(Painter2D p, Vector2 c, float radius, Color color, Color hole)
         {
             const int teeth = 8;
             float outer = radius * 0.92f, inner = radius * 0.7f;
@@ -222,7 +314,7 @@ namespace SatsangSpark.UI
             }
             p.ClosePath();
             p.Fill();
-            Circle(p, c, radius * 0.28f, AnimationConfig.Background);
+            Circle(p, c, radius * 0.28f, hole);
         }
 
         static void Circle(Painter2D p, Vector2 c, float radius, Color color)
@@ -288,6 +380,87 @@ namespace SatsangSpark.UI
             p.BezierCurveTo(c + new Vector2(-s * 0.16f, s * 0.4f), c + new Vector2(-s * 0.36f, s * 0.34f), c + new Vector2(-s * 0.4f, s * 0.08f));
             p.ClosePath();
             p.Fill();
+        }
+
+        /// <summary>
+        /// The brand Spark: a four-point star with slim curved points, layered from orange (outside) to gold (inside),
+        /// a bright centre and a soft orange glow around it. Om's spark.png replaces it.
+        /// </summary>
+        static void Spark(Painter2D p, Vector2 c, float r)
+        {
+            for (int i = 5; i >= 1; i--)
+            {
+                var g = AnimationConfig.OrangeGlow;
+                g.a = 0.07f;
+                Circle(p, c, r * (0.45f + 0.11f * i), g);
+            }
+            CurvedStar(p, c, r * 0.94f, AnimationConfig.BrandOrange);
+            CurvedStar(p, c, r * 0.72f, AnimationConfig.OrangeLight);
+            CurvedStar(p, c, r * 0.5f, AnimationConfig.OrangeGlow);
+            CurvedStar(p, c, r * 0.28f, AnimationConfig.GoldGlow);
+            Circle(p, c, r * 0.1f, new Color(1f, 1f, 1f, 0.95f));
+        }
+
+        /// <summary>Four points (up, right, down, left); the sides curve inwards close to the centre.</summary>
+        static void CurvedStar(Painter2D p, Vector2 c, float tip, Color color)
+        {
+            const float pull = 0.12f;   // control points near the centre: slim, curved points
+            p.fillColor = color;
+            p.BeginPath();
+            for (int i = 0; i < 4; i++)
+            {
+                float a = -90f + i * 90f;
+                if (i == 0) p.MoveTo(c + Dir(a) * tip);
+                p.BezierCurveTo(c + Dir(a) * tip * pull, c + Dir(a + 90f) * tip * pull, c + Dir(a + 90f) * tip);
+            }
+            p.ClosePath();
+            p.Fill();
+        }
+
+        /// <summary>Unit vector for an angle in degrees, Painter2D style (0° = right, 90° = down).</summary>
+        static Vector2 Dir(float degrees) => new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));
+
+        static void StrokeStyle(Painter2D p, float width, Color? color = null)
+        {
+            p.strokeColor = color ?? AnimationConfig.OnNavy;
+            p.lineWidth = width;
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+        }
+
+        static void Line(Painter2D p, Vector2 a, Vector2 b)
+        {
+            p.BeginPath();
+            p.MoveTo(a);
+            p.LineTo(b);
+            p.Stroke();
+        }
+
+        static void Quad(Painter2D p, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color)
+        {
+            p.fillColor = color;
+            p.BeginPath();
+            p.MoveTo(a);
+            p.LineTo(b);
+            p.LineTo(c);
+            p.LineTo(d);
+            p.ClosePath();
+            p.Fill();
+        }
+
+        static void RoundedRect(Painter2D p, Rect r, float radius)
+        {
+            Angle A(float deg) => new Angle(deg, AngleUnit.Degree);
+            p.MoveTo(new Vector2(r.xMin + radius, r.yMin));
+            p.LineTo(new Vector2(r.xMax - radius, r.yMin));
+            p.Arc(new Vector2(r.xMax - radius, r.yMin + radius), radius, A(270), A(360));
+            p.LineTo(new Vector2(r.xMax, r.yMax - radius));
+            p.Arc(new Vector2(r.xMax - radius, r.yMax - radius), radius, A(0), A(90));
+            p.LineTo(new Vector2(r.xMin + radius, r.yMax));
+            p.Arc(new Vector2(r.xMin + radius, r.yMax - radius), radius, A(90), A(180));
+            p.LineTo(new Vector2(r.xMin, r.yMin + radius));
+            p.Arc(new Vector2(r.xMin + radius, r.yMin + radius), radius, A(180), A(270));
+            p.ClosePath();
         }
 
         static void Star(Painter2D p, Vector2 c, float outer, float inner, Color color)

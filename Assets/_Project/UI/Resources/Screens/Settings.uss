@@ -2,3 +2,8 @@
 .settings__delete {
     margin-top: var(--space-l);
 }
+
+/* Explore Settings: the short note above "Create account". */
+.explore-settings__note {
+    margin-top: var(--space-l);
+}

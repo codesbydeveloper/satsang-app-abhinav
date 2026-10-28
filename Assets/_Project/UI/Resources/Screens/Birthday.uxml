@@ -4,9 +4,14 @@
     <ui:ScrollView name="scroll" class="screen__scroll">
         <!-- Neutral age gate: no hint of any cut-off age anywhere on this screen. -->
         <ui:VisualElement class="screen__content auth__content">
-            <ui:VisualElement class="art art--lotus art--illustration" />
-            <ui:Label text="#birthday.title" class="title text-center" />
-            <ui:Label text="#birthday.subtitle" class="body text-center text-secondary" />
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:VisualElement class="spark-hero spark-hero--header">
+                    <ui:VisualElement class="brand-glow" />
+                    <ui:VisualElement class="art art--logo art--hero-small spark-hero__art" />
+                </ui:VisualElement>
+                <ui:Label text="#birthday.title" class="title text-center" />
+                <ui:Label text="#birthday.subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
 
             <ui:VisualElement class="card form-card">
                 <ui:Label text="#birthday.label" class="field-label" />

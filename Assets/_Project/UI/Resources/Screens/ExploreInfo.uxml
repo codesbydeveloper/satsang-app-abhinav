@@ -1,0 +1,57 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ExploreInfo.uss" />
+    <!-- Navy brand screen. Text as agreed with the client; the icons stand in for the emoji of the brief
+         (Noto Sans has no emoji glyphs; vector icons look the same on every phone). -->
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand explore-info__content">
+            <ui:VisualElement class="spark-hero spark-hero--small">
+                <ui:VisualElement class="brand-glow" />
+                <ui:VisualElement class="art art--compass spark-hero__art explore-info__compass" />
+            </ui:VisualElement>
+            <ui:Label text="#explore.info_title" class="title text-center" />
+
+            <ui:VisualElement class="card explore-info__card">
+                <ui:Label text="#explore.info_intro" class="body" />
+                <ui:Label text="#explore.info_create" class="body explore-info__create" />
+                <ui:VisualElement class="explore-benefit">
+                    <ui:VisualElement class="explore-benefit__icon">
+                        <ui:VisualElement class="art art--cloud explore-benefit__glyph" />
+                    </ui:VisualElement>
+                    <ui:Label text="#explore.benefit_protect" class="explore-benefit__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="explore-benefit">
+                    <ui:VisualElement class="explore-benefit__icon">
+                        <ui:VisualElement class="art art--spark explore-benefit__glyph" />
+                    </ui:VisualElement>
+                    <ui:Label text="#explore.benefit_sparks" class="explore-benefit__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="explore-benefit">
+                    <ui:VisualElement class="explore-benefit__icon">
+                        <ui:VisualElement class="art art--phone explore-benefit__glyph" />
+                    </ui:VisualElement>
+                    <ui:Label text="#explore.benefit_devices" class="explore-benefit__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="explore-benefit">
+                    <ui:VisualElement class="explore-benefit__icon">
+                        <ui:VisualElement class="art art--trophy explore-benefit__glyph" />
+                    </ui:VisualElement>
+                    <ui:Label text="#explore.benefit_leaderboards" class="explore-benefit__text" />
+                </ui:VisualElement>
+                <ui:VisualElement class="explore-benefit">
+                    <ui:VisualElement class="explore-benefit__icon">
+                        <ui:VisualElement class="art art--restore explore-benefit__glyph" />
+                    </ui:VisualElement>
+                    <ui:Label text="#explore.benefit_restore" class="explore-benefit__text" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label text="#explore.info_warning" class="small text-center explore-info__warning" />
+
+            <ui:Button name="signup-button" class="btn explore-info__signup">
+                <ui:Label text="#explore.signup_button" class="explore-info__signup-text" />
+                <ui:VisualElement class="art art--spark explore-info__signup-spark" />
+            </ui:Button>
+            <ui:Button name="continue-button" text="#explore.continue" class="btn btn--secondary" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

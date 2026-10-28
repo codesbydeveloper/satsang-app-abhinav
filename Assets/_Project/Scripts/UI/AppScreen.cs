@@ -22,6 +22,12 @@ namespace SatsangSpark.UI
         /// <summary>Resources path of the UXML, for example "Screens/Home".</summary>
         protected abstract string UxmlPath { get; }
 
+        /// <summary>Navy brand (startup: Splash, Language, Welcome, Explore), light form screens, or the warm default.</summary>
+        protected virtual ScreenLook Look => ScreenLook.Default;
+
+        /// <summary>The look, for the shell's backdrop (no cream flash between navy screens).</summary>
+        public ScreenLook ScreenLook => Look;
+
         protected virtual VisualElement CreateRoot()
         {
             var tree = Resources.Load<VisualTreeAsset>(UxmlPath);
@@ -37,6 +43,14 @@ namespace SatsangSpark.UI
             Root = CreateRoot();
             Root.name = GetType().Name;
             Root.AddToClassList("screen");
+            var lookClass = Brand.ClassOf(Look);
+            if (lookClass != null) Root.AddToClassList(lookClass);
+            if (Look == ScreenLook.Navy)   // the navy gradient behind everything (BrandArt fills it)
+            {
+                var background = new VisualElement();
+                background.AddToClassList(BrandArt.BackgroundClass);
+                Root.Insert(0, background);
+            }
             Decorations.Apply(Root);   // shadows, art slots, ambient background (design system, by class name)
             loc = new LocBinder(Root);
             OnCreate();

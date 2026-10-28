@@ -26,6 +26,26 @@
     --color-transparent: rgba(0, 0, 0, 0);
     --color-text-selection: rgba(244, 123, 32, 0.28);   /* selected text in fields: soft saffron, not desktop blue */
 
+    /* ---- Brand: navy + orange + the Spark (startup flow; exact client codes later) ---- */
+    --color-navy-deep: #0B1733;
+    --color-navy: #14254A;
+    --color-navy-card: #16295A;
+    --color-brand-orange: #F47B20;
+    --color-orange-light: #FF9A3C;
+    --color-orange-glow: #FFB25B;
+    --color-on-navy: #FFFFFF;
+    --color-on-navy-secondary: #B8C4E0;
+    --color-content-bg: #F7F8FC;
+    --color-navy-border: rgba(184, 196, 224, 0.22);     /* thin lighter border of navy cards */
+    --color-navy-selected: rgba(184, 196, 224, 0.20);   /* selected segment of the language toggle */
+    --color-navy-pressed: #1D3470;                      /* navy card while pressed */
+    --radius-brand-card: 24px;
+    --brand-max-width: 480px;          /* Welcome / Explore: centred column on tablets and landscape */
+    --font-display: 38px;              /* "Satsang Spark" on Splash and Welcome */
+    --color-icon-on-navy: rgba(255, 255, 255, 0.10);    /* circle behind a card icon on navy */
+    --color-icon-on-orange: rgba(255, 255, 255, 0.22);  /* circle behind the icon on the orange card */
+    --color-orange-soft: rgba(244, 123, 32, 0.20);      /* circle behind the Explore info icons, Explore chip */
+
     /* ---- Type (Noto Sans + Noto Sans Gujarati; bold for titles and buttons) ---- */
     --font-title: 32px;
     --font-heading: 24px;
@@ -1461,4 +1481,411 @@
     font-size: 12px;
     color: var(--color-text-secondary);
     -unity-text-align: middle-center;
+}
+
+/* ===================================================================================================================
+ * Brand: navy + orange + the Spark (startup flow, Oct 2026). Screens opt in with AppScreen.Look:
+ *   .screen--navy  Splash, Language, Welcome, Explore (navy gradient added by AppScreen, embers, orange glows)
+ *   .screen--light Sign Up / Login: light #F7F8FC, a navy header card (.brand-header), forms on white cards
+ * Everything else keeps the warm default look. Gradients / glows: BrandArt.cs (by class name).
+ * =================================================================================================================== */
+
+.screen--navy {
+    background-color: var(--color-navy-deep);
+}
+
+.screen--light {
+    background-color: var(--color-content-bg);
+}
+
+.brand-background {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-size: 100% 100%;
+}
+
+.brand-glow {
+    position: absolute;
+    left: -36px;
+    top: -36px;
+    right: -36px;
+    bottom: -36px;
+    background-size: 100% 100%;
+}
+
+.brand-fill-orange,
+.brand-fill-navy {
+    background-size: 100% 100%;
+}
+
+/* Centred column, narrower than the default (tablets and landscape never stretch the cards). */
+.screen__content--brand {
+    max-width: var(--brand-max-width);
+    padding-left: var(--space-m);
+    padding-right: var(--space-m);
+}
+
+/* ---- Text on navy ---- */
+.screen--navy .title,
+.screen--navy .heading,
+.screen--navy .body,
+.screen--navy .choice-card__title,
+.screen--navy .field-label,
+.screen--navy .input > .unity-base-field__label {
+    color: var(--color-on-navy);
+}
+
+.screen--navy .small,
+.screen--navy .text-secondary,
+.screen--navy .choice-card__hint,
+.screen--navy .input__hint {
+    color: var(--color-on-navy-secondary);
+}
+
+/* ---- Cards and choice cards on navy: navy card, thin lighter border, orange selection glow ---- */
+.screen--navy .card {
+    background-color: var(--color-navy-card);
+    border-width: 1px;
+    border-color: var(--color-navy-border);
+}
+
+.screen--navy .unity-button.choice-card,
+.screen--navy .unity-button.choice-card:hover,
+.screen--navy .unity-button.choice-card:focus,
+.screen--navy .unity-button.choice-card:hover:focus,
+.screen--navy .unity-button.choice-card:active,
+.screen--navy .unity-button.choice-card:hover:active {
+    background-color: var(--color-navy-card);
+    border-color: var(--color-navy-border);
+}
+
+.screen--navy .unity-button.choice-card.choice-card--selected,
+.screen--navy .unity-button.choice-card.choice-card--selected:hover,
+.screen--navy .unity-button.choice-card.choice-card--selected:focus,
+.screen--navy .unity-button.choice-card.choice-card--selected:active,
+.screen--navy .unity-button.choice-card.choice-card--selected:hover:active {
+    border-color: var(--color-brand-orange);
+}
+
+.screen--navy .choice-card__radio {
+    border-color: var(--color-navy-border);
+}
+
+.screen--navy .choice-card--selected .choice-card__radio {
+    border-color: var(--color-brand-orange);
+}
+
+/* ---- Buttons on navy: primary stays orange; secondary = navy card; quiet links in light orange ---- */
+.screen--navy .unity-button.btn--secondary,
+.screen--navy .unity-button.btn--secondary:hover,
+.screen--navy .unity-button.btn--secondary:focus,
+.screen--navy .unity-button.btn--secondary:hover:focus {
+    background-color: var(--color-navy-card);
+    border-color: var(--color-navy-border);
+    color: var(--color-on-navy);
+}
+
+.screen--navy .unity-button.btn--secondary:active,
+.screen--navy .unity-button.btn--secondary:hover:active,
+.screen--navy .unity-button.btn--secondary:active:focus {
+    background-color: var(--color-navy-pressed);
+}
+
+.screen--navy .unity-button.btn--text,
+.screen--navy .unity-button.btn--text:hover,
+.screen--navy .unity-button.btn--text:focus,
+.screen--navy .unity-button.btn--text:active {
+    color: var(--color-orange-light);
+}
+
+.screen--navy .unity-button.btn--link,
+.screen--navy .unity-button.btn--link:hover,
+.screen--navy .unity-button.btn--link:focus,
+.screen--navy .unity-button.btn--link:active {
+    color: var(--color-on-navy-secondary);
+}
+
+.screen--navy .unity-button.icon-button:active,
+.screen--navy .unity-button.icon-button:hover:active {
+    background-color: var(--color-icon-on-navy);
+}
+
+/* ---- The Spark: breathing in a soft orange glow ---- */
+.spark-hero {
+    width: 168px;
+    height: 168px;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    margin: var(--space-s) 0 var(--space-m) 0;
+}
+
+.spark-hero__art {
+    width: 128px;
+    height: 128px;
+}
+
+.spark-hero--small {
+    width: 104px;
+    height: 104px;
+}
+
+.spark-hero--small .spark-hero__art {
+    width: 76px;
+    height: 76px;
+}
+
+.spark-hero--header {
+    width: 88px;
+    height: 88px;
+    margin: 0 0 var(--space-s) 0;
+}
+
+.spark-hero--header .spark-hero__art {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 0;
+}
+
+.keyboard-open .spark-hero--header {
+    display: none;   /* forms: room for the fields while typing */
+}
+
+/* "Satsang Spark": two words, "Spark" in orange; wraps only between the words. */
+.brand-title {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.brand-title__word {
+    font-size: var(--font-display);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-on-navy);
+    -unity-text-align: middle-center;
+    margin: 0 6px;
+}
+
+.brand-title__word--accent {
+    color: var(--color-brand-orange);
+}
+
+/* ---- Language toggle "English | ગુજરાતી" (Welcome, top right) ---- */
+.lang-toggle {
+    flex-direction: row;
+    padding: 3px;
+    border-radius: 22px;
+    border-width: 1px;
+    border-color: var(--color-navy-border);
+    background-color: var(--color-navy-card);
+}
+
+.unity-button.lang-toggle__option,
+.unity-button.lang-toggle__option:hover,
+.unity-button.lang-toggle__option:focus,
+.unity-button.lang-toggle__option:hover:focus,
+.unity-button.lang-toggle__option:active,
+.unity-button.lang-toggle__option:hover:active {
+    min-height: 38px;
+    min-width: 76px;
+    margin: 0;
+    padding: 0 var(--space-m);
+    border-width: 0;
+    border-radius: 19px;
+    background-color: var(--color-transparent);
+    color: var(--color-on-navy-secondary);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    transition-property: background-color, color;
+    transition-duration: var(--motion-select);
+}
+
+.unity-button.lang-toggle__option.lang-toggle__option--selected,
+.unity-button.lang-toggle__option.lang-toggle__option--selected:hover,
+.unity-button.lang-toggle__option.lang-toggle__option--selected:focus,
+.unity-button.lang-toggle__option.lang-toggle__option--selected:active {
+    background-color: var(--color-navy-selected);
+    color: var(--color-on-navy);
+}
+
+/* ---- Welcome cards: icon circle, title + description, chevron ---- */
+.welcome__cards {
+    margin-top: var(--space-l);
+}
+
+.unity-button.welcome-card,
+.unity-button.welcome-card:hover,
+.unity-button.welcome-card:focus,
+.unity-button.welcome-card:hover:focus,
+.unity-button.welcome-card:active,
+.unity-button.welcome-card:hover:active {
+    flex-direction: row;
+    align-items: center;
+    min-height: 96px;
+    margin: 0 0 var(--space-m) 0;
+    padding: var(--space-m);
+    border-radius: var(--radius-brand-card);
+    border-width: 1px;
+    border-color: var(--color-navy-border);
+    background-color: var(--color-navy-card);
+    white-space: normal;
+    transition-property: scale, background-color, border-color;
+    transition-duration: var(--motion-press);
+    transition-timing-function: ease-out-cubic;
+}
+
+.unity-button.welcome-card:active,
+.unity-button.welcome-card:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-orange-glow);
+}
+
+/* Sign Up: the main call to action (orange gradient from BrandArt, soft orange glow). */
+.unity-button.welcome-card.welcome-card--primary,
+.unity-button.welcome-card.welcome-card--primary:hover,
+.unity-button.welcome-card.welcome-card--primary:focus,
+.unity-button.welcome-card.welcome-card--primary:hover:focus {
+    border-width: 0;
+    background-color: var(--color-brand-orange);
+}
+
+.unity-button.welcome-card.welcome-card--primary:active,
+.unity-button.welcome-card.welcome-card--primary:hover:active {
+    border-width: 0;
+    -unity-background-image-tint-color: var(--color-orange-glow);
+}
+
+.brand-glow-card > .shadow-layer--glow {
+    opacity: 1;   /* always on (not a selection) */
+}
+
+.welcome-card__icon {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    margin-right: var(--space-m);
+    border-radius: var(--radius-circle);
+    background-color: var(--color-icon-on-navy);
+    align-items: center;
+    justify-content: center;
+}
+
+.welcome-card--primary .welcome-card__icon {
+    background-color: var(--color-icon-on-orange);
+}
+
+.welcome-card__glyph {
+    width: 28px;
+    height: 28px;
+}
+
+.welcome-card__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.welcome-card__title {
+    font-size: var(--font-heading);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-on-navy);
+    -unity-text-align: middle-left;
+}
+
+.welcome-card__desc {
+    margin-top: 2px;
+    font-size: var(--font-small);
+    color: var(--color-on-navy-secondary);
+    -unity-text-align: middle-left;
+}
+
+.welcome-card--primary .welcome-card__desc {
+    color: var(--color-on-navy);
+}
+
+.welcome-card__chevron {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-left: var(--space-s);
+}
+
+/* ---- Explore ---- */
+.explore-benefit {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-s);
+}
+
+.explore-benefit__icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    margin-right: var(--space-m);
+    border-radius: var(--radius-circle);
+    background-color: var(--color-orange-soft);
+    align-items: center;
+    justify-content: center;
+}
+
+.explore-benefit__glyph {
+    width: 20px;
+    height: 20px;
+}
+
+.explore-benefit__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    color: var(--color-on-navy);
+    font-size: var(--font-body);
+    -unity-text-align: middle-left;
+}
+
+.chip--explore {
+    background-color: var(--color-orange-soft);
+    border-width: 1px;
+    border-color: var(--color-brand-orange);
+    color: var(--color-orange-glow);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.screen--navy .chip--mode {
+    background-color: var(--color-navy-card);
+    border-color: var(--color-navy-border);
+    color: var(--color-on-navy);
+}
+
+/* ---- Light form screens (Sign Up, Login): a navy header card, navy headings ---- */
+.brand-header {
+    align-items: stretch;
+    padding: var(--space-l) var(--space-m);
+    border-radius: var(--radius-brand-card);
+    background-color: var(--color-navy);
+}
+
+.brand-header .title {
+    color: var(--color-on-navy);
+}
+
+.brand-header .body,
+.brand-header .text-secondary {
+    color: var(--color-on-navy-secondary);
+}
+
+.screen--light .heading,
+.screen--light .section-label,
+.screen--light .field-label {
+    color: var(--color-navy);
+}
+
+.screen--light .title {
+    color: var(--color-navy);
+}
+
+.screen--light .brand-header .title {
+    color: var(--color-on-navy);
 }

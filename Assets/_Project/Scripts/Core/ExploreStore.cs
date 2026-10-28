@@ -1,0 +1,145 @@
+using System;
+using System.Globalization;
+using Newtonsoft.Json;
+using SatsangSpark.Localization;
+
+namespace SatsangSpark.Core
+{
+    /// <summary>
+    /// The Explore profile: someone trying the app without an account. Kept on this device only (nothing is sent to
+    /// the server) and holds no personal data: a nickname (same format as a username, never checked with the server),
+    /// one of the 16 avatars, the language, the path and when it was made. No email, birthday or real name.
+    /// </summary>
+    public sealed class ExploreProfile
+    {
+        public string nickname;
+        public int avatarId;
+        public string language;
+        public string mode;
+        public string createdAt;   // ISO 8601 UTC
+    }
+
+    /// <summary>What an Explore user brings into a new account (see <see cref="IExploreHandover"/>).</summary>
+    public sealed class ExploreHandover
+    {
+        public string SuggestedUsername;   // the nickname; still checked with the server in Profile setup
+        public int AvatarId;
+        public string Language;
+        public string Mode;
+    }
+
+    /// <summary>
+    /// Moving Explore data into a new account at sign-up (startup flow decision, Oct 2026).
+    /// TODO(startup flow, later step): implement when sign-up from Explore is wired:
+    ///   1. before Register: <see cref="Prepare"/> (null when there is no Explore profile);
+    ///   2. Profile setup: pre-fill the username with SuggestedUsername (live server check as usual) and select AvatarId;
+    ///      Mode: pre-select Mode; the account and profile get Language (UserSettings);
+    ///   3. once POST /me/profile succeeded: <see cref="Complete"/> deletes the local Explore profile.
+    /// Nothing is sent before the user has an account; if sign-up is abandoned the Explore profile stays.
+    /// </summary>
+    public interface IExploreHandover
+    {
+        ExploreHandover Prepare();
+        void Complete();
+    }
+
+    /// <summary>The device store of the Explore profile (plain device storage: no personal data in it).</summary>
+    public sealed class ExploreStore : IExploreHandover
+    {
+        public const string Key = "ss_explore_profile";
+
+        readonly IKeyValueStore store;
+        ExploreProfile current;
+        bool loaded;
+
+        /// <summary>Created, changed or deleted.</summary>
+        public event Action Changed;
+
+        public ExploreStore(IKeyValueStore store) { this.store = store; }
+
+        /// <summary>The Explore profile on this device, or null.</summary>
+        public ExploreProfile Current
+        {
+            get
+            {
+                if (!loaded)
+                {
+                    current = Load();
+                    loaded = true;
+                }
+                return current;
+            }
+        }
+
+        public bool Exists => Current != null;
+
+        /// <summary>Saves a new Explore profile. The nickname follows the username rules (checked on the device only).</summary>
+        public ExploreProfile Create(string nickname, int avatarId, string language, DateTime utcNow)
+        {
+            var clean = UsernameRules.Clean(nickname);
+            if (UsernameRules.Validate(clean) != null) throw new ArgumentException("Invalid nickname.", nameof(nickname));
+            if (avatarId <= 0) throw new ArgumentException("Choose an avatar.", nameof(avatarId));
+            Save(new ExploreProfile
+            {
+                nickname = clean,
+                avatarId = avatarId,
+                language = Loc.HasLanguage(language) ? language : Loc.English,
+                mode = UserSettings.Satsang,   // default path; changeable in Explore Settings
+                createdAt = utcNow.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+            });
+            return current;
+        }
+
+        public void SetMode(string mode)
+        {
+            if (Current == null || !UserSettings.IsValidMode(mode) || Current.mode == mode) return;
+            Current.mode = mode;
+            Save(Current);
+        }
+
+        public void SetLanguage(string language)
+        {
+            if (Current == null || !Loc.HasLanguage(language) || Current.language == language) return;
+            Current.language = language;
+            Save(Current);
+        }
+
+        /// <summary>"Leave Explore mode": everything of the Explore profile is deleted from this device.</summary>
+        public void Clear()
+        {
+            store.Delete(Key);
+            current = null;
+            loaded = true;
+            Changed?.Invoke();
+        }
+
+        public ExploreHandover Prepare()
+        {
+            var p = Current;
+            if (p == null) return null;
+            return new ExploreHandover { SuggestedUsername = p.nickname, AvatarId = p.avatarId, Language = p.language, Mode = p.mode };
+        }
+
+        public void Complete() => Clear();
+
+        void Save(ExploreProfile profile)
+        {
+            store.Set(Key, JsonConvert.SerializeObject(profile));
+            current = profile;
+            loaded = true;
+            Changed?.Invoke();
+        }
+
+        ExploreProfile Load()
+        {
+            var json = store.Get(Key);
+            if (string.IsNullOrEmpty(json)) return null;
+            try
+            {
+                var p = JsonConvert.DeserializeObject<ExploreProfile>(json);
+                return p != null && UsernameRules.Validate(p.nickname) == null && p.avatarId > 0 ? p : null;
+            }
+            catch (JsonException) { return null; }
+        }
+    }
+}

@@ -34,6 +34,9 @@ namespace SatsangSpark.Core
 
         public event Action ModeChanged;
 
+        /// <summary>A language was chosen and saved on the device (the Explore profile follows it).</summary>
+        public event Action<string> LanguageSaved;
+
         public UserSettings(IKeyValueStore store, IAccountApi account)
         {
             this.store = store;
@@ -77,6 +80,7 @@ namespace SatsangSpark.Core
             if (!Loc.HasLanguage(language)) throw new ArgumentException($"Unknown language '{language}'.", nameof(language));
             store.Set(LanguageKey, language);
             Loc.SetLanguage(language);
+            LanguageSaved?.Invoke(language);
             if (account.Current == null) return Task.CompletedTask;
             store.Set(PendingLanguageKey, language);
             return SyncLanguage();

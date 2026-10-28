@@ -1,0 +1,42 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ProfileSetup.uss" />
+    <!-- Navy brand screen. Explore setup asks for nothing personal: a nickname and an avatar only. -->
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <!-- Step 1: nickname (username format; checked on the device only, never sent) -->
+        <ui:VisualElement name="step-nickname" class="screen__content screen__content--brand auth__content">
+            <ui:Label name="step-label-1" class="small text-center profile-setup__step" />
+            <ui:Label text="#explore.nickname_title" class="title text-center" />
+            <ui:Label text="#explore.nickname_hint" class="body text-center text-secondary" />
+
+            <ui:VisualElement class="card form-card">
+                <ui:TextField name="nickname" label="#explore.nickname_label" placeholder-text="#profile_setup.username_placeholder" class="input" />
+                <ui:Label name="nickname-error" class="input__error" />
+                <ui:VisualElement class="profile-setup__rules">
+                    <ui:Label text="#profile_setup.rule_length" class="input__hint profile-setup__rule" />
+                    <ui:Label text="#profile_setup.rule_characters" class="input__hint profile-setup__rule" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Button name="next-button" text="#common.continue" class="btn" />
+        </ui:VisualElement>
+
+        <!-- Step 2: avatar (the 16 fixed avatars, no server needed) -->
+        <ui:VisualElement name="step-avatar" class="screen__content screen__content--brand auth__content no-stagger is-hidden" style="display: none;">
+            <ui:Label name="step-label-2" class="small text-center profile-setup__step" />
+            <ui:Label text="#profile_setup.avatar_title" class="title text-center" />
+
+            <ui:VisualElement class="profile-setup__preview">
+                <ui:VisualElement name="preview-slot" class="profile-setup__preview-avatar" />
+                <ui:Label name="preview-name" class="heading text-center profile-setup__preview-name" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="card profile-setup__avatars">
+                <ui:VisualElement name="avatar-grid" />
+            </ui:VisualElement>
+
+            <ui:Button name="start-button" text="#explore.start" class="btn" />
+            <ui:Button name="change-nickname" text="#explore.change_nickname" class="btn btn--text" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

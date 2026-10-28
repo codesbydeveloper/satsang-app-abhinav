@@ -1,18 +1,21 @@
 .welcome__content {
-    padding-top: 64px;
+    padding-top: var(--space-m);
 }
 
-.welcome__hero {
+.welcome__top {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+.welcome__heading {
     align-items: stretch;
-    margin-bottom: var(--space-xl);
+    margin-bottom: var(--space-s);
 }
 
-.welcome__tagline {
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    color: var(--color-gold);
-    letter-spacing: 1px;
+.welcome__welcome-to {
+    margin-bottom: 0;
 }
 
-.welcome__actions {
-    align-items: stretch;
+.welcome__subtitle {
+    margin-top: var(--space-s);
 }

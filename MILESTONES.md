@@ -134,6 +134,25 @@
 - [ ] iPhone (needs a Mac with Xcode): `SecureStore.mm` compiles, login survives a restart, reinstall → logged out, log out clears the Keychain item
 - [ ] Production URL from Loyadham / hosting; confirm hardware statistics can stay off with the project's Unity licence
 
+### Startup flow, Steps A + B – brand, Welcome, Explore mode (branch `m1/startup-flow`, client change 28 Oct 2026; app only, no backend change)
+- [x] Brand colours in one place (Theme.uss `--color-navy*`, `--color-brand-orange`, `--color-orange-*`, `--color-on-navy*`, `--color-content-bg` = `AnimationConfig`; test); exact client codes still to come
+- [x] The Spark: vector placeholder (4 curved points, orange → gold, bright centre, soft glow, breathing); `Art/spark.png` / `Art/logo.png` replace it when Om delivers
+- [x] Splash: deep navy gradient, breathing Spark, "Satsang Spark" ("Spark" in orange); never delays boot; navy backdrop, so no cream flash between navy screens
+- [x] Language: first screen on first launch, navy, two large cards with orange selection glow, orange Continue
+- [x] Welcome: navy gradient + orange glow + slow embers, "English | ગુજરાતી" toggle (switches every text at once), breathing Spark, "Welcome to Satsang Spark", three cards (Explore / Sign Up orange gradient + glow / Login) staggering in, press = soft scale + highlight; Sign Up → existing account-type step, Login → existing Login; centred max 480 dp on tablets
+- [x] Navy header card + light #F7F8FC background on Sign Up (account type, birthday, form) and Login; forms unchanged
+- [x] Explore info (navy): the agreed text + 5 benefit icons (icons instead of emoji: Noto Sans has none), "Sign Up & Get 100 Sparks" → Register, "Continue Exploring" → setup
+- [x] Explore setup: nickname (username rules, device check only, "Only this nickname is shown") → avatar (16, no server) → Start; nothing personal asked or sent
+- [x] Explore profile on the device only (`ExploreStore`: nickname, avatarId, language, mode default Satsang, createdAt); restart → Explore Home (also offline; an account session wins)
+- [x] Explore Home (root, Back → exit prompt): avatar, nickname, "Explore mode" chip, path, sign-up banner, Sparks / Leaderboard tiles → "Coming in Milestone 2", coming-soon card
+- [x] Explore Settings: Language, Path (device only), Privacy Policy / Terms (parental gate), Open-source notices, Create account, Leave Explore mode (confirm → deleted → Welcome); no password / PIN / delete-account items
+- [x] `IExploreHandover` (Prepare / Complete) + TODO for moving Explore data into a new account at sign-up
+- [x] Editor menu **Satsang Spark → Dev → Reset to First Launch**
+- [x] EditMode tests (`StartupFlowTests`, `DesignMotionTests`, `SecurityTests`): first launch → Language → Welcome, Welcome routing + layout, Explore info / setup / settings, Explore store (save, restart, rules, no personal data, leave, handover), brand colours, keys in en + gu without emoji, nickname never logged; compiled with Unity's Roslyn; key / art checks run on the files
+- [ ] Test Runner green in Unity; checked on the phone (English + Gujarati, phone + tablet/landscape)
+- [ ] Not built yet (later steps): Explore → account hand-over wiring; first/last name and gender at sign-up (backend first); Sparks (Milestone 2)
+- [ ] Gujarati texts reviewed by Loyadham; exact brand colour codes from the client; Om's Spark / logo / icon artwork
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending

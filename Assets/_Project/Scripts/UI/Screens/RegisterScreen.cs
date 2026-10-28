@@ -31,6 +31,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/Register";
 
+        protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form (startup brand)
+
         protected override void OnCreate()
         {
             SetText(Q<Label>("subtitle"), IsParent ? "register.parent_subtitle" : "register.independent_subtitle");

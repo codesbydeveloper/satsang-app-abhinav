@@ -1,9 +1,4 @@
-.splash__art {
-    width: 128px;
-    height: 128px;
-    margin-bottom: var(--space-l);
-}
-
 .splash__title {
-    align-self: center;   /* shrink to the text so the shimmer crosses the words, not the whole width */
+    align-self: center;   /* shrink to the words so the shimmer crosses them, not the whole width */
+    margin-bottom: var(--space-s);
 }

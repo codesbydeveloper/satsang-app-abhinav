@@ -17,13 +17,14 @@ namespace SatsangSpark.UI
         readonly Color color;
         readonly float blur, offsetY;
 
-        public enum Kind { Card, Glow, PrimaryButton, SecondaryButton }
+        public enum Kind { Card, Glow, PrimaryButton, SecondaryButton, BrandGlow }
 
         public static ShadowLayer Create(Kind kind)
         {
             switch (kind)
             {
                 case Kind.Glow: return new ShadowLayer(AnimationConfig.Glow, AnimationConfig.GlowBlur, 0f, true);
+                case Kind.BrandGlow: return new ShadowLayer(AnimationConfig.BrandGlow, AnimationConfig.GlowBlur, 0f, true);   // orange, on navy
                 case Kind.PrimaryButton:
                     return new ShadowLayer(AnimationConfig.PrimaryButtonShadow, AnimationConfig.ButtonShadowBlur, AnimationConfig.ButtonShadowOffsetY, false);
                 case Kind.SecondaryButton:
@@ -52,7 +53,7 @@ namespace SatsangSpark.UI
         /// <summary>Adds a shadow (once per shadow/glow) as the first child of <paramref name="host"/>.</summary>
         public static void Attach(VisualElement host, Kind kind = Kind.Card)
         {
-            bool glow = kind == Kind.Glow;
+            bool glow = kind == Kind.Glow || kind == Kind.BrandGlow;
             foreach (var child in host.Children())
                 if (child is ShadowLayer existing && existing.ClassListContains(GlowClassName) == glow) return;
             host.Insert(0, Create(kind));

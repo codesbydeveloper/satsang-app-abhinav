@@ -9,6 +9,7 @@ namespace SatsangSpark.UI
     /// A few golden dots and petals drifting slowly upwards at low opacity, behind a screen's content. Reusable:
     /// put &lt;ui:VisualElement class="ambient-background" /&gt; as the first child of a screen. Cheap: 9 small
     /// static meshes moved by translate ~30 times a second, only while on screen. Reduce motion: they stay still.
+    /// On navy brand screens (inside .screen--navy) they are slow, soft orange embers instead.
     /// </summary>
     public static class AmbientBackground
     {
@@ -26,14 +27,15 @@ namespace SatsangSpark.UI
             host.pickingMode = PickingMode.Ignore;
             var rng = new Random(host.name?.GetHashCode() ?? 7);
             var particles = new List<Particle>();
+            bool embers = Brand.IsNavy(host);
             for (int i = 0; i < AnimationConfig.AmbientParticles; i++)
             {
                 float size = 6f + (float)rng.NextDouble() * 10f;
-                var el = new ArtElement(i % 3 == 0 ? "petal" : "glow", size);
+                var el = new ArtElement(embers ? "ember" : i % 3 == 0 ? "petal" : "glow", size);
                 el.style.position = Position.Absolute;
                 el.style.left = 0;
                 el.style.top = 0;
-                el.style.opacity = 0.12f + (float)rng.NextDouble() * 0.2f;
+                el.style.opacity = (embers ? 0.25f : 0.12f) + (float)rng.NextDouble() * (embers ? 0.3f : 0.2f);   // embers: a little brighter on navy
                 host.Add(el);
                 particles.Add(new Particle
                 {

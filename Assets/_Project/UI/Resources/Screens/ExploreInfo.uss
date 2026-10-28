@@ -1,0 +1,40 @@
+.explore-info__content {
+    padding-top: var(--space-l);
+}
+
+.explore-info__compass {
+    width: 56px;
+    height: 56px;
+}
+
+.explore-info__create {
+    margin-top: var(--space-m);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.explore-info__warning {
+    margin-top: var(--space-m);
+}
+
+/* Label + a small Spark inside the orange button ("Sign Up & Get 100 Sparks" ✨). */
+.unity-button.explore-info__signup,
+.unity-button.explore-info__signup:hover,
+.unity-button.explore-info__signup:active {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.explore-info__signup-text {
+    color: var(--color-on-primary);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    flex-shrink: 1;
+}
+
+.explore-info__signup-spark {
+    width: 24px;
+    height: 24px;
+    margin-left: var(--space-s);
+    flex-shrink: 0;
+}
