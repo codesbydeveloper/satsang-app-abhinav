@@ -1920,6 +1920,31 @@
     -unity-text-align: middle-left;
 }
 
+/* "100 Sparks reserved" (Home): our Spark icon + text in an orange pill. */
+.chip.chip--sparks {
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--color-orange-soft);
+    border-width: 1px;
+    border-color: var(--color-brand-orange);
+}
+
+.chip__icon {
+    width: 18px;
+    height: 18px;
+    margin-right: var(--space-xs);
+}
+
+.chip__text {
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-primary-pressed);
+}
+
+.screen--navy .chip--sparks .chip__text {
+    color: var(--color-orange-glow);
+}
+
 .chip--explore {
     background-color: var(--color-orange-soft);
     border-width: 1px;

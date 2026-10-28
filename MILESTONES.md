@@ -160,6 +160,7 @@
 
 ### Startup flow, Step C – Sign Up fields + 100 Sparks (app `m1/startup-flow`, backend `m1/signup-fields`)
 - [x] (b) "Your details" for both account types: first name, last name (backend rules mirrored), gender chips (Male / Female / Prefer not to say), "Private — only your username is shown to others."; independent order Birthday → Details → Email/password, parent Details → Email/password (+ 18+); server field errors return to the details step; phone field removed from Sign Up; en + gu
+- [x] (c) After email verification: "You've earned 100 Sparks!" (navy, big breathing Spark with glow, +100 count-up, celebration, our Spark icon instead of an emoji, "Your Sparks will be ready when Sparks launch.") → Continue → signed-in start (Profile setup / "Who is playing?"); Home shows "100 Sparks reserved" from `GET /me` `signupBonus` (pending; not while a parent's child plays)
 - [ ] Gujarati texts reviewed by Loyadham; exact brand colour codes from the client; Om's Spark / logo / icon artwork
 
 ### Features

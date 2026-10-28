@@ -99,6 +99,21 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
+    /// "Receive 100 Sparks" for signing up (client change, Oct 2026). The server reserves it when the email is verified
+    /// (GET /me signupBonus, status "pending") and credits it to the Sparks ledger in Milestone 2.
+    /// </summary>
+    public static class SignupBonus
+    {
+        /// <summary>What the Sign Up and reward screens promise (the server's SIGNUP_BONUS_SPARKS).</summary>
+        public const int Sparks = 100;
+
+        /// <summary>Home's "100 Sparks reserved" chip: a pending bonus, and not while a parent's child plays (the bonus
+        /// belongs to the account owner).</summary>
+        public static bool ShowReservedChip(SignupBonusView bonus, bool childPlaying) =>
+            bonus != null && bonus.status == "pending" && bonus.sparks > 0 && !childPlaying;
+    }
+
+    /// <summary>
     /// "Your details" from Sign Up (both account types): the account owner's first name, last name and gender.
     /// Private like the date of birth (only the username is public): sent only with POST /auth/register, returned
     /// only by GET /me, never shown to others and never logged. <see cref="ToString"/> hides the values.

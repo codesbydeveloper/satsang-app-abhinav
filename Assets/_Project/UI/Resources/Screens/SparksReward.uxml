@@ -1,0 +1,20 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="SparksReward.uss" />
+    <!-- Navy brand celebration after the email is verified ("Receive 100 Sparks"). No emoji: our Spark icon. -->
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand reward__content">
+            <ui:VisualElement name="reward-spark" class="spark-hero reward__spark">
+                <ui:VisualElement class="brand-glow" />
+                <ui:VisualElement name="reward-spark-art" class="art art--spark spark-hero__art" />
+            </ui:VisualElement>
+            <ui:Label name="reward-amount" class="reward__amount" />
+            <ui:VisualElement class="reward__title-row">
+                <ui:Label name="reward-title" class="title text-center reward__title" />
+                <ui:VisualElement class="art art--spark reward__title-icon" />
+            </ui:VisualElement>
+            <ui:Label text="#reward.subtitle" class="body text-center text-secondary reward__subtitle" />
+            <ui:Button name="continue-button" text="#common.continue" class="btn reward__continue" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

@@ -58,3 +58,9 @@
     justify-content: flex-end;
     margin-bottom: var(--space-xs);
 }
+
+/* "100 Sparks reserved" under the profile card (Theme.uss .chip--sparks). */
+.chip.home__sparks {
+    align-self: center;
+    margin-top: var(--space-s);
+}

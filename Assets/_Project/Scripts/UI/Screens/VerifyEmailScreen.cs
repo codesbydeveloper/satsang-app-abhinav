@@ -63,7 +63,7 @@ namespace SatsangSpark.UI.Screens
                     if (string.IsNullOrEmpty(session?.accessToken))
                         App.Screens.Replace(new LoginScreen(email));   // no tokens: log in with the email filled
                     else
-                        App.ShowSignedInStart();
+                        App.Screens.ResetTo(new SparksRewardScreen());   // "You've earned 100 Sparks!" → signed-in start
                 }).ExecuteLater(AnimationConfig.ReduceMotion ? 200 : CelebrateMs);
             }
             catch (ApiException e)

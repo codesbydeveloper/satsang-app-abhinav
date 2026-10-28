@@ -1,0 +1,44 @@
+/* "You've earned 100 Sparks!" (SparksRewardScreen, navy brand). Spark hero: Theme.uss (.spark-hero). */
+.reward__content {
+    justify-content: center;
+    flex-grow: 1;
+}
+
+.reward__spark {
+    margin-top: var(--space-xl);
+}
+
+/* "+100": the count-up (Motion.CountUp), brand orange. */
+.reward__amount {
+    font-size: var(--font-title);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-brand-orange);
+    -unity-text-align: middle-center;
+    margin-bottom: var(--space-s);
+}
+
+/* The title with our Spark icon after it (instead of an emoji); the icon moves under the text if it does not fit. */
+.reward__title-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+}
+
+.reward__title {
+    flex-shrink: 1;
+}
+
+.reward__title-icon {
+    width: 28px;
+    height: 28px;
+    margin-left: var(--space-s);
+}
+
+.reward__subtitle {
+    margin: var(--space-m) 0 var(--space-xl) 0;
+}
+
+.reward__continue {
+    align-self: stretch;
+}

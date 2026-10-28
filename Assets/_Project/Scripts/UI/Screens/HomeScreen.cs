@@ -16,7 +16,10 @@ namespace SatsangSpark.UI.Screens
         VisualElement profileCard;
         AvatarImage avatar;
         AgeGroupBadge ageBadge;
-        Label username, modePill, parentMode;
+        Label username, modePill, parentMode, sparksText;
+        VisualElement sparksChip;
+        SatsangSpark.Networking.SignupBonusView bonus;   // GET /me, once per Home; null until known (offline: hidden)
+        bool bonusLoading;
         Button switchButton;
 
         protected override string UxmlPath => "Screens/Home";
@@ -29,6 +32,9 @@ namespace SatsangSpark.UI.Screens
             username = Q<Label>("username");
             modePill = Q<Label>("mode-pill");
             parentMode = Q<Label>("parent-mode");
+            sparksChip = Q<VisualElement>("sparks-reserved");
+            sparksText = Q<Label>("sparks-reserved-text");
+            sparksChip.style.display = DisplayStyle.None;
             avatar = new AvatarImage();
             Q<VisualElement>("avatar-slot").Add(avatar);
             ageBadge = new AgeGroupBadge();
@@ -48,7 +54,22 @@ namespace SatsangSpark.UI.Screens
             App.Settings.ModeChanged -= Refresh;
         }
 
-        protected override void OnShow() => Refresh();
+        protected override void OnShow()
+        {
+            Refresh();
+            LoadBonus();
+        }
+
+        /// <summary>The reserved sign-up bonus from GET /me (once; a failure, e.g. offline, just keeps the chip hidden).</summary>
+        async void LoadBonus()
+        {
+            if (bonus != null || bonusLoading) return;
+            bonusLoading = true;
+            try { bonus = (await App.Auth.GetMe())?.account?.signupBonus; }
+            catch (System.Exception) { bonus = null; }
+            finally { bonusLoading = false; }
+            if (Root?.panel != null) Refresh();
+        }
 
         void Refresh()
         {
@@ -58,6 +79,9 @@ namespace SatsangSpark.UI.Screens
             profileCard.style.display = hasProfile ? DisplayStyle.Flex : DisplayStyle.None;
             parentMode.style.display = hasProfile ? DisplayStyle.None : DisplayStyle.Flex;
             switchButton.style.display = buttons.Switch ? DisplayStyle.Flex : DisplayStyle.None;
+            bool showBonus = SignupBonus.ShowReservedChip(bonus, profile != null && profile.isChild);
+            sparksChip.style.display = showBonus ? DisplayStyle.Flex : DisplayStyle.None;
+            if (showBonus) SetText(sparksText, "home.sparks_reserved", bonus.sparks.ToString());
             if (!hasProfile) return;
 
             username.text = profile.username;   // the user's own text, not a translation

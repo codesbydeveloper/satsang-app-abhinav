@@ -21,6 +21,11 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="parent-mode" text="#home.parent_mode" class="body text-secondary home__line" />
+            <!-- "100 Sparks reserved" (GET /me signupBonus, pending until Sparks launch in Milestone 2). Hidden until known. -->
+            <ui:VisualElement name="sparks-reserved" class="chip chip--sparks home__sparks">
+                <ui:VisualElement class="art art--spark chip__icon" />
+                <ui:Label name="sparks-reserved-text" class="chip__text" />
+            </ui:VisualElement>
 
             <ui:VisualElement class="card home__card">
                 <ui:VisualElement class="art art--logo home__art" />

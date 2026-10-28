@@ -14,6 +14,26 @@ namespace SatsangSpark.Networking
         public string language;           // "en" | "gu" (the backend field is "language", not "preferredLanguage")
         public bool emailVerified;
         public bool parentPinSet;
+        // GET /me only (the owner's own view; never in login / refresh responses). Private: never shown to others, never logged.
+        public string firstName;
+        public string lastName;
+        public string gender;
+        public SignupBonusView signupBonus;   // null before the email is verified (and for older accounts)
+    }
+
+    /// <summary>"Receive 100 Sparks" for signing up: reserved at email verification, credited in Milestone 2.</summary>
+    public class SignupBonusView
+    {
+        public int sparks;
+        public string status;             // "pending" | "credited"
+    }
+
+    /// <summary>GET /me.</summary>
+    public class MeResponse
+    {
+        public AccountView account;
+        public List<ProfileView> profiles;
+        public long? activeProfileId;
     }
 
     /// <summary>PATCH /profiles/{id}. Null fields are not sent. The PIN is only needed when a parent edits a child from parent mode.</summary>

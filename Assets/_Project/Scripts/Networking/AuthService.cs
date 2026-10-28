@@ -24,6 +24,9 @@ namespace SatsangSpark.Networking
         public async Task<AvatarList> GetAvatars() => await api.Get<AvatarList>("/avatars", false);
         public Task<UsernameCheck> CheckUsername(string name) => api.Get<UsernameCheck>("/usernames/check?username=" + Uri.EscapeDataString(name), false);
 
+        /// <summary>GET /me: the account (with the owner's private details and the reserved sign-up bonus) and its profiles.</summary>
+        public Task<MeResponse> GetMe() => api.Get<MeResponse>("/me");
+
         public Task<RegisterResponse> Register(RegisterRequest r) => api.Post<RegisterResponse>("/auth/register", r, false);
         public Task<AuthResponse> VerifyEmail(string email, string code) => SignedIn(Store(api.Post<AuthResponse>("/auth/verify-email", new { email, code }, false)));
         public Task ResendCode(string email) => api.Post<object>("/auth/resend-code", new { email }, false);
