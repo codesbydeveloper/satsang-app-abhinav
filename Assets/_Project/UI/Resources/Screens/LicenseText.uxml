@@ -2,8 +2,11 @@
     <Style src="OpenSource.uss" />
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content">
-            <ui:Label name="name" class="title" />
-            <ui:Label name="license" class="body text-secondary" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="name" class="title" />
+                <ui:Label name="license" class="body text-secondary" />
+            </ui:VisualElement>
             <ui:Label text="#licenses.english_only" class="small text-secondary" />
             <ui:VisualElement class="card">
                 <ui:Label name="text" class="license__text" />

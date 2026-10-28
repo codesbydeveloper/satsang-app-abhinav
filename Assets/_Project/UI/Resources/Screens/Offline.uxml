@@ -1,9 +1,12 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Offline.uss" />
     <ui:VisualElement class="screen__content screen__content--center">
-        <ui:VisualElement class="art art--offline art--illustration" />
-        <ui:Label text="#offline.title" class="title text-center" />
-        <ui:Label text="#offline.message" class="body text-center text-secondary" />
+        <!-- Brand header (navy card, like Login). -->
+        <ui:VisualElement class="brand-header brand-fill-navy">
+            <ui:VisualElement class="art art--offline art--illustration" />
+            <ui:Label text="#offline.title" class="title text-center" />
+            <ui:Label text="#offline.message" class="body text-center text-secondary" />
+        </ui:VisualElement>
         <ui:Button name="retry-button" text="#common.try_again" class="btn offline__button" />
     </ui:VisualElement>
 </ui:UXML>

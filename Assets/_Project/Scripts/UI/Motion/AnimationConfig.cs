@@ -54,16 +54,16 @@ namespace SatsangSpark.UI
             return t < 0.5f ? 4f * t * t * t : 1f - Mathf.Pow(-2f * t + 2f, 3f) / 2f;
         }
 
-        // ---- Colours (approximate until Om sends exact codes; keep equal to Theme.uss) ----
-        public static readonly Color Background = Hex("#FFF6E5");      // --color-bg
+        // ---- Colours (brand since Oct 2026: light #F7F8FC, navy text, orange accents; keep equal to Theme.uss) ----
+        public static readonly Color Background = Hex("#F7F8FC");      // --color-bg (light, brand)
         public static readonly Color Surface = Hex("#FFFFFF");         // --color-surface
-        public static readonly Color Peach = Hex("#FFE3C2");           // --color-peach
-        public static readonly Color Primary = Hex("#F47B20");         // --color-primary (saffron)
+        public static readonly Color Peach = Hex("#E3E8F2");           // --color-peach (soft navy tint; name kept)
+        public static readonly Color Primary = Hex("#F47B20");         // --color-primary (brand orange)
         public static readonly Color PrimaryPressed = Hex("#D9661A");  // --color-primary-pressed
-        public static readonly Color Gold = Hex("#E8B04A");            // --color-gold
-        public static readonly Color GoldGlow = Hex("#FFD27A");        // --color-gold-glow
-        public static readonly Color Text = Hex("#3B2314");            // --color-text (deep brown)
-        public static readonly Color TextSecondary = Hex("#8A6A52");   // --color-text-secondary
+        public static readonly Color Gold = Hex("#FF9A3C");            // --color-gold (accent: brand orange-light; name kept)
+        public static readonly Color GoldGlow = Hex("#FFB25B");        // --color-gold-glow (brand orange-glow)
+        public static readonly Color Text = Hex("#14254A");            // --color-text (navy)
+        public static readonly Color TextSecondary = Hex("#5B6785");   // --color-text-secondary (navy-grey)
         public static readonly Color Success = Hex("#4CAF7A");         // --color-success
         public static readonly Color Error = Hex("#E06A5A");           // --color-error
 
@@ -81,7 +81,7 @@ namespace SatsangSpark.UI
         /// <summary>Orange selection glow on navy (language cards, Sign Up card).</summary>
         public static readonly Color BrandGlow = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, 0.70f);
 
-        // Shadows: warm brown at ~10 %, never black. Glow: gold, for selection.
+        // Shadows: navy at ~10 %, never black. Glow: orange, for selection.
         public static readonly Color Shadow = new Color(Text.r, Text.g, Text.b, 0.10f);
         public static readonly Color Glow = new Color(GoldGlow.r, GoldGlow.g, GoldGlow.b, 0.75f);
         public const float ShadowBlur = 14f, ShadowOffsetY = 4f, GlowBlur = 14f;

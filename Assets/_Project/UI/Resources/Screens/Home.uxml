@@ -1,7 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Home.uss" />
+    <!-- Navy brand hub, like Explore Home. -->
+    <ui:VisualElement class="ambient-background" />
     <ui:ScrollView class="screen__scroll">
-        <ui:VisualElement class="screen__content">
+        <ui:VisualElement class="screen__content screen__content--brand">
             <!-- Settings (gear): independent accounts open it directly; a parent's child needs the Parent PIN first. -->
             <ui:VisualElement class="home__top no-stagger">
                 <ui:Button name="settings-button" class="icon-button">
@@ -21,7 +23,7 @@
             <ui:Label name="parent-mode" text="#home.parent_mode" class="body text-secondary home__line" />
 
             <ui:VisualElement class="card home__card">
-                <ui:VisualElement class="art art--lotus home__art" />
+                <ui:VisualElement class="art art--logo home__art" />
                 <ui:Label text="#home.coming_soon" class="body text-center text-secondary" />
             </ui:VisualElement>
             <ui:Button name="switch-button" text="#home.switch" class="btn" />

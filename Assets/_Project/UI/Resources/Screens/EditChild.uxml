@@ -2,7 +2,10 @@
     <Style src="ProfileSetup.uss" />
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content auth__content">
-            <ui:Label text="#edit_child.title" class="title text-center" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#edit_child.title" class="title text-center" />
+            </ui:VisualElement>
             <ui:VisualElement class="profile-setup__preview">
                 <ui:VisualElement name="preview-slot" class="profile-setup__preview-avatar" />
             </ui:VisualElement>

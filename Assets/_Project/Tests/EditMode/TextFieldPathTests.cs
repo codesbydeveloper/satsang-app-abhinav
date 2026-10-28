@@ -63,7 +63,7 @@ namespace SatsangSpark.Tests
         {
             var password = Make(FieldKind.Password);
             Assert.AreEqual(PathOf(Make(FieldKind.Text)), PathOf(password), "the eye wrapper changes nothing about editing");
-            var eye = password.Q<Button>(className: PasswordEye.ClassName);
+            var eye = password.Q(className: PasswordEye.ClassName);
             Assert.IsNotNull(eye, "every password field has the eye");
             Assert.IsNotNull(eye.Q(className: "art--eye"));
             Assert.IsNotNull(eye.Q(className: "art--eye-off"));
@@ -133,7 +133,52 @@ namespace SatsangSpark.Tests
         {
             var rule = Regex.Match(Theme, @"\.input__eye-icon \{([^}]*)\}").Groups[1].Value;
             StringAssert.DoesNotContain("opacity", rule);
-            StringAssert.Contains("width: 26px;", rule);
+            StringAssert.Contains("width: 24px;", rule);
+            var area = Regex.Match(Theme, @"\n\.input__eye \{([^}]*)\}").Groups[1].Value;
+            StringAssert.Contains("width: 44px;", area, "44 dp tap area");
+        }
+
+        [Test]
+        public void Eye_IsOutsideUnitysInputElement()
+        {
+            // Phone test 28 Oct 2026: inside the input it was tappable but never drawn (clipped to the content box),
+            // and Unity clears that element's children when it rebuilds the single-line text.
+            var password = Make(FieldKind.Password);
+            var eye = password.Q(className: PasswordEye.ClassName);
+            Assert.AreSame(password, eye.parent);
+            Assert.IsNull(password.Q(className: "unity-base-text-field__input").Q(className: PasswordEye.ClassName));
+            Assert.IsTrue(SoftKeyboard.IsTextInput(eye), "a tap on the eye is not a tap outside the field");
+        }
+
+        [Test]
+        public void EyeToggle_SwitchesIconsAndText_StaysAPasswordField()
+        {
+            var password = Make(FieldKind.Password);
+            password.value = "Radha108";
+            var eye = password.Q(className: PasswordEye.ClassName);
+            var show = eye.Q(className: "art--eye");
+            var hide = eye.Q(className: "art--eye-off");
+            Assert.AreEqual(DisplayStyle.Flex, show.style.display.value, "hidden: the eye");
+            Assert.AreEqual(DisplayStyle.None, hide.style.display.value);
+
+            PasswordEye.Toggle(password);
+            Assert.IsFalse(password.textEdition.isPassword, "shown as plain text");
+            Assert.AreEqual(DisplayStyle.None, show.style.display.value);
+            Assert.AreEqual(DisplayStyle.Flex, hide.style.display.value, "shown: the eye with a slash");
+            Assert.IsTrue(TextEditing.IsPassword(password), "still no Copy");
+            Assert.AreEqual((8, 8), TextEditing.Selection(password), "cursor at the end");
+
+            PasswordEye.Toggle(password);
+            Assert.IsTrue(password.textEdition.isPassword);
+            Assert.AreEqual(DisplayStyle.Flex, show.style.display.value);
+        }
+
+        [Test]
+        public void EyeColour_FollowsTheField()
+        {
+            Assert.AreEqual(AnimationConfig.TextSecondary, PlaceholderArt.EyeColor(false), "navy-grey on light fields");
+            Assert.AreEqual(AnimationConfig.OnNavySecondary, PlaceholderArt.EyeColor(true), "light on navy fields");
+            Assert.GreaterOrEqual(PasswordEye.RepeatGuardMs, 200, "one tap never toggles twice");
         }
 
         // ---- 3. Text and cursor centred; Paste only on a long press ----

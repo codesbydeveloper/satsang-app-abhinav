@@ -3,9 +3,12 @@
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content auth__content">
-            <ui:VisualElement class="art art--mail art--illustration" />
-            <ui:Label text="#verify.title" class="title text-center" />
-            <ui:Label name="sent-to" class="body text-center text-secondary" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:VisualElement class="art art--mail art--illustration" />
+                <ui:Label text="#verify.title" class="title text-center" />
+                <ui:Label name="sent-to" class="body text-center text-secondary" />
+            </ui:VisualElement>
 
             <!-- Six boxes over one invisible numeric field (CodeInput): auto-advance, paste, auto-submit. -->
             <ui:VisualElement name="code" class="code-input">

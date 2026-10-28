@@ -254,7 +254,10 @@ namespace SatsangSpark.UI
                 }, TrickleDown.TrickleDown);
                 // Trickle-down: Unity's text element stops PointerUp from bubbling, and this must run before its
                 // next keyboard poll reads the keyboard's (older) selection back into the field.
-                field.RegisterCallback<PointerUpEvent>(_ => OnPointerUp(), TrickleDown.TrickleDown);
+                field.RegisterCallback<PointerUpEvent>(e =>
+                {
+                    if (!PasswordEye.Owns(e.target as VisualElement)) OnPointerUp();   // the eye moves the cursor itself
+                }, TrickleDown.TrickleDown);
                 // A tap whose release never reaches the field (the keyboard opening and the screen moving, or a scroll
                 // taking the finger) must not turn into a long press: that showed the Paste bubble on a simple tap.
                 field.RegisterCallback<PointerCancelEvent>(_ => EndPress(), TrickleDown.TrickleDown);
@@ -277,8 +280,7 @@ namespace SatsangSpark.UI
 
             void OnPointerDown(PointerDownEvent e)
             {
-                var target = e.target as VisualElement;
-                if (target is Button || target?.GetFirstAncestorOfType<Button>() != null) return;   // the password eye
+                if (PasswordEye.Owns(e.target as VisualElement)) return;   // the password eye: not a tap on the text
                 pointerDown = true;
                 downAt = e.position;
                 if (!IsFocused(field)) tapFocusing = true;

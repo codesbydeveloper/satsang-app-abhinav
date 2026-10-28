@@ -2,7 +2,10 @@
     <Style src="Settings.uss" />
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content">
-            <ui:Label text="#settings.title" class="title" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#settings.title" class="title" />
+            </ui:VisualElement>
 
             <!-- Preferences: language (everyone) and path (independent accounts; a parent sets each child's path in Edit child) -->
             <ui:Label text="#settings.preferences" class="section-label" />

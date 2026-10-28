@@ -5,9 +5,12 @@
     <ui:ScrollView name="scroll" class="screen__scroll">
         <!-- 1. Username -->
         <ui:VisualElement name="step-1" class="screen__content auth__content">
-            <ui:Label name="step-label-1" class="small text-center profile-setup__step" />
-            <ui:Label text="#add_child.username_title" class="title text-center" />
-            <ui:Label text="#add_child.username_hint" class="body text-center text-secondary" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="step-label-1" class="small text-center profile-setup__step" />
+                <ui:Label text="#add_child.username_title" class="title text-center" />
+                <ui:Label text="#add_child.username_hint" class="body text-center text-secondary" />
+            </ui:VisualElement>
             <ui:VisualElement class="card form-card">
                 <ui:TextField name="username" label="#profile_setup.username_label" placeholder-text="#profile_setup.username_placeholder" class="input" />
                 <ui:VisualElement class="profile-setup__rules">
@@ -22,9 +25,12 @@
 
         <!-- 2. Birthday (neutral wording; never shown again after this step) -->
         <ui:VisualElement name="step-2" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
-            <ui:Label name="step-label-2" class="small text-center profile-setup__step" />
-            <ui:Label text="#add_child.birthday_title" class="title text-center" />
-            <ui:Label text="#add_child.birthday_hint" class="body text-center text-secondary" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="step-label-2" class="small text-center profile-setup__step" />
+                <ui:Label text="#add_child.birthday_title" class="title text-center" />
+                <ui:Label text="#add_child.birthday_hint" class="body text-center text-secondary" />
+            </ui:VisualElement>
             <ui:VisualElement class="card form-card">
                 <ui:Label text="#birthday.label" class="field-label" />
                 <ui:Button name="birthday-field" class="date-field date-field--empty">
@@ -38,8 +44,11 @@
 
         <!-- 3. Avatar -->
         <ui:VisualElement name="step-3" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
-            <ui:Label name="step-label-3" class="small text-center profile-setup__step" />
-            <ui:Label text="#add_child.avatar_title" class="title text-center" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="step-label-3" class="small text-center profile-setup__step" />
+                <ui:Label text="#add_child.avatar_title" class="title text-center" />
+            </ui:VisualElement>
             <ui:VisualElement class="profile-setup__preview">
                 <ui:VisualElement name="preview-slot" class="profile-setup__preview-avatar" />
                 <ui:Label name="preview-name" class="heading text-center profile-setup__preview-name" />
@@ -60,9 +69,12 @@
 
         <!-- 4. Path + parental consent -->
         <ui:VisualElement name="step-4" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
-            <ui:Label name="step-label-4" class="small text-center profile-setup__step" />
-            <ui:Label text="#add_child.path_title" class="title text-center" />
-            <ui:Label text="#mode.subtitle" class="body text-center text-secondary" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="step-label-4" class="small text-center profile-setup__step" />
+                <ui:Label text="#add_child.path_title" class="title text-center" />
+                <ui:Label text="#mode.subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
             <ui:VisualElement class="choice-list">
                 <ui:Button name="choice-sanatan" class="choice-card">
                     <ui:VisualElement class="art art--sanatan choice-card__icon" />

@@ -21,6 +21,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/Home";
 
+        protected override ScreenLook Look => ScreenLook.Navy;   // a hub, like Explore Home / Language (brand)
+
         protected override void OnCreate()
         {
             profileCard = Q<VisualElement>("profile-card");

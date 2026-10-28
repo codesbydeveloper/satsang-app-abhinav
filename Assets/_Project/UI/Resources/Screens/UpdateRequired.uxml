@@ -1,9 +1,12 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="UpdateRequired.uss" />
     <ui:VisualElement class="screen__content screen__content--center">
-        <ui:VisualElement class="art art--update art--illustration" />
-        <ui:Label text="#update.title" class="title text-center" />
-        <ui:Label text="#update.message" class="body text-center text-secondary" />
+        <!-- Brand header (navy card, like Login). -->
+        <ui:VisualElement class="brand-header brand-fill-navy">
+            <ui:VisualElement class="art art--update art--illustration" />
+            <ui:Label text="#update.title" class="title text-center" />
+            <ui:Label text="#update.message" class="body text-center text-secondary" />
+        </ui:VisualElement>
         <ui:Label name="version-info" class="small text-center update__versions" />
         <ui:Button name="update-button" text="#update.button" class="btn update__button" />
     </ui:VisualElement>

@@ -1,9 +1,12 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="ComingSoon.uss" />
     <ui:VisualElement class="screen__content screen__content--center">
-        <ui:VisualElement class="art art--comingsoon art--illustration" />
-        <ui:Label name="title" class="title text-center" />
-        <ui:Label name="body" class="body text-center text-secondary" />
+        <!-- Brand header (navy card, like Login). -->
+        <ui:VisualElement class="brand-header brand-fill-navy">
+            <ui:VisualElement class="art art--comingsoon art--illustration" />
+            <ui:Label name="title" class="title text-center" />
+            <ui:Label name="body" class="body text-center text-secondary" />
+        </ui:VisualElement>
         <ui:Button name="back-button" text="#common.back" class="btn btn--secondary comingsoon__back" />
         <ui:Button name="logout-button" text="#home.log_out" class="btn btn--secondary comingsoon__back" />
     </ui:VisualElement>

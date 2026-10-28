@@ -2,13 +2,13 @@
     <Style src="ParentHome.uss" />
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView class="screen__scroll">
-        <ui:VisualElement class="screen__content">
+        <ui:VisualElement class="screen__content screen__content--brand">
             <ui:Label name="title" class="title text-center" />
             <ui:Label name="subtitle" class="body text-center text-secondary" />
 
             <!-- No children yet -->
             <ui:VisualElement name="empty" class="card parent-home__empty">
-                <ui:VisualElement class="art art--lotus parent-home__art" />
+                <ui:VisualElement class="art art--logo parent-home__art" />
                 <ui:Label text="#parent_home.empty_text" class="body text-center text-secondary" />
                 <ui:Button name="add-first" text="#parent_home.add_first" class="btn" />
             </ui:VisualElement>

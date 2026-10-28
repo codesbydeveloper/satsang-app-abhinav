@@ -120,34 +120,108 @@ namespace SatsangSpark.UI
 
     /// <summary>
     /// The show/hide eye inside every password field (FieldKind.Password): an eye while the password is hidden (tap to
-    /// show), an eye with a slash while it is shown (tap to hide). Always clearly visible. Showing the password never
-    /// makes Copy available (TextEditing.IsPassword).
+    /// show), an eye with a slash while it is shown (tap to hide). Icon 24 dp (navy-grey on light fields, light on
+    /// navy), tap area 44 dp. Showing the password never makes Copy available (TextEditing.IsPassword).
+    /// The eye is a child of the TextField laid over the right end of its input box, not a child of Unity's input
+    /// element: Unity clips that element to its content box (the eye sat in its right padding: tappable but never
+    /// drawn) and clears its children when it rebuilds the single-line text (SetSingleLine).
+    /// A tap toggles once (a second pointer stream within <see cref="RepeatGuardMs"/> is ignored: that showed the
+    /// password and hid it again, a "blink"), never moves focus (the keyboard stays open, or stays closed), and puts
+    /// the cursor at the end.
     /// </summary>
     public static class PasswordEye
     {
         public const string ClassName = "input__eye";
+        public const string IconClass = "input__eye-icon";
+        public const string ShownClass = "input__eye--shown";   // on the field's eye while the password is shown
+        public const int RepeatGuardMs = 300;
+        const float RightInset = 4f;   // px between the eye's tap area and the box's right edge
+
+        /// <summary>True for the eye or anything in it (TextEditing ignores taps on it).</summary>
+        public static bool Owns(VisualElement element)
+        {
+            for (var e = element; e != null; e = e.parent)
+                if (e.ClassListContains(ClassName)) return true;
+            return false;
+        }
+
+        public static bool IsShown(TextField field) => !field.textEdition.isPassword;
 
         public static void Attach(TextField field)
         {
             var input = field.Q(className: "unity-base-text-field__input");
-            if (input == null || input.Q(className: ClassName) != null) return;
-            var eye = new Button { focusable = false };
+            if (input == null || field.Q(className: ClassName) != null) return;
+            var eye = new VisualElement { name = "password-eye", pickingMode = PickingMode.Position };
             eye.AddToClassList(ClassName);
             var show = new ArtElement("eye", 0);
-            show.AddToClassList("input__eye-icon");
+            show.AddToClassList(IconClass);
             var hide = new ArtElement("eye-off", 0);
-            hide.AddToClassList("input__eye-icon");
-            hide.style.display = DisplayStyle.None;
+            hide.AddToClassList(IconClass);
             eye.Add(show);
             eye.Add(hide);
-            eye.clicked += () =>
+            field.hierarchy.Add(eye);
+            ShowIcon(eye, show, hide, IsShown(field));
+
+            // Over the input box, whatever the label above it or the box's height (Gujarati, error state).
+            void Place()
             {
-                bool hidden = !field.textEdition.isPassword;
-                field.textEdition.isPassword = hidden;
-                show.style.display = hidden ? DisplayStyle.Flex : DisplayStyle.None;
-                hide.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
-            };
-            input.Add(eye);
+                var box = input.layout;
+                if (float.IsNaN(box.height) || box.height <= 0) return;
+                eye.style.top = box.y;
+                eye.style.height = box.height;
+                eye.style.right = Mathf.Max(0f, field.layout.width - box.xMax) + RightInset;
+            }
+            input.RegisterCallback<GeometryChangedEvent>(_ => Place());
+            field.RegisterCallback<GeometryChangedEvent>(_ => Place());
+
+            int pointerId = -1;
+            long lastToggle = long.MinValue;
+            eye.RegisterCallback<PointerDownEvent>(e =>
+            {
+                eye.focusController?.IgnoreEvent(e);   // focus stays where it is: no blur, no keyboard close/open
+                pointerId = e.pointerId;
+                eye.CapturePointer(e.pointerId);
+                e.StopPropagation();
+            });
+            eye.RegisterCallback<PointerUpEvent>(e =>
+            {
+                if (e.pointerId != pointerId) return;
+                pointerId = -1;
+                if (eye.HasPointerCapture(e.pointerId)) eye.ReleasePointer(e.pointerId);
+                e.StopPropagation();
+                if (!eye.worldBound.Contains(e.position)) return;   // finger slid off: no toggle
+                long now = (long)(Time.realtimeSinceStartupAsDouble * 1000.0);
+                if (now - lastToggle < RepeatGuardMs) return;
+                lastToggle = now;
+                Toggle(field, eye, show, hide);
+            });
+            eye.RegisterCallback<PointerCancelEvent>(_ => pointerId = -1);
+            eye.RegisterCallback<PointerCaptureOutEvent>(_ => pointerId = -1);
+        }
+
+        /// <summary>Shows or hides the password: the text is redrawn in the same frame, the cursor goes to the end.</summary>
+        public static void Toggle(TextField field)
+        {
+            var eye = field.Q(className: ClassName);
+            if (eye == null) return;
+            var icons = eye.Query(className: IconClass).ToList();
+            Toggle(field, eye, icons[0], icons[1]);
+        }
+
+        static void Toggle(TextField field, VisualElement eye, VisualElement show, VisualElement hide)
+        {
+            bool shown = !IsShown(field);
+            field.textEdition.isPassword = !shown;
+            ShowIcon(eye, show, hide, shown);
+            field.Q<TextElement>(className: "unity-text-element--inner-input-field-component")?.MarkDirtyRepaint();
+            TextEditing.MoveToEnd(field);   // cursor after the text, on screen and on the keyboard
+        }
+
+        static void ShowIcon(VisualElement eye, VisualElement show, VisualElement hide, bool shown)
+        {
+            eye.EnableInClassList(ShownClass, shown);
+            show.style.display = shown ? DisplayStyle.None : DisplayStyle.Flex;
+            hide.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         }
     }
 

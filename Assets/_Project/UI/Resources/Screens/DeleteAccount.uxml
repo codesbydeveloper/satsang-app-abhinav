@@ -2,7 +2,10 @@
     <Style src="Delete.uss" />
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content">
-            <ui:Label text="#delete_account.title" class="title" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#delete_account.title" class="title" />
+            </ui:VisualElement>
             <!-- What is lost (contract 3.4); parents also see how many child profiles go with it. -->
             <ui:VisualElement class="card danger-card">
                 <ui:Label text="#delete_account.lost_intro" class="body delete__lead" />

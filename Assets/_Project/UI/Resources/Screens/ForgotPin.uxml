@@ -2,9 +2,12 @@
     <Style src="ParentPin.uss" />
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content auth__content">
-            <ui:VisualElement class="art art--lock art--hero-small" />
-            <ui:Label text="#pin.forgot_title" class="title text-center" />
-            <ui:Label text="#pin.forgot_hint" class="body text-center text-secondary" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:VisualElement class="art art--lock art--hero-small" />
+                <ui:Label text="#pin.forgot_title" class="title text-center" />
+                <ui:Label text="#pin.forgot_hint" class="body text-center text-secondary" />
+            </ui:VisualElement>
             <ui:VisualElement class="card form-card">
                 <ui:TextField name="password" label="#auth.password" class="input" />
                 <ui:Label name="password-error" class="input__error" />

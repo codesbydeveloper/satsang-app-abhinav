@@ -2,7 +2,7 @@
     <Style src="Mode.uss" />
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView class="screen__scroll">
-        <ui:VisualElement class="screen__content mode__content">
+        <ui:VisualElement class="screen__content screen__content--brand mode__content">
             <ui:Label text="#mode.title" class="title text-center" />
             <ui:Label text="#mode.subtitle" class="body text-center text-secondary" />
 

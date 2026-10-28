@@ -166,11 +166,11 @@ namespace SatsangSpark.UI
                     Envelope(p, c, s * 0.5f);
                     break;
                 case "eye":       // password hidden: tap to show
-                    Eye(p, c, s);
+                    Eye(p, c, s, EyeColor(onNavy));
                     break;
                 case "eye-off":   // password shown: tap to hide (the eye with a slash)
-                    Eye(p, c, s);
-                    StrokeStyle(p, s * 0.09f, AnimationConfig.TextSecondary);
+                    Eye(p, c, s, EyeColor(onNavy));
+                    StrokeStyle(p, s * 0.09f, EyeColor(onNavy));
                     Line(p, c + new Vector2(-s * 0.4f, -s * 0.36f), c + new Vector2(s * 0.4f, s * 0.36f));
                     break;
                 case "lock":   // padlock: parent area
@@ -195,13 +195,10 @@ namespace SatsangSpark.UI
                 case "settings":   // gear: 8 rounded teeth around a ring
                     Gear(p, c, s * 0.5f, onNavy ? AnimationConfig.OnNavySecondary : AnimationConfig.TextSecondary, onNavy ? AnimationConfig.NavyCard : AnimationConfig.Background);
                     break;
-                case "farewell":   // a calm lotus on peach: account deleted
+                case "farewell":   // the Spark on a soft circle: account deleted (gentle, not sad)
+                default:           // "comingsoon" and any new slot without art yet: the brand Spark
                     Circle(p, c, s * 0.5f, AnimationConfig.Peach);
-                    Lotus(p, c + new Vector2(0, s * 0.14f), s * 0.6f);
-                    break;
-                default:   // "comingsoon" and any new slot without art yet
-                    Circle(p, c, s * 0.5f, AnimationConfig.Peach);
-                    Petal(p, c + new Vector2(0, s * 0.22f), s * 0.5f, s * 0.24f, 0f, AnimationConfig.Gold);
+                    Spark(p, c, s * 0.4f);
                     break;
             }
         }
@@ -529,9 +526,12 @@ namespace SatsangSpark.UI
             p.Stroke();
         }
 
-        static void Eye(Painter2D p, Vector2 c, float s)
+        /// <summary>The password eye: navy-grey on light fields, light blue-grey on navy (dark) fields.</summary>
+        public static Color EyeColor(bool onNavy) => onNavy ? AnimationConfig.OnNavySecondary : AnimationConfig.TextSecondary;
+
+        static void Eye(Painter2D p, Vector2 c, float s, Color color)
         {
-            p.strokeColor = AnimationConfig.TextSecondary;
+            p.strokeColor = color;
             p.lineWidth = s * 0.1f;   // bold enough to read at 24–26 dp
             p.BeginPath();
             p.MoveTo(c + new Vector2(-s * 0.45f, 0));
@@ -539,7 +539,7 @@ namespace SatsangSpark.UI
             p.QuadraticCurveTo(c + new Vector2(0, s * 0.42f), c + new Vector2(-s * 0.45f, 0));
             p.ClosePath();
             p.Stroke();
-            Circle(p, c, s * 0.13f, AnimationConfig.TextSecondary);
+            Circle(p, c, s * 0.13f, color);
         }
 
         static void Arrow(Painter2D p, Vector2 c, float s, Color color)

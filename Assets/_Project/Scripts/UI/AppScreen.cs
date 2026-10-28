@@ -22,8 +22,11 @@ namespace SatsangSpark.UI
         /// <summary>Resources path of the UXML, for example "Screens/Home".</summary>
         protected abstract string UxmlPath { get; }
 
-        /// <summary>Navy brand (startup: Splash, Language, Welcome, Explore), light form screens, or the warm default.</summary>
-        protected virtual ScreenLook Look => ScreenLook.Default;
+        /// <summary>
+        /// Navy brand (hubs: Splash, Language, Welcome, Explore, Home, Who is playing?, Path) or light brand (#F7F8FC,
+        /// navy header card, light cards: every other screen, the default since the brand covers the whole app).
+        /// </summary>
+        protected virtual ScreenLook Look => ScreenLook.Light;
 
         /// <summary>The look, for the shell's backdrop (no cream flash between navy screens).</summary>
         public ScreenLook ScreenLook => Look;

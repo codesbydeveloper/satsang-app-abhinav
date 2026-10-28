@@ -2,9 +2,12 @@
     <Style src="ParentPin.uss" />
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content pin__content">
-            <ui:VisualElement class="art art--lock pin__art" />
-            <ui:Label name="title" class="heading text-center" />
-            <ui:Label name="hint" class="body text-center text-secondary pin__hint" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:VisualElement class="art art--lock pin__art" />
+                <ui:Label name="title" class="heading text-center" />
+                <ui:Label name="hint" class="body text-center text-secondary pin__hint" />
+            </ui:VisualElement>
             <ui:VisualElement name="pin-dots" />
             <ui:Label name="message" class="body text-center pin__message" />
             <ui:Label name="countdown" class="heading text-center pin__countdown" />

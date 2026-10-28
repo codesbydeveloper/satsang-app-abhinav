@@ -32,6 +32,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/ParentHome";
 
+        protected override ScreenLook Look => ScreenLook.Navy;   // a hub, like Explore Home / Language (brand)
+
         public static int Columns(float width) => width >= WideMinWidth ? 3 : 2;
 
         protected override void OnCreate()

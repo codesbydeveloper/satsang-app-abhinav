@@ -2,8 +2,11 @@
     <Style src="OpenSource.uss" />
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content">
-            <ui:Label text="#licenses.title" class="title" />
-            <ui:Label text="#licenses.intro" class="body text-secondary" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#licenses.title" class="title" />
+                <ui:Label text="#licenses.intro" class="body text-secondary" />
+            </ui:VisualElement>
             <!-- One card per library or font (OpenSourceScreen.Notices) -->
             <ui:VisualElement name="notices" class="stagger-group" />
         </ui:VisualElement>

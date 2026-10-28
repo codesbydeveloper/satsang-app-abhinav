@@ -36,11 +36,12 @@ namespace SatsangSpark.Editor
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // UI Toolkit draws on top of the camera; the camera only clears to the theme's cream colour.
+            // UI Toolkit draws on top of the camera; the camera only clears to deep navy (the splash), so nothing
+            // light flashes before the first screen.
             var cam = new GameObject("Main Camera").AddComponent<Camera>();
             cam.tag = "MainCamera";
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color32(0xFF, 0xF6, 0xE5, 0xFF);
+            cam.backgroundColor = SatsangSpark.UI.AnimationConfig.NavyDeep;
             cam.cullingMask = 0;
 
             var app = new GameObject("App");

@@ -8,21 +8,21 @@
 
 :root {
     /* ---- Colours (approximate until Om sends exact codes) ---- */
-    --color-bg: #FFF6E5;               /* warm cream background */
+    --color-bg: #F7F8FC;               /* light screen background (brand, Oct 2026; = --color-content-bg) */
     --color-surface: #FFFFFF;          /* cards */
-    --color-peach: #FFE3C2;            /* soft peach: borders, secondary fills */
-    --color-primary: #F47B20;          /* saffron */
+    --color-peach: #E3E8F2;            /* soft navy tint: borders, secondary fills (name kept: used everywhere) */
+    --color-primary: #F47B20;          /* brand orange */
     --color-primary-pressed: #D9661A;
-    --color-gold: #E8B04A;             /* accents, selection border */
-    --color-gold-glow: #FFD27A;
-    --color-text: #3B2314;             /* deep brown */
-    --color-text-secondary: #8A6A52;
+    --color-gold: #FF9A3C;             /* accent: selection border, check (brand orange-light; name kept) */
+    --color-gold-glow: #FFB25B;        /* selection glow (brand orange-glow) */
+    --color-text: #14254A;             /* navy */
+    --color-text-secondary: #5B6785;   /* navy-grey */
     --color-success: #4CAF7A;          /* soft green */
     --color-error: #E06A5A;            /* soft red, never harsh */
     --color-error-pressed: #C95A4B;    /* danger buttons while pressed */
     --color-on-primary: #FFFFFF;
-    --color-scrim: rgba(59, 35, 20, 0.40);
-    --color-scrim-light: rgba(255, 246, 229, 0.86);
+    --color-scrim: rgba(11, 23, 51, 0.55);
+    --color-scrim-light: rgba(247, 248, 252, 0.86);
     --color-transparent: rgba(0, 0, 0, 0);
     --color-text-selection: rgba(244, 123, 32, 0.28);   /* selected text in fields: soft saffron, not desktop blue */
 
@@ -910,33 +910,31 @@
     color: var(--color-primary);
 }
 
-/* Password fields: room for the eye button inside the box. */
+/* Password fields: room for the eye inside the box (tap area 44 + 4 inset). */
 .input.input--password .unity-base-text-field__input {
     padding-right: 52px;
 }
 
-.unity-button.input__eye,
-.unity-button.input__eye:hover,
-.unity-button.input__eye:focus,
-.unity-button.input__eye:active,
-.unity-button.input__eye:hover:active {
+/* The eye (PasswordEye): a child of the TextField laid over the right end of the input box (top, height and right
+   are set from the box's layout in code), never inside Unity's input element, which clips its padding. */
+.input__eye {
     position: absolute;
     right: 4px;
     top: 0;
-    bottom: 0;
     width: 44px;
+    height: 52px;
     margin: 0;
     padding: 0;
-    border-width: 0;
-    background-color: var(--color-transparent);
     align-items: center;
     justify-content: center;
+    background-color: var(--color-transparent);
 }
 
-/* Eye (password hidden) / eye with a slash (password shown): full strength, never faded (PasswordEye). */
+/* Eye (password hidden) / eye with a slash (password shown): full strength, never faded. Navy-grey on light
+   fields, light on navy fields (the placeholder picks the colour; Brand.IsNavy). */
 .input__eye-icon {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
 }
 
 /* Six-box code input (CodeInput): the invisible field on top takes taps, typing and paste. */

@@ -3,7 +3,10 @@
     <!-- Settings in Explore mode: no account, so no password, PIN, log out or delete account. -->
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content">
-            <ui:Label text="#settings.title" class="title" />
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#settings.title" class="title" />
+            </ui:VisualElement>
 
             <ui:Label text="#settings.preferences" class="section-label" />
             <ui:VisualElement class="card settings-group">

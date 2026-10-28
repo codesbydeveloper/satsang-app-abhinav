@@ -41,6 +41,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/Mode";
 
+        protected override ScreenLook Look => ScreenLook.Navy;   // a hub, like Explore Home / Language (brand)
+
         protected override void OnCreate()
         {
             choices.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
