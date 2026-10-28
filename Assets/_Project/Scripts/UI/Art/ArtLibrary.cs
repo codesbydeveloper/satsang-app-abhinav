@@ -20,7 +20,7 @@ namespace SatsangSpark.UI
         public static readonly string[] Keys =
         {
             "logo", "diya", "lotus", "petal", "spark", "glow", "check",
-            "sanatan", "satsang", "offline", "update", "comingsoon", "mail", "eye", "lock", "settings", "farewell",
+            "sanatan", "satsang", "offline", "update", "comingsoon", "mail", "eye", "eye-off", "lock", "settings", "farewell",
             // Startup brand (navy + orange): Welcome / Explore icons, chevron, Explore info list, ember particles.
             "ember", "compass", "signup", "login", "chevron", "cloud", "phone", "trophy", "restore",
         };

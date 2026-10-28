@@ -165,8 +165,13 @@ namespace SatsangSpark.UI
                     Circle(p, c, s * 0.5f, AnimationConfig.Peach);
                     Envelope(p, c, s * 0.5f);
                     break;
-                case "eye":
+                case "eye":       // password hidden: tap to show
                     Eye(p, c, s);
+                    break;
+                case "eye-off":   // password shown: tap to hide (the eye with a slash)
+                    Eye(p, c, s);
+                    StrokeStyle(p, s * 0.09f, AnimationConfig.TextSecondary);
+                    Line(p, c + new Vector2(-s * 0.4f, -s * 0.36f), c + new Vector2(s * 0.4f, s * 0.36f));
                     break;
                 case "lock":   // padlock: parent area
                     p.strokeColor = AnimationConfig.PrimaryPressed;
@@ -527,7 +532,7 @@ namespace SatsangSpark.UI
         static void Eye(Painter2D p, Vector2 c, float s)
         {
             p.strokeColor = AnimationConfig.TextSecondary;
-            p.lineWidth = s * 0.08f;
+            p.lineWidth = s * 0.1f;   // bold enough to read at 24–26 dp
             p.BeginPath();
             p.MoveTo(c + new Vector2(-s * 0.45f, 0));
             p.QuadraticCurveTo(c + new Vector2(0, -s * 0.42f), c + new Vector2(s * 0.45f, 0));

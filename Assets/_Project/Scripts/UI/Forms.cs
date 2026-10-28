@@ -72,7 +72,7 @@ namespace SatsangSpark.UI
                     edit.keyboardType = TouchScreenKeyboardType.Default;
                     edit.isPassword = true;
                     edit.maxLength = AuthValidation.PasswordMax;
-                    field.AddToClassList("input--password");
+                    field.AddToClassList(TextEditing.PasswordClass);   // stays a password field while revealed (no Copy)
                     break;
                 default: edit.keyboardType = TouchScreenKeyboardType.Default; break;
             }
@@ -118,24 +118,34 @@ namespace SatsangSpark.UI
         public void SetValue(string value) => Field.SetValueWithoutNotify(value ?? "");
     }
 
-    /// <summary>The show/hide eye inside a password field.</summary>
+    /// <summary>
+    /// The show/hide eye inside every password field (FieldKind.Password): an eye while the password is hidden (tap to
+    /// show), an eye with a slash while it is shown (tap to hide). Always clearly visible. Showing the password never
+    /// makes Copy available (TextEditing.IsPassword).
+    /// </summary>
     public static class PasswordEye
     {
+        public const string ClassName = "input__eye";
+
         public static void Attach(TextField field)
         {
             var input = field.Q(className: "unity-base-text-field__input");
-            if (input == null || input.Q(className: "input__eye") != null) return;
+            if (input == null || input.Q(className: ClassName) != null) return;
             var eye = new Button { focusable = false };
-            eye.AddToClassList("input__eye");
-            var icon = new ArtElement("eye", 0);
-            icon.AddToClassList("input__eye-icon");
-            eye.Add(icon);
+            eye.AddToClassList(ClassName);
+            var show = new ArtElement("eye", 0);
+            show.AddToClassList("input__eye-icon");
+            var hide = new ArtElement("eye-off", 0);
+            hide.AddToClassList("input__eye-icon");
+            hide.style.display = DisplayStyle.None;
+            eye.Add(show);
+            eye.Add(hide);
             eye.clicked += () =>
             {
                 bool hidden = !field.textEdition.isPassword;
                 field.textEdition.isPassword = hidden;
-                icon.EnableInClassList("input__eye-icon--shown", !hidden);
-                icon.MarkDirtyRepaint();
+                show.style.display = hidden ? DisplayStyle.Flex : DisplayStyle.None;
+                hide.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
             };
             input.Add(eye);
         }

@@ -74,10 +74,23 @@ namespace SatsangSpark.UI
         /// even when it was told about the selection), and any edit by a keyboard that did not know the selection.
         /// </summary>
         public static string FixKeyboardEdit(string before, int selStart, int selEnd, string after, bool keyboardKnewSelection,
-            int maxLength, out int caret)
+            int maxLength, out int caret) =>
+            FixKeyboardEdit(before, selStart, selEnd, after, keyboardKnewSelection, false, maxLength, out caret);
+
+        /// <param name="deleteKey">Backspace / Delete was just pressed: the edit was a deletion, so the result is the
+        /// text without the selection. This settles the one case the text alone cannot: with the whole text selected,
+        /// "Radha" → "Radh" looks like the selection replaced by "Radh", but it was Backspace at the keyboard's own
+        /// cursor (Samsung Keyboard in email and password fields).</param>
+        public static string FixKeyboardEdit(string before, int selStart, int selEnd, string after, bool keyboardKnewSelection,
+            bool deleteKey, int maxLength, out int caret)
         {
             caret = 0;
             if (selStart == selEnd || before == after) return null;
+            if (deleteKey && (after ?? "").Length < (before ?? "").Length)
+            {
+                var deleted = Replace(before, selStart, selEnd, "", 0, out caret);
+                return deleted == after ? null : deleted;
+            }
             if (keyboardKnewSelection && HonoursSelection(before, selStart, selEnd, after)) return null;
             var meant = ApplyToSelection(before, selStart, selEnd, after, maxLength, out caret);
             return meant == after ? null : meant;
@@ -156,6 +169,15 @@ namespace SatsangSpark.UI
             return (Mathf.Min(sel.cursorIndex, sel.selectIndex), Mathf.Max(sel.cursorIndex, sel.selectIndex));
         }
 
+        /// <summary>Marks a password field (FormField, FieldKind.Password); it stays a password field while revealed.</summary>
+        public const string PasswordClass = "input--password";
+
+        /// <summary>
+        /// A password field, hidden or revealed with the eye: never Copy, and a long press selects the whole text.
+        /// (The eye turns textEdition.isPassword off while revealed, so that flag alone is not enough.)
+        /// </summary>
+        public static bool IsPassword(TextField field) => field.textEdition.isPassword || field.ClassListContains(PasswordClass);
+
         public static bool IsFocused(TextField field)
         {
             var focused = field.focusController?.focusedElement as VisualElement;
@@ -233,6 +255,15 @@ namespace SatsangSpark.UI
                 // Trickle-down: Unity's text element stops PointerUp from bubbling, and this must run before its
                 // next keyboard poll reads the keyboard's (older) selection back into the field.
                 field.RegisterCallback<PointerUpEvent>(_ => OnPointerUp(), TrickleDown.TrickleDown);
+                // A tap whose release never reaches the field (the keyboard opening and the screen moving, or a scroll
+                // taking the finger) must not turn into a long press: that showed the Paste bubble on a simple tap.
+                field.RegisterCallback<PointerCancelEvent>(_ => EndPress(), TrickleDown.TrickleDown);
+                field.RegisterCallback<PointerCaptureOutEvent>(_ => EndPress());
+                // Backspace / Delete reaching the field as a key (some keyboards and field types send it this way).
+                field.RegisterCallback<KeyDownEvent>(e =>
+                {
+                    if (DeleteKeys.IsDelete(e.keyCode, e.character)) DeleteKeys.Mark();
+                }, TrickleDown.TrickleDown);
                 field.RegisterCallback<FocusInEvent>(_ => OnFocusIn());
                 field.RegisterCallback<FocusOutEvent>(_ =>
                 {
@@ -255,10 +286,15 @@ namespace SatsangSpark.UI
                 longPress.ExecuteLater(LongPressMs);
             }
 
-            void OnPointerUp()
+            void EndPress()
             {
                 pointerDown = false;
                 longPress.Pause();
+            }
+
+            void OnPointerUp()
+            {
+                EndPress();
                 if (tapFocusing)
                 {
                     tapFocusing = false;
@@ -282,13 +318,14 @@ namespace SatsangSpark.UI
 
             void OnLongPress()
             {
-                if (!pointerDown || !IsFocused(field)) return;
+                // Only while the finger really is still down (a lost release must not open the bubble).
+                if (!pointerDown || !IsFocused(field) || !PointerStillPressed()) return;
                 tapFocusing = false;   // the release keeps the selection
                 var text = field.value ?? "";
                 var (start, end) = Selection(field);
                 if (start == end && text.Length > 0)
                 {
-                    if (field.textEdition.isPassword) { start = 0; end = text.Length; }   // hidden letters: no words
+                    if (IsPassword(field)) { start = 0; end = text.Length; }   // (hidden) letters: no words
                     else TextEditRules.WordAt(text, start, out start, out end);
                     Select(field, start, end);
                 }
@@ -299,6 +336,7 @@ namespace SatsangSpark.UI
             /// that selection (read before the keyboard's next edit arrives).</summary>
             void Remember()
             {
+                DeleteKeys.Poll();
                 if (DeleteKeyOnUnchangedSelection()) return;
                 seenText = field.value ?? "";
                 (seenStart, seenEnd) = Selection(field);
@@ -321,7 +359,7 @@ namespace SatsangSpark.UI
             {
                 var keyboard = field.touchScreenKeyboard;
                 if (keyboard == null || !keyboard.active || seenStart == seenEnd || (field.value ?? "") != seenText) return false;
-                if (!DeleteKeyPressed()) return false;
+                if (!DeleteKeys.JustNow || !DeleteKeys.Take(ref handledDelete)) return false;
                 var meant = TextEditRules.DeleteSelection(seenText, seenStart, seenEnd, out int caret);
                 if (meant == null) return false;
                 Apply(meant, caret);
@@ -330,15 +368,7 @@ namespace SatsangSpark.UI
                 return true;
             }
 
-            static bool DeleteKeyPressed()
-            {
-#if ENABLE_INPUT_SYSTEM
-                var keys = UnityEngine.InputSystem.Keyboard.current;
-                return keys != null && (keys.backspaceKey.wasPressedThisFrame || keys.deleteKey.wasPressedThisFrame);
-#else
-                return false;
-#endif
-            }
+            int handledDelete = -1;   // the last delete key this field acted on (each key acts once)
 
             void OnChanged(ChangeEvent<string> e)
             {
@@ -347,11 +377,26 @@ namespace SatsangSpark.UI
                 var before = e.previousValue ?? "";
                 bool hadSelection = seenStart != seenEnd && before == seenText && field.touchScreenKeyboard != null;
                 int caret = 0;
-                var meant = hadSelection
-                    ? TextEditRules.FixKeyboardEdit(before, seenStart, seenEnd, e.newValue, keyboardHadSelection, field.textEdition.maxLength, out caret)
-                    : null;
+                string meant = null;
+                if (hadSelection)
+                {
+                    DeleteKeys.Poll();
+                    bool deleteKey = DeleteKeys.Recent && DeleteKeys.Take(ref handledDelete);
+                    meant = TextEditRules.FixKeyboardEdit(before, seenStart, seenEnd, e.newValue, keyboardHadSelection, deleteKey,
+                        field.textEdition.maxLength, out caret);
+                }
                 if (meant != null) Apply(meant, caret);
                 Remember();
+            }
+
+            static bool PointerStillPressed()
+            {
+#if ENABLE_INPUT_SYSTEM
+                var pointer = UnityEngine.InputSystem.Pointer.current;
+                return pointer == null || pointer.press.isPressed;
+#else
+                return true;
+#endif
             }
 
             void Apply(string text, int caret)
@@ -361,6 +406,80 @@ namespace SatsangSpark.UI
                 finally { applying = false; }
             }
         }
+    }
+
+    /// <summary>
+    /// Backspace / Delete presses, from every way a phone keyboard may send them: a key on any Input System keyboard
+    /// device (not only Keyboard.current: a phone can have several), a '\b' text input, or a UI Toolkit key event on
+    /// the field. Phone keyboards differ by field type (Samsung Keyboard: predictive in a text field, plain in email
+    /// and password fields), so every field listens to all of them. Each press acts once per field (<see cref="Take"/>).
+    /// </summary>
+    public static class DeleteKeys
+    {
+        /// <summary>A text change this soon after the key belongs to it (the keyboard's text reaches the field
+        /// up to ~100 ms later).</summary>
+        public const float RecentSeconds = 0.5f;
+
+        static int count, lastFrame = -10, polledFrame = -1;
+        static float lastTime = float.NegativeInfinity;
+        static bool hooked;
+
+        public static bool IsDelete(KeyCode keyCode, char character) =>
+            keyCode == KeyCode.Backspace || keyCode == KeyCode.Delete || character == '\b' || character == (char)127;
+
+        public static void Mark()
+        {
+            if (lastFrame == Time.frameCount) return;   // one press, several sources in the same frame
+            count++;
+            lastFrame = Time.frameCount;
+            lastTime = Time.unscaledTime;
+        }
+
+        /// <summary>Pressed in this frame or the one before.</summary>
+        public static bool JustNow => count > 0 && Time.frameCount - lastFrame <= 1;
+
+        public static bool Recent => count > 0 && Time.unscaledTime - lastTime <= RecentSeconds;
+
+        /// <summary>The latest press, for one field: true once, then false until the next press.</summary>
+        public static bool Take(ref int handled)
+        {
+            if (count == 0 || handled == count) return false;
+            handled = count;
+            return true;
+        }
+
+        /// <summary>Reads the keyboards once per frame (called while a text field is focused).</summary>
+        public static void Poll()
+        {
+            if (polledFrame == Time.frameCount) return;
+            polledFrame = Time.frameCount;
+#if ENABLE_INPUT_SYSTEM
+            Hook();
+            foreach (var device in UnityEngine.InputSystem.InputSystem.devices)
+                if (device is UnityEngine.InputSystem.Keyboard keys
+                    && (keys.backspaceKey.wasPressedThisFrame || keys.deleteKey.wasPressedThisFrame)) Mark();
+#endif
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        static void Hook()
+        {
+            if (hooked) return;
+            hooked = true;
+            foreach (var device in UnityEngine.InputSystem.InputSystem.devices)
+                if (device is UnityEngine.InputSystem.Keyboard keys) keys.onTextInput += OnText;
+            UnityEngine.InputSystem.InputSystem.onDeviceChange += (device, change) =>
+            {
+                if (change == UnityEngine.InputSystem.InputDeviceChange.Added && device is UnityEngine.InputSystem.Keyboard keys)
+                    keys.onTextInput += OnText;
+            };
+        }
+
+        static void OnText(char c)
+        {
+            if (IsDelete(KeyCode.None, c)) Mark();
+        }
+#endif
     }
 
     /// <summary>
@@ -436,7 +555,7 @@ namespace SatsangSpark.UI
             var (start, end) = TextEditing.Selection(owner);
             int n = owner.value?.Length ?? 0;
             selectAll.style.display = n > 0 && end - start < n ? DisplayStyle.Flex : DisplayStyle.None;
-            copy.style.display = start != end && !owner.textEdition.isPassword ? DisplayStyle.Flex : DisplayStyle.None;
+            copy.style.display = start != end && !TextEditing.IsPassword(owner) ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         static void Build(VisualElement root)
@@ -457,7 +576,7 @@ namespace SatsangSpark.UI
             copy = Item(() =>
             {
                 var (start, end) = TextEditing.Selection(owner);
-                if (start != end && !owner.textEdition.isPassword) GUIUtility.systemCopyBuffer = owner.value.Substring(start, end - start);
+                if (start != end && !TextEditing.IsPassword(owner)) GUIUtility.systemCopyBuffer = owner.value.Substring(start, end - start);
                 Hide();
             });
             paste = Item(() =>

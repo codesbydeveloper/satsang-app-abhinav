@@ -443,6 +443,22 @@
     border-color: var(--color-primary);
 }
 
+/* Text, placeholder and cursor centred vertically in every single-line field, empty or filled. An empty text has no
+   line, so Unity draws the cursor at the top of its text element; that element is therefore one line high and
+   centred in the box (not stretched to the box's height). The eye button is absolutely placed and unaffected. */
+.input.unity-base-text-field .unity-base-text-field__input {
+    flex-direction: row;
+    align-items: center;
+}
+
+.input.unity-base-text-field .unity-text-element--inner-input-field-component {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-self: center;
+    min-height: 26px;   /* one line of body text, also while empty (Gujarati lines grow it as needed) */
+    -unity-text-align: middle-left;
+}
+
 .input--error.unity-base-text-field .unity-base-text-field__input {
     border-color: var(--color-error);
 }
@@ -917,16 +933,10 @@
     justify-content: center;
 }
 
+/* Eye (password hidden) / eye with a slash (password shown): full strength, never faded (PasswordEye). */
 .input__eye-icon {
-    width: 24px;
-    height: 24px;
-    opacity: 0.5;
-    transition-property: opacity;
-    transition-duration: var(--motion-select);
-}
-
-.input__eye-icon--shown {
-    opacity: 1;
+    width: 26px;
+    height: 26px;
 }
 
 /* Six-box code input (CodeInput): the invisible field on top takes taps, typing and paste. */
