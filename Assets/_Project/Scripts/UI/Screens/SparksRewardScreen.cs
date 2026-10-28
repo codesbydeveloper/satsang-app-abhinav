@@ -25,7 +25,7 @@ namespace SatsangSpark.UI.Screens
         {
             amount = Q<Label>("reward-amount");
             SetText(Q<Label>("reward-title"), "reward.title", SignupBonus.Sparks.ToString());
-            amount.text = "+" + SignupBonus.Sparks;
+            SetText(amount, "reward.amount", Amount(SignupBonus.Sparks));   // "+100" (also after a language change)
             OnClick("continue-button", Continue);
         }
 
@@ -34,7 +34,7 @@ namespace SatsangSpark.UI.Screens
             breathing = Motion.Breathe(Q<VisualElement>("reward-spark-art"));
             if (celebrated) return;
             celebrated = true;
-            Motion.CountUp(amount, 0, SignupBonus.Sparks, format: "+0");
+            Motion.CountUp(amount, 0, SignupBonus.Sparks, n => Loc.Get("reward.amount", Amount(n)));
             Motion.Celebrate(Q<VisualElement>("reward-spark"));
         }
 
@@ -47,5 +47,8 @@ namespace SatsangSpark.UI.Screens
         }
 
         void Continue() => App.ShowSignedInStart();
+
+        /// <summary>The number as the argument of "reward.amount" (culture-independent digits).</summary>
+        static string Amount(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 }

@@ -214,6 +214,13 @@ namespace SatsangSpark.UI
             Tween(label, "count", ms, t => label.text = Mathf.RoundToInt(Mathf.Lerp(from, to, t)).ToString(format));
         }
 
+        /// <summary>Counts up with a localized text for each value, e.g. n => Loc.Get("reward.amount", n) ("+{0}").</summary>
+        public static void CountUp(Label label, int from, int to, Func<int, string> text, int ms = AnimationConfig.CountUp)
+        {
+            if (AnimationConfig.ReduceMotion) ms = 0;
+            Tween(label, "count", ms, t => label.text = text(Mathf.RoundToInt(Mathf.Lerp(from, to, t))));
+        }
+
         // ---- Loops ----
 
         /// <summary>

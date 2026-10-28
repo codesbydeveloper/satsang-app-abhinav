@@ -142,6 +142,7 @@
   "register.parent_subtitle": "You will add your children after signing up.",
   "details.title": "Your details",
   "reward.title": "You've earned {0} Sparks!",
+  "reward.amount": "+{0}",
   "reward.subtitle": "Your Sparks will be ready when Sparks launch.",
   "home.sparks_reserved": "{0} Sparks reserved",
   "details.subtitle": "Tell us a little about you.",

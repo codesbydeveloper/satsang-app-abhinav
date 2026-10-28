@@ -329,7 +329,7 @@ namespace SatsangSpark.Tests
             "details.title", "details.subtitle", "details.parent_subtitle", "details.first_name", "details.last_name",
             "details.private_hint", "details.gender", "gender.male", "gender.female", "gender.prefer_not_to_say",
             "validation.name_required", "validation.name_length", "validation.name_chars", "validation.name_letter",
-            "validation.gender", "reward.title", "reward.subtitle", "home.sparks_reserved",
+            "validation.gender", "reward.amount", "reward.title", "reward.subtitle", "home.sparks_reserved",
         };
 
         [Test]
@@ -341,9 +341,11 @@ namespace SatsangSpark.Tests
             {
                 Assert.IsTrue(en.TryGetValue(key, out var e) && e.Trim().Length > 0, "en: " + key);
                 Assert.IsTrue(gu.TryGetValue(key, out var g) && g.Trim().Length > 0, "gu: " + key);
-                if (!key.StartsWith("validation.name_chars") && !key.StartsWith("validation.name_length"))
+                if (key != "validation.name_chars" && key != "validation.name_length" && key != "reward.amount")
                     Assert.IsTrue(g.Any(c => c >= '઀' && c <= '૿'), "gu should be Gujarati: " + key);
             }
+            Assert.AreEqual("+{0}", en["reward.amount"]);
+            StringAssert.Contains("{0}", gu["reward.amount"]);
             StringAssert.Contains("{0}", en["reward.title"]);
             StringAssert.Contains("{0}", gu["reward.title"]);
             StringAssert.Contains("{0}", gu["home.sparks_reserved"]);
