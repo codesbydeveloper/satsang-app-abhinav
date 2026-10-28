@@ -151,9 +151,25 @@ namespace SatsangSpark.Tests
             foreach (var file in Directory.GetFiles(Scripts, "*.cs", SearchOption.AllDirectories))
             {
                 if (allowed.Contains(Path.GetFileName(file))) continue;
-                StringAssert.DoesNotContain("PlayerPrefs.", File.ReadAllText(file), $"{Path.GetFileName(file)}: use IKeyValueStore (device choices) or ISecureStore (secrets)");
+                var use = PlayerPrefsAccess.Match(WithoutCommentsAndStrings(File.ReadAllText(file)));
+                Assert.IsFalse(use.Success, $"{Path.GetFileName(file)} uses '{use.Value}': use IKeyValueStore (device choices) or ISecureStore (secrets)");
             }
             StringAssert.DoesNotContain("PlayerPrefsTokenStore", File.ReadAllText(Path.Combine(Scripts, "Core/AppBootstrap.cs")));
+
+            // The scan sees real calls (also fully qualified or spaced), not the word in comments or messages.
+            Assert.IsTrue(PlayerPrefsAccess.IsMatch(WithoutCommentsAndStrings("var t = UnityEngine.PlayerPrefs .GetString(\"ss_refresh\");")));
+            Assert.IsFalse(PlayerPrefsAccess.IsMatch(WithoutCommentsAndStrings(
+                "/// never in plain PlayerPrefs.\n// PlayerPrefs.SetString\n/* PlayerPrefs.Save */ Log(\"not in PlayerPrefs.\"); var s = new PlayerPrefsStore();")));
+        }
+
+        /// <summary>Any access to Unity's PlayerPrefs API (PlayerPrefsStore, the plain store's class name, is not one).</summary>
+        static readonly Regex PlayerPrefsAccess = new Regex(@"\bPlayerPrefs\s*\.\s*\w+");
+
+        static string WithoutCommentsAndStrings(string source)
+        {
+            var code = Regex.Replace(source, @"@?\$?""(?:[^""\\]|\\.)*""", "\"\"");    // string text is not code
+            code = Regex.Replace(code, @"/\*[\s\S]*?\*/", " ");
+            return Regex.Replace(code, @"//[^\n]*", "");
         }
 
         [Test]
