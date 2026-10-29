@@ -40,6 +40,9 @@ namespace SatsangSpark.Core
         /// <summary>The parent area's lock: open after a password login or the PIN; 5 min idle / background locks it.</summary>
         public ParentAreaLock ParentLock { get; } = new ParentAreaLock();
 
+        /// <summary>"Congratulations" once per new profile (after Profile setup, or a parent's first child).</summary>
+        public Congratulations Congratulations { get; } = new Congratulations();
+
         /// <summary>The Explore profile (startup flow): someone trying the app without an account, on this device only.</summary>
         public ExploreStore Explore { get; internal set; }
 

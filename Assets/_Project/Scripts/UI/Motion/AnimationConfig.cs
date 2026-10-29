@@ -27,6 +27,7 @@ namespace SatsangSpark.UI
         public const int Shake = 380;            // gentle shake (wrong answer)
         public const int CountUp = 900;          // Sparks counting up
         public const int Celebrate = 1100;       // glow + petal burst
+        public const int CongratsSecondBurst = 700;   // "Congratulations": the second, softer petal burst
         public const int Breathe = 2800;         // one full breath (diya, loader)
         public const int Shimmer = 1100;         // golden sweep across a title
         public const int SplashArtFade = 600;

@@ -92,14 +92,45 @@ namespace SatsangSpark.UI.Screens
             if (mode == null || done || IsSubmitting) return;
             Submit(continueButton, async () =>
             {
-                await App.Auth.CreateOwnProfile(newProfile.Username, newProfile.AvatarId, mode, newProfile.Country);
+                var profile = await App.Auth.CreateOwnProfile(newProfile.Username, newProfile.AvatarId, mode, newProfile.Country);
                 done = true;
                 FinishExploreHandover();
                 continueButton.SetEnabled(false);
                 Motion.Celebrate(choices.Selected == UserSettings.Satsang ? Q<Button>("choice-satsang") : Q<Button>("choice-sanatan"));
-                App.Shell.Toast(Loc.Get("profile_setup.welcome", newProfile.Username));
-                Root.schedule.Execute(App.ShowSignedInStart).ExecuteLater(AnimationConfig.ReduceMotion ? 200 : CelebrateMs);
+                ShowCongratulations(profile, newProfile.Username);
             }, OnCreateFailed);
+        }
+
+        /// <summary>
+        /// The new profile is ready: after the short celebration here, "Congratulations, {first name}!" (once per
+        /// profile), then Home. GET /me (the first name) runs meanwhile; without an answer in time, the username.
+        /// </summary>
+        async void ShowCongratulations(ProfileView profile, string username)
+        {
+            var firstName = FirstName();
+            await Wait(AnimationConfig.ReduceMotion ? 200 : CelebrateMs);
+            if (IsDestroyed) return;
+            if (profile == null || !App.Congratulations.TryClaim(profile.id))
+            {
+                App.ShowSignedInStart();
+                return;
+            }
+            await System.Threading.Tasks.Task.WhenAny(firstName, System.Threading.Tasks.Task.Delay(Congratulations.FirstNameWaitMs));
+            var name = Congratulations.NameFor(firstName.IsCompleted ? firstName.Result : null, profile.username ?? username);
+            App.Screens.ResetTo(new CongratulationsScreen(name, App.ShowSignedInStart));
+        }
+
+        async System.Threading.Tasks.Task<string> FirstName()
+        {
+            try { return (await App.Auth.GetMe())?.account?.firstName; }
+            catch (Exception) { return null; }   // offline / server: the username is shown instead
+        }
+
+        System.Threading.Tasks.Task Wait(int ms)
+        {
+            var elapsed = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            Root.schedule.Execute(() => elapsed.TrySetResult(true)).ExecuteLater(ms);
+            return elapsed.Task;
         }
 
         /// <summary>

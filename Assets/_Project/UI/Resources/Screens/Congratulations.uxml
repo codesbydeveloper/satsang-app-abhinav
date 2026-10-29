@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Congratulations.uss" />
+    <!-- "Congratulations, {name}!" after a new profile is ready (CongratulationsScreen, navy brand). -->
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand congrats__content">
+            <ui:VisualElement name="congrats-spark" class="spark-hero congrats__spark">
+                <ui:VisualElement class="brand-glow" />
+                <ui:VisualElement name="congrats-spark-art" class="art art--spark spark-hero__art" />
+            </ui:VisualElement>
+            <ui:Label name="congrats-title" class="title text-center congrats__title" />
+            <ui:VisualElement name="congrats-badge-slot" class="congrats__badge" />
+            <ui:Label text="#congrats.subtitle" class="body text-center text-secondary congrats__subtitle" />
+            <ui:Button name="start-button" text="#congrats.start" class="btn congrats__start" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

@@ -273,6 +273,13 @@ namespace SatsangSpark.UI.Screens
             {
                 created = await App.Parent.AddChild(request);
                 dob = null;   // sent; not kept
+                if (Congratulations.ForChild(firstChild) && created != null && App.Congratulations.TryClaim(created.id))
+                {
+                    // The first child: "Congratulations, {child}!" with the age group, then Set Parent PIN as before.
+                    var app = App;
+                    App.Screens.Replace(new CongratulationsScreen(created.username ?? request.username, () => AfterFirstChild(app), created.ageGroup));
+                    return;
+                }
                 ShowDone();
             }, OnCreateFailed);
         }
@@ -321,14 +328,23 @@ namespace SatsangSpark.UI.Screens
             bool pinSet = App.Auth.Current?.account?.parentPinSet == true;
             if (firstChild && !pinSet)
             {
-                App.Screens.Replace(ParentPinScreen.Create(pin => App.Parent.SetPin(pin), () =>
-                {
-                    App.ParentLock.Unlock(DateTime.UtcNow);
-                    App.Screens.ResetTo(new ParentHomeScreen());
-                }));
+                App.Screens.Replace(SetPinNow(App));
                 return;
             }
             App.Screens.PopWithoutAsking(this);
         }
+
+        /// <summary>"Let's start" on the first child's Congratulations screen (this screen is gone by then).</summary>
+        static void AfterFirstChild(AppServices app)
+        {
+            if (app.Auth.Current?.account?.parentPinSet == true) app.Screens.ResetTo(new ParentHomeScreen());
+            else app.Screens.Replace(SetPinNow(app));
+        }
+
+        static AppScreen SetPinNow(AppServices app) => ParentPinScreen.Create(pin => app.Parent.SetPin(pin), () =>
+        {
+            app.ParentLock.Unlock(DateTime.UtcNow);
+            app.Screens.ResetTo(new ParentHomeScreen());
+        });
     }
 }

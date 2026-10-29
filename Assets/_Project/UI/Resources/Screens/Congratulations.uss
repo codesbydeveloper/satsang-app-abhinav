@@ -1,0 +1,27 @@
+/* "Congratulations, {name}!" (CongratulationsScreen, navy brand). Spark hero: Theme.uss (.spark-hero). */
+.congrats__content {
+    justify-content: center;
+    flex-grow: 1;
+}
+
+.congrats__spark {
+    margin-top: var(--space-xl);
+}
+
+.congrats__title {
+    flex-shrink: 1;
+}
+
+/* A child's age group (worked out by the server). */
+.congrats__badge {
+    align-self: center;
+    margin-top: var(--space-s);
+}
+
+.congrats__subtitle {
+    margin: var(--space-m) 0 var(--space-xl) 0;
+}
+
+.congrats__start {
+    align-self: stretch;
+}
