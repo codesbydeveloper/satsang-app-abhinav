@@ -229,7 +229,7 @@ namespace SatsangSpark.Tests
         static bool Enabled(SetupStep step, UsernameChecker c, string accepted, string current, string country, int? avatar, string selectedLanguage) =>
             ProfileSetupFlow.CanContinueThrough(step,
                 ProfileSetupFlow.UsernameAnswered(c.CanContinue && c.Name == current, c.State, accepted, current),
-                country, avatar, ProfileSetupFlow.LanguageAnswer(selectedLanguage, Loc.Language));
+                country, avatar, selectedLanguage ?? Loc.Language);
 
         static UsernameChecker AvailableChecker(string name, List<TaskCompletionSource<bool>> pauses, List<string> calls)
         {
@@ -249,7 +249,6 @@ namespace SatsangSpark.Tests
             Assert.IsTrue(Enabled(SetupStep.Language, c, "radha_7", "radha_7", "IN", 7, null), "nothing tapped yet: the app language counts");
             Assert.IsTrue(Enabled(SetupStep.Language, c, "radha_7", "radha_7", "IN", 7, Loc.English));
             Assert.IsTrue(Enabled(SetupStep.Language, c, "radha_7", "radha_7", "IN", 7, Loc.Gujarati));
-            Assert.AreEqual(Loc.Gujarati, ProfileSetupFlow.LanguageAnswer(null, Loc.Gujarati));
             Assert.IsTrue(Enabled(SetupStep.Country, c, "radha_7", "radha_7", Countries.FromRegion("IN"), null, null), "the device country counts");
         }
 
@@ -322,9 +321,9 @@ namespace SatsangSpark.Tests
                 StringAssert.IsMatch(@"Loc\.LanguageChanged -= (UpdateState|OnLanguageChanged)", code, $"{screen}: unsubscribed");
             }
             var setup = Source("Scripts/UI/Screens/ProfileSetupScreen.cs");
-            StringAssert.Contains("ProfileSetupFlow.CanContinueThrough", setup);
-            StringAssert.Contains("ProfileSetupFlow.LanguageAnswer(language.Selected, Loc.Language)", setup, "the pre-selected language counts");
-            StringAssert.Contains("acceptedUsername = Username", setup);
+            StringAssert.Contains("Answers.CanContinue(", setup);
+            StringAssert.Contains("Answers.SetLanguage(Loc.Language)", setup, "the pre-selected language counts");
+            StringAssert.Contains("Answers.AcceptUsername(username.Value)", setup);
             StringAssert.Contains("ProfileSetupFlow.UsernameAnswered", Source("Scripts/UI/Screens/AddChildScreen.cs"));
         }
 
@@ -341,7 +340,7 @@ namespace SatsangSpark.Tests
 
             var code = Source("Scripts/UI/Screens/ProfileSetupScreen.cs");
             StringAssert.Contains("App.Settings.SetLanguage(lang)", code, "a tap on a language card switches the app");
-            StringAssert.Contains("language.Select(Loc.Language", code, "pre-selected from the current app language");
+            StringAssert.Contains("Answers.SetLanguage(Loc.Language)", code, "pre-selected from the current app language");
             StringAssert.DoesNotContain("LanguageToApply", Source("Scripts/UI/Screens/ModeScreen.cs"), "the Explore language no longer overrides the choice");
         }
 
@@ -357,7 +356,7 @@ namespace SatsangSpark.Tests
             for (int i = 1; i <= 7; i++) StringAssert.Contains($"name=\"step-{i}\"", uxml);
             var code = Source("Scripts/UI/Screens/AddChildScreen.cs");
             StringAssert.Contains("country = country.Value", code, "sent with POST /profiles");
-            StringAssert.Contains("language = language.Selected", code);
+            StringAssert.Contains("language = childLanguage", code);
             StringAssert.DoesNotContain("SetLanguage", code, "the child's language never switches the parent's app");
 
             var request = JObject.Parse(JsonConvert.SerializeObject(new AddChildRequest { username = "kid", avatarId = 2, dob = "2018-01-01", country = "US", language = "gu", parentalConsent = true }));

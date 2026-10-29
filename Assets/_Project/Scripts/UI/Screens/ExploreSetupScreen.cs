@@ -68,11 +68,18 @@ namespace SatsangSpark.UI.Screens
             OnClick("change-nickname", () => ShowStep(1));
 
             KeyboardAvoider.Attach(scroll);
-            Loc.LanguageChanged += UpdateState;   // the texts were rebuilt: the buttons keep their state
+            Loc.LanguageChanged += OnLanguageChanged;   // the texts were rebuilt: the buttons keep their state
             UpdateState();
         }
 
-        protected override void OnDestroy() => Loc.LanguageChanged -= UpdateState;
+        protected override void OnDestroy() => Loc.LanguageChanged -= OnLanguageChanged;
+
+        // Recomputed now and once more on the next frame, after the re-layout of the new texts.
+        void OnLanguageChanged()
+        {
+            UpdateState();
+            Root.schedule.Execute(UpdateState);
+        }
 
         protected override void OnShow()
         {

@@ -15,6 +15,7 @@ namespace SatsangSpark.UI.Screens
         readonly bool firstLaunch;
         readonly ChoiceGroup choices = new ChoiceGroup();
         string languageWhenOpened;
+        string chosen;   // the ticked card, stored on the tap (never re-read from the cards)
         Button continueButton;
         IDisposable breathing;
 
@@ -36,31 +37,46 @@ namespace SatsangSpark.UI.Screens
             choices.Add(Loc.Gujarati, Q<Button>("choice-gu"));
             choices.Changed += lang =>
             {
+                chosen = lang;
+                UpdateContinue();
                 Loc.SetLanguage(lang);   // preview only; saved on Continue
-                continueButton.SetEnabled(true);
             };
             continueButton = OnClick("continue-button", Continue);
+            Loc.LanguageChanged += OnLanguageChanged;
         }
+
+        protected override void OnDestroy() => Loc.LanguageChanged -= OnLanguageChanged;
 
         protected override void OnShow()
         {
             breathing = Motion.Breathe(Q<VisualElement>("language-spark"));
             languageWhenOpened = Loc.Language;
             // First launch: nothing chosen yet, so Continue waits for a tap. Later: the current language is selected.
-            if (firstLaunch && !App.Settings.HasChosenLanguage)
-                continueButton.SetEnabled(false);
-            else
-                choices.Select(Loc.Language, notify: false);
+            if (chosen == null && !(firstLaunch && !App.Settings.HasChosenLanguage)) chosen = Loc.Language;
+            if (chosen != null) choices.Select(chosen, notify: false);
+            UpdateContinue();
         }
+
+        // The preview re-localized every text: Continue follows the stored choice, now and on the next frame.
+        void OnLanguageChanged()
+        {
+            if (chosen != null) choices.Select(chosen, notify: false);
+            UpdateContinue();
+            Root.schedule.Execute(UpdateContinue);
+        }
+
+        /// <summary>A ticked card always means Continue is enabled.</summary>
+        void UpdateContinue() => continueButton.SetEnabled(chosen != null);
 
         protected override void OnHide() => breathing?.Dispose();
 
         void Continue()
         {
-            if (choices.Selected == null) return;
-            languageWhenOpened = choices.Selected;
+            if (chosen == null) return;
+            languageWhenOpened = chosen;
             // Switches and saves on the device at once; the account/profile update (when logged in) finishes in the background.
-            Run(() => App.Settings.SetLanguage(choices.Selected));
+            var language = chosen;
+            Run(() => App.Settings.SetLanguage(language));
             if (firstLaunch) App.Screens.ResetTo(new WelcomeScreen());
             else App.Screens.Back();
         }

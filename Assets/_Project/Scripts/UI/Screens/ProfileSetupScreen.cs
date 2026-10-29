@@ -37,17 +37,19 @@ namespace SatsangSpark.UI.Screens
         Label previewName;
         ScrollView scroll;
         bool loadingAvatars;
-        string acceptedUsername;   // the name step 1 was left with (a re-check of it keeps the later steps enabled)
+
+        /// <summary>Every answer, stored when it is given; Continue on steps 2–4 reads only this (never the UI).</summary>
+        public SetupAnswers Answers { get; } = new SetupAnswers();
 
         public SetupStep Step { get; private set; } = SetupStep.Username;
 
-        /// <summary>The chosen name, cleaned as the server stores it.</summary>
-        public string Username => username.Value;
+        /// <summary>The chosen name, cleaned as the server stores it (accepted when step 1 was left).</summary>
+        public string Username => Answers.Username ?? username.Value;
 
-        public int AvatarId => avatars.Selected ?? 0;
+        public int AvatarId => Answers.AvatarId ?? 0;
 
         /// <summary>The chosen country / region (ISO code). Private: sent only with POST /me/profile.</summary>
-        public string Country => country.Value;
+        public string Country => Answers.Country;
 
         /// <summary>What an Explore profile on this device brings in (null without one).</summary>
         public ExploreHandover Handover { get; private set; }
@@ -75,7 +77,12 @@ namespace SatsangSpark.UI.Screens
                 country.Set(code);
                 return Task.CompletedTask;
             }));
-            country.Changed += _ => UpdateState();
+            Answers.SetCountry(country.Value);   // the device country is an answer
+            country.Changed += code =>
+            {
+                Answers.SetCountry(code);
+                UpdateState();
+            };
             nextButtons[SetupStep.Country] = OnClick("country-next", Next);
 
             preview = new AvatarImage();
@@ -85,6 +92,7 @@ namespace SatsangSpark.UI.Screens
             avatars = new AvatarPicker(Q<VisualElement>("avatar-grid"));
             avatars.Changed += id =>
             {
+                Answers.SetAvatar(id);
                 preview.Set(id, avatars.KindOf(id));
                 Motion.Bloom(preview);
                 UpdateState();
@@ -97,10 +105,12 @@ namespace SatsangSpark.UI.Screens
 
             language.Add(Loc.English, Q<Button>("choice-en"));
             language.Add(Loc.Gujarati, Q<Button>("choice-gu"));
-            language.Select(Loc.Language, notify: false);   // pre-selected: the current app language is an answer
+            Answers.SetLanguage(Loc.Language);   // pre-selected: the current app language is an answer
+            language.Select(Answers.Language, notify: false);
             language.Changed += lang =>
             {
-                Run(() => App.Settings.SetLanguage(lang));   // the app switches at once; saved on the account in the background
+                // Stored first, then the app switches (every text is re-localized) and Continue is recomputed.
+                if (Answers.SetLanguage(lang)) Run(() => App.Settings.SetLanguage(lang));   // saved on the account in the background
                 UpdateState();
             };
             nextButtons[SetupStep.Language] = OnClick("language-next", Next);
@@ -120,29 +130,32 @@ namespace SatsangSpark.UI.Screens
             country?.Dispose();
         }
 
-        // The texts were rebuilt in the other language: the cards and buttons keep their state.
+        // Every text was re-localized: the cards show the stored answer and Continue is recomputed now and once more
+        // on the next frame, after the re-layout of the new texts has finished.
         void OnLanguageChanged()
         {
-            if (language.Selected != Loc.Language) language.Select(Loc.Language, notify: false);
+            language.Select(Answers.Language, notify: false);
             UpdateState();
+            Root.schedule.Execute(UpdateState);
         }
 
         protected override void OnShow()
         {
             if (Step == SetupStep.Username) username.Focus();
-            if (language.Selected != Loc.Language) language.Select(Loc.Language, notify: false);   // the current app language
+            language.Select(Answers.Language, notify: false);   // the stored answer, never re-read from the UI
             UpdateState();
         }
 
-        /// <summary>Every step's Continue, from the answers as they are now (pre-selected values count).</summary>
-        void UpdateState()
+        /// <summary>Every step's Continue, from the stored answers (pre-selected values count).</summary>
+        void UpdateState() => ApplyContinue(nextButtons, Answers, username.CanContinue);
+
+        /// <summary>Enables each step's Continue: step 1 by the live username check, steps 2–4 by the stored answers.</summary>
+        public static void ApplyContinue(IReadOnlyDictionary<SetupStep, Button> buttons, SetupAnswers answers, bool usernameLiveOk)
         {
-            foreach (var pair in nextButtons) pair.Value.SetEnabled(CanContinue(pair.Key));
+            foreach (var pair in buttons) pair.Value.SetEnabled(answers.CanContinue(pair.Key, usernameLiveOk));
         }
 
-        bool CanContinue(SetupStep step) => ProfileSetupFlow.CanContinueThrough(step,
-            ProfileSetupFlow.UsernameAnswered(username.CanContinue, username.Checker.State, acceptedUsername, username.Value),
-            country.Value, avatars.Selected, ProfileSetupFlow.LanguageAnswer(language.Selected, Loc.Language));
+        bool CanContinue(SetupStep step) => Answers.CanContinue(step, username.CanContinue);
 
         async void LoadAvatars()
         {
@@ -159,6 +172,7 @@ namespace SatsangSpark.UI.Screens
                 if (avatars.Count == 0) avatarError.style.display = DisplayStyle.Flex;
                 var explore = ExploreHandoverFlow.AvatarToSelect(Handover, available.ConvertAll(a => a.id), avatars.Selected);
                 if (explore.HasValue) avatars.Select(explore.Value, notify: false);
+                Answers.SetAvatar(avatars.Selected);
                 if (avatars.Selected.HasValue) preview.Set(avatars.Selected.Value, avatars.KindOf(avatars.Selected.Value));
             }
             catch (ApiException e)
@@ -178,7 +192,7 @@ namespace SatsangSpark.UI.Screens
         void Next()
         {
             if (!CanContinue(Step)) return;
-            if (Step == SetupStep.Username) acceptedUsername = Username;
+            if (Step == SetupStep.Username) Answers.AcceptUsername(username.Value);
             var next = ProfileSetupFlow.Next(Step);
             if (next == null)
             {
@@ -218,6 +232,7 @@ namespace SatsangSpark.UI.Screens
         public void ShowUsernameError(UsernameState state, string key)
         {
             username.ShowServerError(state, key);
+            Answers.RejectUsername();
             ShowStep(SetupStep.Username);
         }
 

@@ -272,12 +272,51 @@ namespace SatsangSpark.Core
         public static bool UsernameAnswered(bool liveOk, UsernameState state, string accepted, string current) =>
             liveOk || (accepted != null && accepted == current && (state == UsernameState.Waiting || state == UsernameState.Checking));
 
-        /// <summary>The language step always has an answer: the card tapped, else the current app language (pre-selected).</summary>
-        public static string LanguageAnswer(string selected, string appLanguage) => selected ?? appLanguage;
 
         /// <summary>Everything POST /me/profile needs (the country is always sent; the API keeps it optional).</summary>
         public static bool ReadyToCreate(bool usernameOk, string country, int? avatarId, string language) =>
             usernameOk && Countries.IsValid(country) && avatarId.HasValue && (language == "en" || language == "gu");
+    }
+
+    /// <summary>
+    /// Profile setup's answers, stored when they are given (never read back from the UI): the username accepted when
+    /// step 1 is left, the country, the avatar and the language. A language switch re-localizes every text on the
+    /// screen and a hidden username field may re-check itself, so Continue on steps 2–4 depends only on this state.
+    /// Step 1 alone uses the live username check. A ticked language card always means Continue is enabled.
+    /// </summary>
+    public sealed class SetupAnswers
+    {
+        public string Username { get; private set; }
+        public string Country { get; private set; }
+        public int? AvatarId { get; private set; }
+        public string Language { get; private set; }
+
+        /// <summary>Step 1 left with this name (its live check allowed it).</summary>
+        public void AcceptUsername(string name) => Username = string.IsNullOrEmpty(name) ? null : name;
+
+        /// <summary>The server refused the name when the profile was created: back to step 1.</summary>
+        public void RejectUsername() => Username = null;
+
+        public void SetCountry(string code) => Country = Countries.IsValid(code) ? code : null;
+
+        public void SetAvatar(int? id) => AvatarId = id;
+
+        /// <summary>True when the language changed; tapping the already-selected card changes nothing.</summary>
+        public bool SetLanguage(string language)
+        {
+            if (!IsLanguage(language) || language == Language) return false;
+            Language = language;
+            return true;
+        }
+
+        /// <summary>Continue on <paramref name="step"/>: step 1 by the live check, later steps by the stored answers.</summary>
+        public bool CanContinue(SetupStep step, bool usernameLiveOk) => step == SetupStep.Username
+            ? usernameLiveOk
+            : ProfileSetupFlow.CanContinueThrough(step, Username != null, Country, AvatarId, Language);
+
+        public bool ReadyToCreate => ProfileSetupFlow.ReadyToCreate(Username != null, Country, AvatarId, Language);
+
+        static bool IsLanguage(string language) => language == "en" || language == "gu";
     }
 
     public enum ProfileCreateOutcome { ProfileExists, Username, ParentRequired, Network, Other }

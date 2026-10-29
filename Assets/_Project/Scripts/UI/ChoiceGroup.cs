@@ -43,7 +43,7 @@ namespace SatsangSpark.UI
             foreach (var pair in cards) pair.Value.EnableInClassList(selectedClass, pair.Key == value);
             // Gold border + glow transition in USS; the check mark blooms in (only on a tap, not on pre-selection).
             if (glow && notify && changed) Motion.GlowSelect(cards[value]);
-            if (notify) Changed?.Invoke(value);
+            if (notify && changed) Changed?.Invoke(value);   // a tap on the selected card changes nothing
         }
     }
 }

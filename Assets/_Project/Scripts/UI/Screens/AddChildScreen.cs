@@ -41,6 +41,7 @@ namespace SatsangSpark.UI.Screens
         ProfileView created;
         bool firstChild, loadingAvatars;
         string acceptedUsername;   // the name step 1 was left with (a re-check of it keeps the later steps enabled)
+        string childLanguage;      // the language step's answer, stored on the tap (never re-read from the cards)
 
         public int Step { get; private set; } = 1;
 
@@ -70,7 +71,7 @@ namespace SatsangSpark.UI.Screens
             birthdayError = Q<Label>("birthday-error");
             next2 = OnClick("next-2", () => Go(CountryStep));
             Loc.LanguageChanged += ShowBirthday;   // month names follow the language
-            Loc.LanguageChanged += UpdateState;    // the texts were rebuilt: the buttons keep their state
+            Loc.LanguageChanged += OnLanguageChanged;   // the texts were rebuilt: the buttons keep their state
 
             country = new CountryField(Root, "country-field", DeviceRegion.Country());   // the parent can change it
             country.Open = () => App.Screens.Push(new CountryPickerScreen(country.Value, code =>
@@ -99,8 +100,13 @@ namespace SatsangSpark.UI.Screens
             // The child's language (used while the child plays): a choice for the profile only; the parent's app stays.
             language.Add(Loc.English, Q<Button>("choice-en"));
             language.Add(Loc.Gujarati, Q<Button>("choice-gu"));
-            language.Select(App.Settings.Language, notify: false);
-            language.Changed += _ => UpdateState();
+            childLanguage = App.Settings.Language;   // pre-selected: the app language is an answer
+            language.Select(childLanguage, notify: false);
+            language.Changed += lang =>
+            {
+                childLanguage = lang;
+                UpdateState();
+            };
             next5 = OnClick("next-5", () => Go(PathStep));
 
             path.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
@@ -122,7 +128,7 @@ namespace SatsangSpark.UI.Screens
         protected override void OnDestroy()
         {
             Loc.LanguageChanged -= ShowBirthday;
-            Loc.LanguageChanged -= UpdateState;
+            Loc.LanguageChanged -= OnLanguageChanged;
             country?.Dispose();
             dob = null;
         }
@@ -131,6 +137,15 @@ namespace SatsangSpark.UI.Screens
         {
             if (Step == 1) username.Focus();
             UpdateState();
+        }
+
+        // The parent's app language changed (texts re-localized): the buttons follow the stored answers, now and
+        // once more on the next frame, after the re-layout.
+        void OnLanguageChanged()
+        {
+            language.Select(childLanguage, notify: false);
+            UpdateState();
+            Root.schedule.Execute(UpdateState);
         }
 
         bool UsernameOk => ProfileSetupFlow.UsernameAnswered(username.CanContinue, username.Checker.State, acceptedUsername, username.Value);
@@ -142,9 +157,9 @@ namespace SatsangSpark.UI.Screens
             next2.SetEnabled(dob.HasValue);
             next3.SetEnabled(Countries.IsValid(country.Value));
             next4.SetEnabled(avatars.Selected.HasValue);
-            next5.SetEnabled(language.Selected != null);
+            next5.SetEnabled(childLanguage != null);   // a ticked card always means Continue
             create.SetEnabled(path.Selected != null && consent.Value && UsernameOk && dob.HasValue
-                && Countries.IsValid(country.Value) && avatars.Selected.HasValue && language.Selected != null);
+                && Countries.IsValid(country.Value) && avatars.Selected.HasValue && childLanguage != null);
         }
 
         // ---- Birthday ----
@@ -217,7 +232,7 @@ namespace SatsangSpark.UI.Screens
                     return;
                 case AvatarStep when !Countries.IsValid(country.Value): return;
                 case LanguageStep when !avatars.Selected.HasValue: return;
-                case PathStep when language.Selected == null: return;
+                case PathStep when childLanguage == null: return;
             }
             if (step == 2 && Step == 1) acceptedUsername = username.Value;
             if (step == AvatarStep) previewName.text = username.Value;   // the child's own name
@@ -265,7 +280,7 @@ namespace SatsangSpark.UI.Screens
                 avatarId = avatars.Selected ?? 0,
                 dob = AgeGate.ToIso(dob.Value),
                 mode = path.Selected,
-                language = language.Selected ?? App.Settings.Language,
+                language = childLanguage ?? App.Settings.Language,
                 country = country.Value,   // always sent (private)
                 parentalConsent = consent.Value,
             };
