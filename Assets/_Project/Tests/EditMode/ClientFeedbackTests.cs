@@ -1,0 +1,192 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using SatsangSpark.Core;
+using SatsangSpark.Localization;
+using SatsangSpark.UI;
+using UnityEngine;
+
+namespace SatsangSpark.Tests
+{
+    /// <summary>
+    /// Client feedback 29 Oct 2026: (a) the official Spark artwork, (b) the Congratulations screen once per new
+    /// profile, (c) the friendly username / nickname hint.
+    /// </summary>
+    public class ClientFeedbackTests
+    {
+        static string Project => Path.Combine(Application.dataPath, "_Project");
+        static string Source(string relative) => File.ReadAllText(Path.Combine(Project, relative));
+        static string ArtFile(string name) => Path.Combine(Project, "UI/Resources/Art", name);
+
+        static Dictionary<string, string> LocFile(string lang) =>
+            JObject.Parse(Source($"Localization/{lang}.json")).Properties().ToDictionary(p => p.Name, p => (string)p.Value);
+
+        [TearDown]
+        public void TearDown() => Loc.Reset();
+
+        // ---- (a) Official Spark ----
+
+        [TestCase("spark.png", 512)]
+        [TestCase("logo.png", 512)]
+        [TestCase("spark-small.png", 128)]
+        [TestCase("spark-tiny.png", 64)]
+        public void Spark_ArtIsThere_SquareTransparentAndOpaqueInTheMiddle(string file, int size)
+        {
+            var path = ArtFile(file);
+            Assert.IsTrue(File.Exists(path), file);
+            Assert.IsTrue(File.Exists(path + ".meta"), file + ".meta (stable GUID)");
+            var texture = new Texture2D(2, 2);
+            try
+            {
+                Assert.IsTrue(texture.LoadImage(File.ReadAllBytes(path)), $"{file} is a real PNG (run `git lfs pull` if this fails)");
+                Assert.AreEqual(size, texture.width);
+                Assert.AreEqual(size, texture.height);
+                foreach (var (x, y) in new[] { (0, 0), (size - 1, 0), (0, size - 1), (size - 1, size - 1) })
+                    Assert.AreEqual(0f, texture.GetPixel(x, y).a, 0.01f, $"{file}: transparent corner (no white background)");
+                var centre = texture.GetPixel(size / 2, size / 2);
+                Assert.Greater(centre.a, 0.98f, $"{file}: the bright centre stays opaque");
+                Assert.Greater(centre.r, centre.b, $"{file}: warm (orange to yellow), not white");
+            }
+            finally { Object.DestroyImmediate(texture); }
+        }
+
+        [Test]
+        public void Spark_LoadsFromResources_LogoUsesTheSameSpark()
+        {
+            Assert.IsNotNull(Resources.Load<Texture2D>("Art/spark"));
+            Assert.IsNotNull(Resources.Load<Texture2D>("Art/logo"));
+            CollectionAssert.AreEqual(File.ReadAllBytes(ArtFile("spark.png")), File.ReadAllBytes(ArtFile("logo.png")),
+                "logo.png is the Spark until a separate logo is delivered");
+        }
+
+        [TestCase(16f, "-tiny")]
+        [TestCase(20f, "-tiny")]
+        [TestCase(24f, "-small")]
+        [TestCase(28f, "-small")]
+        [TestCase(40f, "-small")]
+        [TestCase(64f, "")]
+        [TestCase(128f, "")]
+        public void Spark_SmallSlots_UseTheSmallerCopy(float dp, string expected) =>
+            Assert.AreEqual(expected, ArtLibrary.VariantFor(dp, dp));
+
+        [Test]
+        public void Spark_ShownInEverySlotTheClientListed()
+        {
+            var slots = new Dictionary<string, string>
+            {
+                { "Splash", "art--logo" }, { "Welcome", "art--logo" }, { "Language", "art--logo" },
+                { "ExploreInfo", "art--spark" }, { "ExploreHome", "art--spark" }, { "Home", "art--spark" },
+                { "SparksReward", "art--spark" }, { "Congratulations", "art--spark" },
+            };
+            foreach (var pair in slots)
+                StringAssert.Contains(pair.Value, Source($"UI/Resources/Screens/{pair.Key}.uxml"), pair.Key);
+            StringAssert.Contains("explore-info__signup-spark", Source("UI/Resources/Screens/ExploreInfo.uxml"), "the Sign Up button's Spark");
+            StringAssert.Contains("chip--sparks", Source("UI/Resources/Screens/Home.uxml"), "the 100 Sparks reserved chip");
+            StringAssert.Contains("SmallSuffix", Source("Scripts/UI/Art/ArtLibrary.cs"));
+        }
+
+        // ---- (b) Congratulations ----
+
+        [Test]
+        public void Congratulations_OncePerNewProfile()
+        {
+            var c = new Congratulations();
+            Assert.IsTrue(c.TryClaim(42), "the new profile");
+            Assert.IsFalse(c.TryClaim(42), "never twice for the same profile");
+            Assert.IsTrue(c.TryClaim(43), "another new profile (a parent's first child)");
+            Assert.IsFalse(c.TryClaim(0), "no profile id: no screen");
+            Assert.IsTrue(Congratulations.ForChild(firstChild: true));
+            Assert.IsFalse(Congratulations.ForChild(firstChild: false), "later children: Add child's Welcome step");
+        }
+
+        [TestCase("Meera", "lotus_star", "Meera")]
+        [TestCase("  Meera ", "lotus_star", "Meera")]
+        [TestCase(null, "lotus_star", "lotus_star")]
+        [TestCase("   ", "lotus_star", "lotus_star")]
+        public void Congratulations_FirstName_ElseUsername(string firstName, string username, string expected) =>
+            Assert.AreEqual(expected, Congratulations.NameFor(firstName, username));
+
+        [Test]
+        public void Congratulations_OnlyAfterTheAppCreatedTheProfile_NeverAtLogin()
+        {
+            var mode = Source("Scripts/UI/Screens/ModeScreen.cs");
+            StringAssert.Contains("App.Congratulations.TryClaim(profile.id)", mode);
+            StringAssert.Contains("new CongratulationsScreen(", mode);
+            var failed = mode.Substring(mode.IndexOf("void OnCreateFailed("));
+            StringAssert.DoesNotContain("Congratulations", failed, "409 PROFILE_EXISTS: the profile already existed");
+
+            var child = Source("Scripts/UI/Screens/AddChildScreen.cs");
+            StringAssert.Contains("Congratulations.ForChild(firstChild)", child);
+            StringAssert.Contains("App.Congratulations.TryClaim(created.id)", child);
+            StringAssert.Contains("created.username", child, "the child's username");
+
+            foreach (var screen in new[] { "LoginScreen", "VerifyEmailScreen", "HomeScreen", "SplashScreen" })
+                StringAssert.DoesNotContain("CongratulationsScreen", Source($"Scripts/UI/Screens/{screen}.cs"), screen);
+            StringAssert.DoesNotContain("CongratulationsScreen", Source("Scripts/Core/AppServices.cs"), "not part of the start route");
+        }
+
+        [Test]
+        public void Congratulations_Screen_SparkGlowBurst_RespectsReduceMotion()
+        {
+            var uxml = Source("UI/Resources/Screens/Congratulations.uxml");
+            StringAssert.Contains("brand-glow", uxml);
+            StringAssert.Contains("#congrats.subtitle", uxml);
+            StringAssert.Contains("#congrats.start", uxml);
+            var code = Source("Scripts/UI/Screens/CongratulationsScreen.cs");
+            StringAssert.Contains("Motion.Breathe(", code);
+            StringAssert.Contains("Motion.Celebrate(", code);
+            StringAssert.Contains("if (!AnimationConfig.ReduceMotion)", code, "reduce motion: one glow, no second burst");
+            StringAssert.Contains("ScreenLook.Navy", code);
+            Assert.IsFalse(Regex.IsMatch(code, @"Debug\.Log"), "the name is never logged");
+        }
+
+        // ---- New texts (b) + (c) ----
+
+        [Test]
+        public void NewTexts_InEnglishAndGujarati()
+        {
+            var en = LocFile("en");
+            var gu = LocFile("gu");
+            foreach (var key in new[] { "congrats.title", "congrats.subtitle", "congrats.start", "username.hint" })
+            {
+                Assert.IsFalse(string.IsNullOrWhiteSpace(en[key]), "en " + key);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(gu[key]), "gu " + key);
+                Assert.AreNotEqual(en[key], gu[key], "translated: " + key);
+            }
+            Assert.AreEqual("Congratulations, {0}!", en["congrats.title"]);
+            StringAssert.Contains("{0}", gu["congrats.title"]);
+            Assert.AreEqual("Your profile is ready. Let's begin your journey.", en["congrats.subtitle"]);
+            Assert.AreEqual("Let's start", en["congrats.start"]);
+            Assert.AreEqual("Use 3 to 20 letters or numbers. You can also use _ or . — no spaces.", en["username.hint"]);
+            StringAssert.Contains("3", gu["username.hint"]);
+            StringAssert.Contains("20", gu["username.hint"]);
+
+            Loc.Load(Loc.English, Source("Localization/en.json"));
+            Assert.AreEqual("Congratulations, Meera!", Loc.Get("congrats.title", "Meera"));
+        }
+
+        [Test]
+        public void UsernameHint_FriendlyLine_ReplacesTheRuleLines()
+        {
+            foreach (var screen in new[] { "ProfileSetup", "ExploreSetup", "AddChild", "EditChild" })
+            {
+                var uxml = Source($"UI/Resources/Screens/{screen}.uxml");
+                StringAssert.Contains("#username.hint", uxml, screen);
+                StringAssert.DoesNotContain("#profile_setup.rule_", uxml, screen);
+            }
+            var en = LocFile("en");
+            Assert.IsFalse(en.Keys.Any(k => k.StartsWith("profile_setup.rule_")), "the old rule texts are gone");
+            foreach (var key in en.Keys.Where(k => k.StartsWith("username.error.")))
+                Assert.LessOrEqual(en[key].Length, 45, $"{key}: short and friendly");
+
+            // The rules themselves are unchanged (they mirror the backend).
+            Assert.AreEqual(3, UsernameRules.Min);
+            Assert.AreEqual(20, UsernameRules.Max);
+            Assert.IsNull(UsernameRules.Validate("lotus_star.1"));
+            Assert.AreEqual("username.error.spaces", UsernameRules.Validate("a b c"));
+        }
+    }
+}
