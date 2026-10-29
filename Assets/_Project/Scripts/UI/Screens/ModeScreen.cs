@@ -103,14 +103,13 @@ namespace SatsangSpark.UI.Screens
         }
 
         /// <summary>
-        /// The profile exists: the local Explore profile is deleted. Its language is not applied here: Profile setup's
-        /// "Language preference" step (pre-selected from the app language, which Explore used) already set it.
+        /// The profile exists: the hand-over in memory is dropped (the local Explore profile was deleted at sign-in).
+        /// Its language is not applied here: Profile setup's "Language preference" step already set it.
         /// </summary>
         void FinishExploreHandover()
         {
-            var handover = newProfile?.Handover;
-            if (handover == null) return;
-            ExploreHandoverFlow.Finish(App.Explore, handover);
+            if (newProfile?.Handover == null) return;
+            App.FinishExploreHandover();
         }
 
         async void OnCreateFailed(ApiException e)

@@ -29,14 +29,15 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
-    /// Moving Explore data into a new account at sign-up (startup flow decision, Oct 2026; wired in Step C):
-    ///   1. Profile setup (independent accounts) calls <see cref="Prepare"/> (null when there is no Explore profile);
-    ///   2. it pre-fills the username with SuggestedUsername (live server check as usual) and selects AvatarId; the Mode
-    ///      step pre-selects Mode (<see cref="ExploreHandoverFlow"/>);
-    ///   3. once POST /me/profile succeeded (or the profile already existed): the account gets Language and
-    ///      <see cref="Complete"/> deletes the local Explore profile.
-    /// Nothing is sent before the user has an account; if sign-up is abandoned the Explore profile stays. Parent
-    /// accounts have no profile of their own: their Explore profile stays on the device (shown again after logging out).
+    /// Moving Explore data into a new account at sign-up (startup flow decision, Oct 2026; changed 29 Oct 2026):
+    ///   1. right after a successful login or email verification, <see cref="ExploreHandoverFlow.AfterSignIn"/> takes
+    ///      the Explore data into memory (<see cref="Prepare"/>, only for an independent account without a profile)
+    ///      and deletes the local Explore profile (<see cref="Complete"/>) in every case (AppServices.PendingExploreHandover);
+    ///   2. Profile setup pre-fills the username with SuggestedUsername (live server check as usual) and selects AvatarId;
+    ///      the Mode step pre-selects Mode (<see cref="ExploreHandoverFlow"/>);
+    ///   3. once POST /me/profile succeeded (or the profile already existed) the hand-over in memory is dropped.
+    /// Nothing is sent before the user has an account. A login to an existing account, or a parent account, simply
+    /// deletes the Explore profile; the app never falls back to it (log out leads to Welcome).
     /// </summary>
     public interface IExploreHandover
     {
@@ -74,6 +75,21 @@ namespace SatsangSpark.Core
         public static void Finish(IExploreHandover store, ExploreHandover h)
         {
             if (h != null) store?.Complete();
+        }
+
+        /// <summary>
+        /// After every successful login or sign-up on this device (decided 29 Oct 2026): the app must never fall back to
+        /// an old Explore profile. A hand-over (an independent account that still has to set up its profile) takes the
+        /// Explore data into memory for Profile setup; in every case the local Explore profile is deleted at once. So a
+        /// restart opens Welcome (Remember me off) or Home (Remember me on), never Explore Home.
+        /// </summary>
+        /// <returns>The data to move into the new profile, or null.</returns>
+        public static ExploreHandover AfterSignIn(IExploreHandover store, bool independentAccount, bool needsProfileSetup)
+        {
+            if (store == null) return null;
+            var handover = independentAccount && needsProfileSetup ? store.Prepare() : null;
+            store.Complete();
+            return handover;
         }
     }
 

@@ -104,7 +104,7 @@ namespace SatsangSpark.UI.Screens
             nextButtons[SetupStep.Language] = OnClick("language-next", Next);
 
             KeyboardAvoider.Attach(scroll);
-            Handover = App.Explore?.Prepare();
+            Handover = App.PendingExploreHandover;   // taken at sign-in; the local Explore profile is already deleted
             var suggested = ExploreHandoverFlow.SuggestedUsername(Handover);
             if (suggested != null) TextEditing.SetText(username.Field, suggested, suggested.Length);   // live check starts
             LoadAvatars();   // while the user types the username

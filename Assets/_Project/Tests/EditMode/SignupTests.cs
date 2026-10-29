@@ -315,11 +315,58 @@ namespace SatsangSpark.Tests
         public void Handover_IsWiredIntoProfileSetupAndMode()
         {
             var setup = File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/ProfileSetupScreen.cs"));
-            StringAssert.Contains("App.Explore?.Prepare()", setup);
+            StringAssert.Contains("App.PendingExploreHandover", setup, "taken at sign-in (the local Explore profile is deleted then)");
             StringAssert.Contains("ExploreHandoverFlow.AvatarToSelect", setup);
             var mode = File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/ModeScreen.cs"));
-            StringAssert.Contains("ExploreHandoverFlow.Finish", mode);
+            StringAssert.Contains("App.FinishExploreHandover()", mode);
             StringAssert.Contains("ExploreHandoverFlow.ModeToSelect", mode);
+        }
+
+        // ---- After login / sign-up: never fall back to an old Explore profile (29 Oct 2026) ----
+
+        static ExploreStore ExploreWithProfile()
+        {
+            var explore = new ExploreStore(new MemoryStore());
+            explore.Create("lotus_star", 4, Loc.English, new DateTime(2026, 10, 29, 9, 0, 0, DateTimeKind.Utc));
+            return explore;
+        }
+
+        [Test]
+        public void AfterSignUp_Independent_MovesTheExploreDataAndDeletesTheLocalProfile()
+        {
+            var explore = ExploreWithProfile();
+            var h = ExploreHandoverFlow.AfterSignIn(explore, independentAccount: true, needsProfileSetup: true);
+            Assert.AreEqual("lotus_star", h.SuggestedUsername);
+            Assert.AreEqual(4, h.AvatarId);
+            Assert.AreEqual(UserSettings.Satsang, h.Mode);
+            Assert.IsFalse(explore.Exists, "deleted at once: a restart never opens Explore Home");
+            Assert.IsNull(new ExploreStore(new MemoryStore()).Current);
+        }
+
+        [TestCase(true, false, TestName = "AfterLogin_ExistingIndependentAccount_DeletesTheExploreProfile")]
+        [TestCase(false, true, TestName = "AfterSignUp_Parent_DeletesTheExploreProfile")]
+        [TestCase(false, false, TestName = "AfterLogin_Parent_DeletesTheExploreProfile")]
+        public void AfterSignIn_WithoutAHandOver_DeletesTheExploreProfile(bool independent, bool needsProfileSetup)
+        {
+            var explore = ExploreWithProfile();
+            Assert.IsNull(ExploreHandoverFlow.AfterSignIn(explore, independent, needsProfileSetup));
+            Assert.IsFalse(explore.Exists);
+        }
+
+        [Test]
+        public void AfterSignIn_RestartWithoutSession_OpensWelcome_NotExploreHome()
+        {
+            var explore = ExploreWithProfile();
+            ExploreHandoverFlow.AfterSignIn(explore, independentAccount: false, needsProfileSetup: false);
+            // Remember me off: the next start has no session.
+            Assert.AreEqual(StartScreen.Welcome, StartRoute.For(BootOutcome.LoggedOut, true, false, false, hasExploreProfile: explore.Exists));
+            Assert.IsNull(ExploreHandoverFlow.AfterSignIn(new ExploreStore(new MemoryStore()), true, true), "no Explore profile: nothing to move");
+            Assert.IsNull(ExploreHandoverFlow.AfterSignIn(null, true, true));
+
+            var services = File.ReadAllText(Path.Combine(Project, "Scripts/Core/AppServices.cs"));
+            StringAssert.Contains("auth.PasswordSignIn += () => PendingExploreHandover = ExploreHandoverFlow.AfterSignIn(Explore", services,
+                "after every login and email verification");
+            StringAssert.Contains("Explore.Clear()", services, "log out also removes a leftover Explore profile");
         }
 
         // ---- Texts (en + gu) and privacy ----

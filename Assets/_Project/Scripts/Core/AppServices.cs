@@ -43,6 +43,15 @@ namespace SatsangSpark.Core
         /// <summary>The Explore profile (startup flow): someone trying the app without an account, on this device only.</summary>
         public ExploreStore Explore { get; internal set; }
 
+        /// <summary>
+        /// Explore data moving into the new account (an independent sign-up from Explore), kept in memory only until
+        /// Profile setup has created the profile. The local Explore profile itself is deleted at sign-in.
+        /// </summary>
+        public ExploreHandover PendingExploreHandover { get; private set; }
+
+        /// <summary>The profile exists now (or setup was left): the hand-over is done.</summary>
+        public void FinishExploreHandover() => PendingExploreHandover = null;
+
         /// <summary>Daily time of the active child profile (beats queued on the device, sent by AppBootstrap).</summary>
         public ActivityTracker Activity { get; internal set; }
 
@@ -56,7 +65,15 @@ namespace SatsangSpark.Core
             StoreUrl = storeUrl;
             Parent = new ParentService(api, auth);
             auth.PasswordSignIn += () => ParentLock.Unlock(DateTime.UtcNow);   // the first pick after login needs no PIN
-            auth.SessionForgotten += () => Activity?.Clear();   // log out / deleted: no queued daily time stays behind
+            // Login or sign-up on this device: never fall back to an old Explore profile (hand-over kept in memory).
+            auth.PasswordSignIn += () => PendingExploreHandover = ExploreHandoverFlow.AfterSignIn(Explore,
+                Auth.Current?.account?.accountType == "adult", Settings.NeedsProfileSetup);
+            auth.SessionForgotten += () =>
+            {
+                Activity?.Clear();   // log out / deleted: no queued daily time stays behind
+                PendingExploreHandover = null;
+                if (Explore != null && Explore.Exists) Explore.Clear();   // a leftover from an older build: Welcome, not Explore Home
+            };
         }
 
         /// <summary>
