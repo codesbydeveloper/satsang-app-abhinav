@@ -59,12 +59,13 @@ namespace SatsangSpark.Networking
         }
 
         /// <summary>
-        /// POST /me/profile: an independent account creates its own playable profile (username, avatar and mode in one
-        /// request). Stores the returned access token and makes the new profile the active one in <see cref="Current"/>.
+        /// POST /me/profile: an independent account creates its own playable profile (username, avatar, mode and country
+        /// in one request). Stores the returned access token and makes the new profile the active one in <see cref="Current"/>.
         /// </summary>
-        public async Task<ProfileView> CreateOwnProfile(string username, int avatarId, string mode)
+        public async Task<ProfileView> CreateOwnProfile(string username, int avatarId, string mode, string country)
         {
-            var r = await api.Post<CreateProfileResponse>("/me/profile", new CreateProfileRequest { username = username, avatarId = avatarId, mode = mode });
+            var r = await api.Post<CreateProfileResponse>("/me/profile",
+                new CreateProfileRequest { username = username, avatarId = avatarId, mode = mode, country = country });
             if (!string.IsNullOrEmpty(r?.accessToken)) api.Tokens.AccessToken = r.accessToken;
             ApplyNewProfile(Current, r);
             return r?.profile;

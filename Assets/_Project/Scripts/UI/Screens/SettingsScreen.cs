@@ -7,14 +7,15 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Settings (Part 8; gear on Home, "Settings" in the parent area): Language, Path (independent accounts only),
+    /// Settings (Part 8; gear on Home, "Settings" in the parent area): Language, Path and Country / region
+    /// (independent accounts only; a parent changes a child's country in Edit child, behind the PIN),
     /// Change password, Privacy Policy and Terms (behind the parental gate), Open-source notices, Log out and, red at
     /// the bottom, Delete account. Open it with <see cref="Open"/>: a parent account needs the Parent PIN first while a
     /// child plays (or the parent area is locked), and then it runs in the parent area (it closes when that locks).
     /// </summary>
     public class SettingsScreen : AppScreen, IParentAreaScreen
     {
-        Label languageValue, pathValue;
+        Label languageValue, pathValue, countryValue;
         bool isParent;
 
         public bool ClosesWhenLocked => isParent;
@@ -51,13 +52,21 @@ namespace SatsangSpark.UI.Screens
             isParent = App.Settings.IsParent;
             languageValue = Q<Label>("language-value");
             pathValue = Q<Label>("path-value");
+            countryValue = Q<Label>("country-value");
             OnClick("language-row", () => App.Screens.Push(new LanguageScreen(firstLaunch: false)));
             var path = OnClick("path-row", () => App.Screens.Push(new ModeScreen(onboarding: false)));
+            // The country is the active profile's and changes on the server at once (private: never queued offline).
+            var country = OnClick("country-row", () => App.Screens.Push(new CountryPickerScreen(App.Settings.Country, async code =>
+            {
+                await App.Settings.SetCountry(code);
+                App.Shell.Toast(Loc.Get("country.saved"));
+            })));
             if (!SettingsAccess.ShowsPath(isParent))
             {
                 path.style.display = DisplayStyle.None;
                 Q<Button>("language-row").AddToClassList("settings-row--last");
             }
+            if (!SettingsAccess.ShowsCountry(isParent)) country.style.display = DisplayStyle.None;
             OnClick("password-row", () => App.Screens.Push(new ChangePasswordScreen()));
             OnClick("privacy-row", () => App.Screens.Push(new ParentalGateScreen(() => OpenLink(AppLinks.PrivacyPolicy))));
             OnClick("terms-row", () => App.Screens.Push(new ParentalGateScreen(() => OpenLink(AppLinks.Terms))));
@@ -81,6 +90,8 @@ namespace SatsangSpark.UI.Screens
             SetText(languageValue, Loc.Language == Loc.Gujarati ? "language.name_gu" : "language.name_en");
             var mode = App.Settings.Mode;
             SetText(pathValue, mode == null ? "settings.path_none" : HomeScreen.ModeNameKey(mode));
+            var country = App.Settings.Country;
+            SetText(countryValue, country == null ? "settings.country_none" : Countries.NameKey(country));
         }
 
         void OpenLink(string url)

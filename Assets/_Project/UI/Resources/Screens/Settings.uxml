@@ -7,7 +7,8 @@
                 <ui:Label text="#settings.title" class="title" />
             </ui:VisualElement>
 
-            <!-- Preferences: language (everyone) and path (independent accounts; a parent sets each child's path in Edit child) -->
+            <!-- Preferences: language (everyone); path and country / region (independent accounts; a parent sets each
+                 child's path and country in Edit child, in the parent area) -->
             <ui:Label text="#settings.preferences" class="section-label" />
             <ui:VisualElement class="card settings-group">
                 <ui:Button name="language-row" class="settings-row">
@@ -15,9 +16,14 @@
                     <ui:Label name="language-value" class="settings-row__value" />
                     <ui:VisualElement class="settings-row__chevron" />
                 </ui:Button>
-                <ui:Button name="path-row" class="settings-row settings-row--last">
+                <ui:Button name="path-row" class="settings-row">
                     <ui:Label text="#settings.path" class="settings-row__title" />
                     <ui:Label name="path-value" class="settings-row__value" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+                <ui:Button name="country-row" class="settings-row settings-row--last">
+                    <ui:Label text="#settings.country" class="settings-row__title" />
+                    <ui:Label name="country-value" class="settings-row__value" />
                     <ui:VisualElement class="settings-row__chevron" />
                 </ui:Button>
             </ui:VisualElement>

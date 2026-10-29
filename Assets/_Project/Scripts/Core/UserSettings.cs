@@ -210,6 +210,25 @@ namespace SatsangSpark.Core
             }
         }
 
+        // ---- Country / region ----
+
+        /// <summary>The active profile's country (ISO code), or null (none yet, or no active profile).</summary>
+        public string Country => Countries.IsValid(ActiveProfile?.country) ? ActiveProfile.country : null;
+
+        /// <summary>
+        /// Changes the active profile's country (Settings, independent accounts) with PATCH /profiles/{id}. Online only:
+        /// the country is private, so it is never queued in the device's plain storage; an ApiException (offline too)
+        /// reaches the caller, which keeps the old value.
+        /// </summary>
+        public async Task<SaveResult> SetCountry(string country)
+        {
+            if (!Countries.IsValid(country)) throw new ArgumentException("Unknown country code.", nameof(country));
+            var profile = ActiveProfile;
+            if (profile == null) return SaveResult.NoProfile;
+            await account.UpdateProfile(profile.id, new ProfilePatch { country = country });
+            return SaveResult.Saved;
+        }
+
         /// <summary>
         /// The account was deleted: choices still waiting to be sent for it are dropped. The device language stays (it
         /// is a device setting, not personal data), so the farewell and Welcome screens keep the user's language.

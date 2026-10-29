@@ -23,11 +23,28 @@
             <ui:Button name="next-button" text="#common.continue" class="btn" />
         </ui:VisualElement>
 
-        <!-- Step 2: avatar (shown by ProfileSetupScreen with a soft transition) -->
+        <!-- Step 2: country / region (pre-selected from the device region; the list opens CountryPickerScreen) -->
+        <ui:VisualElement name="step-country" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="step-label-2" class="small text-center profile-setup__step" />
+                <ui:Label text="#profile_setup.country_title" class="title text-center" />
+            </ui:VisualElement>
+            <ui:VisualElement class="card form-card">
+                <ui:Label text="#country.field_label" class="field-label" />
+                <ui:Button name="country-field" class="date-field date-field--empty">
+                    <ui:Label class="date-field__value" />
+                    <ui:VisualElement class="date-field__chevron" />
+                </ui:Button>
+                <ui:Label text="#country.private_hint" class="input__hint" />
+            </ui:VisualElement>
+            <ui:Button name="country-next" text="#common.continue" class="btn" />
+        </ui:VisualElement>
+
+        <!-- Step 3: avatar -->
         <ui:VisualElement name="step-avatar" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
             <!-- Brand header (navy card, like Login). -->
             <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:Label name="step-label-2" class="small text-center profile-setup__step" />
+                <ui:Label name="step-label-3" class="small text-center profile-setup__step" />
                 <ui:Label text="#profile_setup.avatar_title" class="title text-center" />
             </ui:VisualElement>
 
@@ -50,6 +67,34 @@
 
             <ui:Button name="continue-button" text="#common.continue" class="btn" />
             <ui:Button name="change-username" text="#profile_setup.change_username" class="btn btn--text" />
+        </ui:VisualElement>
+
+        <!-- Step 4: language preference (a tap switches the app at once) -->
+        <ui:VisualElement name="step-language" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="step-label-4" class="small text-center profile-setup__step" />
+                <ui:Label text="#profile_setup.language_title" class="title text-center" />
+                <ui:Label text="#profile_setup.language_hint" class="body text-center text-secondary" />
+            </ui:VisualElement>
+            <ui:VisualElement class="choice-list">
+                <ui:Button name="choice-en" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#language.name_en" class="choice-card__title" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="choice-gu" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#language.name_gu" class="choice-card__title" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:Button name="language-next" text="#common.continue" class="btn" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

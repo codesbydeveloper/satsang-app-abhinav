@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
@@ -10,34 +11,42 @@ namespace SatsangSpark.UI.Screens
 {
     /// <summary>
     /// Profile setup for independent accounts (after login / email verification, when the account has no profile yet).
-    /// One screen, two steps with a soft transition: 1. username (live check, rules, "the only name other people will
-    /// see"); 2. avatar (grid from GET /avatars, big preview with the username, "Customize avatar – Coming soon").
-    /// Continue → Mode screen, which creates the profile with username, avatar and mode in one request
+    /// One screen, four steps with a soft transition (<see cref="ProfileSetupFlow"/>): 1. username (live check, rules,
+    /// "the only name other people will see"); 2. country / region (pre-selected from the device region, searchable
+    /// list, private); 3. avatar (grid from GET /avatars, big preview with the username, "Customize avatar – Coming
+    /// soon"); 4. language preference (English / ગુજરાતી, pre-selected from the app language; a tap switches the app at
+    /// once). Continue → Mode screen, which creates the profile with username, avatar, mode and country in one request
     /// (POST /me/profile) and comes back here with a message if the username was refused.
-    /// Back: step 2 → step 1; step 1 → "Log out and come back later?" (nothing is created yet).
+    /// Back: one step back; step 1 → "Log out and come back later?" (nothing is created yet).
     /// Signed up from Explore (<see cref="IExploreHandover"/>): the nickname is suggested as the username (still checked
     /// live), the Explore avatar is selected and the Mode step pre-selects the Explore path; once the profile exists the
     /// local Explore profile is deleted.
     /// </summary>
     public class ProfileSetupScreen : AppScreen
     {
-        public const int Steps = 2;
+        public static int Steps => ProfileSetupFlow.Count;
 
         UsernameField username;
+        CountryField country;
         AvatarPicker avatars;
         AvatarImage preview;
-        VisualElement stepUsername, stepAvatar, avatarLoading, avatarError;
+        readonly ChoiceGroup language = new ChoiceGroup();
+        readonly Dictionary<SetupStep, VisualElement> steps = new Dictionary<SetupStep, VisualElement>();
+        readonly Dictionary<SetupStep, Button> nextButtons = new Dictionary<SetupStep, Button>();
+        VisualElement avatarLoading, avatarError;
         Label previewName;
-        Button next, continueButton;
         ScrollView scroll;
         bool loadingAvatars;
 
-        public int Step { get; private set; } = 1;
+        public SetupStep Step { get; private set; } = SetupStep.Username;
 
         /// <summary>The chosen name, cleaned as the server stores it.</summary>
         public string Username => username.Value;
 
         public int AvatarId => avatars.Selected ?? 0;
+
+        /// <summary>The chosen country / region (ISO code). Private: sent only with POST /me/profile.</summary>
+        public string Country => country.Value;
 
         /// <summary>What an Explore profile on this device brings in (null without one).</summary>
         public ExploreHandover Handover { get; private set; }
@@ -47,15 +56,26 @@ namespace SatsangSpark.UI.Screens
         protected override void OnCreate()
         {
             scroll = Q<ScrollView>("scroll");
-            stepUsername = Q<VisualElement>("step-username");
-            stepAvatar = Q<VisualElement>("step-avatar");
-            SetText(Q<Label>("step-label-1"), "profile_setup.step", 1, Steps);
-            SetText(Q<Label>("step-label-2"), "profile_setup.step", 2, Steps);
+            steps[SetupStep.Username] = Q<VisualElement>("step-username");
+            steps[SetupStep.Country] = Q<VisualElement>("step-country");
+            steps[SetupStep.Avatar] = Q<VisualElement>("step-avatar");
+            steps[SetupStep.Language] = Q<VisualElement>("step-language");
+            foreach (var step in ProfileSetupFlow.Order)
+                SetText(Q<Label>("step-label-" + ProfileSetupFlow.Number(step)), "profile_setup.step", ProfileSetupFlow.Number(step), Steps);
 
             username = new UsernameField(Root, "username", App.Auth.CheckUsername);
             username.Changed += UpdateState;
-            username.Submit = GoToAvatar;
-            next = OnClick("next-button", GoToAvatar);
+            username.Submit = Next;
+            nextButtons[SetupStep.Username] = OnClick("next-button", Next);
+
+            country = new CountryField(Root, "country-field", DeviceRegion.Country());   // the user can change it
+            country.Open = () => App.Screens.Push(new CountryPickerScreen(country.Value, code =>
+            {
+                country.Set(code);
+                return Task.CompletedTask;
+            }));
+            country.Changed += _ => UpdateState();
+            nextButtons[SetupStep.Country] = OnClick("country-next", Next);
 
             preview = new AvatarImage();
             preview.AddToClassList("profile-setup__preview-image");
@@ -71,8 +91,17 @@ namespace SatsangSpark.UI.Screens
             avatarLoading = Q<VisualElement>("avatar-loading");
             avatarError = Q<VisualElement>("avatar-error");
             OnClick("avatar-retry", LoadAvatars);
-            continueButton = OnClick("continue-button", GoToMode);
-            OnClick("change-username", () => ShowStep(1));
+            nextButtons[SetupStep.Avatar] = OnClick("continue-button", Next);
+            OnClick("change-username", () => ShowStep(SetupStep.Username));
+
+            language.Add(Loc.English, Q<Button>("choice-en"));
+            language.Add(Loc.Gujarati, Q<Button>("choice-gu"));
+            language.Changed += lang =>
+            {
+                Run(() => App.Settings.SetLanguage(lang));   // the app switches at once; saved on the account in the background
+                UpdateState();
+            };
+            nextButtons[SetupStep.Language] = OnClick("language-next", Next);
 
             KeyboardAvoider.Attach(scroll);
             Handover = App.Explore?.Prepare();
@@ -82,15 +111,29 @@ namespace SatsangSpark.UI.Screens
             UpdateState();
         }
 
+        protected override void OnDestroy() => country?.Dispose();
+
         protected override void OnShow()
         {
-            if (Step == 1) username.Focus();
+            if (Step == SetupStep.Username) username.Focus();
+            if (language.Selected != Loc.Language) language.Select(Loc.Language, notify: false);   // the current app language
+            UpdateState();
         }
 
         void UpdateState()
         {
-            next.SetEnabled(username.CanContinue);
-            continueButton.SetEnabled(avatars.Selected.HasValue && username.CanContinue);
+            foreach (var pair in nextButtons) pair.Value.SetEnabled(CanContinue(pair.Key));
+        }
+
+        bool CanContinue(SetupStep step)
+        {
+            // A later step also needs every earlier answer (the username can be refused while the user is further on).
+            foreach (var s in ProfileSetupFlow.Order)
+            {
+                if (!ProfileSetupFlow.CanContinue(s, username.CanContinue, country.Value, avatars.Selected, language.Selected ?? Loc.Language)) return false;
+                if (s == step) return true;
+            }
+            return false;
         }
 
         async void LoadAvatars()
@@ -103,7 +146,7 @@ namespace SatsangSpark.UI.Screens
             {
                 var list = await App.Auth.GetAvatars();
                 if (IsDestroyed) return;
-                var available = list?.avatars ?? new System.Collections.Generic.List<AvatarView>();
+                var available = list?.avatars ?? new List<AvatarView>();
                 avatars.SetAvatars(available);
                 if (avatars.Count == 0) avatarError.style.display = DisplayStyle.Flex;
                 var explore = ExploreHandoverFlow.AvatarToSelect(Handover, available.ConvertAll(a => a.id), avatars.Selected);
@@ -123,28 +166,29 @@ namespace SatsangSpark.UI.Screens
             UpdateState();
         }
 
-        void GoToAvatar()
+        /// <summary>Continue on the current step: the next step, or after the last one the Path screen.</summary>
+        void Next()
         {
-            if (!username.CanContinue) return;
-            previewName.text = Username;   // the user's own text, not a translation
-            ShowStep(2);
-        }
-
-        void GoToMode()
-        {
-            if (!avatars.Selected.HasValue || !username.CanContinue) return;
-            App.Screens.Push(ModeScreen.ForNewProfile(this));
+            if (!CanContinue(Step)) return;
+            var next = ProfileSetupFlow.Next(Step);
+            if (next == null)
+            {
+                App.Screens.Push(ModeScreen.ForNewProfile(this));
+                return;
+            }
+            if (next == SetupStep.Avatar) previewName.text = Username;   // the user's own text, not a translation
+            ShowStep(next.Value);
         }
 
         /// <summary>Soft step change: the current step fades out, the other rises in (falls in when going back).</summary>
-        void ShowStep(int step)
+        void ShowStep(SetupStep step)
         {
             if (step == Step) return;
-            SoftKeyboard.Dismiss(Root);   // the avatar step has no text field: close the keyboard
+            SoftKeyboard.Dismiss(Root);   // only the username step has a text field: close the keyboard
             bool forward = step > Step;
+            var from = steps[Step];
+            var to = steps[step];
             Step = step;
-            var from = step == 1 ? stepAvatar : stepUsername;
-            var to = step == 1 ? stepUsername : stepAvatar;
             float slide = AnimationConfig.ScreenSlide;
             from.pickingMode = PickingMode.Ignore;
             UiFade.Out(from, AnimationConfig.ScreenOut, () =>
@@ -152,7 +196,7 @@ namespace SatsangSpark.UI.Screens
                 scroll.scrollOffset = Vector2.zero;
                 to.pickingMode = PickingMode.Position;
                 UiFade.In(to, AnimationConfig.ScreenIn, from: new Vector2(0, forward ? slide : -slide / 2f));
-                if (step == 1) username.Focus();
+                if (step == SetupStep.Username) username.Focus();
             }, to: new Vector2(0, forward ? -slide / 2f : slide));
             UpdateState();
         }
@@ -164,14 +208,15 @@ namespace SatsangSpark.UI.Screens
         public void ShowUsernameError(UsernameState state, string key)
         {
             username.ShowServerError(state, key);
-            ShowStep(1);
+            ShowStep(SetupStep.Username);
         }
 
         public override bool OnBack()
         {
-            if (Step == 2)
+            var previous = ProfileSetupFlow.Previous(Step);
+            if (previous != null)
             {
-                ShowStep(1);
+                ShowStep(previous.Value);
                 return true;
             }
             AskToLogOut();

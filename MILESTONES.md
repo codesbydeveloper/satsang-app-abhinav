@@ -167,6 +167,12 @@
 - [ ] Questions for Loyadham: which profile of a parent account receives the 100 Sparks in M2; Gujarati wording of the new texts
 - [ ] Gujarati texts reviewed by Loyadham; exact brand colour codes from the client; Om's Spark / logo / icon artwork
 
+### Startup flow, Step D + E – Profile country, language step, Remember me (app `m1/startup-flow`, backend `m1/signup-fields`)
+- [x] (0) Password eye: toggles on the press (the release can be lost on phones), one toggle per tap, icons stacked (visibility only, no blink), clean outline icon; same FormField eye on every password field
+- [x] (a) Backend `profiles.country` (ISO 3166-1 alpha-2, 249 codes, private; optional in the API for now)
+- [x] (b) Profile setup order Username → Country / region → Avatar → Language preference → Path → Home (`ProfileSetupFlow`); country pre-selected from the device region (`DeviceRegion`), searchable themed list (`CountryPickerScreen`: Suggested = device country + India, USA, UK, Canada, Australia; all 249 in en + gu, search by local / English name, code, "usa" / "uk"), "Private — used for age rules and local content.", always sent; language cards pre-selected from the app language, a tap switches the app at once. Add child: + Country and the child's language steps (the parent's app does not switch). Settings: Country / region row (independent accounts; a child's country in Edit child, parent area / PIN). Country is changed online only (never queued in plain device storage)
+- [ ] Gujarati country names and new texts reviewed by Loyadham; ask Loyadham whether the country should become required in the API
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending

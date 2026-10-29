@@ -10,7 +10,7 @@ namespace SatsangSpark.UI.Screens
 {
     /// <summary>
     /// Edit child (parent area, behind the PIN): username (live check; the current name counts as available), avatar,
-    /// path and the child's language. "Save changes" stays at the bottom, enabled only once something changed; it
+    /// path, the child's language and country / region (searchable list, private). "Save changes" stays at the bottom, enabled only once something changed; it
     /// saves only what changed with PATCH /profiles/{id}, shows "Saved" and returns to the parent area (which shows
     /// the new values). Back or Cancel with unsaved changes asks "Discard changes?". The birthday is not editable and
     /// never shown.
@@ -24,6 +24,7 @@ namespace SatsangSpark.UI.Screens
         AvatarImage preview;
         readonly ChoiceGroup path = new ChoiceGroup();
         readonly ChoiceGroup language = new ChoiceGroup();
+        CountryField country;
         Button save;
         Label saveError;
         bool asking;
@@ -58,6 +59,13 @@ namespace SatsangSpark.UI.Screens
             language.Add(Loc.Gujarati, Q<Button>("choice-gu"));
             if (Loc.HasLanguage(child?.language)) language.Select(child.language, notify: false);
             language.Changed += _ => UpdateState();
+            country = new CountryField(Root, "country-field", child?.country);
+            country.Open = () => App.Screens.Push(new CountryPickerScreen(country.Value, code =>
+            {
+                country.Set(code);
+                return System.Threading.Tasks.Task.CompletedTask;
+            }, inParentArea: true));
+            country.Changed += _ => UpdateState();
             saveError = Q<Label>("save-error");
             save = OnClick("save-button", Save);
             OnClick("cancel", Leave);
@@ -91,8 +99,10 @@ namespace SatsangSpark.UI.Screens
             }
         }
 
+        protected override void OnDestroy() => country?.Dispose();
+
         EditChildRequest Changes() => child == null ? null : ChildEdits.Diff(child,
-            username.Value, avatars.Selected, path.Selected, language.Selected);
+            username.Value, avatars.Selected, path.Selected, language.Selected, country.Value);
 
         void UpdateState() => save.SetEnabled(ChildEdits.CanSave(Changes(), username.Value != child?.username, username.CanContinue));
 

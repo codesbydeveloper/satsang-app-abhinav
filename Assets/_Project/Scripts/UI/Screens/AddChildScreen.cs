@@ -10,24 +10,29 @@ namespace SatsangSpark.UI.Screens
 {
     /// <summary>
     /// Add child (parent accounts), one screen in steps with a soft transition, like Profile setup:
-    /// 1 username (live check) → 2 birthday (date picker, neutral wording) → 3 avatar → 4 path + parental consent →
-    /// POST /profiles → 5 "Welcome" with the age group the server worked out (soft celebration).
+    /// 1 username (live check) → 2 birthday (date picker, neutral wording) → 3 country / region (pre-selected from the
+    /// device region, searchable list, private) → 4 avatar → 5 the child's language (pre-selected from the app language;
+    /// the parent's app does not switch) → 6 path + parental consent → POST /profiles → 7 "Welcome" with the age group
+    /// the server worked out (soft celebration).
     /// Children have no email, phone or login. The birthday is kept in memory only until it is sent; it is never shown
     /// again or logged. After the first child the parent sets the Parent PIN straight away.
     /// Back: one step back; on step 1 back to where Add child was opened.
     /// </summary>
     public class AddChildScreen : AppScreen, IParentAreaScreen
     {
-        public const int Steps = 4;
-        const int DoneStep = 5;
+        public const int Steps = 6;
+        const int DoneStep = 7;
+        const int CountryStep = 3, AvatarStep = 4, LanguageStep = 5, PathStep = 6;
 
         UsernameField username;
         AvatarPicker avatars;
         AvatarImage preview;
         readonly ChoiceGroup path = new ChoiceGroup();
+        readonly ChoiceGroup language = new ChoiceGroup();
+        CountryField country;
         SwitchControl consent;
         readonly Dictionary<int, VisualElement> steps = new Dictionary<int, VisualElement>();
-        Button next1, next2, next3, create;
+        Button next1, next2, next3, next4, next5, create;
         Label birthdayValue, birthdayError, createError, previewName;
         Button birthdayField;
         VisualElement avatarLoading, avatarError;
@@ -62,8 +67,17 @@ namespace SatsangSpark.UI.Screens
             birthdayField = OnClick("birthday-field", PickBirthday);
             birthdayValue = Q<Label>("birthday-value");
             birthdayError = Q<Label>("birthday-error");
-            next2 = OnClick("next-2", () => Go(3));
+            next2 = OnClick("next-2", () => Go(CountryStep));
             Loc.LanguageChanged += ShowBirthday;   // month names follow the language
+
+            country = new CountryField(Root, "country-field", DeviceRegion.Country());   // the parent can change it
+            country.Open = () => App.Screens.Push(new CountryPickerScreen(country.Value, code =>
+            {
+                country.Set(code);
+                return System.Threading.Tasks.Task.CompletedTask;
+            }, inParentArea: ClosesWhenLocked));
+            country.Changed += _ => UpdateState();
+            next3 = OnClick("next-3", () => Go(AvatarStep));
 
             preview = new AvatarImage();
             Q<VisualElement>("preview-slot").Add(preview);
@@ -78,7 +92,14 @@ namespace SatsangSpark.UI.Screens
             avatarLoading = Q<VisualElement>("avatar-loading");
             avatarError = Q<VisualElement>("avatar-error");
             OnClick("avatar-retry", LoadAvatars);
-            next3 = OnClick("next-3", () => Go(4));
+            next4 = OnClick("next-4", () => Go(LanguageStep));
+
+            // The child's language (used while the child plays): a choice for the profile only; the parent's app stays.
+            language.Add(Loc.English, Q<Button>("choice-en"));
+            language.Add(Loc.Gujarati, Q<Button>("choice-gu"));
+            language.Select(App.Settings.Language, notify: false);
+            language.Changed += _ => UpdateState();
+            next5 = OnClick("next-5", () => Go(PathStep));
 
             path.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
             path.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
@@ -99,6 +120,7 @@ namespace SatsangSpark.UI.Screens
         protected override void OnDestroy()
         {
             Loc.LanguageChanged -= ShowBirthday;
+            country?.Dispose();
             dob = null;
         }
 
@@ -111,8 +133,11 @@ namespace SatsangSpark.UI.Screens
         {
             next1.SetEnabled(username.CanContinue);
             next2.SetEnabled(dob.HasValue);
-            next3.SetEnabled(avatars.Selected.HasValue);
-            create.SetEnabled(path.Selected != null && consent.Value && username.CanContinue && dob.HasValue && avatars.Selected.HasValue);
+            next3.SetEnabled(Countries.IsValid(country.Value));
+            next4.SetEnabled(avatars.Selected.HasValue);
+            next5.SetEnabled(language.Selected != null);
+            create.SetEnabled(path.Selected != null && consent.Value && username.CanContinue && dob.HasValue
+                && Countries.IsValid(country.Value) && avatars.Selected.HasValue && language.Selected != null);
         }
 
         // ---- Birthday ----
@@ -179,13 +204,15 @@ namespace SatsangSpark.UI.Screens
             switch (step)
             {
                 case 2 when !username.CanContinue: return;
-                case 3 when !dob.HasValue: return;
-                case 3 when AgeGate.AgeOn(dob.Value, AgeGate.Today()) > 18:
+                case CountryStep when !dob.HasValue: return;
+                case CountryStep when AgeGate.AgeOn(dob.Value, AgeGate.Today()) > 18:
                     ShowBirthdayError("add_child.too_old");
                     return;
-                case 4 when !avatars.Selected.HasValue: return;
+                case AvatarStep when !Countries.IsValid(country.Value): return;
+                case LanguageStep when !avatars.Selected.HasValue: return;
+                case PathStep when language.Selected == null: return;
             }
-            if (step == 3) previewName.text = username.Value;   // the child's own name
+            if (step == AvatarStep) previewName.text = username.Value;   // the child's own name
             ShowStep(step);
         }
 
@@ -229,7 +256,8 @@ namespace SatsangSpark.UI.Screens
                 avatarId = avatars.Selected ?? 0,
                 dob = AgeGate.ToIso(dob.Value),
                 mode = path.Selected,
-                language = App.Settings.Language,
+                language = language.Selected ?? App.Settings.Language,
+                country = country.Value,   // always sent (private)
                 parentalConsent = consent.Value,
             };
             Submit(create, async () =>

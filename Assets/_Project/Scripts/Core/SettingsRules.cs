@@ -17,6 +17,12 @@ namespace SatsangSpark.Core
 
         /// <summary>The path row: only for an independent account (a parent sets each child's path in Edit child).</summary>
         public static bool ShowsPath(bool isParent) => !isParent;
+
+        /// <summary>
+        /// The country / region row: only for an independent account (its own profile). A parent account has no
+        /// profile of its own; a child's country is changed in Edit child, in the parent area (PIN).
+        /// </summary>
+        public static bool ShowsCountry(bool isParent) => !isParent;
     }
 
     /// <summary>

@@ -92,7 +92,7 @@ namespace SatsangSpark.UI.Screens
             if (mode == null || done || IsSubmitting) return;
             Submit(continueButton, async () =>
             {
-                await App.Auth.CreateOwnProfile(newProfile.Username, newProfile.AvatarId, mode);
+                await App.Auth.CreateOwnProfile(newProfile.Username, newProfile.AvatarId, mode, newProfile.Country);
                 done = true;
                 FinishExploreHandover();
                 continueButton.SetEnabled(false);
@@ -102,13 +102,14 @@ namespace SatsangSpark.UI.Screens
             }, OnCreateFailed);
         }
 
-        /// <summary>The profile exists: the account gets the Explore language and the local Explore profile is deleted.</summary>
+        /// <summary>
+        /// The profile exists: the local Explore profile is deleted. Its language is not applied here: Profile setup's
+        /// "Language preference" step (pre-selected from the app language, which Explore used) already set it.
+        /// </summary>
         void FinishExploreHandover()
         {
             var handover = newProfile?.Handover;
             if (handover == null) return;
-            var language = ExploreHandoverFlow.LanguageToApply(handover, App.Settings.Language);
-            if (language != null) Run(() => App.Settings.SetLanguage(language));
             ExploreHandoverFlow.Finish(App.Explore, handover);
         }
 

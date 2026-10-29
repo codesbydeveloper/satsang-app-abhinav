@@ -200,6 +200,57 @@ namespace SatsangSpark.Core
         }
     }
 
+    public enum SetupStep { Username = 1, Country, Avatar, Language }
+
+    /// <summary>
+    /// Profile setup order (client, Oct 2026): Username → Country / region → Avatar → Language preference, then the
+    /// Path screen (which creates the profile) → Home. Add child: Username → Birthday → Country → Avatar → Language →
+    /// Path + consent.
+    /// </summary>
+    public static class ProfileSetupFlow
+    {
+        public static readonly IReadOnlyList<SetupStep> Order = new[] { SetupStep.Username, SetupStep.Country, SetupStep.Avatar, SetupStep.Language };
+
+        public static int Count => Order.Count;
+
+        /// <summary>The next step, or null after the last one (then the Path screen).</summary>
+        public static SetupStep? Next(SetupStep step)
+        {
+            int i = IndexOf(step);
+            return i + 1 < Order.Count ? Order[i + 1] : (SetupStep?)null;
+        }
+
+        /// <summary>The step before, or null on the first one (Back then asks to log out).</summary>
+        public static SetupStep? Previous(SetupStep step)
+        {
+            int i = IndexOf(step);
+            return i > 0 ? Order[i - 1] : (SetupStep?)null;
+        }
+
+        /// <summary>1-based number shown as "Step n of 4".</summary>
+        public static int Number(SetupStep step) => IndexOf(step) + 1;
+
+        static int IndexOf(SetupStep step)
+        {
+            for (int i = 0; i < Order.Count; i++) if (Order[i] == step) return i;
+            throw new ArgumentOutOfRangeException(nameof(step));
+        }
+
+        /// <summary>Continue is allowed on a step once its answer is there (the language always has one).</summary>
+        public static bool CanContinue(SetupStep step, bool usernameOk, string country, int? avatarId, string language) => step switch
+        {
+            SetupStep.Username => usernameOk,
+            SetupStep.Country => Countries.IsValid(country),
+            SetupStep.Avatar => avatarId.HasValue,
+            SetupStep.Language => language == "en" || language == "gu",
+            _ => false,
+        };
+
+        /// <summary>Everything POST /me/profile needs (the country is always sent; the API keeps it optional).</summary>
+        public static bool ReadyToCreate(bool usernameOk, string country, int? avatarId, string language) =>
+            usernameOk && Countries.IsValid(country) && avatarId.HasValue && (language == "en" || language == "gu");
+    }
+
     public enum ProfileCreateOutcome { ProfileExists, Username, ParentRequired, Network, Other }
 
     /// <summary>Errors of POST /me/profile → what the app does next (see ModeScreen).</summary>

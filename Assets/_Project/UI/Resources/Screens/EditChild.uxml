@@ -72,6 +72,16 @@
                 </ui:Button>
             </ui:VisualElement>
 
+            <!-- The child's country / region (private); only a parent changes it, here. -->
+            <ui:Label text="#edit_child.country" class="section-label" />
+            <ui:VisualElement class="card form-card">
+                <ui:Button name="country-field" class="date-field date-field--empty">
+                    <ui:Label class="date-field__value" />
+                    <ui:VisualElement class="date-field__chevron" />
+                </ui:Button>
+                <ui:Label text="#country.private_hint" class="input__hint" />
+            </ui:VisualElement>
+
             <!-- Irreversible: Parent PIN → what is lost → type the username → Delete permanently (DeleteChildScreen). -->
             <ui:Button name="delete-profile" text="#edit_child.delete" class="btn btn--text btn--danger-text edit-child__delete" />
         </ui:VisualElement>

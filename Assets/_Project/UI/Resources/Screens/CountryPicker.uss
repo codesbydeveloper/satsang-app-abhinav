@@ -1,0 +1,26 @@
+/* Country / region picker: settings-style rows (Theme.uss .settings-row); the chosen row is bold with a check. */
+.country-row__check {
+    width: var(--space-l);
+    height: var(--space-l);
+    margin-left: var(--space-s);
+    visibility: hidden;
+}
+
+.country-row__check > .art {
+    width: var(--space-l);
+    height: var(--space-l);
+}
+
+.country-row--selected .country-row__check {
+    visibility: visible;
+}
+
+.country-row--selected .settings-row__title {
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-primary);
+}
+
+.country-picker__empty {
+    margin-top: var(--space-l);
+    padding: 0 var(--space-m);
+}

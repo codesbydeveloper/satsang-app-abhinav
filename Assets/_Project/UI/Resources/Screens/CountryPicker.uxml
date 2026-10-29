@@ -1,0 +1,29 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="CountryPicker.uss" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#country.picker_title" class="title text-center" />
+                <ui:Label text="#country.private_hint" class="body text-center text-secondary" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="card form-card">
+                <ui:TextField name="search" placeholder-text="#country.search_placeholder" class="input" />
+            </ui:VisualElement>
+
+            <!-- Rows are built by CountryPickerScreen (settings-row buttons: name + check). -->
+            <ui:VisualElement name="lists">
+                <ui:VisualElement name="top-section">
+                    <ui:Label text="#country.suggested" class="section-label" />
+                    <ui:VisualElement name="top-group" class="card settings-group" />
+                    <ui:Label text="#country.all" class="section-label" />
+                </ui:VisualElement>
+                <ui:VisualElement name="all-group" class="card settings-group" />
+                <ui:VisualElement name="no-match" class="country-picker__empty" style="display: none;">
+                    <ui:Label text="#country.no_match" class="body text-center text-secondary" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

@@ -42,6 +42,7 @@ namespace SatsangSpark.Networking
         public int? avatarId;
         public string language;           // "en" | "gu"
         public string mode;               // "sanatan" | "satsang"
+        public string country;            // ISO 3166-1 alpha-2 ("IN"); private
         public string pin;
     }
 
@@ -63,6 +64,9 @@ namespace SatsangSpark.Networking
         public bool isChild;
         public string language;
         public string mode;               // "sanatan" | "satsang" | null
+        // Country / region (ISO 3166-1 alpha-2, null for older profiles). Private: the server sends it only to the
+        // owning account; the app shows it only in Settings / Edit child and never logs it.
+        public string country;
         // The server also sends "dob" to the owning account. It is deliberately not read: the app never keeps, shows
         // or logs a date of birth (the age group comes from the server).
     }
@@ -115,6 +119,7 @@ namespace SatsangSpark.Networking
         public string username;
         public int avatarId;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string mode;   // "sanatan" | "satsang"
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string country;   // always sent by Profile setup; private
     }
 
     /// <summary>201 from POST /me/profile: a new access token for the new active profile (the refresh token stays).</summary>
@@ -133,6 +138,7 @@ namespace SatsangSpark.Networking
         public string dob;                // YYYY-MM-DD
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string mode;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string language;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string country;   // always sent by Add child; private
         public bool parentalConsent;
     }
 
@@ -143,6 +149,7 @@ namespace SatsangSpark.Networking
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public int? avatarId;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string mode;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string language;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string country;
     }
 
     /// <summary>POST /me/active-profile: profileId null = the parent area.</summary>

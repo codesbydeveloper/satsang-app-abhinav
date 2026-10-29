@@ -244,7 +244,7 @@ namespace SatsangSpark.Core
     /// <summary>Edit child: what changed (null = nothing) and when "Save changes" is enabled.</summary>
     public static class ChildEdits
     {
-        public static EditChildRequest Diff(ProfileView child, string username, int? avatarId, string mode, string language)
+        public static EditChildRequest Diff(ProfileView child, string username, int? avatarId, string mode, string language, string country = null)
         {
             if (child == null) return null;
             var r = new EditChildRequest();
@@ -252,7 +252,8 @@ namespace SatsangSpark.Core
             if (avatarId.HasValue && avatarId != child.avatarId) r.avatarId = avatarId;
             if (mode != null && mode != child.mode) r.mode = mode;
             if (language != null && language != child.language) r.language = language;
-            return r.username == null && r.avatarId == null && r.mode == null && r.language == null ? null : r;
+            if (Countries.IsValid(country) && country != child.country) r.country = country;
+            return r.username == null && r.avatarId == null && r.mode == null && r.language == null && r.country == null ? null : r;
         }
 
         /// <summary>Something changed, and a changed username has passed its check.</summary>
