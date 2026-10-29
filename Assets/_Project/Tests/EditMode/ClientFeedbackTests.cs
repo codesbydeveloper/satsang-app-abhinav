@@ -62,6 +62,28 @@ namespace SatsangSpark.Tests
                 "logo.png is the Spark until a separate logo is delivered");
         }
 
+        [Test]
+        public void Art_EveryPng_IsAPlain2DTexture_ThatLoadsAsTexture2D()
+        {
+            var pngs = Directory.GetFiles(Path.Combine(Project, "UI/Resources/Art"), "*.png", SearchOption.AllDirectories);
+            Assert.IsNotEmpty(pngs);
+            foreach (var file in pngs)
+            {
+                var name = Path.GetFileName(file);
+                var meta = File.ReadAllText(file + ".meta");
+                StringAssert.Contains("textureShape: 1", meta, $"{name}: 2D, not a Cubemap (Resources.Load<Texture2D> would return null)");
+                var assetPath = "Assets" + file.Substring(Application.dataPath.Length).Replace('\\', '/');
+                var importer = UnityEditor.AssetImporter.GetAtPath(assetPath) as UnityEditor.TextureImporter;
+                Assert.IsNotNull(importer, name);
+                Assert.AreEqual(UnityEditor.TextureImporterShape.Texture2D, importer.textureShape, name);
+                Assert.AreEqual(UnityEditor.TextureImporterType.Default, importer.textureType, name);
+                var key = assetPath.Substring(assetPath.IndexOf("/Resources/") + "/Resources/".Length);
+                key = key.Substring(0, key.Length - ".png".Length);
+                Assert.IsNotNull(Resources.Load<Texture2D>(key), $"{key}: what ArtLibrary loads");
+            }
+            StringAssert.Contains("TextureImporterShape.Texture2D", Source("Editor/ArtImportSettings.cs"), "future art is always 2D");
+        }
+
         [TestCase(16f, "-tiny")]
         [TestCase(20f, "-tiny")]
         [TestCase(24f, "-small")]

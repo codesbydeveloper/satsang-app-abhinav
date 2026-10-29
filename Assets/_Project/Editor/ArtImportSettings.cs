@@ -5,16 +5,23 @@ namespace SatsangSpark.Editor
     /// <summary>
     /// Import settings for Om's artwork in Assets/_Project/UI/Resources/Art (see ArtLibrary): crisp UI textures
     /// (no mipmaps, clamped edges, alpha kept, high-quality compression). Drop a PNG in, nothing else to set.
+    /// Always a plain 2D texture: ArtLibrary and AvatarImage load Texture2D, and a .meta that says otherwise (the
+    /// Spark's first .meta files came in as Cubemaps, so Resources.Load&lt;Texture2D&gt; returned null) is corrected here.
     /// </summary>
     public class ArtImportSettings : AssetPostprocessor
     {
         const string ArtFolder = "Assets/_Project/UI/Resources/Art/";
+
+        // Raising it re-imports the art with these settings (2: texture shape and no sprite added).
+        public override uint GetVersion() => 2;
 
         void OnPreprocessTexture()
         {
             if (!assetPath.StartsWith(ArtFolder)) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
+            importer.textureShape = TextureImporterShape.Texture2D;
+            importer.spriteImportMode = SpriteImportMode.None;
             importer.mipmapEnabled = false;
             importer.wrapMode = UnityEngine.TextureWrapMode.Clamp;
             importer.alphaIsTransparency = true;
