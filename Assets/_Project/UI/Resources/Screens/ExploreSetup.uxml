@@ -13,8 +13,7 @@
                 <ui:TextField name="nickname" label="#explore.nickname_label" placeholder-text="#profile_setup.username_placeholder" class="input" />
                 <ui:Label name="nickname-error" class="input__error" />
                 <ui:VisualElement class="profile-setup__rules">
-                    <ui:Label text="#profile_setup.rule_length" class="input__hint profile-setup__rule" />
-                    <ui:Label text="#profile_setup.rule_characters" class="input__hint profile-setup__rule" />
+                    <ui:Label text="#username.hint" class="input__hint profile-setup__rule" />
                 </ui:VisualElement>
             </ui:VisualElement>
 

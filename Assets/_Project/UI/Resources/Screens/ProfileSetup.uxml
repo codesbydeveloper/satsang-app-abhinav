@@ -14,9 +14,7 @@
             <ui:VisualElement class="card form-card">
                 <ui:TextField name="username" label="#profile_setup.username_label" placeholder-text="#profile_setup.username_placeholder" class="input" />
                 <ui:VisualElement class="profile-setup__rules">
-                    <ui:Label text="#profile_setup.rule_length" class="input__hint profile-setup__rule" />
-                    <ui:Label text="#profile_setup.rule_characters" class="input__hint profile-setup__rule" />
-                    <ui:Label text="#profile_setup.rule_case" class="input__hint profile-setup__rule" />
+                    <ui:Label text="#username.hint" class="input__hint profile-setup__rule" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
