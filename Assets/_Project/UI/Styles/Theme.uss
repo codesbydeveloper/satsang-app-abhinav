@@ -63,6 +63,7 @@
     --radius-card: 20px;
     --radius-input: 14px;
     --button-height: 56px;
+    --button-min-width: 120px;   /* a filled button never gets narrower (its text can never stack letter by letter) */
     --card-padding: 20px;
     --space-xs: 4px;
     --space-s: 8px;
@@ -182,12 +183,19 @@
 }
 
 /* ---------- Buttons (pill). Primary = saffron fill; secondary = white with thin peach border ---------- */
-/* Selectors start with .unity-button so they outrank Unity's default theme (.unity-button:hover:active …). */
+/* Selectors start with .unity-button so they outrank Unity's default theme (.unity-button:hover:active …).
+   Width: a filled button gets a ShadowLayer child (Decorations), and a Button with children is no longer measured
+   by its text: its own width would be ~0 inside a parent that centres its children (align-items: center), and the
+   text would stack one letter per line. So filled buttons always take the full width of their card / column
+   (align-self: stretch) and never go below --button-min-width. Rows give them width with flex-grow instead. */
 
 .unity-button.btn,
 .unity-button.btn:hover,
 .unity-button.btn:focus,
 .unity-button.btn:hover:focus {
+    align-self: stretch;
+    flex-shrink: 0;
+    min-width: var(--button-min-width);
     min-height: var(--button-height);
     margin: var(--space-m) 0 0 0;
     padding: var(--space-s) var(--space-l);
@@ -242,6 +250,8 @@
 .unity-button.btn--text:hover:focus,
 .unity-button.btn--text:active,
 .unity-button.btn--text:hover:active {
+    align-self: auto;   /* quiet buttons have no shadow child: sized by their text, placed by the parent */
+    min-width: 44px;
     min-height: 44px;
     background-color: var(--color-transparent);
     border-width: 0;
@@ -254,6 +264,8 @@
 .unity-button.btn--link:hover:focus,
 .unity-button.btn--link:active,
 .unity-button.btn--link:hover:active {
+    align-self: auto;
+    min-width: 44px;
     min-height: 44px;
     margin-top: var(--space-s);
     font-size: var(--font-small);
