@@ -68,12 +68,16 @@ namespace SatsangSpark.UI.Screens
             OnClick("change-nickname", () => ShowStep(1));
 
             KeyboardAvoider.Attach(scroll);
+            Loc.LanguageChanged += UpdateState;   // the texts were rebuilt: the buttons keep their state
             UpdateState();
         }
+
+        protected override void OnDestroy() => Loc.LanguageChanged -= UpdateState;
 
         protected override void OnShow()
         {
             if (Step == 1) SoftKeyboard.FocusIfShown(nickname.Field);
+            UpdateState();
         }
 
         string Nickname => UsernameRules.Clean(nickname.Value);
@@ -117,6 +121,7 @@ namespace SatsangSpark.UI.Screens
                 to.pickingMode = PickingMode.Position;
                 UiFade.In(to, AnimationConfig.ScreenIn, from: new Vector2(0, forward ? slide : -slide / 2f));
                 if (step == 1) SoftKeyboard.FocusIfShown(nickname.Field);
+                UpdateState();   // again once the step is on screen
             }, to: new Vector2(0, forward ? -slide / 2f : slide));
             UpdateState();
         }

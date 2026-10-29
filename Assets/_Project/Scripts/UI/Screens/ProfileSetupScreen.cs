@@ -37,6 +37,7 @@ namespace SatsangSpark.UI.Screens
         Label previewName;
         ScrollView scroll;
         bool loadingAvatars;
+        string acceptedUsername;   // the name step 1 was left with (a re-check of it keeps the later steps enabled)
 
         public SetupStep Step { get; private set; } = SetupStep.Username;
 
@@ -96,6 +97,7 @@ namespace SatsangSpark.UI.Screens
 
             language.Add(Loc.English, Q<Button>("choice-en"));
             language.Add(Loc.Gujarati, Q<Button>("choice-gu"));
+            language.Select(Loc.Language, notify: false);   // pre-selected: the current app language is an answer
             language.Changed += lang =>
             {
                 Run(() => App.Settings.SetLanguage(lang));   // the app switches at once; saved on the account in the background
@@ -108,10 +110,22 @@ namespace SatsangSpark.UI.Screens
             var suggested = ExploreHandoverFlow.SuggestedUsername(Handover);
             if (suggested != null) TextEditing.SetText(username.Field, suggested, suggested.Length);   // live check starts
             LoadAvatars();   // while the user types the username
+            Loc.LanguageChanged += OnLanguageChanged;
             UpdateState();
         }
 
-        protected override void OnDestroy() => country?.Dispose();
+        protected override void OnDestroy()
+        {
+            Loc.LanguageChanged -= OnLanguageChanged;
+            country?.Dispose();
+        }
+
+        // The texts were rebuilt in the other language: the cards and buttons keep their state.
+        void OnLanguageChanged()
+        {
+            if (language.Selected != Loc.Language) language.Select(Loc.Language, notify: false);
+            UpdateState();
+        }
 
         protected override void OnShow()
         {
@@ -120,21 +134,15 @@ namespace SatsangSpark.UI.Screens
             UpdateState();
         }
 
+        /// <summary>Every step's Continue, from the answers as they are now (pre-selected values count).</summary>
         void UpdateState()
         {
             foreach (var pair in nextButtons) pair.Value.SetEnabled(CanContinue(pair.Key));
         }
 
-        bool CanContinue(SetupStep step)
-        {
-            // A later step also needs every earlier answer (the username can be refused while the user is further on).
-            foreach (var s in ProfileSetupFlow.Order)
-            {
-                if (!ProfileSetupFlow.CanContinue(s, username.CanContinue, country.Value, avatars.Selected, language.Selected ?? Loc.Language)) return false;
-                if (s == step) return true;
-            }
-            return false;
-        }
+        bool CanContinue(SetupStep step) => ProfileSetupFlow.CanContinueThrough(step,
+            ProfileSetupFlow.UsernameAnswered(username.CanContinue, username.Checker.State, acceptedUsername, username.Value),
+            country.Value, avatars.Selected, ProfileSetupFlow.LanguageAnswer(language.Selected, Loc.Language));
 
         async void LoadAvatars()
         {
@@ -170,6 +178,7 @@ namespace SatsangSpark.UI.Screens
         void Next()
         {
             if (!CanContinue(Step)) return;
+            if (Step == SetupStep.Username) acceptedUsername = Username;
             var next = ProfileSetupFlow.Next(Step);
             if (next == null)
             {
@@ -197,6 +206,7 @@ namespace SatsangSpark.UI.Screens
                 to.pickingMode = PickingMode.Position;
                 UiFade.In(to, AnimationConfig.ScreenIn, from: new Vector2(0, forward ? slide : -slide / 2f));
                 if (step == SetupStep.Username) username.Focus();
+                UpdateState();   // again once the step is on screen (an answer may have arrived meanwhile)
             }, to: new Vector2(0, forward ? -slide / 2f : slide));
             UpdateState();
         }

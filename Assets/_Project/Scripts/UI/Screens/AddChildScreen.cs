@@ -40,6 +40,7 @@ namespace SatsangSpark.UI.Screens
         DateTime? dob;            // never shown after this screen, never logged
         ProfileView created;
         bool firstChild, loadingAvatars;
+        string acceptedUsername;   // the name step 1 was left with (a re-check of it keeps the later steps enabled)
 
         public int Step { get; private set; } = 1;
 
@@ -69,6 +70,7 @@ namespace SatsangSpark.UI.Screens
             birthdayError = Q<Label>("birthday-error");
             next2 = OnClick("next-2", () => Go(CountryStep));
             Loc.LanguageChanged += ShowBirthday;   // month names follow the language
+            Loc.LanguageChanged += UpdateState;    // the texts were rebuilt: the buttons keep their state
 
             country = new CountryField(Root, "country-field", DeviceRegion.Country());   // the parent can change it
             country.Open = () => App.Screens.Push(new CountryPickerScreen(country.Value, code =>
@@ -120,6 +122,7 @@ namespace SatsangSpark.UI.Screens
         protected override void OnDestroy()
         {
             Loc.LanguageChanged -= ShowBirthday;
+            Loc.LanguageChanged -= UpdateState;
             country?.Dispose();
             dob = null;
         }
@@ -127,16 +130,20 @@ namespace SatsangSpark.UI.Screens
         protected override void OnShow()
         {
             if (Step == 1) username.Focus();
+            UpdateState();
         }
 
+        bool UsernameOk => ProfileSetupFlow.UsernameAnswered(username.CanContinue, username.Checker.State, acceptedUsername, username.Value);
+
+        /// <summary>Every step's button, from the answers as they are now (pre-selected values count).</summary>
         void UpdateState()
         {
-            next1.SetEnabled(username.CanContinue);
+            next1.SetEnabled(UsernameOk);
             next2.SetEnabled(dob.HasValue);
             next3.SetEnabled(Countries.IsValid(country.Value));
             next4.SetEnabled(avatars.Selected.HasValue);
             next5.SetEnabled(language.Selected != null);
-            create.SetEnabled(path.Selected != null && consent.Value && username.CanContinue && dob.HasValue
+            create.SetEnabled(path.Selected != null && consent.Value && UsernameOk && dob.HasValue
                 && Countries.IsValid(country.Value) && avatars.Selected.HasValue && language.Selected != null);
         }
 
@@ -203,7 +210,7 @@ namespace SatsangSpark.UI.Screens
         {
             switch (step)
             {
-                case 2 when !username.CanContinue: return;
+                case 2 when !UsernameOk: return;
                 case CountryStep when !dob.HasValue: return;
                 case CountryStep when AgeGate.AgeOn(dob.Value, AgeGate.Today()) > 18:
                     ShowBirthdayError("add_child.too_old");
@@ -212,6 +219,7 @@ namespace SatsangSpark.UI.Screens
                 case LanguageStep when !avatars.Selected.HasValue: return;
                 case PathStep when language.Selected == null: return;
             }
+            if (step == 2 && Step == 1) acceptedUsername = username.Value;
             if (step == AvatarStep) previewName.text = username.Value;   // the child's own name
             ShowStep(step);
         }
@@ -233,6 +241,7 @@ namespace SatsangSpark.UI.Screens
                 UiFade.In(to, AnimationConfig.ScreenIn, from: new Vector2(0, forward ? slide : -slide / 2f));
                 if (step == 1) username.Focus();
                 if (step == DoneStep) Motion.Celebrate(Q<VisualElement>("done-slot"));
+                UpdateState();   // again once the step is on screen (an answer may have arrived meanwhile)
             }, to: new Vector2(0, forward ? -slide / 2f : slide));
             UpdateState();
         }

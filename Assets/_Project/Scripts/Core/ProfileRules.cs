@@ -112,8 +112,12 @@ namespace SatsangSpark.Core
         /// <summary>Call on every change of the text.</summary>
         public async Task Update(string raw)
         {
+            var clean = UsernameRules.Clean(raw);
+            // The same name again (a phone keyboard re-sending its text after it closed, a trailing space): keep the
+            // answer or the check already running. Restarting it would disable Continue on every step for nothing.
+            if (clean.Length > 0 && clean == Name && State != UsernameState.Empty) return;
             int mine = ++version;
-            Name = UsernameRules.Clean(raw);
+            Name = clean;
             if (Name.Length == 0)
             {
                 Set(UsernameState.Empty, null);
@@ -245,6 +249,31 @@ namespace SatsangSpark.Core
             SetupStep.Language => language == "en" || language == "gu",
             _ => false,
         };
+
+        /// <summary>
+        /// Whether a step's Continue is enabled: its own answer and every earlier one (the username can be refused while
+        /// the user is further on). The screen recomputes it whenever a step is shown (forward and back), an answer
+        /// changes and after a language switch.
+        /// </summary>
+        public static bool CanContinueThrough(SetupStep step, bool usernameOk, string country, int? avatarId, string language)
+        {
+            foreach (var s in Order)
+            {
+                if (!CanContinue(s, usernameOk, country, avatarId, language)) return false;
+                if (s == step) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The username counts as answered when the live check allows it, or while the name accepted on step 1 is being
+        /// checked again (never disables the later steps). A refusal or a different name does not count.
+        /// </summary>
+        public static bool UsernameAnswered(bool liveOk, UsernameState state, string accepted, string current) =>
+            liveOk || (accepted != null && accepted == current && (state == UsernameState.Waiting || state == UsernameState.Checking));
+
+        /// <summary>The language step always has an answer: the card tapped, else the current app language (pre-selected).</summary>
+        public static string LanguageAnswer(string selected, string appLanguage) => selected ?? appLanguage;
 
         /// <summary>Everything POST /me/profile needs (the country is always sent; the API keeps it optional).</summary>
         public static bool ReadyToCreate(bool usernameOk, string country, int? avatarId, string language) =>

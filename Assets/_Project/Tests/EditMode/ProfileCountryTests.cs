@@ -209,6 +209,125 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("DeviceRegion.Country()", Source("Scripts/UI/Screens/AddChildScreen.cs"));
         }
 
+        // ---- Continue state (phone test 29 Oct 2026: Continue stayed disabled on the Language step and after Back) ----
+
+        static readonly SetupStep[] AllSteps = { SetupStep.Username, SetupStep.Country, SetupStep.Avatar, SetupStep.Language };
+
+        /// <summary>A checker whose debounce never ends unless released: like the hidden username step on a phone.</summary>
+        static UsernameChecker StuckChecker(List<TaskCompletionSource<bool>> pauses, List<string> calls) =>
+            new UsernameChecker(name =>
+            {
+                calls.Add(name);
+                return Task.FromResult(new UsernameCheck { available = true });
+            }, _ =>
+            {
+                var t = new TaskCompletionSource<bool>();
+                pauses.Add(t);
+                return t.Task;
+            });
+
+        static bool Enabled(SetupStep step, UsernameChecker c, string accepted, string current, string country, int? avatar, string selectedLanguage) =>
+            ProfileSetupFlow.CanContinueThrough(step,
+                ProfileSetupFlow.UsernameAnswered(c.CanContinue && c.Name == current, c.State, accepted, current),
+                country, avatar, ProfileSetupFlow.LanguageAnswer(selectedLanguage, Loc.Language));
+
+        static UsernameChecker AvailableChecker(string name, List<TaskCompletionSource<bool>> pauses, List<string> calls)
+        {
+            var c = StuckChecker(pauses, calls);
+            var update = c.Update(name);
+            pauses[0].SetResult(true);
+            update.GetAwaiter().GetResult();
+            Assert.AreEqual(UsernameState.Available, c.State);
+            return c;
+        }
+
+        [Test]
+        public void ContinueState_LanguageStep_PreselectedLanguage_IsEnabledAtOnce()
+        {
+            LoadBothLanguages();
+            var c = AvailableChecker("radha_7", new List<TaskCompletionSource<bool>>(), new List<string>());
+            Assert.IsTrue(Enabled(SetupStep.Language, c, "radha_7", "radha_7", "IN", 7, null), "nothing tapped yet: the app language counts");
+            Assert.IsTrue(Enabled(SetupStep.Language, c, "radha_7", "radha_7", "IN", 7, Loc.English));
+            Assert.IsTrue(Enabled(SetupStep.Language, c, "radha_7", "radha_7", "IN", 7, Loc.Gujarati));
+            Assert.AreEqual(Loc.Gujarati, ProfileSetupFlow.LanguageAnswer(null, Loc.Gujarati));
+            Assert.IsTrue(Enabled(SetupStep.Country, c, "radha_7", "radha_7", Countries.FromRegion("IN"), null, null), "the device country counts");
+        }
+
+        [Test]
+        public void ContinueState_SameNameAgain_KeepsTheAnswer_NoNewCheck()
+        {
+            var pauses = new List<TaskCompletionSource<bool>>();
+            var calls = new List<string>();
+            var c = AvailableChecker("radha_7", pauses, calls);
+            // The keyboard re-sends its text after it closed (Samsung), maybe with a trailing space.
+            var again = c.Update("radha_7 ");
+            Assert.IsTrue(again.IsCompleted, "no new pause or request for the same name");
+            Assert.AreEqual(UsernameState.Available, c.State);
+            Assert.AreEqual(1, pauses.Count);
+            CollectionAssert.AreEqual(new[] { "radha_7" }, calls);
+            // A really different name is still checked.
+            c.Update("radha_8");
+            Assert.AreEqual(UsernameState.Waiting, c.State);
+        }
+
+        [Test]
+        public void ContinueState_BackAndForward_KeepsContinueEnabled()
+        {
+            LoadBothLanguages();
+            var c = AvailableChecker("radha_7", new List<TaskCompletionSource<bool>>(), new List<string>());
+            const string accepted = "radha_7";   // step 1 left with this name
+            // Forward 1 → 4, then Back 4 → 1, then forward again: every shown step has its answer.
+            var path = new[] { SetupStep.Username, SetupStep.Country, SetupStep.Avatar, SetupStep.Language, SetupStep.Avatar, SetupStep.Country, SetupStep.Username, SetupStep.Country, SetupStep.Avatar, SetupStep.Language };
+            foreach (var shown in path)
+                Assert.IsTrue(Enabled(shown, c, accepted, "radha_7", "IN", 7, Loc.English), $"Continue on {shown}");
+
+            // Even a re-check of the accepted name (Waiting / Checking) never disables the later steps.
+            foreach (var state in new[] { UsernameState.Waiting, UsernameState.Checking })
+                foreach (var step in AllSteps)
+                    Assert.IsTrue(ProfileSetupFlow.CanContinueThrough(step, ProfileSetupFlow.UsernameAnswered(false, state, accepted, "radha_7"), "IN", 7, "en"), $"{state} on {step}");
+
+            // A refusal or a different name does: the user must fix step 1 first.
+            Assert.IsFalse(ProfileSetupFlow.UsernameAnswered(false, UsernameState.Taken, accepted, "radha_7"));
+            Assert.IsFalse(ProfileSetupFlow.UsernameAnswered(false, UsernameState.Waiting, accepted, "radha_8"));
+            Assert.IsFalse(ProfileSetupFlow.UsernameAnswered(false, UsernameState.Waiting, null, "radha_7"), "step 1 not left yet");
+            Assert.IsFalse(Enabled(SetupStep.Country, c, accepted, "radha_7", null, 7, "en"), "no country");
+            Assert.IsFalse(Enabled(SetupStep.Avatar, c, accepted, "radha_7", "IN", null, "en"), "no avatar");
+            Assert.IsTrue(Enabled(SetupStep.Country, c, accepted, "radha_7", "IN", null, "en"), "the avatar is not needed before its step");
+        }
+
+        [Test]
+        public void ContinueState_LanguageSwitch_KeepsItEnabled()
+        {
+            LoadBothLanguages();
+            var c = AvailableChecker("radha_7", new List<TaskCompletionSource<bool>>(), new List<string>());
+            new UserSettings(new MemoryStore(), new FakeAccount()).SetLanguage(Loc.Gujarati);
+            Assert.AreEqual(Loc.Gujarati, Loc.Language);
+            foreach (var step in AllSteps)
+                Assert.IsTrue(Enabled(step, c, "radha_7", "radha_7", "IN", 7, Loc.Gujarati), $"Gujarati: {step}");
+            Loc.SetLanguage(Loc.English);
+            foreach (var step in AllSteps)
+                Assert.IsTrue(Enabled(step, c, "radha_7", "radha_7", "IN", 7, Loc.English), $"English again: {step}");
+            Assert.AreEqual(UsernameState.Available, c.State, "a language switch never re-checks the name");
+        }
+
+        [Test]
+        public void ContinueState_EveryStepScreen_RecomputesOnShowStepChangeAndLanguage()
+        {
+            foreach (var screen in new[] { "ProfileSetupScreen", "AddChildScreen", "ExploreSetupScreen" })
+            {
+                var code = Source($"Scripts/UI/Screens/{screen}.cs");
+                StringAssert.IsMatch(@"override void OnShow\(\)\s*\{[^}]*UpdateState\(\);", code, $"{screen}: on show (also back from a pushed screen)");
+                StringAssert.IsMatch(@"UiFade\.In\(to[^;]*;[\s\S]{0,300}UpdateState\(\);[^\n]*\n\s*\}, to:", code, $"{screen}: once the step is on screen (forward and back)");
+                StringAssert.IsMatch(@"Loc\.LanguageChanged \+= (UpdateState|OnLanguageChanged)", code, $"{screen}: after a language switch");
+                StringAssert.IsMatch(@"Loc\.LanguageChanged -= (UpdateState|OnLanguageChanged)", code, $"{screen}: unsubscribed");
+            }
+            var setup = Source("Scripts/UI/Screens/ProfileSetupScreen.cs");
+            StringAssert.Contains("ProfileSetupFlow.CanContinueThrough", setup);
+            StringAssert.Contains("ProfileSetupFlow.LanguageAnswer(language.Selected, Loc.Language)", setup, "the pre-selected language counts");
+            StringAssert.Contains("acceptedUsername = Username", setup);
+            StringAssert.Contains("ProfileSetupFlow.UsernameAnswered", Source("Scripts/UI/Screens/AddChildScreen.cs"));
+        }
+
         // ---- Language preference ----
 
         [Test]
