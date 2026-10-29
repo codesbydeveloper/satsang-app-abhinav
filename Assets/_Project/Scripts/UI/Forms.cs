@@ -313,8 +313,8 @@ namespace SatsangSpark.UI
     }
 
     /// <summary>
-    /// Loading state for a button: a small breathing diya replaces the label and taps are ignored until done
-    /// (no double submit). using (BusyButton.Show(button)) { await … }
+    /// Loading state for a button: the small breathing Spark (in a navy badge, so it shows on the orange button)
+    /// replaces the label and taps are ignored until done (no double submit). using (BusyButton.Show(button)) { await … }
     /// </summary>
     public static class BusyButton
     {
@@ -324,14 +324,19 @@ namespace SatsangSpark.UI
         {
             button.AddToClassList(BusyClass);
             button.pickingMode = PickingMode.Ignore;
-            var diya = new ArtElement("diya", 0);
-            diya.AddToClassList("btn__busy");
-            button.Add(diya);
-            var breathing = Motion.Breathe(diya, scale: 1.12f, minOpacity: 0.7f, periodMs: 1600);
+            var badge = new VisualElement { pickingMode = PickingMode.Ignore };
+            badge.AddToClassList("spark-badge");
+            badge.AddToClassList("spark-badge--small");
+            badge.AddToClassList("btn__busy");
+            var spark = new ArtElement("spark", 0);
+            spark.AddToClassList("spark-badge__art");
+            badge.Add(spark);
+            button.Add(badge);
+            var breathing = Motion.Breathe(badge, scale: 1.12f, minOpacity: 0.7f, periodMs: 1600);
             return new Done(() =>
             {
                 breathing.Dispose();
-                diya.RemoveFromHierarchy();
+                badge.RemoveFromHierarchy();
                 button.RemoveFromClassList(BusyClass);
                 button.pickingMode = PickingMode.Position;
             });

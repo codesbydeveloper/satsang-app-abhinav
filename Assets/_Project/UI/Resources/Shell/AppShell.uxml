@@ -49,9 +49,9 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Loading: a calm breathing diya; blocks taps (and the back button) while a request runs. -->
+        <!-- Loading: the calm breathing Spark; blocks taps (and the back button) while a request runs. -->
         <ui:VisualElement name="loading" class="scrim scrim--light is-hidden" style="display: none;">
-            <ui:VisualElement class="diya-loader" />
+            <ui:VisualElement class="spark-loader" />
             <ui:Label text="#common.loading" class="body text-center text-secondary loading__text" />
         </ui:VisualElement>
     </ui:VisualElement>

@@ -72,19 +72,19 @@ namespace SatsangSpark.UI
         }
     }
 
-    /// <summary>The loading indicator: a softly breathing diya with a warm halo (replaces the spinner).</summary>
-    public static class DiyaLoader
+    /// <summary>The loading indicator: the official Spark, softly breathing in a warm halo (never a spinner).</summary>
+    public static class SparkLoader
     {
-        public const string ClassName = "diya-loader";
+        public const string ClassName = "spark-loader";
 
         public static void Attach(VisualElement host)
         {
-            if (host.Q(className: "diya-loader__art") != null) return;
+            if (host.Q(className: "spark-loader__art") != null) return;
             host.pickingMode = PickingMode.Ignore;
             var halo = new ArtElement("glow", 0);
-            halo.AddToClassList("diya-loader__halo");
-            var art = new ArtElement("diya", 0);
-            art.AddToClassList("diya-loader__art");
+            halo.AddToClassList("spark-loader__halo");
+            var art = new ArtElement("spark", 0);
+            art.AddToClassList("spark-loader__art");
             host.Add(halo);
             host.Add(art);
             Motion.Breathe(halo, scale: 1.18f, minOpacity: 0.45f);

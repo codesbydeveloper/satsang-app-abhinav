@@ -88,6 +88,25 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("SmallSuffix", Source("Scripts/UI/Art/ArtLibrary.cs"));
         }
 
+        [Test]
+        public void Loading_IsTheBreathingSpark_NeverADiya()
+        {
+            var loader = Source("Scripts/UI/Art/AmbientBackground.cs");
+            StringAssert.Contains("new ArtElement(\"spark\", 0)", loader, "the loader shows the official Spark");
+            StringAssert.Contains("Motion.Breathe(", loader, "same gentle breathing and halo");
+            var busy = Source("Scripts/UI/Forms.cs");
+            StringAssert.Contains("new ArtElement(\"spark\", 0)", busy, "busy buttons show the Spark");
+            StringAssert.Contains("\"spark-badge\"", busy, "in a navy badge: an orange Spark on an orange button would disappear");
+
+            var noDiya = new Regex(@"ArtElement\(""diya""|art--diya|diya-loader");
+            foreach (var file in Directory.GetFiles(Project, "*.*", SearchOption.AllDirectories)
+                         .Where(f => f.EndsWith(".cs") || f.EndsWith(".uxml") || f.EndsWith(".uss"))
+                         .Where(f => !f.EndsWith("ClientFeedbackTests.cs")))
+                Assert.IsFalse(noDiya.IsMatch(File.ReadAllText(file)), Path.GetFileName(file) + " still shows the diya");
+            foreach (var uxml in new[] { "Shell/AppShell", "Screens/ProfileSetup", "Screens/AddChild", "Screens/EditChild" })
+                StringAssert.Contains("spark-loader", Source($"UI/Resources/{uxml}.uxml"), uxml);
+        }
+
         // ---- (b) Congratulations ----
 
         [Test]

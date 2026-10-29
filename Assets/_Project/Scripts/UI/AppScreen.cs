@@ -97,7 +97,7 @@ namespace SatsangSpark.UI
         protected bool IsSubmitting => submitting;
 
         /// <summary>
-        /// A form's main action: one request at a time (no double submit), the button shows the breathing diya while
+        /// A form's main action: one request at a time (no double submit), the button shows the breathing Spark while
         /// it runs, API errors go to <paramref name="onError"/>. Logs only status and error code — never field values,
         /// passwords or codes.
         /// </summary>

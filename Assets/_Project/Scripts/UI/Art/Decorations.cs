@@ -13,7 +13,7 @@ namespace SatsangSpark.UI
     ///   .choice-card                                        → gold glow layer (visible when --selected)
     ///   .art.art--KEY                                       → Om's image or a vector placeholder (ArtLibrary)
     ///   .ambient-background                                 → slow floating golden petals
-    ///   .diya-loader                                        → breathing diya (loading)
+    ///   .spark-loader                                        → breathing Spark (loading)
     ///   .brand-background / .brand-glow / .brand-fill-orange → navy gradient, orange glow, orange fill (BrandArt)
     ///   inside .screen--navy: cards and choice cards get an orange glow instead of the warm shadow / gold glow
     ///   TextField                                           → no mobile input box (SoftKeyboard)
@@ -41,7 +41,7 @@ namespace SatsangSpark.UI
             });
             root.Query(className: ArtLibrary.SlotClass).ForEach(ArtLibrary.Apply);
             root.Query(className: AmbientBackground.ClassName).ForEach(AmbientBackground.Attach);
-            root.Query(className: DiyaLoader.ClassName).ForEach(DiyaLoader.Attach);
+            root.Query(className: SparkLoader.ClassName).ForEach(SparkLoader.Attach);
             root.Query<ScrollView>().ForEach(ScrollStyle.Apply);
             root.Query(className: ChoiceLayout.ListClass).ForEach(ChoiceLayout.Attach);
             root.Query<Label>().ForEach(TextFit.Attach);

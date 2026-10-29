@@ -783,20 +783,20 @@
     overflow: hidden;
 }
 
-.diya-loader {
+.spark-loader {
     width: 96px;
     height: 96px;
     align-items: center;
     justify-content: center;
 }
 
-.diya-loader__halo {
+.spark-loader__halo {
     position: absolute;
     width: 96px;
     height: 96px;
 }
 
-.diya-loader__art {
+.spark-loader__art {
     width: 64px;
     height: 64px;
 }
@@ -1036,7 +1036,7 @@
     opacity: 0;   /* invisible but still focusable and tappable */
 }
 
-/* Busy button (BusyButton): the label hides, a small breathing diya shows; taps are ignored meanwhile. */
+/* Busy button (BusyButton): the label hides, the small breathing Spark (navy badge) shows; taps are ignored meanwhile. */
 .unity-button.btn.btn--busy,
 .unity-button.btn.btn--busy:hover,
 .unity-button.btn.btn--busy:active,
@@ -1045,10 +1045,8 @@
     opacity: 1;
 }
 
-.btn__busy {
+.btn__busy {   /* a .spark-badge--small (32, navy) centred on the button */
     position: absolute;
-    width: 28px;
-    height: 28px;
     left: 50%;
     top: 50%;
     translate: -50% -50%;
@@ -2051,7 +2049,7 @@
 }
 
 .screen--navy .unity-button.btn.btn--busy:disabled {
-    color: var(--color-transparent);   /* busy: the breathing diya shows instead of the text */
+    color: var(--color-transparent);   /* busy: the breathing Spark shows instead of the text */
 }
 
 /* ---- "Already have an account?" + "Log in": the link is its own button, so it never breaks apart ---- */

@@ -72,7 +72,7 @@
             <ui:VisualElement class="card profile-setup__avatars">
                 <ui:VisualElement name="avatar-grid" />
                 <ui:VisualElement name="avatar-loading" class="profile-setup__loading">
-                    <ui:VisualElement class="diya-loader" />
+                    <ui:VisualElement class="spark-loader" />
                 </ui:VisualElement>
                 <ui:VisualElement name="avatar-error" class="profile-setup__avatar-error" style="display: none;">
                     <ui:Label text="#profile_setup.avatars_failed" class="body text-center text-secondary" />

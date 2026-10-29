@@ -10,7 +10,7 @@ namespace SatsangSpark.UI
     /// The one UI tree of the app (Resources/Shell/AppShell.uxml): the safe-area container with the screen layer,
     /// the no-internet banner and toasts, the celebration layer, plus the confirm popup and loading overlay on top.
     /// Motion (AnimationConfig): popup backdrop fade + card 0.95 → 1; toast slides up; banner slides down;
-    /// loading is a breathing diya.
+    /// loading is the breathing Spark.
     /// </summary>
     public sealed class AppShell : IDisposable
     {
@@ -59,7 +59,7 @@ namespace SatsangSpark.UI
             Motion.FxLayer = Q("fx-layer");
             datePicker = new DatePicker(Root);
             SoftKeyboard.Install(Root);   // every TextField configured; a tap outside a text field closes the keyboard
-            Decorations.Apply(Root);   // shadows (popup card, toast, buttons), diya loader
+            Decorations.Apply(Root);   // shadows (popup card, toast, buttons), Spark loader
 
             loc = new LocBinder(Root);
             Loc.LanguageChanged += ApplyLanguageClass;
