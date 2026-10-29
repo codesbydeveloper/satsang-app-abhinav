@@ -74,7 +74,7 @@ namespace SatsangSpark.UI
                 if (code != null) return code;
             }
             catch (Exception) { /* invariant culture: no region */ }
-            try { return Countries.FromRegion(CultureInfo.CurrentCulture.Name); }
+            try { return Countries.FromCulture(CultureInfo.CurrentCulture.Name); }
             catch (Exception) { return null; }
         }
     }

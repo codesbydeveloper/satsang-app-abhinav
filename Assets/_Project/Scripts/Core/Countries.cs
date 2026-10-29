@@ -82,6 +82,16 @@ namespace SatsangSpark.Core
             return IsValid(r) ? r : null;
         }
 
+        /// <summary>
+        /// The country of a culture name ("gu-IN", "en_GB"); null without a region part. A bare "gu" or "it" is a
+        /// language, not a country (it would read as Guam or Italy).
+        /// </summary>
+        public static string FromCulture(string cultureName)
+        {
+            if (string.IsNullOrWhiteSpace(cultureName) || cultureName.IndexOfAny(new[] { '-', '_' }) < 0) return null;
+            return FromRegion(cultureName);
+        }
+
         /// <summary>The first group of the list: the pre-selected country (when it is not pinned) and the pinned ones.</summary>
         public static List<string> TopGroup(string preselected)
         {
