@@ -14,7 +14,9 @@ namespace SatsangSpark.Editor
     /// - the project-wide Input Actions asset exists (without it Input System 1.20.1 fails builds with
     ///   "Destroy may not be called from edit mode");
     /// - release builds (no "Development Build"): https Production URL, no debug options, Boot scene only, and no
-    ///   analytics / ads / diagnostics service or package (ReleaseChecks). Development builds only get a warning for those.
+    ///   analytics / ads / diagnostics service or package (ReleaseChecks). Development builds only get a warning for those;
+    /// - Android / iOS: managed stripping "Low" and enough free memory (BuildMemory: otherwise UnityLinker / IL2CPP /
+    ///   Gradle fail with "Out of memory", which looks like a stripping error).
     /// </summary>
     [InitializeOnLoad]
     public class BuildChecks : IPreprocessBuildWithReport
@@ -25,6 +27,7 @@ namespace SatsangSpark.Editor
             {
                 if (EditorApplication.isPlayingOrWillChangePlaymode) return;
                 AppSetup.EnsureProjectWideInputActions();
+                UseLowStripping();
                 if (!AppSetup.UsesInputSystemOnly()) AppSetup.UseInputSystemOnly();   // asks to restart Unity
             };
         }
@@ -45,6 +48,29 @@ namespace SatsangSpark.Editor
                 throw new BuildFailedException(
                     "No project-wide Input Actions with a 'UI' map. Run Satsang Spark > Setup > Create Project-wide Input Actions, then build again.");
             CheckReleaseSafety(report.summary.options);
+            var target = report.summary.platform;
+            if (target == BuildTarget.Android || target == BuildTarget.iOS)
+            {
+                UseLowStripping();
+                var (freeCommitGb, totalRamGb) = BuildMemory.Read();
+                var memory = BuildMemory.Problem(freeCommitGb, totalRamGb);
+                if (memory != null) throw new BuildFailedException(memory);
+            }
+        }
+
+        /// <summary>
+        /// Managed stripping "Low" on Android and iOS (the IL2CPP default is "Minimal", which keeps every type of every
+        /// framework assembly, e.g. all of System.Xml.Linq for Newtonsoft's XML converter the app never uses): less code
+        /// for UnityLinker, IL2CPP and the compiler, so less memory and time. Our own code is kept whole by
+        /// Assets/link.xml (Newtonsoft fills the API models by reflection); Newtonsoft (AOT build) and the Input System
+        /// are made for stripping.
+        /// </summary>
+        public const ManagedStrippingLevel Stripping = ManagedStrippingLevel.Low;
+
+        public static void UseLowStripping()
+        {
+            foreach (var target in new[] { NamedBuildTarget.Android, NamedBuildTarget.iOS })
+                if (PlayerSettings.GetManagedStrippingLevel(target) != Stripping) PlayerSettings.SetManagedStrippingLevel(target, Stripping);
         }
 
         static void CheckReleaseSafety(BuildOptions options)

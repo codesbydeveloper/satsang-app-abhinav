@@ -1,0 +1,8 @@
+<!--
+  Managed code stripping (Android / iOS: "Low", set by Editor/BuildChecks.cs). Our own code is kept whole: Newtonsoft
+  fills the API models (Scripts/Networking/ApiModels.cs) and ExploreProfile by reflection, so fields that only JSON
+  writes must never be stripped. Third-party / framework code is stripped as usual (Newtonsoft ships its own link.xml).
+-->
+<linker>
+    <assembly fullname="Project.Runtime" preserve="all" />
+</linker>
