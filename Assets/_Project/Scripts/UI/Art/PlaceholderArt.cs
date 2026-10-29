@@ -168,10 +168,14 @@ namespace SatsangSpark.UI
                 case "eye":       // password hidden: tap to show
                     Eye(p, c, s, EyeColor(onNavy));
                     break;
-                case "eye-off":   // password shown: tap to hide (the eye with a slash)
+                case "eye-off":   // password shown: tap to hide (the eye with a slash, a gap of field colour around it)
                     Eye(p, c, s, EyeColor(onNavy));
-                    StrokeStyle(p, s * 0.09f, EyeColor(onNavy));
-                    Line(p, c + new Vector2(-s * 0.4f, -s * 0.36f), c + new Vector2(s * 0.4f, s * 0.36f));
+                    var slashA = c + new Vector2(-s * 0.38f, -s * 0.38f);
+                    var slashB = c + new Vector2(s * 0.38f, s * 0.38f);
+                    StrokeStyle(p, s * EyeStroke * 3f, onNavy ? AnimationConfig.NavyDeep : AnimationConfig.Surface);
+                    Line(p, slashA, slashB);
+                    StrokeStyle(p, s * EyeStroke, EyeColor(onNavy));
+                    Line(p, slashA, slashB);
                     break;
                 case "lock":   // padlock: parent area
                     p.strokeColor = AnimationConfig.PrimaryPressed;
@@ -529,17 +533,23 @@ namespace SatsangSpark.UI
         /// <summary>The password eye: navy-grey on light fields, light blue-grey on navy (dark) fields.</summary>
         public static Color EyeColor(bool onNavy) => onNavy ? AnimationConfig.OnNavySecondary : AnimationConfig.TextSecondary;
 
+        const float EyeStroke = 0.085f;   // ~2 dp at 24 dp: a clean outline icon
+
+        /// <summary>Outline eye: a soft almond (rounded corners, never mitred spikes) around a ring pupil.</summary>
         static void Eye(Painter2D p, Vector2 c, float s, Color color)
         {
-            p.strokeColor = color;
-            p.lineWidth = s * 0.1f;   // bold enough to read at 24–26 dp
+            StrokeStyle(p, s * EyeStroke, color);
+            var left = c + new Vector2(-s * 0.44f, 0);
+            var right = c + new Vector2(s * 0.44f, 0);
             p.BeginPath();
-            p.MoveTo(c + new Vector2(-s * 0.45f, 0));
-            p.QuadraticCurveTo(c + new Vector2(0, -s * 0.42f), c + new Vector2(s * 0.45f, 0));
-            p.QuadraticCurveTo(c + new Vector2(0, s * 0.42f), c + new Vector2(-s * 0.45f, 0));
+            p.MoveTo(left);
+            p.BezierCurveTo(c + new Vector2(-s * 0.24f, -s * 0.36f), c + new Vector2(s * 0.24f, -s * 0.36f), right);
+            p.BezierCurveTo(c + new Vector2(s * 0.24f, s * 0.36f), c + new Vector2(-s * 0.24f, s * 0.36f), left);
             p.ClosePath();
             p.Stroke();
-            Circle(p, c, s * 0.13f, color);
+            p.BeginPath();
+            p.Arc(c, s * 0.13f, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree));
+            p.Stroke();
         }
 
         static void Arrow(Painter2D p, Vector2 c, float s, Color color)

@@ -933,8 +933,12 @@
 /* Eye (password hidden) / eye with a slash (password shown): full strength, never faded. Navy-grey on light
    fields, light on navy fields (the placeholder picks the colour; Brand.IsNavy). */
 .input__eye-icon {
+    position: absolute;   /* both icons stacked in the centre of the tap area; a toggle flips visibility only */
+    left: 10px;
+    top: 50%;
     width: 24px;
     height: 24px;
+    margin-top: -12px;
 }
 
 /* Choice chips (one of a few short answers, e.g. Gender on "Your details"): ChoiceGroup.Chips(). They sit side by side

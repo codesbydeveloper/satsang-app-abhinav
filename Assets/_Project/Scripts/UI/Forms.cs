@@ -125,16 +125,16 @@ namespace SatsangSpark.UI
     /// The eye is a child of the TextField laid over the right end of its input box, not a child of Unity's input
     /// element: Unity clips that element to its content box (the eye sat in its right padding: tappable but never
     /// drawn) and clears its children when it rebuilds the single-line text (SetSingleLine).
-    /// A tap toggles once (a second pointer stream within <see cref="RepeatGuardMs"/> is ignored: that showed the
-    /// password and hid it again, a "blink"), never moves focus (the keyboard stays open, or stays closed), and puts
-    /// the cursor at the end.
+    /// A tap toggles once, on the press (a second pointer stream within <see cref="RepeatGuardMs"/> is ignored: that
+    /// showed the password and hid it again, a "blink"), never moves focus (the keyboard stays open, or stays closed),
+    /// and puts the cursor at the end. The two icons are stacked and only their visibility changes.
     /// </summary>
     public static class PasswordEye
     {
         public const string ClassName = "input__eye";
         public const string IconClass = "input__eye-icon";
         public const string ShownClass = "input__eye--shown";   // on the field's eye while the password is shown
-        public const int RepeatGuardMs = 300;
+        public const int RepeatGuardMs = 250;   // one tap delivered twice (touch + simulated pointer) toggles once
         const float RightInset = 4f;   // px between the eye's tap area and the box's right edge
 
         /// <summary>True for the eye or anything in it (TextEditing ignores taps on it).</summary>
@@ -147,12 +147,21 @@ namespace SatsangSpark.UI
 
         public static bool IsShown(TextField field) => !field.textEdition.isPassword;
 
+        /// <summary>A tap on the eye toggles once: a second press within <see cref="RepeatGuardMs"/> is the same tap.</summary>
+        public static bool AcceptTap(ref long lastTapMs, long nowMs)
+        {
+            if (lastTapMs != long.MinValue && nowMs - lastTapMs < RepeatGuardMs) return false;
+            lastTapMs = nowMs;
+            return true;
+        }
+
         public static void Attach(TextField field)
         {
             var input = field.Q(className: "unity-base-text-field__input");
             if (input == null || field.Q(className: ClassName) != null) return;
             var eye = new VisualElement { name = "password-eye", pickingMode = PickingMode.Position };
             eye.AddToClassList(ClassName);
+            // Both icons are drawn once and stacked; a toggle only flips their visibility (no layout, no redraw: no blink).
             var show = new ArtElement("eye", 0);
             show.AddToClassList(IconClass);
             var hide = new ArtElement("eye-off", 0);
@@ -161,6 +170,7 @@ namespace SatsangSpark.UI
             eye.Add(hide);
             field.hierarchy.Add(eye);
             ShowIcon(eye, show, hide, IsShown(field));
+            eye.style.visibility = Visibility.Hidden;   // until it sits over the box (no jump on the first frame)
 
             // Over the input box, whatever the label above it or the box's height (Gujarati, error state).
             void Place()
@@ -170,33 +180,27 @@ namespace SatsangSpark.UI
                 eye.style.top = box.y;
                 eye.style.height = box.height;
                 eye.style.right = Mathf.Max(0f, field.layout.width - box.xMax) + RightInset;
+                eye.style.visibility = StyleKeyword.Null;
             }
             input.RegisterCallback<GeometryChangedEvent>(_ => Place());
             field.RegisterCallback<GeometryChangedEvent>(_ => Place());
 
-            int pointerId = -1;
-            long lastToggle = long.MinValue;
+            // Toggles on the press, not the release: on phones the release can be lost when the keyboard or the
+            // screen moves under the finger (Samsung phone test, Oct 2026), and the press gives instant feedback.
+            long lastTap = long.MinValue;
             eye.RegisterCallback<PointerDownEvent>(e =>
             {
                 eye.focusController?.IgnoreEvent(e);   // focus stays where it is: no blur, no keyboard close/open
-                pointerId = e.pointerId;
-                eye.CapturePointer(e.pointerId);
+                eye.CapturePointer(e.pointerId);       // the release and moves never reach the text under it
                 e.StopPropagation();
+                if (AcceptTap(ref lastTap, (long)(Time.realtimeSinceStartupAsDouble * 1000.0))) Toggle(field, eye, show, hide);
             });
             eye.RegisterCallback<PointerUpEvent>(e =>
             {
-                if (e.pointerId != pointerId) return;
-                pointerId = -1;
                 if (eye.HasPointerCapture(e.pointerId)) eye.ReleasePointer(e.pointerId);
                 e.StopPropagation();
-                if (!eye.worldBound.Contains(e.position)) return;   // finger slid off: no toggle
-                long now = (long)(Time.realtimeSinceStartupAsDouble * 1000.0);
-                if (now - lastToggle < RepeatGuardMs) return;
-                lastToggle = now;
-                Toggle(field, eye, show, hide);
             });
-            eye.RegisterCallback<PointerCancelEvent>(_ => pointerId = -1);
-            eye.RegisterCallback<PointerCaptureOutEvent>(_ => pointerId = -1);
+            eye.RegisterCallback<PointerMoveEvent>(e => e.StopPropagation());
         }
 
         /// <summary>Shows or hides the password: the text is redrawn in the same frame, the cursor goes to the end.</summary>
@@ -204,8 +208,7 @@ namespace SatsangSpark.UI
         {
             var eye = field.Q(className: ClassName);
             if (eye == null) return;
-            var icons = eye.Query(className: IconClass).ToList();
-            Toggle(field, eye, icons[0], icons[1]);
+            Toggle(field, eye, eye.Q(className: "art--eye"), eye.Q(className: "art--eye-off"));
         }
 
         static void Toggle(TextField field, VisualElement eye, VisualElement show, VisualElement hide)
@@ -220,8 +223,9 @@ namespace SatsangSpark.UI
         static void ShowIcon(VisualElement eye, VisualElement show, VisualElement hide, bool shown)
         {
             eye.EnableInClassList(ShownClass, shown);
-            show.style.display = shown ? DisplayStyle.None : DisplayStyle.Flex;
-            hide.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            // The visible one inherits (so it stays hidden while the eye itself waits for its place).
+            show.style.visibility = shown ? new StyleEnum<Visibility>(Visibility.Hidden) : StyleKeyword.Null;
+            hide.style.visibility = shown ? StyleKeyword.Null : new StyleEnum<Visibility>(Visibility.Hidden);
         }
     }
 

@@ -158,19 +158,34 @@ namespace SatsangSpark.Tests
             var eye = password.Q(className: PasswordEye.ClassName);
             var show = eye.Q(className: "art--eye");
             var hide = eye.Q(className: "art--eye-off");
-            Assert.AreEqual(DisplayStyle.Flex, show.style.display.value, "hidden: the eye");
-            Assert.AreEqual(DisplayStyle.None, hide.style.display.value);
+            Assert.IsFalse(IsHidden(show), "hidden: the eye");
+            Assert.IsTrue(IsHidden(hide));
 
             PasswordEye.Toggle(password);
             Assert.IsFalse(password.textEdition.isPassword, "shown as plain text");
-            Assert.AreEqual(DisplayStyle.None, show.style.display.value);
-            Assert.AreEqual(DisplayStyle.Flex, hide.style.display.value, "shown: the eye with a slash");
+            Assert.IsTrue(IsHidden(show));
+            Assert.IsFalse(IsHidden(hide), "shown: the eye with a slash");
             Assert.IsTrue(TextEditing.IsPassword(password), "still no Copy");
             Assert.AreEqual((8, 8), TextEditing.Selection(password), "cursor at the end");
 
             PasswordEye.Toggle(password);
             Assert.IsTrue(password.textEdition.isPassword);
-            Assert.AreEqual(DisplayStyle.Flex, show.style.display.value);
+            Assert.IsFalse(IsHidden(show));
+            Assert.AreEqual(StyleKeyword.Undefined, show.style.display.keyword, "a toggle never changes display (no re-layout: no blink)");
+            Assert.AreEqual(StyleKeyword.Undefined, hide.style.display.keyword);
+        }
+
+        static bool IsHidden(VisualElement e) => e.style.visibility.keyword != StyleKeyword.Null && e.style.visibility.value == Visibility.Hidden;
+
+        [Test]
+        public void EyeTap_TogglesOncePerTap()
+        {
+            long last = long.MinValue;
+            Assert.IsTrue(PasswordEye.AcceptTap(ref last, 1000), "first tap");
+            Assert.IsFalse(PasswordEye.AcceptTap(ref last, 1000), "the same tap from a second pointer stream");
+            Assert.IsFalse(PasswordEye.AcceptTap(ref last, 1000 + PasswordEye.RepeatGuardMs - 1));
+            Assert.IsTrue(PasswordEye.AcceptTap(ref last, 1000 + PasswordEye.RepeatGuardMs), "the next real tap");
+            Assert.IsTrue(PasswordEye.AcceptTap(ref last, 1000 + 3 * PasswordEye.RepeatGuardMs));
         }
 
         [Test]
