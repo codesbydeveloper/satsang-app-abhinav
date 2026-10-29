@@ -168,7 +168,7 @@ Style: calm, graceful, peaceful, warm, "a temple at sunrise". Premium and modern
 | `satsang` | Mode card icon 56 (Loyadham: Sabha library) | 256 × 256 |
 | `check` | Selected mark on choice cards 28 (small lotus or check) | 112 × 112 |
 | `petal` | Celebration + ambient particle 6–24 | 96 × 96 |
-| `spark` | **The brand Spark** (4 curved points, orange → gold, bright centre): Splash / Welcome 128, headers 64–76, icons 20–36; also the celebration sparkle 14–24. `logo` falls back to it | 512 × 512 (transparent; the soft glow is drawn separately) |
+| `spark` | **The brand Spark** (4 curved points, orange → gold, bright centre): Splash / Welcome 128, headers 64–76, icons 20–36; also the celebration sparkle 14–24. `logo` falls back to it. **Delivered** (client, 29 Oct 2026): `spark.png` + `logo.png` (same Spark), plus `spark-small.png` 128 (≤ 40 dp) and `spark-tiny.png` 64 (≤ 20 dp), picked by `ArtLibrary.VariantFor` | 512 × 512 (transparent; the soft glow is drawn separately) |
 | `ember` | Orange particle on navy screens 6–16 | 64 × 64 (soft orange dot) |
 | `compass`, `signup`, `login` | Welcome card icons (white line icons in a 52 circle) 28 | 112 × 112 each, white on transparent |
 | `chevron` | ">" on the Welcome / Explore cards 20 | 80 × 80, light blue-grey #B8C4E0 |

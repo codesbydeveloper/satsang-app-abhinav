@@ -39,16 +39,44 @@ namespace SatsangSpark.UI
             el.userData = new ArtMarker();
             el.pickingMode = PickingMode.Ignore;
 
+            var loaded = key;
             var texture = Resources.Load<Texture2D>(ResourcesFolder + "/" + key);
             var fallback = FallbackOf(key);
-            if (texture == null && fallback != null) texture = Resources.Load<Texture2D>(ResourcesFolder + "/" + fallback);
+            if (texture == null && fallback != null) texture = Resources.Load<Texture2D>(ResourcesFolder + "/" + (loaded = fallback));
             if (texture != null)
             {
                 el.style.backgroundImage = new StyleBackground(texture);
+                var small = Resources.Load<Texture2D>(ResourcesFolder + "/" + loaded + SmallSuffix);
+                var tiny = Resources.Load<Texture2D>(ResourcesFolder + "/" + loaded + TinySuffix);
+                if (small != null || tiny != null) el.RegisterCallback<GeometryChangedEvent>(_ => UseSize(el, texture, small, tiny));
                 return;
             }
             el.AddToClassList("art--placeholder");
             el.generateVisualContent += mgc => PlaceholderArt.Draw(fallback ?? key, mgc.painter2D, el.contentRect, Brand.IsNavy(el));
+        }
+
+        /// <summary>
+        /// Small slots show a smaller copy when one exists: "&lt;key&gt;-tiny.png" (64 px) up to 20 dp,
+        /// "&lt;key&gt;-small.png" (128 px) up to 40 dp. The art textures have no mipmaps, so a 512 px image squeezed into
+        /// 16–28 dp would look rough. Chosen again whenever the slot's size changes.
+        /// </summary>
+        public const float TinyMaxDp = 20f, SmallMaxDp = 40f;
+        public const string TinySuffix = "-tiny", SmallSuffix = "-small";
+
+        /// <summary>Which copy a slot of this size shows: "" (the full image), <see cref="SmallSuffix"/> or <see cref="TinySuffix"/>.</summary>
+        public static string VariantFor(float width, float height)
+        {
+            float size = Mathf.Max(width, height);
+            return size <= TinyMaxDp ? TinySuffix : size <= SmallMaxDp ? SmallSuffix : "";
+        }
+
+        static void UseSize(VisualElement el, Texture2D large, Texture2D small, Texture2D tiny)
+        {
+            var r = el.contentRect;
+            if (float.IsNaN(r.width) || r.width <= 0) return;
+            var variant = VariantFor(r.width, r.height);
+            var want = variant == TinySuffix ? tiny ?? small ?? large : variant == SmallSuffix ? small ?? large : large;
+            if (el.resolvedStyle.backgroundImage.texture != want) el.style.backgroundImage = new StyleBackground(want);
         }
 
         sealed class ArtMarker { }
