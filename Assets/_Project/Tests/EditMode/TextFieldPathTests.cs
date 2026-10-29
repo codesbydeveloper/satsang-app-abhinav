@@ -160,19 +160,30 @@ namespace SatsangSpark.Tests
             var hide = eye.Q(className: "art--eye-off");
             Assert.IsFalse(IsHidden(show), "hidden: the eye");
             Assert.IsTrue(IsHidden(hide));
+            AssertDisplayNeverSet(show, hide);
 
             PasswordEye.Toggle(password);
             Assert.IsFalse(password.textEdition.isPassword, "shown as plain text");
             Assert.IsTrue(IsHidden(show));
             Assert.IsFalse(IsHidden(hide), "shown: the eye with a slash");
+            AssertDisplayNeverSet(show, hide);
             Assert.IsTrue(TextEditing.IsPassword(password), "still no Copy");
             Assert.AreEqual((8, 8), TextEditing.Selection(password), "cursor at the end");
 
             PasswordEye.Toggle(password);
             Assert.IsTrue(password.textEdition.isPassword);
             Assert.IsFalse(IsHidden(show));
-            Assert.AreEqual(StyleKeyword.Undefined, show.style.display.keyword, "a toggle never changes display (no re-layout: no blink)");
-            Assert.AreEqual(StyleKeyword.Undefined, hide.style.display.keyword);
+            AssertDisplayNeverSet(show, hide);
+        }
+
+        /// <summary>
+        /// A toggle never changes display (that re-lays out the icon: a blink). Inline style keyword Null = nothing set;
+        /// Undefined would mean an explicit value (e.g. display = Flex) was set, which is what this guards against.
+        /// </summary>
+        static void AssertDisplayNeverSet(params VisualElement[] icons)
+        {
+            foreach (var icon in icons)
+                Assert.AreEqual(StyleKeyword.Null, icon.style.display.keyword, $"{string.Join(" ", icon.GetClasses())}: a toggle never sets display (no re-layout: no blink)");
         }
 
         static bool IsHidden(VisualElement e) => e.style.visibility.keyword != StyleKeyword.Null && e.style.visibility.value == Visibility.Hidden;
