@@ -10,6 +10,14 @@ namespace SatsangSpark.Networking
     {
         string AccessToken { get; set; }
         string RefreshToken { get; set; }
+
+        /// <summary>
+        /// Login "Remember me". On (default): the refresh token is kept in secure storage, so the next app start resumes
+        /// the session. Off: it is kept in memory only, while the app runs, and any stored one is deleted at once, so
+        /// the next start goes to Welcome. Rotated refresh tokens follow the same rule. The password is never stored.
+        /// </summary>
+        bool Persist { get; set; }
+
         void Clear();
     }
 
@@ -30,6 +38,19 @@ namespace SatsangSpark.Networking
 
         public string AccessToken { get; set; }   // memory only: short-lived
 
+        bool persist = true;
+
+        public bool Persist
+        {
+            get => persist;
+            set
+            {
+                persist = value;
+                if (persist) Save();
+                else secure.Delete(RefreshKey);   // "Remember me" off: nothing stays on the device
+            }
+        }
+
         public string RefreshToken
         {
             get
@@ -41,9 +62,15 @@ namespace SatsangSpark.Networking
             {
                 refresh = string.IsNullOrEmpty(value) ? null : value;
                 loaded = true;
-                if (refresh == null) secure.Delete(RefreshKey);
-                else if (!secure.Set(RefreshKey, refresh)) BootLog.Problem("Secure storage: session kept in memory only (until the app closes)");
+                Save();
             }
+        }
+
+        void Save()
+        {
+            if (!loaded) return;   // nothing read or set yet: leave storage as it is
+            if (refresh == null || !persist) secure.Delete(RefreshKey);
+            else if (!secure.Set(RefreshKey, refresh)) BootLog.Problem("Secure storage: session kept in memory only (until the app closes)");
         }
 
         public void Clear() { AccessToken = null; RefreshToken = null; }
@@ -54,6 +81,7 @@ namespace SatsangSpark.Networking
     {
         public string AccessToken { get; set; }
         public string RefreshToken { get; set; }
+        public bool Persist { get; set; } = true;
         public void Clear() { AccessToken = null; RefreshToken = null; }
     }
 }

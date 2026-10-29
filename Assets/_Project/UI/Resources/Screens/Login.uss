@@ -5,3 +5,8 @@
     margin-top: var(--space-xs);
     padding: 0 var(--space-xs);
 }
+
+/* Remember me: a themed switch row between the password and "Forgot password?". */
+.login__remember {
+    margin-top: var(--space-s);
+}

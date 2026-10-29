@@ -28,9 +28,16 @@ namespace SatsangSpark.Networking
         public Task<MeResponse> GetMe() => api.Get<MeResponse>("/me");
 
         public Task<RegisterResponse> Register(RegisterRequest r) => api.Post<RegisterResponse>("/auth/register", r, false);
-        public Task<AuthResponse> VerifyEmail(string email, string code) => SignedIn(Store(api.Post<AuthResponse>("/auth/verify-email", new { email, code }, false)));
+        public Task<AuthResponse> VerifyEmail(string email, string code) => SignedIn(Store(api.Post<AuthResponse>("/auth/verify-email", new { email, code }, false), remember: true));
         public Task ResendCode(string email) => api.Post<object>("/auth/resend-code", new { email }, false);
-        public Task<AuthResponse> Login(string email, string password) => SignedIn(Store(api.Post<AuthResponse>("/auth/login", new { email, password }, false)));
+
+        /// <summary>
+        /// POST /auth/login. <paramref name="remember"/> = Login "Remember me": on, the session survives an app restart
+        /// (refresh token in secure storage); off, it lasts only while the app runs (see <see cref="ITokenStore.Persist"/>).
+        /// The password is sent once and never stored.
+        /// </summary>
+        public Task<AuthResponse> Login(string email, string password, bool remember = true) =>
+            SignedIn(Store(api.Post<AuthResponse>("/auth/login", new { email, password }, false), remember));
 
         /// <summary>
         /// A fresh sign-in with the password (login, or verifying the email after registering): a parent may open the
@@ -54,7 +61,7 @@ namespace SatsangSpark.Networking
         public async Task<AuthResponse> TryResume()
         {
             if (string.IsNullOrEmpty(api.Tokens.RefreshToken)) return null;
-            try { return await Store(api.Post<AuthResponse>("/auth/refresh", new { refreshToken = api.Tokens.RefreshToken }, false)); }
+            try { return await Store(api.Post<AuthResponse>("/auth/refresh", new { refreshToken = api.Tokens.RefreshToken }, false), api.Tokens.Persist); }
             catch (ApiException e) when (e.Status >= 400 && e.Status < 500) { api.Tokens.Clear(); return null; }
         }
 
@@ -135,13 +142,15 @@ namespace SatsangSpark.Networking
         public void ForgetSession()
         {
             api.Tokens.Clear();
+            api.Tokens.Persist = true;   // the next sign-in chooses again
             Current = null;
             SessionForgotten?.Invoke();
         }
 
-        async Task<AuthResponse> Store(Task<AuthResponse> call)
+        async Task<AuthResponse> Store(Task<AuthResponse> call, bool remember)
         {
             var r = await call;
+            api.Tokens.Persist = remember;   // before the token is set: "Remember me" off never writes it to storage
             api.Tokens.AccessToken = r.accessToken;
             api.Tokens.RefreshToken = r.refreshToken;
             Current = r;

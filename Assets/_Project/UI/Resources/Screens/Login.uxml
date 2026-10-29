@@ -17,6 +17,13 @@
                 <ui:Label name="email-error" class="input__error" />
                 <ui:TextField name="password" label="#auth.password" class="input" />
                 <ui:Label name="password-error" class="input__error" />
+                <!-- Remember me (on by default): off keeps the session only while the app runs. Never the password. -->
+                <ui:Button name="remember-me" class="switch-row login__remember">
+                    <ui:Label text="#login.remember_me" class="body switch-row__label" />
+                    <ui:VisualElement class="switch">
+                        <ui:VisualElement class="switch__knob" />
+                    </ui:VisualElement>
+                </ui:Button>
                 <ui:Button name="forgot-button" text="#login.forgot" class="btn btn--link auth__forgot" />
             </ui:VisualElement>
 

@@ -8,11 +8,17 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// Log in with email + password. Wrong login → one message that never says which part was wrong (401).
     /// Email not verified (403) → a fresh code is sent and Verify email opens. Success → Profile setup / Mode / Home.
+    /// "Remember me" (themed switch, on by default): on keeps the session after a restart; off keeps it only while the
+    /// app runs (the refresh token is never written to storage), so the next start opens Welcome. Never the password.
     /// </summary>
     public class LoginScreen : AppScreen
     {
+        /// <summary>Remember me starts on (client, Oct 2026).</summary>
+        public const bool RememberByDefault = true;
+
         readonly string initialEmail;
         FormField email, password;
+        SwitchControl remember;
         Button submit;
         Label formError;
 
@@ -29,6 +35,7 @@ namespace SatsangSpark.UI.Screens
             email.Next = password;
             password.Submit = LogIn;
             email.SetValue(initialEmail);
+            remember = new SwitchControl(Root, "remember-me", RememberByDefault);
 
             formError = Q<Label>("form-error");
             submit = OnClick("login-button", LogIn);
@@ -68,9 +75,10 @@ namespace SatsangSpark.UI.Screens
             password.Touch();
             if (!email.IsValid || !password.IsValid || IsSubmitting) return;
             string address = email.Trimmed;
+            bool keep = remember.Value;
             Submit(submit, async () =>
             {
-                await App.Auth.Login(address, password.Value);
+                await App.Auth.Login(address, password.Value, keep);
                 password.SetValue("");
                 App.ShowSignedInStart();
             }, async e =>
