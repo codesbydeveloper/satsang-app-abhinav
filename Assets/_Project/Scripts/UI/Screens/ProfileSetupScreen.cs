@@ -18,13 +18,19 @@ namespace SatsangSpark.UI.Screens
     /// once). Continue → Mode screen, which creates the profile with username, avatar, mode and country in one request
     /// (POST /me/profile) and comes back here with a message if the username was refused.
     /// Back: one step back; step 1 → "Log out and come back later?" (nothing is created yet).
-    /// Signed up from Explore (<see cref="IExploreHandover"/>): the nickname is suggested as the username (still checked
-    /// live), the Explore avatar is selected and the Mode step pre-selects the Explore path; once the profile exists the
-    /// local Explore profile is deleted.
+    /// Signed up from Explore (client, 30 Oct 2026; <see cref="IExploreHandover"/>): Username (the nickname pre-filled,
+    /// live-checked, editable) → Country → Language; no Avatar step and no Path screen: the last Continue creates the
+    /// profile with the Explore avatar and path (<see cref="NewProfile"/>), uploads the Explore record into it and
+    /// shows Congratulations. The local Explore record is deleted only after that upload succeeded.
     /// </summary>
     public class ProfileSetupScreen : AppScreen
     {
         public static int Steps => ProfileSetupFlow.Count;
+
+        /// <summary>Steps in this flow (3 when signed up from Explore).</summary>
+        public int StepCount => ProfileSetupFlow.CountFor(FromExplore);
+
+        public bool FromExplore => Answers.FromExplore;
 
         UsernameField username;
         CountryField country;
@@ -36,7 +42,8 @@ namespace SatsangSpark.UI.Screens
         VisualElement avatarLoading, avatarError;
         Label previewName;
         ScrollView scroll;
-        bool loadingAvatars;
+        NewProfile creator;
+        bool loadingAvatars, created;
 
         /// <summary>Every answer, stored when it is given; Continue on steps 2–4 reads only this (never the UI).</summary>
         public SetupAnswers Answers { get; } = new SetupAnswers();
@@ -63,8 +70,13 @@ namespace SatsangSpark.UI.Screens
             steps[SetupStep.Country] = Q<VisualElement>("step-country");
             steps[SetupStep.Avatar] = Q<VisualElement>("step-avatar");
             steps[SetupStep.Language] = Q<VisualElement>("step-language");
-            foreach (var step in ProfileSetupFlow.Order)
-                SetText(Q<Label>("step-label-" + ProfileSetupFlow.Number(step)), "profile_setup.step", ProfileSetupFlow.Number(step), Steps);
+            Handover = App.ExploreHandoverForSetup();   // signed up from Explore: kept on the device until imported
+            Answers.FromExplore = Handover != null;
+            if (FromExplore) Answers.SetAvatar(Handover.AvatarId > 0 ? Handover.AvatarId : (int?)null);   // no Avatar step
+            creator = new NewProfile(App, this, this);
+            // Each step's label sits in its UXML step (named by the full order) and shows its number in this flow.
+            foreach (var step in ProfileSetupFlow.OrderFor(FromExplore))
+                SetText(Q<Label>("step-label-" + ProfileSetupFlow.Number(step)), "profile_setup.step", ProfileSetupFlow.Number(step, FromExplore), StepCount);
 
             username = new UsernameField(Root, "username", App.Auth.CheckUsername);
             username.Changed += UpdateState;
@@ -116,10 +128,9 @@ namespace SatsangSpark.UI.Screens
             nextButtons[SetupStep.Language] = OnClick("language-next", Next);
 
             KeyboardAvoider.Attach(scroll);
-            Handover = App.PendingExploreHandover;   // taken at sign-in; the local Explore profile is already deleted
             var suggested = ExploreHandoverFlow.SuggestedUsername(Handover);
             if (suggested != null) TextEditing.SetText(username.Field, suggested, suggested.Length);   // live check starts
-            LoadAvatars();   // while the user types the username
+            if (!FromExplore) LoadAvatars();   // while the user types the username (from Explore: the avatar is chosen)
             Loc.LanguageChanged += OnLanguageChanged;
             UpdateState();
         }
@@ -191,17 +202,38 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Continue on the current step: the next step, or after the last one the Path screen.</summary>
         void Next()
         {
-            if (!CanContinue(Step)) return;
+            if (created || !CanContinue(Step)) return;
             if (Step == SetupStep.Username) Answers.AcceptUsername(username.Value);
-            var next = ProfileSetupFlow.Next(Step);
+            var next = ProfileSetupFlow.Next(Step, FromExplore);
             if (next == null)
             {
-                App.Screens.Push(ModeScreen.ForNewProfile(this));
+                if (FromExplore) CreateFromExplore();
+                else App.Screens.Push(ModeScreen.ForNewProfile(this));
                 return;
             }
             if (next == SetupStep.Avatar) previewName.text = Username;   // the user's own text, not a translation
             ShowStep(next.Value);
         }
+
+        /// <summary>From Explore, after the Language step: the profile with the Explore avatar and path, then the import.</summary>
+        void CreateFromExplore()
+        {
+            if (IsSubmitting || !Answers.ReadyToCreate) return;
+            var mode = ExploreSetupPath(Handover);
+            var button = nextButtons[SetupStep.Language];
+            Submit(button, async () =>
+            {
+                var profile = await creator.Create(mode);
+                created = true;
+                button.SetEnabled(false);
+                Motion.Celebrate(button);
+                creator.Congratulate(profile);
+            }, e => creator.Failed(e, null));
+        }
+
+        /// <summary>The path chosen in Explore setup (Satsang if the record has none).</summary>
+        public static string ExploreSetupPath(ExploreHandover h) =>
+            h != null && UserSettings.IsValidMode(h.Mode) ? h.Mode : UserSettings.Satsang;
 
         /// <summary>Soft step change: the current step fades out, the other rises in (falls in when going back).</summary>
         void ShowStep(SetupStep step)
@@ -238,7 +270,8 @@ namespace SatsangSpark.UI.Screens
 
         public override bool OnBack()
         {
-            var previous = ProfileSetupFlow.Previous(Step);
+            if (created || IsSubmitting) return true;   // the profile is being opened
+            var previous = ProfileSetupFlow.Previous(Step, FromExplore);
             if (previous != null)
             {
                 ShowStep(previous.Value);

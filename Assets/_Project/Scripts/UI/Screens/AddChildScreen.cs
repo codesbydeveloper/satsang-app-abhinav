@@ -17,6 +17,9 @@ namespace SatsangSpark.UI.Screens
     /// Children have no email, phone or login. The birthday is kept in memory only until it is sent; it is never shown
     /// again or logged. After the first child the parent sets the Parent PIN straight away.
     /// Back: one step back; on step 1 back to where Add child was opened.
+    /// From Explore (a parent's "Yes" to "Use your Explore progress for your first child?"): the nickname is pre-filled
+    /// as the username (live-checked, editable), the Explore avatar and path are selected; after POST /profiles the
+    /// Explore record goes into the new child (POST /me/explore-import) and is deleted from the device only on success.
     /// </summary>
     public class AddChildScreen : AppScreen, IParentAreaScreen
     {
@@ -44,6 +47,11 @@ namespace SatsangSpark.UI.Screens
         string childLanguage;      // the language step's answer, stored on the tap (never re-read from the cards)
 
         public int Step { get; private set; } = 1;
+
+        /// <summary>The Explore record going into this child, or null.</summary>
+        public ExploreHandover Handover { get; }
+
+        public AddChildScreen(ExploreHandover handover = null) { Handover = handover; }
 
         // Opened from the parent area (PIN set): it closes with the area's lock. The very first child (no PIN yet) does not.
         public bool ClosesWhenLocked => App?.Auth.Current?.account?.parentPinSet == true;
@@ -120,6 +128,10 @@ namespace SatsangSpark.UI.Screens
             OnClick("done-button", Finish);
 
             KeyboardAvoider.Attach(scroll);
+            var suggested = ExploreHandoverFlow.SuggestedUsername(Handover);
+            if (suggested != null) TextEditing.SetText(username.Field, suggested, suggested.Length);   // live check starts
+            var explorePath = ExploreHandoverFlow.ModeToSelect(null, Handover);
+            if (explorePath != null) path.Select(explorePath, notify: false);
             LoadAvatars();
             ShowBirthday();
             UpdateState();
@@ -203,8 +215,15 @@ namespace SatsangSpark.UI.Screens
             {
                 var list = await App.Auth.GetAvatars();
                 if (IsDestroyed) return;
-                avatars.SetAvatars(list?.avatars ?? new List<AvatarView>());
+                var available = list?.avatars ?? new List<AvatarView>();
+                avatars.SetAvatars(available);
                 if (avatars.Count == 0) avatarError.style.display = DisplayStyle.Flex;
+                var explore = ExploreHandoverFlow.AvatarToSelect(Handover, available.ConvertAll(a => a.id), avatars.Selected);
+                if (explore.HasValue)
+                {
+                    avatars.Select(explore.Value, notify: false);
+                    preview.Set(explore.Value, avatars.KindOf(explore.Value));
+                }
             }
             catch (ApiException e)
             {
@@ -288,6 +307,12 @@ namespace SatsangSpark.UI.Screens
             {
                 created = await App.Parent.AddChild(request);
                 dob = null;   // sent; not kept
+                if (Handover != null && created != null)
+                {
+                    // Into this child; deleted from the device only on success (else retried at the next launch).
+                    try { await App.ImportExplore(created.id); }
+                    catch (Exception ex) { Debug.LogException(ex); }
+                }
                 if (Congratulations.ForChild(firstChild) && created != null && App.Congratulations.TryClaim(created.id))
                 {
                     // The first child: "Congratulations, {child}!" with the age group, then Set Parent PIN as before.

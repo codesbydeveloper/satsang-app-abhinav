@@ -162,10 +162,10 @@ namespace SatsangSpark.Tests
         [Test]
         public void Congratulations_OnlyAfterTheAppCreatedTheProfile_NeverAtLogin()
         {
-            var mode = Source("Scripts/UI/Screens/ModeScreen.cs");
-            StringAssert.Contains("App.Congratulations.TryClaim(profile.id)", mode);
+            var mode = Source("Scripts/UI/Screens/NewProfile.cs");   // the Path screen and Profile setup (from Explore) use it
+            StringAssert.Contains("app.Congratulations.TryClaim(profile.id)", mode);
             StringAssert.Contains("new CongratulationsScreen(", mode);
-            var failed = mode.Substring(mode.IndexOf("void OnCreateFailed("));
+            var failed = mode.Substring(mode.IndexOf("void Failed("));
             StringAssert.DoesNotContain("Congratulations", failed, "409 PROFILE_EXISTS: the profile already existed");
 
             var child = Source("Scripts/UI/Screens/AddChildScreen.cs");

@@ -47,13 +47,48 @@ namespace SatsangSpark.Core
         public ExploreStore Explore { get; internal set; }
 
         /// <summary>
-        /// Explore data moving into the new account (an independent sign-up from Explore), kept in memory only until
-        /// Profile setup has created the profile. The local Explore profile itself is deleted at sign-in.
+        /// Explore data moving into the new account (an independent sign-up from Explore) while Profile setup runs.
+        /// The local Explore record stays until POST /me/explore-import succeeded (<see cref="ImportExplore"/>).
         /// </summary>
         public ExploreHandover PendingExploreHandover { get; private set; }
 
-        /// <summary>The profile exists now (or setup was left): the hand-over is done.</summary>
+        /// <summary>The profile exists now (or setup was left): the hand-over in memory is done.</summary>
         public void FinishExploreHandover() => PendingExploreHandover = null;
+
+        /// <summary>
+        /// Profile setup opened again after a restart (the hand-over in memory was lost): take it from the Explore record
+        /// that is still on the device (independent accounts without a profile only).
+        /// </summary>
+        public ExploreHandover ExploreHandoverForSetup()
+        {
+            if (PendingExploreHandover == null && Explore != null && Explore.Exists
+                && Auth.Current?.account?.accountType == "adult" && Settings.NeedsProfileSetup)
+                PendingExploreHandover = Explore.Prepare();
+            return PendingExploreHandover;
+        }
+
+        /// <summary>
+        /// Uploads the Explore record into the new profile: <paramref name="childProfileId"/> for a parent's child, null for
+        /// an independent account's own profile. The target is stored first; the record is deleted only after the
+        /// server took everything, otherwise it is retried on the next launch (<see cref="RetryExploreImport"/>).
+        /// </summary>
+        public async System.Threading.Tasks.Task<ExploreImportResult> ImportExplore(long? childProfileId)
+        {
+            var accountId = Auth.Current?.account?.id;
+            if (Explore == null || !Explore.Exists || accountId == null) return ExploreImportResult.Retry;
+            Explore.MarkImport(accountId.Value, childProfileId);
+            return await ExploreImporter.Run(Auth, Explore);
+        }
+
+        /// <summary>At start-up (signed in): an Explore import that failed earlier for this account is sent again.</summary>
+        public async void RetryExploreImport()
+        {
+            var p = Explore?.Current;
+            if (!ExploreImporter.IsPendingFor(p, Auth.Current?.account?.id)) return;
+            if (p.importProfileId == null && Settings.NeedsProfileSetup) return;   // the profile is not created yet
+            try { await ExploreImporter.Run(Auth, Explore); }
+            catch (Exception e) { UnityEngine.Debug.LogException(e); }
+        }
 
         /// <summary>Daily time of the active child profile (beats queued on the device, sent by AppBootstrap).</summary>
         public ActivityTracker Activity { get; internal set; }
@@ -68,14 +103,15 @@ namespace SatsangSpark.Core
             StoreUrl = storeUrl;
             Parent = new ParentService(api, auth);
             auth.PasswordSignIn += () => ParentLock.Unlock(DateTime.UtcNow);   // the first pick after login needs no PIN
-            // Login or sign-up on this device: never fall back to an old Explore profile (hand-over kept in memory).
+            // Login or sign-up on this device: the Explore record is kept only when it goes into the new profile
+            // (or is waiting to be imported); a login to an existing account deletes it (ExploreHandoverFlow.AfterSignIn).
             auth.PasswordSignIn += () => PendingExploreHandover = ExploreHandoverFlow.AfterSignIn(Explore,
-                Auth.Current?.account?.accountType == "adult", Settings.NeedsProfileSetup);
+                Auth.Current?.account?.id, Auth.Current?.account?.accountType == "adult", Settings.NeedsProfileSetup,
+                ParentService.Children(Auth.Current).Count == 0);
             auth.SessionForgotten += () =>
             {
                 Activity?.Clear();   // log out / deleted: no queued daily time stays behind
-                PendingExploreHandover = null;
-                if (Explore != null && Explore.Exists) Explore.Clear();   // a leftover from an older build: Welcome, not Explore Home
+                PendingExploreHandover = null;   // a kept Explore record stays (import retried at the next sign-in)
             };
         }
 
@@ -104,6 +140,7 @@ namespace SatsangSpark.Core
         /// </summary>
         public void ForgetAccountOnDevice()
         {
+            if (ExploreImporter.IsPendingFor(Explore?.Current, Auth.Current?.account?.id)) Explore.Clear();   // it was this account's
             Settings.ForgetAccount();          // needs the profile list: before the session is forgotten
             Activity?.Clear();
             Auth.ForgetSession();

@@ -669,5 +669,9 @@
   "country.YT": "મેયોટ",
   "country.ZA": "દક્ષિણ આફ્રિકા",
   "country.ZM": "ઝામ્બિયા",
-  "country.ZW": "ઝિમ્બાબ્વે"
+  "country.ZW": "ઝિમ્બાબ્વે",
+  "explore_import.parent_title": "તમારી Explore પ્રગતિ વાપરવી છે?",
+  "explore_import.parent_message": "તમારા પ્રથમ બાળક માટે Explore પ્રોફાઇલ \"{0}\" વાપરવી છે? તેનું ઉપનામ, અવતાર અને માર્ગ ભરાઈ જશે, અને તેના Sparks તથા પ્રગતિ આ બાળકને મળશે.",
+  "explore_import.parent_yes": "હા, વાપરો",
+  "explore_import.parent_no": "ના, નવેસરથી"
 }

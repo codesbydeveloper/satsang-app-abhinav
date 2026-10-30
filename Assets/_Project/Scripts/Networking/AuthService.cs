@@ -14,7 +14,7 @@ namespace SatsangSpark.Networking
     }
 
     /// <summary>Milestone 1 account calls. Screens call this, never ApiClient directly.</summary>
-    public class AuthService : IAccountApi
+    public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi
     {
         readonly ApiClient api;
         public AuthResponse Current { get; private set; }
@@ -88,6 +88,10 @@ namespace SatsangSpark.Networking
             session.activeProfileId = created.activeProfileId > 0 ? created.activeProfileId : created.profile.id;
             if (!string.IsNullOrEmpty(created.accessToken)) session.accessToken = created.accessToken;
         }
+
+        /// <summary>POST /me/explore-import: one batch of the Explore record (see Core/ExploreImport.cs).</summary>
+        public Task<SatsangSpark.Core.ExploreImportResponse> ImportExplore(SatsangSpark.Core.ExploreImportRequest request) =>
+            api.Post<SatsangSpark.Core.ExploreImportResponse>("/me/explore-import", request);
 
         /// <summary>PATCH /profiles/{id} (avatar, language, mode). Keeps <see cref="Current"/> in step with the server.</summary>
         public async Task<ProfileView> UpdateProfile(long profileId, ProfilePatch patch)

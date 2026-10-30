@@ -669,5 +669,9 @@
   "country.YT": "Mayotte",
   "country.ZA": "South Africa",
   "country.ZM": "Zambia",
-  "country.ZW": "Zimbabwe"
+  "country.ZW": "Zimbabwe",
+  "explore_import.parent_title": "Use your Explore progress?",
+  "explore_import.parent_message": "Use the Explore profile \"{0}\" for your first child? Its nickname, avatar and path are filled in, and its Sparks and progress move to this child.",
+  "explore_import.parent_yes": "Yes, use it",
+  "explore_import.parent_no": "No, start fresh"
 }

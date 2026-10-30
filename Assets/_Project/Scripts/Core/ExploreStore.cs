@@ -31,6 +31,15 @@ namespace SatsangSpark.Core
         public List<ExploreScore> scores = new List<ExploreScore>();
         public List<ExploreStep> progress = new List<ExploreStep>();
 
+        // Explore → account (set only after a sign-in on this device; ids only, nothing personal):
+        /// <summary>The account this record is being imported into (POST /me/explore-import); retried until it succeeds.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public long? importAccountId;
+        /// <summary>The parent's child receiving it (null: an independent account's own profile).</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public long? importProfileId;
+        /// <summary>A parent who answered "No" to "Use your Explore progress for your first child?": not asked again, and
+        /// the record stays on the device until they leave Explore.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public long? declinedAccountId;
+
         /// <summary>Anything earned, bought, played or learned that the server has not imported yet.</summary>
         [JsonIgnore]
         public bool HasActivity => sparks.Count + purchases.Count + scores.Count + progress.Count > 0;
@@ -128,15 +137,16 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
-    /// Moving Explore data into a new account at sign-up (startup flow decision, Oct 2026; changed 29 Oct 2026):
-    ///   1. right after a successful login or email verification, <see cref="ExploreHandoverFlow.AfterSignIn"/> takes
-    ///      the Explore data into memory (<see cref="Prepare"/>, only for an independent account without a profile)
-    ///      and deletes the local Explore profile (<see cref="Complete"/>) in every case (AppServices.PendingExploreHandover);
-    ///   2. Profile setup pre-fills the username with SuggestedUsername (live server check as usual) and selects AvatarId;
-    ///      the Mode step pre-selects Mode (<see cref="ExploreHandoverFlow"/>);
-    ///   3. once POST /me/profile succeeded (or the profile already existed) the hand-over in memory is dropped.
-    /// Nothing is sent before the user has an account. A login to an existing account, or a parent account, simply
-    /// deletes the Explore profile; the app never falls back to it (log out leads to Welcome).
+    /// Moving Explore data into a new account (client, 30 Oct 2026: Sign Up from Explore must not start over):
+    ///   1. right after a successful login or email verification, <see cref="ExploreHandoverFlow.AfterSignIn"/> decides:
+    ///      an independent account without a profile takes the Explore data (<see cref="Prepare"/>); a parent without
+    ///      children is offered it for the first child; both keep the local record. A login to an existing account
+    ///      deletes it (<see cref="Complete"/>), unless it is waiting to be imported or a parent chose to keep it;
+    ///   2. Profile setup pre-fills the username with SuggestedUsername (live-checked, editable) and skips Avatar and
+    ///      Path (the Explore ones are used); Add child pre-fills nickname, avatar and path;
+    ///   3. once the profile exists, POST /me/explore-import uploads it (<see cref="ExploreImporter"/>); the local
+    ///      record is deleted only after that succeeded, otherwise it is retried on the next launch.
+    /// Nothing is sent before the user has an account.
     /// </summary>
     public interface IExploreHandover
     {
@@ -177,19 +187,29 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>
-        /// After every successful login or sign-up on this device (decided 29 Oct 2026): the app must never fall back to
-        /// an old Explore profile. A hand-over (an independent account that still has to set up its profile) takes the
-        /// Explore data into memory for Profile setup; in every case the local Explore profile is deleted at once. So a
-        /// restart opens Welcome (Remember me off) or Home (Remember me on), never Explore Home.
+        /// After every successful login or sign-up on this device. Kept (never deleted here):
+        ///   - an independent account that still has to set up its profile: the hand-over is returned (Profile setup);
+        ///   - a parent account without children: offered for the first child (<see cref="OfferToParent"/>);
+        ///   - a record waiting to be imported (any account: it is retried), or one a parent chose to keep.
+        /// Otherwise (a login to an existing account) the Explore record is deleted at once, as decided on 29 Oct 2026.
         /// </summary>
         /// <returns>The data to move into the new profile, or null.</returns>
-        public static ExploreHandover AfterSignIn(IExploreHandover store, bool independentAccount, bool needsProfileSetup)
+        public static ExploreHandover AfterSignIn(ExploreStore store, long? accountId, bool independentAccount,
+            bool needsProfileSetup, bool parentWithoutChildren)
         {
-            if (store == null) return null;
-            var handover = independentAccount && needsProfileSetup ? store.Prepare() : null;
+            var p = store?.Current;
+            if (p == null) return null;
+            if (independentAccount && needsProfileSetup) return store.Prepare();
+            if (p.importAccountId != null) return null;                                   // waiting to be imported
+            if (!independentAccount && (parentWithoutChildren || (accountId.HasValue && p.declinedAccountId == accountId))) return null;
             store.Complete();
-            return handover;
+            return null;
         }
+
+        /// <summary>"Use your Explore progress for your first child?": a parent with no children yet, an Explore record
+        /// on the device that is not being imported, and no "No" from this account before.</summary>
+        public static bool OfferToParent(ExploreProgress p, long? accountId, int children) =>
+            p != null && accountId.HasValue && children == 0 && p.importAccountId == null && p.declinedAccountId != accountId;
     }
 
     /// <summary>The device store of the Explore profile (plain device storage: no personal data in it).</summary>
@@ -271,6 +291,35 @@ namespace SatsangSpark.Core
         }
 
         public void Complete() => Clear();
+
+        /// <summary>The import target, stored before anything is sent (so a failed import is retried on the next launch).</summary>
+        public void MarkImport(long accountId, long? profileId)
+        {
+            var p = Current;
+            if (p == null || (p.importAccountId == accountId && p.importProfileId == profileId)) return;
+            p.importAccountId = accountId;
+            p.importProfileId = profileId;
+            Save(p);
+        }
+
+        /// <summary>The server refused the import for good: a plain Explore record again.</summary>
+        public void ClearImport()
+        {
+            var p = Current;
+            if (p == null || (p.importAccountId == null && p.importProfileId == null)) return;
+            p.importAccountId = null;
+            p.importProfileId = null;
+            Save(p);
+        }
+
+        /// <summary>A parent said "No" to using it for the first child: kept on the device, not asked again.</summary>
+        public void DeclineFor(long accountId)
+        {
+            var p = Current;
+            if (p == null || p.declinedAccountId == accountId) return;
+            p.declinedAccountId = accountId;
+            Save(p);
+        }
 
         // ---- Activity (Milestone 2–3 features call these through IExploreProgressWriter) ----
 

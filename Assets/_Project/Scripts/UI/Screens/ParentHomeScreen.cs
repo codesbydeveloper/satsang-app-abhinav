@@ -44,7 +44,7 @@ namespace SatsangSpark.UI.Screens
             needsPin = Q<VisualElement>("needs-pin");
             grid = Q<VisualElement>("profiles");
             grid.RegisterCallback<GeometryChangedEvent>(_ => LayoutCards());
-            OnClick("add-first", () => App.Screens.Push(new AddChildScreen()));
+            OnClick("add-first", AddFirstChild);
             OnClick("set-pin", SetPin);
             parentArea = OnClick("parent-area", OpenParentArea);
             OnClick("logout", LogOut);   // asks for the PIN while a child profile is active (LogOutRules)
@@ -180,6 +180,27 @@ namespace SatsangSpark.UI.Screens
         {
             App.Screens.ResetTo(new ParentHomeScreen());
             App.Screens.Push(new ParentAreaScreen());
+        }
+
+        /// <summary>
+        /// Signed up from Explore (client, 30 Oct 2026): "Use your Explore progress for your first child?" Yes → Add child
+        /// pre-filled with the nickname, avatar and path, and the Explore record goes into that child. No → it stays on
+        /// this device until they leave Explore (not asked again).
+        /// </summary>
+        async void AddFirstChild()
+        {
+            var accountId = App.Auth.Current?.account?.id;
+            var explore = App.Explore?.Current;
+            if (!ExploreHandoverFlow.OfferToParent(explore, accountId, ParentService.Children(App.Auth.Current).Count))
+            {
+                App.Screens.Push(new AddChildScreen());
+                return;
+            }
+            bool use = await App.Shell.Confirm(Loc.Get("explore_import.parent_title"),
+                Loc.Get("explore_import.parent_message", explore.nickname), Loc.Get("explore_import.parent_yes"), Loc.Get("explore_import.parent_no"));
+            if (IsDestroyed) return;
+            if (!use) App.Explore.DeclineFor(accountId.Value);
+            App.Screens.Push(new AddChildScreen(use ? App.Explore.Prepare() : null));
         }
 
         void SetPin()

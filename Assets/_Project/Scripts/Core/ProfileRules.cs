@@ -208,35 +208,46 @@ namespace SatsangSpark.Core
 
     /// <summary>
     /// Profile setup order (client, Oct 2026): Username → Country / region → Avatar → Language preference, then the
-    /// Path screen (which creates the profile) → Home. Add child: Username → Birthday → Country → Avatar → Language →
-    /// Path + consent.
+    /// Path screen (which creates the profile) → Home. Signed up from Explore (client, 30 Oct 2026): Username (the
+    /// nickname, pre-filled) → Country → Language, then the profile is created with the Explore avatar and path (no
+    /// Avatar step, no Path screen; both can be changed later in Settings). Add child: Username → Birthday → Country →
+    /// Avatar → Language → Path + consent.
     /// </summary>
     public static class ProfileSetupFlow
     {
         public static readonly IReadOnlyList<SetupStep> Order = new[] { SetupStep.Username, SetupStep.Country, SetupStep.Avatar, SetupStep.Language };
 
+        /// <summary>From Explore: the avatar (and the path) are already chosen.</summary>
+        public static readonly IReadOnlyList<SetupStep> ExploreOrder = new[] { SetupStep.Username, SetupStep.Country, SetupStep.Language };
+
+        public static IReadOnlyList<SetupStep> OrderFor(bool fromExplore) => fromExplore ? ExploreOrder : Order;
+
         public static int Count => Order.Count;
 
-        /// <summary>The next step, or null after the last one (then the Path screen).</summary>
-        public static SetupStep? Next(SetupStep step)
+        public static int CountFor(bool fromExplore) => OrderFor(fromExplore).Count;
+
+        /// <summary>The next step, or null after the last one (then the Path screen, or from Explore the profile is created).</summary>
+        public static SetupStep? Next(SetupStep step, bool fromExplore = false)
         {
-            int i = IndexOf(step);
-            return i + 1 < Order.Count ? Order[i + 1] : (SetupStep?)null;
+            var order = OrderFor(fromExplore);
+            int i = IndexOf(order, step);
+            return i + 1 < order.Count ? order[i + 1] : (SetupStep?)null;
         }
 
         /// <summary>The step before, or null on the first one (Back then asks to log out).</summary>
-        public static SetupStep? Previous(SetupStep step)
+        public static SetupStep? Previous(SetupStep step, bool fromExplore = false)
         {
-            int i = IndexOf(step);
-            return i > 0 ? Order[i - 1] : (SetupStep?)null;
+            var order = OrderFor(fromExplore);
+            int i = IndexOf(order, step);
+            return i > 0 ? order[i - 1] : (SetupStep?)null;
         }
 
-        /// <summary>1-based number shown as "Step n of 4".</summary>
-        public static int Number(SetupStep step) => IndexOf(step) + 1;
+        /// <summary>1-based number of the step in its flow.</summary>
+        public static int Number(SetupStep step, bool fromExplore = false) => IndexOf(OrderFor(fromExplore), step) + 1;
 
-        static int IndexOf(SetupStep step)
+        static int IndexOf(IReadOnlyList<SetupStep> order, SetupStep step)
         {
-            for (int i = 0; i < Order.Count; i++) if (Order[i] == step) return i;
+            for (int i = 0; i < order.Count; i++) if (order[i] == step) return i;
             throw new ArgumentOutOfRangeException(nameof(step));
         }
 
@@ -255,9 +266,10 @@ namespace SatsangSpark.Core
         /// the user is further on). The screen recomputes it whenever a step is shown (forward and back), an answer
         /// changes and after a language switch.
         /// </summary>
-        public static bool CanContinueThrough(SetupStep step, bool usernameOk, string country, int? avatarId, string language)
+        public static bool CanContinueThrough(SetupStep step, bool usernameOk, string country, int? avatarId, string language,
+            bool fromExplore = false)
         {
-            foreach (var s in Order)
+            foreach (var s in OrderFor(fromExplore))
             {
                 if (!CanContinue(s, usernameOk, country, avatarId, language)) return false;
                 if (s == step) return true;
@@ -291,6 +303,9 @@ namespace SatsangSpark.Core
         public int? AvatarId { get; private set; }
         public string Language { get; private set; }
 
+        /// <summary>Signed up from Explore: no Avatar step (the Explore avatar is the answer), see <see cref="ProfileSetupFlow.ExploreOrder"/>.</summary>
+        public bool FromExplore { get; set; }
+
         /// <summary>Step 1 left with this name (its live check allowed it).</summary>
         public void AcceptUsername(string name) => Username = string.IsNullOrEmpty(name) ? null : name;
 
@@ -312,7 +327,7 @@ namespace SatsangSpark.Core
         /// <summary>Continue on <paramref name="step"/>: step 1 by the live check, later steps by the stored answers.</summary>
         public bool CanContinue(SetupStep step, bool usernameLiveOk) => step == SetupStep.Username
             ? usernameLiveOk
-            : ProfileSetupFlow.CanContinueThrough(step, Username != null, Country, AvatarId, Language);
+            : ProfileSetupFlow.CanContinueThrough(step, Username != null, Country, AvatarId, Language, FromExplore);
 
         public bool ReadyToCreate => ProfileSetupFlow.ReadyToCreate(Username != null, Country, AvatarId, Language);
 

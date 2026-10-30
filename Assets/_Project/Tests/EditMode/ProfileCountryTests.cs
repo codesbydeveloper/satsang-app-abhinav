@@ -85,7 +85,7 @@ namespace SatsangSpark.Tests
 
             var request = JObject.Parse(JsonConvert.SerializeObject(new CreateProfileRequest { username = "lotus_star", avatarId = 3, mode = "satsang", country = "IN" }));
             Assert.AreEqual("IN", (string)request["country"]);
-            StringAssert.Contains("newProfile.Country", Source("Scripts/UI/Screens/ModeScreen.cs"), "the Path screen sends it with POST /me/profile");
+            StringAssert.Contains("setup.Country", Source("Scripts/UI/Screens/NewProfile.cs"), "sent with POST /me/profile");
         }
 
         // ---- Country list ----

@@ -226,6 +226,7 @@ namespace SatsangSpark.Core
                     try { await settings.SyncPending(); }   // choices saved while offline
                     catch (Exception e) { Debug.LogException(e); }
                     if (this == null) return;
+                    Context.RetryExploreImport();   // an Explore import that failed before (in the background)
                 }
                 // Explore Home only without an account session on this device (an account always wins).
                 bool explore = Context.Explore.Exists && string.IsNullOrEmpty(Context.Api.Tokens.RefreshToken);
