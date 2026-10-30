@@ -145,7 +145,7 @@ namespace SatsangSpark.Tests
             var device = new MemoryStore();
             new ExploreStore(device).Create("Radha_7", 3, Loc.English, Now);
             var stored = JObject.Parse(device.Get(ExploreStore.Key));
-            CollectionAssert.AreEquivalent(new[] { "nickname", "avatarId", "language", "mode", "createdAt" },
+            CollectionAssert.AreEquivalent(new[] { "version", "nickname", "avatarId", "language", "mode", "createdAt", "sparks", "purchases", "scores", "progress" },
                 stored.Properties().Select(p => p.Name));
         }
 

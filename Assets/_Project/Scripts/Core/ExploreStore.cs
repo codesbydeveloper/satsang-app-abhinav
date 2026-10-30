@@ -1,22 +1,121 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using SatsangSpark.Localization;
 
 namespace SatsangSpark.Core
 {
     /// <summary>
-    /// The Explore profile: someone trying the app without an account. Kept on this device only (nothing is sent to
-    /// the server) and holds no personal data: a nickname (same format as a username, never checked with the server),
-    /// one of the 16 avatars, the language, the path and when it was made. No email, birthday or real name.
+    /// The Explore record (client, 30 Oct 2026): someone trying the app without an account. Kept on this device only
+    /// (nothing is sent before an account exists) and holds no personal data: a nickname (same format as a username,
+    /// never checked with the server), one of the 16 avatars, the language, the path (<c>mode</c>, as in the API) and
+    /// when it was made, plus what they earned and did while exploring. No email, birthday or real name.
+    /// Every earned / bought / played / learned entry has its own unique transaction id, so the server imports each
+    /// one exactly once (POST /me/explore-import) and verifies it; the server stays the final authority.
+    /// Versioned (<see cref="CurrentVersion"/>); an older record (no version: the 29 Oct build) is upgraded on load.
     /// </summary>
-    public sealed class ExploreProfile
+    public sealed class ExploreProgress
     {
+        public const int CurrentVersion = 1;
+
+        public int version = CurrentVersion;
         public string nickname;
         public int avatarId;
         public string language;
-        public string mode;
+        public string mode;        // the path: "sanatan" | "satsang"
         public string createdAt;   // ISO 8601 UTC
+        public List<ExploreSparks> sparks = new List<ExploreSparks>();
+        public List<ExplorePurchase> purchases = new List<ExplorePurchase>();
+        public List<ExploreScore> scores = new List<ExploreScore>();
+        public List<ExploreStep> progress = new List<ExploreStep>();
+
+        /// <summary>Anything earned, bought, played or learned that the server has not imported yet.</summary>
+        [JsonIgnore]
+        public bool HasActivity => sparks.Count + purchases.Count + scores.Count + progress.Count > 0;
+    }
+
+    /// <summary>Sparks earned while exploring (Milestone 2 writes these; the server credits them after verification).</summary>
+    public sealed class ExploreSparks
+    {
+        public string txId;
+        public int amount;      // > 0
+        public string reason;   // a code such as "quiz_correct" (never free text)
+        public string at;       // ISO 8601 UTC
+    }
+
+    /// <summary>A Dress Up item bought with Explore Sparks (Milestone 2).</summary>
+    public sealed class ExplorePurchase
+    {
+        public string txId;
+        public string itemId;
+        public int sparks;      // the price paid (≥ 0)
+        public string at;
+    }
+
+    /// <summary>A game score (Milestone 3: quizzes, puzzles, Bhakti Blast); re-verified on import.</summary>
+    public sealed class ExploreScore
+    {
+        public string txId;
+        public string game;     // a code such as "quiz", "jigsaw", "bhakti_blast"
+        public string itemId;   // which quiz / puzzle / level (optional)
+        public int score;       // ≥ 0
+        public string at;
+    }
+
+    /// <summary>Learn / Quiz progress (Milestone 3): an item finished or advanced.</summary>
+    public sealed class ExploreStep
+    {
+        public string txId;
+        public string area;     // a code such as "learn", "quiz"
+        public string itemId;
+        public int value;       // e.g. percent or stars (≥ 0)
+        public string at;
+    }
+
+    /// <summary>
+    /// How Milestone 2–3 features record Explore activity: one entry per event, each with a new transaction id.
+    /// Every call returns the transaction id, or null when nothing was recorded (no Explore profile, an invalid value,
+    /// or the list is full). reason / game / area / itemId are short lowercase codes, never free text.
+    /// </summary>
+    public interface IExploreProgressWriter
+    {
+        string AddSparks(int amount, string reason, DateTime utcNow);
+        string AddPurchase(string itemId, int sparks, DateTime utcNow);
+        string AddScore(string game, string itemId, int score, DateTime utcNow);
+        string AddProgress(string area, string itemId, int value, DateTime utcNow);
+    }
+
+    /// <summary>Rules for Explore activity entries (tests: ClientOct30Tests).</summary>
+    public static class ExploreProgressRules
+    {
+        /// <summary>At most this many entries per list on the device (the record stays small; the server has the same cap).</summary>
+        public const int MaxPerList = 500;
+        public const int MaxAmount = 100000;
+
+        static readonly Regex Code = new Regex("^[a-z0-9][a-z0-9_.-]{0,39}$");
+
+        /// <summary>A short lowercase code (reason, game, area, item id): never a name or other free text.</summary>
+        public static bool IsCode(string value) => value != null && Code.IsMatch(value);
+
+        /// <summary>A new unique transaction id (UUID v4, 36 characters).</summary>
+        public static string NewTransactionId() => Guid.NewGuid().ToString("D");
+
+        public static string Timestamp(DateTime utcNow) =>
+            utcNow.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+
+        /// <summary>Brings an older record up to <see cref="ExploreProgress.CurrentVersion"/> (missing lists → empty).</summary>
+        public static ExploreProgress Upgrade(ExploreProgress p)
+        {
+            if (p == null) return null;
+            p.sparks = p.sparks ?? new List<ExploreSparks>();
+            p.purchases = p.purchases ?? new List<ExplorePurchase>();
+            p.scores = p.scores ?? new List<ExploreScore>();
+            p.progress = p.progress ?? new List<ExploreStep>();
+            if (p.version < ExploreProgress.CurrentVersion) p.version = ExploreProgress.CurrentVersion;
+            return p;
+        }
     }
 
     /// <summary>What an Explore user brings into a new account (see <see cref="IExploreHandover"/>).</summary>
@@ -94,12 +193,12 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>The device store of the Explore profile (plain device storage: no personal data in it).</summary>
-    public sealed class ExploreStore : IExploreHandover
+    public sealed class ExploreStore : IExploreHandover, IExploreProgressWriter
     {
         public const string Key = "ss_explore_profile";
 
         readonly IKeyValueStore store;
-        ExploreProfile current;
+        ExploreProgress current;
         bool loaded;
 
         /// <summary>Created, changed or deleted.</summary>
@@ -108,7 +207,7 @@ namespace SatsangSpark.Core
         public ExploreStore(IKeyValueStore store) { this.store = store; }
 
         /// <summary>The Explore profile on this device, or null.</summary>
-        public ExploreProfile Current
+        public ExploreProgress Current
         {
             get
             {
@@ -125,18 +224,18 @@ namespace SatsangSpark.Core
 
         /// <summary>Saves a new Explore profile. The nickname follows the username rules (checked on the device only);
         /// <paramref name="mode"/> is the path chosen in Explore setup (Satsang when missing).</summary>
-        public ExploreProfile Create(string nickname, int avatarId, string language, DateTime utcNow, string mode = null)
+        public ExploreProgress Create(string nickname, int avatarId, string language, DateTime utcNow, string mode = null)
         {
             var clean = UsernameRules.Clean(nickname);
             if (UsernameRules.Validate(clean) != null) throw new ArgumentException("Invalid nickname.", nameof(nickname));
             if (avatarId <= 0) throw new ArgumentException("Choose an avatar.", nameof(avatarId));
-            Save(new ExploreProfile
+            Save(new ExploreProgress
             {
                 nickname = clean,
                 avatarId = avatarId,
                 language = Loc.HasLanguage(language) ? language : Loc.English,
                 mode = UserSettings.IsValidMode(mode) ? mode : UserSettings.Satsang,   // changeable in Explore Settings
-                createdAt = utcNow.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+                createdAt = ExploreProgressRules.Timestamp(utcNow),
             });
             return current;
         }
@@ -173,7 +272,43 @@ namespace SatsangSpark.Core
 
         public void Complete() => Clear();
 
-        void Save(ExploreProfile profile)
+        // ---- Activity (Milestone 2–3 features call these through IExploreProgressWriter) ----
+
+        public string AddSparks(int amount, string reason, DateTime utcNow)
+        {
+            if (amount <= 0 || amount > ExploreProgressRules.MaxAmount || !ExploreProgressRules.IsCode(reason)) return null;
+            return Append(p => p.sparks, id => new ExploreSparks { txId = id, amount = amount, reason = reason, at = ExploreProgressRules.Timestamp(utcNow) });
+        }
+
+        public string AddPurchase(string itemId, int sparks, DateTime utcNow)
+        {
+            if (sparks < 0 || sparks > ExploreProgressRules.MaxAmount || !ExploreProgressRules.IsCode(itemId)) return null;
+            return Append(p => p.purchases, id => new ExplorePurchase { txId = id, itemId = itemId, sparks = sparks, at = ExploreProgressRules.Timestamp(utcNow) });
+        }
+
+        public string AddScore(string game, string itemId, int score, DateTime utcNow)
+        {
+            if (score < 0 || !ExploreProgressRules.IsCode(game) || (itemId != null && !ExploreProgressRules.IsCode(itemId))) return null;
+            return Append(p => p.scores, id => new ExploreScore { txId = id, game = game, itemId = itemId, score = score, at = ExploreProgressRules.Timestamp(utcNow) });
+        }
+
+        public string AddProgress(string area, string itemId, int value, DateTime utcNow)
+        {
+            if (value < 0 || !ExploreProgressRules.IsCode(area) || !ExploreProgressRules.IsCode(itemId)) return null;
+            return Append(p => p.progress, id => new ExploreStep { txId = id, area = area, itemId = itemId, value = value, at = ExploreProgressRules.Timestamp(utcNow) });
+        }
+
+        string Append<T>(Func<ExploreProgress, List<T>> list, Func<string, T> make)
+        {
+            var p = Current;
+            if (p == null || list(p).Count >= ExploreProgressRules.MaxPerList) return null;
+            var id = ExploreProgressRules.NewTransactionId();
+            list(p).Add(make(id));
+            Save(p);
+            return id;
+        }
+
+        void Save(ExploreProgress profile)
         {
             store.Set(Key, JsonConvert.SerializeObject(profile));
             current = profile;
@@ -181,14 +316,15 @@ namespace SatsangSpark.Core
             Changed?.Invoke();
         }
 
-        ExploreProfile Load()
+        ExploreProgress Load()
         {
             var json = store.Get(Key);
             if (string.IsNullOrEmpty(json)) return null;
             try
             {
-                var p = JsonConvert.DeserializeObject<ExploreProfile>(json);
-                return p != null && UsernameRules.Validate(p.nickname) == null && p.avatarId > 0 ? p : null;
+                var p = JsonConvert.DeserializeObject<ExploreProgress>(json);
+                if (p == null || UsernameRules.Validate(p.nickname) != null || p.avatarId <= 0) return null;
+                return ExploreProgressRules.Upgrade(p);
             }
             catch (JsonException) { return null; }
         }
