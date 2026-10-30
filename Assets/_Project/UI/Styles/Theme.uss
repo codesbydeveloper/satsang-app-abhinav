@@ -45,14 +45,12 @@
     --color-icon-on-navy: rgba(255, 255, 255, 0.10);    /* circle behind a card icon on navy */
     --color-icon-on-orange: rgba(255, 255, 255, 0.22);  /* circle behind the icon on the orange card */
     --color-orange-soft: rgba(244, 123, 32, 0.20);      /* selected choice chip */
-    /* Minimal glow (client, 30 Oct): a short halo on large logos, a very small one on icons. */
-    --glow-logo-size: 90%;             /* share of the hero; the emblem sits inside, so the halo is the rim */
-    --glow-logo-opacity: 0.4;          /* was a full-strength bloom past the hero */
-    --glow-icon-spread: 4px;           /* Explore list icons, chips, Explore banner */
-    --glow-icon-opacity: 0.18;
-    --color-icon-halo: rgba(255, 178, 91, 0.18);        /* OrangeGlow at --glow-icon-opacity */
+    /* Glow (phone test, 30 Oct): never a solid disc. Large logos: a very soft radial gradient (BrandArt, peak alpha
+       AnimationConfig.LogoGlowPeak, fading to fully transparent). Icons, chips and banners: no halo. */
+    --glow-logo-size: 130%;            /* share of the hero; the fade ends a little past it, no visible edge */
+    --color-chip-border-on-navy: rgba(255, 178, 91, 0.45);   /* thin orange outline of the Sparks / Explore chips on navy */
     --color-placeholder: #9AA3B5;                       /* placeholder text in fields on light cards */
-    --color-disabled-on-navy: rgba(244, 123, 32, 0.35); /* disabled primary button on navy */
+    --color-disabled-on-navy: #E08F52;                  /* disabled primary on navy: opaque faded orange (an orange at 35 % alpha over navy blends to brown) */
     --color-disabled-text-on-navy: rgba(255, 255, 255, 0.60);
 
     /* ---- Type (Noto Sans + Noto Sans Gujarati; bold for titles and buttons) ---- */
@@ -1609,7 +1607,6 @@
     width: var(--glow-logo-size);
     height: var(--glow-logo-size);
     translate: -50% -50%;
-    opacity: var(--glow-logo-opacity);
     background-size: 100% 100%;
 }
 
@@ -1919,12 +1916,12 @@
 }
 
 .explore-benefit__icon {
-    width: 28px;   /* 20 px glyph + 2 × --glow-icon-spread */
+    width: 28px;   /* 20 px glyph in a 28 px slot; no halo disc behind it (phone test, 30 Oct) */
     height: 28px;
     flex-shrink: 0;
     margin-right: var(--space-m);
     border-radius: var(--radius-circle);
-    background-color: var(--color-icon-halo);
+    background-color: var(--color-transparent);
     align-items: center;
     justify-content: center;
 }
@@ -1946,9 +1943,14 @@
 .chip.chip--sparks {
     flex-direction: row;
     align-items: center;
-    background-color: var(--color-icon-halo);
+    background-color: var(--color-orange-soft);   /* light screens: a peach pill */
     border-width: 1px;
-    border-color: var(--color-icon-halo);
+    border-color: var(--color-orange-soft);
+}
+
+.screen--navy .chip.chip--sparks {
+    background-color: var(--color-navy-card);
+    border-color: var(--color-chip-border-on-navy);
 }
 
 .chip__icon {
@@ -1968,9 +1970,9 @@
 }
 
 .chip--explore {
-    background-color: var(--color-icon-halo);
+    background-color: var(--color-navy-card);   /* on navy: never translucent orange (it blends to brown) */
     border-width: 1px;
-    border-color: var(--color-icon-halo);
+    border-color: var(--color-chip-border-on-navy);
     color: var(--color-orange-glow);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
 }

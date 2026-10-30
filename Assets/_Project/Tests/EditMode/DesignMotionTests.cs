@@ -84,41 +84,59 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void Glow_IsASmallHalo_AndMatchesTheTheme()
+        public void Glow_IsASoftGradient_NeverASolidDisc()
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             var v = RootVariables();
-            Assert.AreEqual("90%", v["glow-logo-size"]);
-            Assert.AreEqual(0.9f, AnimationConfig.LogoGlowSize);
-            Assert.AreEqual(AnimationConfig.LogoGlowOpacity.ToString(inv), v["glow-logo-opacity"]);
-            Assert.AreEqual("4px", v["glow-icon-spread"]);
-            Assert.AreEqual(4f, AnimationConfig.IconGlowSpread);
-            Assert.AreEqual(AnimationConfig.IconGlowOpacity.ToString(inv), v["glow-icon-opacity"]);
-            StringAssert.Contains("rgba(255, 178, 91, 0.18)", v["color-icon-halo"]);
-            Assert.AreEqual(AnimationConfig.IconGlowOpacity, AnimationConfig.IconHalo.a, 0.001f);
+            Assert.AreEqual((AnimationConfig.LogoGlowSize * 100f).ToString(inv) + "%", v["glow-logo-size"]);
+            Assert.IsFalse(v.ContainsKey("glow-logo-opacity"), "the alpha lives in the gradient itself");
+            Assert.IsFalse(v.ContainsKey("color-icon-halo"), "icons get no halo disc");
+
+            // Peak ≤ 0.30 in the centre, falling smoothly to exactly 0 at the edge, with no flat (solid) part.
+            Assert.LessOrEqual(AnimationConfig.LogoHaloAlpha(0f), 0.30f);
+            Assert.Greater(AnimationConfig.LogoHaloAlpha(0f), 0f);
+            Assert.AreEqual(0f, AnimationConfig.LogoHaloAlpha(1f), 0.0001f);
+            float previous = AnimationConfig.LogoHaloAlpha(0f);
+            for (int i = 1; i <= 20; i++)
+            {
+                float a = AnimationConfig.LogoHaloAlpha(i / 20f);
+                Assert.Less(a, previous, "strictly fading at " + (i / 20f).ToString(inv));
+                Assert.Less(previous - a, 0.05f, "no visible edge (a big jump between neighbours)");
+                previous = a;
+            }
+            Assert.Less(AnimationConfig.LogoHaloAlpha(0.95f), 0.002f, "the outer rim is fully transparent");
 
             var theme = File.ReadAllText(Path.Combine(Application.dataPath, "_Project/UI/Styles/Theme.uss"));
-            StringAssert.Contains("width: var(--glow-logo-size)", theme);
-            StringAssert.Contains("opacity: var(--glow-logo-opacity)", theme);
-            StringAssert.DoesNotContain("-36px", theme, "the old full-strength logo bloom");
+            var glowRule = Regex.Match(theme, @"\n\.brand-glow \{([^}]*)\}").Groups[1].Value;
+            StringAssert.Contains("width: var(--glow-logo-size)", glowRule);
+            StringAssert.DoesNotContain("background-color", glowRule, "never a solid fill");
+            StringAssert.DoesNotContain("opacity", glowRule);
             var icon = Regex.Match(theme, @"\.explore-benefit__icon \{([^}]*)\}").Groups[1].Value;
-            Assert.AreEqual(20f + 2f * AnimationConfig.IconGlowSpread, float.Parse(Regex.Match(icon, @"width:\s*(\d+)px").Groups[1].Value));
-            StringAssert.Contains("var(--color-icon-halo)", icon);
-            StringAssert.Contains("var(--color-icon-halo)", Regex.Match(theme, @"\.chip\.chip--sparks \{([^}]*)\}").Groups[1].Value);
-            StringAssert.Contains("var(--color-icon-halo)", Regex.Match(theme, @"\.chip--explore \{([^}]*)\}").Groups[1].Value);
-
-            Assert.AreEqual(1f, AnimationConfig.LogoHaloAlpha(0f));
-            Assert.AreEqual(1f, AnimationConfig.LogoHaloAlpha(AnimationConfig.LogoGlowInner), 0.001f);
-            Assert.AreEqual(0f, AnimationConfig.LogoHaloAlpha(1f), 0.001f);
-            Assert.Less(AnimationConfig.LogoHaloAlpha((AnimationConfig.LogoGlowInner + 1f) / 2f), 0.5f);
+            StringAssert.Contains("background-color: var(--color-transparent)", icon);
+            // On navy, chips are navy with a thin orange outline: a translucent orange fill blends to brown.
+            StringAssert.Contains("var(--color-navy-card)", Regex.Match(theme, @"\.screen--navy \.chip\.chip--sparks \{([^}]*)\}").Groups[1].Value);
+            StringAssert.Contains("var(--color-navy-card)", Regex.Match(theme, @"\.chip--explore \{([^}]*)\}").Groups[1].Value);
             StringAssert.Contains("LogoHaloAlpha", File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Art/BrandArt.cs")));
-            StringAssert.Contains("Kind.IconHalo", File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Art/Decorations.cs")));
-            StringAssert.Contains("IconGlowSpread", File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Art/ShadowLayer.cs")));
+            StringAssert.DoesNotContain("IconHalo", File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Art/ShadowLayer.cs")));
 
             var screens = Path.Combine(Application.dataPath, "_Project/UI/Resources/Screens");
-            StringAssert.Contains("icon-halo-card", File.ReadAllText(Path.Combine(screens, "ExploreHome.uxml")));
-            StringAssert.DoesNotContain("brand-glow-card", File.ReadAllText(Path.Combine(screens, "ExploreHome.uxml")));
+            StringAssert.DoesNotContain("icon-halo-card", File.ReadAllText(Path.Combine(screens, "ExploreHome.uxml")));
+            StringAssert.DoesNotContain("brand-glow", File.ReadAllText(Path.Combine(screens, "ExploreInfo.uxml")), "no disc behind the compass");
             StringAssert.Contains("brand-glow-card", File.ReadAllText(Path.Combine(screens, "Welcome.uxml")), "the Sign Up card keeps its selection glow");
+        }
+
+        [Test]
+        public void SparkSlots_FromThirtyTwoDp_ShowTheLayeredLogo()
+        {
+            Assert.AreEqual("spark-tiny", ArtLibrary.SparkArtFor(18, 18));
+            Assert.AreEqual("spark-small", ArtLibrary.SparkArtFor(28, 28));
+            Assert.AreEqual("spark-small", ArtLibrary.SparkArtFor(31.9f, 31.9f));
+            Assert.AreEqual("logo-small", ArtLibrary.SparkArtFor(32, 32));
+            Assert.AreEqual("logo-small", ArtLibrary.SparkArtFor(40, 40), "the Sparks tile on Explore Home");
+            Assert.AreEqual("logo", ArtLibrary.SparkArtFor(56, 56));
+            var art = Path.Combine(Application.dataPath, "_Project/UI/Resources/Art");
+            Assert.IsTrue(File.Exists(Path.Combine(art, "logo-small.png")), "128 px copy for 32–40 dp slots");
+            StringAssert.Contains("textureShape: 1", File.ReadAllText(Path.Combine(art, "logo-small.png.meta")), "2D, never a Cubemap");
         }
 
         [Test]

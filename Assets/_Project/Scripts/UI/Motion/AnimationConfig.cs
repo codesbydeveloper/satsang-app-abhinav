@@ -82,20 +82,20 @@ namespace SatsangSpark.UI
         /// <summary>Orange selection glow on navy (language cards, Sign Up card).</summary>
         public static readonly Color BrandGlow = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, 0.70f);
 
-        // Minimal glow (client, 30 Oct). The same numbers are in Theme.uss (--glow-logo-*, --glow-icon-*, --color-icon-halo).
-        public const float LogoGlowSize = 0.9f;       // --glow-logo-size: share of the hero the halo fills
-        public const float LogoGlowOpacity = 0.4f;    // --glow-logo-opacity
-        public const float LogoGlowInner = 0.78f;     // of the halo radius the emblem covers; the rim fades outside this
-        public const float IconGlowSpread = 4f;       // --glow-icon-spread (px)
-        public const float IconGlowOpacity = 0.18f;   // --glow-icon-opacity, and the alpha of --color-icon-halo
-        public static readonly Color IconHalo = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, IconGlowOpacity);
+        // Glow (phone test, 30 Oct): never a solid disc. A large logo gets a very soft radial gradient, orange-gold →
+        // fully transparent, at most LogoGlowPeak in the centre (under the emblem) and no visible edge, so it never
+        // reads as a brown circle on navy. Icons, chips and banners get no halo at all. Theme.uss: --glow-logo-size.
+        public const float LogoGlowSize = 1.3f;       // --glow-logo-size: the soft fade reaches a little past the hero
+        public const float LogoGlowPeak = 0.25f;      // alpha in the very centre (≤ 0.25–0.30, client)
 
-        /// <summary>Strength of the large-logo halo at <paramref name="distance01"/> (0 centre, 1 edge).</summary>
+        /// <summary>Strength of the large-logo glow at <paramref name="distance01"/> (0 centre, 1 edge): a smooth
+        /// fall-off from <see cref="LogoGlowPeak"/> to exactly 0, with no flat (solid) part.</summary>
         public static float LogoHaloAlpha(float distance01)
         {
-            if (distance01 <= LogoGlowInner) return 1f;
-            float t = (distance01 - LogoGlowInner) / (1f - LogoGlowInner);
-            return Mathf.Pow(1f - Mathf.Clamp01(t), 1.6f);
+            float d = Mathf.Clamp01(distance01);
+            float s = d * d * (3f - 2f * d);   // smoothstep: zero slope at both ends, so no edge or ring
+            float fade = 1f - s;
+            return LogoGlowPeak * fade * fade;
         }
 
         // Shadows: navy at ~10 %, never black. Glow: orange, for selection.

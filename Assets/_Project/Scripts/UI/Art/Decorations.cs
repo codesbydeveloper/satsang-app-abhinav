@@ -31,7 +31,6 @@ namespace SatsangSpark.UI
                 ShadowLayer.Attach(e, navy ? ShadowLayer.Kind.BrandGlow : ShadowLayer.Kind.Glow);
             });
             root.Query(className: "brand-glow-card").ForEach(e => ShadowLayer.Attach(e, ShadowLayer.Kind.BrandGlow));
-            root.Query(className: "icon-halo-card").ForEach(e => ShadowLayer.Attach(e, ShadowLayer.Kind.IconHalo));
             BrandArt.Apply(root);
             root.Query(className: "btn").ForEach(e =>
             {

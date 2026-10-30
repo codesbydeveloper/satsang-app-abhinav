@@ -8,8 +8,9 @@ namespace SatsangSpark.UI
     /// Every image slot in the app. In UXML: &lt;ui:VisualElement class="art art--logo" /&gt;. If
     /// Assets/_Project/UI/Resources/Art/&lt;key&gt;.png exists it is shown (fit inside the slot); otherwise a vector
     /// placeholder is drawn (PlaceholderArt). So Om's artwork replaces a placeholder by dropping in one PNG with
-    /// the right name — no code or UXML change. <c>logo</c> is the final layered mark (large slots only) and does
-    /// not fall back to <c>spark</c>, which stays the simple icon for chips, lists, buttons and loading.
+    /// the right name — no code or UXML change. <c>logo</c> is the final layered mark and does
+    /// not fall back to <c>spark</c>. A <c>spark</c> slot of 32 dp or more shows the logo too (<see cref="SparkArtFor"/>);
+    /// below 32 dp it stays the simple Spark (chips, lists, buttons, loading).
     /// </summary>
     public static class ArtLibrary
     {
@@ -43,6 +44,14 @@ namespace SatsangSpark.UI
                 el.style.backgroundImage = new StyleBackground(texture);
                 var small = Resources.Load<Texture2D>(ResourcesFolder + "/" + key + SmallSuffix);
                 var tiny = Resources.Load<Texture2D>(ResourcesFolder + "/" + key + TinySuffix);
+                if (key == SparkKey)
+                {
+                    // The layered logo for every Spark slot of LogoMinDp or more (client, 30 Oct); simple Spark below.
+                    var logo = Resources.Load<Texture2D>(ResourcesFolder + "/" + LogoKey);
+                    var logoSmall = Resources.Load<Texture2D>(ResourcesFolder + "/" + LogoKey + SmallSuffix);
+                    el.RegisterCallback<GeometryChangedEvent>(_ => UseSpark(el, texture, small, tiny, logo, logoSmall));
+                    return;
+                }
                 if (small != null || tiny != null) el.RegisterCallback<GeometryChangedEvent>(_ => UseSize(el, texture, small, tiny));
                 return;
             }
@@ -63,6 +72,32 @@ namespace SatsangSpark.UI
         {
             float size = Mathf.Max(width, height);
             return size <= TinyMaxDp ? TinySuffix : size <= SmallMaxDp ? SmallSuffix : "";
+        }
+
+        public const string SparkKey = "spark", LogoKey = "logo";
+
+        /// <summary>From this size on, a <c>spark</c> slot shows the layered logo (Sparks tiles, large badges).</summary>
+        public const float LogoMinDp = 32f;
+
+        /// <summary>Which image a <c>spark</c> slot of this size shows: "spark-tiny", "spark-small", "logo-small" or "logo".</summary>
+        public static string SparkArtFor(float width, float height)
+        {
+            float size = Mathf.Max(width, height);
+            if (size >= LogoMinDp) return LogoKey + (size <= SmallMaxDp ? SmallSuffix : "");
+            return SparkKey + VariantFor(width, height);
+        }
+
+        static void UseSpark(VisualElement el, Texture2D spark, Texture2D small, Texture2D tiny, Texture2D logo, Texture2D logoSmall)
+        {
+            var r = el.contentRect;
+            if (float.IsNaN(r.width) || r.width <= 0) return;
+            var name = SparkArtFor(r.width, r.height);
+            var want = name == LogoKey + SmallSuffix ? logoSmall ?? logo
+                : name == LogoKey ? logo
+                : name == SparkKey + TinySuffix ? tiny ?? small
+                : name == SparkKey + SmallSuffix ? small : null;
+            want = want ?? spark;
+            if (el.resolvedStyle.backgroundImage.texture != want) el.style.backgroundImage = new StyleBackground(want);
         }
 
         static void UseSize(VisualElement el, Texture2D large, Texture2D small, Texture2D tiny)

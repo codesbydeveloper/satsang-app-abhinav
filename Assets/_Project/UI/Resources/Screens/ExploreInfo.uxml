@@ -6,7 +6,6 @@
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand explore-info__content">
             <ui:VisualElement class="spark-hero spark-hero--small">
-                <ui:VisualElement class="brand-glow" />
                 <ui:VisualElement class="art art--compass spark-hero__art explore-info__compass" />
             </ui:VisualElement>
             <ui:Label text="#explore.info_title" class="title text-center" />

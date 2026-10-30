@@ -183,7 +183,7 @@ namespace SatsangSpark.Tests
         public void DisabledPrimaryOnNavy_IsFadedOrange_WithFadedWhiteText()
         {
             var theme = Theme;
-            StringAssert.Contains("--color-disabled-on-navy: rgba(244, 123, 32, 0.35);", theme);
+            StringAssert.Contains("--color-disabled-on-navy: #E08F52;", theme, "opaque faded orange: 35 % alpha over navy is brown");
             StringAssert.Contains("--color-disabled-text-on-navy: rgba(255, 255, 255, 0.60);", theme);
             var rule = Regex.Match(theme, @"\.screen--navy \.unity-button\.btn:disabled,[^{]*\{([^}]*)\}");
             Assert.IsTrue(rule.Success);
