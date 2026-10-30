@@ -7,7 +7,7 @@ namespace SatsangSpark.UI
     /// The startup brand look (navy + orange + the Spark), applied by class name like the rest of the design system
     /// (Decorations):
     ///   .brand-background   → deep navy vertical gradient (#0B1733 → #14254A → #0B1733), fills its parent
-    ///   .brand-glow         → soft orange radial glow (behind the Spark)
+    ///   .brand-glow         → short orange halo behind a large logo (size and opacity: Theme.uss)
     ///   .brand-fill-orange  → orange gradient fill, left to right (#F47B20 → #FF9A3C): the Sign Up card
     ///   .brand-fill-navy    → the navy gradient as an element's own fill (the header card of Sign Up / Login)
     /// Gradients are tiny textures made once and stretched (cheap: no per-frame work, rounded corners are kept).
@@ -27,7 +27,7 @@ namespace SatsangSpark.UI
         public static Texture2D OrangeGradient => orangeGradient != null ? orangeGradient
             : orangeGradient = Gradient(64, 1, t => Color.Lerp(AnimationConfig.BrandOrange, AnimationConfig.OrangeLight, t));
 
-        /// <summary>Orange glow: strongest in the centre, fading smoothly to nothing at the edge.</summary>
+        /// <summary>Orange halo: solid behind the emblem, then a short fade (<see cref="AnimationConfig.LogoHaloAlpha"/>).</summary>
         public static Texture2D OrangeGlow => orangeGlow != null ? orangeGlow : orangeGlow = Radial(64, AnimationConfig.OrangeGlow);
 
         public static void Apply(VisualElement root)
@@ -67,7 +67,7 @@ namespace SatsangSpark.UI
             for (int x = 0; x < size; x++)
             {
                 float d = Mathf.Clamp01(new Vector2(x - half, y - half).magnitude / half);
-                float a = Mathf.Pow(1f - d, 2.2f);   // soft falloff, no visible edge
+                float a = AnimationConfig.LogoHaloAlpha(d);
                 tex.SetPixel(x, y, new Color(color.r, color.g, color.b, color.a * a));
             }
             tex.Apply(false, true);

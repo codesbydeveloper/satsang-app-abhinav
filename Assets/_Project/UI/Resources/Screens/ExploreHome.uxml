@@ -24,7 +24,7 @@
             </ui:VisualElement>
 
             <!-- Gentle invitation: create a free account (the existing sign-up flow). -->
-            <ui:Button name="signup-banner" class="explore-banner brand-fill-orange brand-glow-card">
+            <ui:Button name="signup-banner" class="explore-banner brand-fill-orange icon-halo-card">
                 <!-- The Spark in a navy circle: orange on the orange banner would hide all but its centre. -->
                 <ui:VisualElement class="spark-badge explore-banner__icon">
                     <ui:VisualElement class="art art--spark spark-badge__art" />

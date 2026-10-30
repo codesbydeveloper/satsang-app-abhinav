@@ -84,6 +84,44 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
+        public void Glow_IsASmallHalo_AndMatchesTheTheme()
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var v = RootVariables();
+            Assert.AreEqual("90%", v["glow-logo-size"]);
+            Assert.AreEqual(0.9f, AnimationConfig.LogoGlowSize);
+            Assert.AreEqual(AnimationConfig.LogoGlowOpacity.ToString(inv), v["glow-logo-opacity"]);
+            Assert.AreEqual("4px", v["glow-icon-spread"]);
+            Assert.AreEqual(4f, AnimationConfig.IconGlowSpread);
+            Assert.AreEqual(AnimationConfig.IconGlowOpacity.ToString(inv), v["glow-icon-opacity"]);
+            StringAssert.Contains("rgba(255, 178, 91, 0.18)", v["color-icon-halo"]);
+            Assert.AreEqual(AnimationConfig.IconGlowOpacity, AnimationConfig.IconHalo.a, 0.001f);
+
+            var theme = File.ReadAllText(Path.Combine(Application.dataPath, "_Project/UI/Styles/Theme.uss"));
+            StringAssert.Contains("width: var(--glow-logo-size)", theme);
+            StringAssert.Contains("opacity: var(--glow-logo-opacity)", theme);
+            StringAssert.DoesNotContain("-36px", theme, "the old full-strength logo bloom");
+            var icon = Regex.Match(theme, @"\.explore-benefit__icon \{([^}]*)\}").Groups[1].Value;
+            Assert.AreEqual(20f + 2f * AnimationConfig.IconGlowSpread, float.Parse(Regex.Match(icon, @"width:\s*(\d+)px").Groups[1].Value));
+            StringAssert.Contains("var(--color-icon-halo)", icon);
+            StringAssert.Contains("var(--color-icon-halo)", Regex.Match(theme, @"\.chip\.chip--sparks \{([^}]*)\}").Groups[1].Value);
+            StringAssert.Contains("var(--color-icon-halo)", Regex.Match(theme, @"\.chip--explore \{([^}]*)\}").Groups[1].Value);
+
+            Assert.AreEqual(1f, AnimationConfig.LogoHaloAlpha(0f));
+            Assert.AreEqual(1f, AnimationConfig.LogoHaloAlpha(AnimationConfig.LogoGlowInner), 0.001f);
+            Assert.AreEqual(0f, AnimationConfig.LogoHaloAlpha(1f), 0.001f);
+            Assert.Less(AnimationConfig.LogoHaloAlpha((AnimationConfig.LogoGlowInner + 1f) / 2f), 0.5f);
+            StringAssert.Contains("LogoHaloAlpha", File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Art/BrandArt.cs")));
+            StringAssert.Contains("Kind.IconHalo", File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Art/Decorations.cs")));
+            StringAssert.Contains("IconGlowSpread", File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Art/ShadowLayer.cs")));
+
+            var screens = Path.Combine(Application.dataPath, "_Project/UI/Resources/Screens");
+            StringAssert.Contains("icon-halo-card", File.ReadAllText(Path.Combine(screens, "ExploreHome.uxml")));
+            StringAssert.DoesNotContain("brand-glow-card", File.ReadAllText(Path.Combine(screens, "ExploreHome.uxml")));
+            StringAssert.Contains("brand-glow-card", File.ReadAllText(Path.Combine(screens, "Welcome.uxml")), "the Sign Up card keeps its selection glow");
+        }
+
+        [Test]
         public void Hex_ParsesRgbAndRgba()
         {
             var c = AnimationConfig.Hex("#FF8000");

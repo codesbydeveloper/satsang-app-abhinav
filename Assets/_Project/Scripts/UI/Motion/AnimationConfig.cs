@@ -82,6 +82,22 @@ namespace SatsangSpark.UI
         /// <summary>Orange selection glow on navy (language cards, Sign Up card).</summary>
         public static readonly Color BrandGlow = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, 0.70f);
 
+        // Minimal glow (client, 30 Oct). The same numbers are in Theme.uss (--glow-logo-*, --glow-icon-*, --color-icon-halo).
+        public const float LogoGlowSize = 0.9f;       // --glow-logo-size: share of the hero the halo fills
+        public const float LogoGlowOpacity = 0.4f;    // --glow-logo-opacity
+        public const float LogoGlowInner = 0.78f;     // of the halo radius the emblem covers; the rim fades outside this
+        public const float IconGlowSpread = 4f;       // --glow-icon-spread (px)
+        public const float IconGlowOpacity = 0.18f;   // --glow-icon-opacity, and the alpha of --color-icon-halo
+        public static readonly Color IconHalo = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, IconGlowOpacity);
+
+        /// <summary>Strength of the large-logo halo at <paramref name="distance01"/> (0 centre, 1 edge).</summary>
+        public static float LogoHaloAlpha(float distance01)
+        {
+            if (distance01 <= LogoGlowInner) return 1f;
+            float t = (distance01 - LogoGlowInner) / (1f - LogoGlowInner);
+            return Mathf.Pow(1f - Mathf.Clamp01(t), 1.6f);
+        }
+
         // Shadows: navy at ~10 %, never black. Glow: orange, for selection.
         public static readonly Color Shadow = new Color(Text.r, Text.g, Text.b, 0.10f);
         public static readonly Color Glow = new Color(GoldGlow.r, GoldGlow.g, GoldGlow.b, 0.75f);

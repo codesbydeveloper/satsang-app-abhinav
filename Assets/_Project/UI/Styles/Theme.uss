@@ -44,7 +44,13 @@
     --font-display: 38px;              /* "Satsang Spark" on Splash and Welcome */
     --color-icon-on-navy: rgba(255, 255, 255, 0.10);    /* circle behind a card icon on navy */
     --color-icon-on-orange: rgba(255, 255, 255, 0.22);  /* circle behind the icon on the orange card */
-    --color-orange-soft: rgba(244, 123, 32, 0.20);      /* circle behind the Explore info icons, Explore chip */
+    --color-orange-soft: rgba(244, 123, 32, 0.20);      /* selected choice chip */
+    /* Minimal glow (client, 30 Oct): a short halo on large logos, a very small one on icons. */
+    --glow-logo-size: 90%;             /* share of the hero; the emblem sits inside, so the halo is the rim */
+    --glow-logo-opacity: 0.4;          /* was a full-strength bloom past the hero */
+    --glow-icon-spread: 4px;           /* Explore list icons, chips, Explore banner */
+    --glow-icon-opacity: 0.18;
+    --color-icon-halo: rgba(255, 178, 91, 0.18);        /* OrangeGlow at --glow-icon-opacity */
     --color-placeholder: #9AA3B5;                       /* placeholder text in fields on light cards */
     --color-disabled-on-navy: rgba(244, 123, 32, 0.35); /* disabled primary button on navy */
     --color-disabled-text-on-navy: rgba(255, 255, 255, 0.60);
@@ -1598,10 +1604,12 @@
 
 .brand-glow {
     position: absolute;
-    left: -36px;
-    top: -36px;
-    right: -36px;
-    bottom: -36px;
+    left: 50%;
+    top: 50%;
+    width: var(--glow-logo-size);
+    height: var(--glow-logo-size);
+    translate: -50% -50%;
+    opacity: var(--glow-logo-opacity);
     background-size: 100% 100%;
 }
 
@@ -1911,12 +1919,12 @@
 }
 
 .explore-benefit__icon {
-    width: 36px;
-    height: 36px;
+    width: 28px;   /* 20 px glyph + 2 × --glow-icon-spread */
+    height: 28px;
     flex-shrink: 0;
     margin-right: var(--space-m);
     border-radius: var(--radius-circle);
-    background-color: var(--color-orange-soft);
+    background-color: var(--color-icon-halo);
     align-items: center;
     justify-content: center;
 }
@@ -1938,9 +1946,9 @@
 .chip.chip--sparks {
     flex-direction: row;
     align-items: center;
-    background-color: var(--color-orange-soft);
+    background-color: var(--color-icon-halo);
     border-width: 1px;
-    border-color: var(--color-brand-orange);
+    border-color: var(--color-icon-halo);
 }
 
 .chip__icon {
@@ -1960,9 +1968,9 @@
 }
 
 .chip--explore {
-    background-color: var(--color-orange-soft);
+    background-color: var(--color-icon-halo);
     border-width: 1px;
-    border-color: var(--color-brand-orange);
+    border-color: var(--color-icon-halo);
     color: var(--color-orange-glow);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
 }

@@ -181,7 +181,8 @@
 
 ### Startup flow, 30 Oct – final logo (client feedback; app `m1/startup-flow`)
 - [x] (a) Final logo: `Art/logo.png` 1024, transparent, trimmed and centred (layered Spark, no white halo). Large slots: Splash, Language, Welcome, Congratulations, Sparks reward, empty states (Home and Explore Home coming-soon card, Who is playing? with no children, ask-a-parent). Small icons stay `spark` / `spark-small` / `spark-tiny` (chips, list icons, buttons, loading). `logo` does not fall back to `spark`
-- [ ] Phone check of the final logo (Splash, Language, Welcome, Congratulations, Sparks reward, an empty state) next to a small Spark icon (chip, Explore list, loading)
+- [x] (b) Minimal glow: large logos use a short rim (90% of the hero, opacity 0.4). Explore info icons, the Sparks and Explore chips, and the Explore banner use a very soft 4 px halo. Values live in Theme.uss and AnimationConfig
+- [ ] Phone check: final logo on Splash, Language, Welcome, Congratulations, Sparks reward and an empty state; simple Spark still on a chip, the Explore list and loading; glow is a short rim on the big logo and a faint halo on the list icons, chips and banner
 
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
