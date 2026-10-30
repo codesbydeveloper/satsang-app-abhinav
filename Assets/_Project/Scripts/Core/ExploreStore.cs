@@ -123,8 +123,9 @@ namespace SatsangSpark.Core
 
         public bool Exists => Current != null;
 
-        /// <summary>Saves a new Explore profile. The nickname follows the username rules (checked on the device only).</summary>
-        public ExploreProfile Create(string nickname, int avatarId, string language, DateTime utcNow)
+        /// <summary>Saves a new Explore profile. The nickname follows the username rules (checked on the device only);
+        /// <paramref name="mode"/> is the path chosen in Explore setup (Satsang when missing).</summary>
+        public ExploreProfile Create(string nickname, int avatarId, string language, DateTime utcNow, string mode = null)
         {
             var clean = UsernameRules.Clean(nickname);
             if (UsernameRules.Validate(clean) != null) throw new ArgumentException("Invalid nickname.", nameof(nickname));
@@ -134,7 +135,7 @@ namespace SatsangSpark.Core
                 nickname = clean,
                 avatarId = avatarId,
                 language = Loc.HasLanguage(language) ? language : Loc.English,
-                mode = UserSettings.Satsang,   // default path; changeable in Explore Settings
+                mode = UserSettings.IsValidMode(mode) ? mode : UserSettings.Satsang,   // changeable in Explore Settings
                 createdAt = utcNow.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
             });
             return current;

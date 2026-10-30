@@ -11,20 +11,22 @@ namespace SatsangSpark.UI.Screens
 {
     /// <summary>
     /// Explore setup (from "Continue Exploring"): 1. nickname (username format, checked on the device only, "Only this
-    /// nickname is shown"); 2. avatar (the 16 fixed avatars, no server needed) → Start saves the Explore profile on this
-    /// device (ExploreStore) and opens Explore Home as the new root. Nothing personal is asked and nothing is sent.
-    /// Back: step 2 → step 1; step 1 → the previous screen (nothing was saved).
+    /// nickname is shown"); 2. avatar (the 16 fixed avatars, no server needed); 3. path (Sanatan / Satsang, the same
+    /// cards as the Path screen; client, 30 Oct) → Start saves the Explore profile with the path on this device
+    /// (ExploreStore) and opens Explore Home as the new root. Nothing personal is asked and nothing is sent.
+    /// Back: one step back; step 1 → the previous screen (nothing was saved).
     /// </summary>
     public class ExploreSetupScreen : AppScreen
     {
-        public const int Steps = 2;
+        public const int Steps = 3;
 
         FormField nickname;
         AvatarPicker avatars;
         AvatarImage preview;
-        VisualElement stepNickname, stepAvatar;
+        VisualElement[] steps;
+        readonly ChoiceGroup paths = new ChoiceGroup();
         Label previewName;
-        Button next, start;
+        Button next, avatarNext, start;
         ScrollView scroll;
 
         public int Step { get; private set; } = 1;
@@ -40,10 +42,8 @@ namespace SatsangSpark.UI.Screens
         protected override void OnCreate()
         {
             scroll = Q<ScrollView>("scroll");
-            stepNickname = Q<VisualElement>("step-nickname");
-            stepAvatar = Q<VisualElement>("step-avatar");
-            SetText(Q<Label>("step-label-1"), "profile_setup.step", 1, Steps);
-            SetText(Q<Label>("step-label-2"), "profile_setup.step", 2, Steps);
+            steps = new[] { Q<VisualElement>("step-nickname"), Q<VisualElement>("step-avatar"), Q<VisualElement>("step-path") };
+            for (int i = 1; i <= Steps; i++) SetText(Q<Label>("step-label-" + i), "profile_setup.step", i, Steps);
 
             nickname = new FormField(Root, "nickname", FieldKind.Text, UsernameRules.Validate);
             nickname.Field.textEdition.autoCorrection = false;   // names are not words
@@ -64,8 +64,13 @@ namespace SatsangSpark.UI.Screens
                 Motion.Bloom(preview);
                 UpdateState();
             };
-            start = OnClick("start-button", Start);
+            avatarNext = OnClick("avatar-next", GoToPath);
             OnClick("change-nickname", () => ShowStep(1));
+
+            paths.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
+            paths.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
+            paths.Changed += _ => UpdateState();
+            start = OnClick("start-button", Start);
 
             KeyboardAvoider.Attach(scroll);
             Loc.LanguageChanged += OnLanguageChanged;   // the texts were rebuilt: the buttons keep their state
@@ -92,7 +97,8 @@ namespace SatsangSpark.UI.Screens
         void UpdateState()
         {
             next.SetEnabled(nickname.IsValid);
-            start.SetEnabled(nickname.IsValid && avatars.Selected.HasValue);
+            avatarNext.SetEnabled(nickname.IsValid && avatars.Selected.HasValue);
+            start.SetEnabled(ExploreSetupRules.CanStart(nickname.IsValid, avatars.Selected, paths.Selected));
         }
 
         void GoToAvatar()
@@ -103,11 +109,17 @@ namespace SatsangSpark.UI.Screens
             ShowStep(2);
         }
 
-        void Start()
+        void GoToPath()
         {
             if (!nickname.IsValid || !avatars.Selected.HasValue) return;
-            App.Explore.Create(Nickname, avatars.Selected.Value, Loc.Language, DateTime.UtcNow);
-            Motion.Celebrate(preview);
+            ShowStep(3);
+        }
+
+        void Start()
+        {
+            if (!ExploreSetupRules.CanStart(nickname.IsValid, avatars.Selected, paths.Selected)) return;
+            App.Explore.Create(Nickname, avatars.Selected.Value, Loc.Language, DateTime.UtcNow, paths.Selected);
+            Motion.Celebrate(Q<Button>(paths.Selected == UserSettings.Satsang ? "choice-satsang" : "choice-sanatan"));
             App.Screens.ResetTo(new ExploreHomeScreen());
         }
 
@@ -115,11 +127,11 @@ namespace SatsangSpark.UI.Screens
         void ShowStep(int step)
         {
             if (step == Step) return;
-            SoftKeyboard.Dismiss(Root);   // the avatar step has no text field
+            SoftKeyboard.Dismiss(Root);   // only step 1 has a text field
             bool forward = step > Step;
+            var from = steps[Step - 1];
+            var to = steps[step - 1];
             Step = step;
-            var from = step == 1 ? stepAvatar : stepNickname;
-            var to = step == 1 ? stepNickname : stepAvatar;
             float slide = AnimationConfig.ScreenSlide;
             from.pickingMode = PickingMode.Ignore;
             UiFade.Out(from, AnimationConfig.ScreenOut, () =>
@@ -135,9 +147,17 @@ namespace SatsangSpark.UI.Screens
 
         public override bool OnBack()
         {
-            if (Step != 2) return false;
-            ShowStep(1);
+            if (Step == 1) return false;
+            ShowStep(Step - 1);
             return true;
         }
+    }
+
+    /// <summary>Pure Explore setup rules (tests: ExplorePathTests).</summary>
+    public static class ExploreSetupRules
+    {
+        /// <summary>Start needs a valid nickname, an avatar and a path.</summary>
+        public static bool CanStart(bool nicknameValid, int? avatarId, string path) =>
+            nicknameValid && avatarId.HasValue && UserSettings.IsValidMode(path);
     }
 }

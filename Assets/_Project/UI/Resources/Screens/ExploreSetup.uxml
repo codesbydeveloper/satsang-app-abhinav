@@ -1,6 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="ProfileSetup.uss" />
-    <!-- Navy brand screen. Explore setup asks for nothing personal: a nickname and an avatar only. -->
+    <!-- Navy brand screen. Explore setup asks for nothing personal: a nickname, an avatar and a path. -->
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView name="scroll" class="screen__scroll">
         <!-- Step 1: nickname (username format; checked on the device only, never sent) -->
@@ -34,8 +34,40 @@
                 <ui:VisualElement name="avatar-grid" />
             </ui:VisualElement>
 
-            <ui:Button name="start-button" text="#explore.start" class="btn" />
+            <ui:Button name="avatar-next" text="#common.continue" class="btn" />
             <ui:Button name="change-nickname" text="#explore.change_nickname" class="btn btn--text" />
+        </ui:VisualElement>
+
+        <!-- Step 3: path (Sanatan / Satsang, the same cards as the Path screen); Start saves the Explore profile -->
+        <ui:VisualElement name="step-path" class="screen__content screen__content--brand auth__content no-stagger is-hidden" style="display: none;">
+            <ui:Label name="step-label-3" class="small text-center profile-setup__step" />
+            <ui:Label text="#mode.title" class="title text-center" />
+            <ui:Label text="#mode.subtitle" class="body text-center text-secondary" />
+
+            <ui:VisualElement class="choice-list">
+                <ui:Button name="choice-sanatan" class="choice-card">
+                    <ui:VisualElement class="art art--sanatan choice-card__icon" />
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#mode.sanatan" class="choice-card__title" />
+                        <ui:Label text="#mode.sanatan_desc" class="choice-card__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="choice-satsang" class="choice-card">
+                    <ui:VisualElement class="art art--satsang choice-card__icon" />
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#mode.satsang" class="choice-card__title" />
+                        <ui:Label text="#mode.satsang_desc" class="choice-card__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:Button name="start-button" text="#explore.start" class="btn" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>
