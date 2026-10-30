@@ -242,7 +242,8 @@ namespace SatsangSpark.Tests
         public void RewardScreen_IsNavy_UsesTheSparkIcon_NoEmoji()
         {
             var root = Load("Screens/SparksReward");
-            Assert.IsNotNull(root.Q(className: "art--spark"), "our Spark icon");
+            Assert.IsTrue(root.Q("reward-spark-art").ClassListContains("art--logo"), "the large mark is the final logo");
+            Assert.IsTrue(root.Q(className: "reward__title-icon").ClassListContains("art--spark"), "the small icon stays the simple Spark");
             Assert.IsNotNull(root.Q<Button>("continue-button"));
             StringAssert.Contains("ScreenLook.Navy", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/SparksRewardScreen.cs")));
             StringAssert.Contains("new SparksRewardScreen()", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/VerifyEmailScreen.cs")),

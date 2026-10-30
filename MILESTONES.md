@@ -179,6 +179,10 @@
 - [ ] Test Runner green in Unity (compiled outside Unity for Editor / Android / iOS; NUnit not run here); phone test of Steps D + E
 - [ ] Gujarati country names and new texts reviewed by Loyadham; ask Loyadham whether the country should become required in the API
 
+### Startup flow, 30 Oct – final logo (client feedback; app `m1/startup-flow`)
+- [x] (a) Final logo: `Art/logo.png` 1024, transparent, trimmed and centred (layered Spark, no white halo). Large slots: Splash, Language, Welcome, Congratulations, Sparks reward, empty states (Home and Explore Home coming-soon card, Who is playing? with no children, ask-a-parent). Small icons stay `spark` / `spark-small` / `spark-tiny` (chips, list icons, buttons, loading). `logo` does not fall back to `spark`
+- [ ] Phone check of the final logo (Splash, Language, Welcome, Congratulations, Sparks reward, an empty state) next to a small Spark icon (chip, Explore list, loading)
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending

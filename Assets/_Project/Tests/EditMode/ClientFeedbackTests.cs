@@ -30,7 +30,7 @@ namespace SatsangSpark.Tests
         // ---- (a) Official Spark ----
 
         [TestCase("spark.png", 512)]
-        [TestCase("logo.png", 512)]
+        [TestCase("logo.png", 1024)]
         [TestCase("spark-small.png", 128)]
         [TestCase("spark-tiny.png", 64)]
         public void Spark_ArtIsThere_SquareTransparentAndOpaqueInTheMiddle(string file, int size)
@@ -54,12 +54,15 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void Spark_LoadsFromResources_LogoUsesTheSameSpark()
+        public void Logo_IsTheFinalMark_AndDoesNotFallBackToTheSpark()
         {
             Assert.IsNotNull(Resources.Load<Texture2D>("Art/spark"));
             Assert.IsNotNull(Resources.Load<Texture2D>("Art/logo"));
-            CollectionAssert.AreEqual(File.ReadAllBytes(ArtFile("spark.png")), File.ReadAllBytes(ArtFile("logo.png")),
-                "logo.png is the Spark until a separate logo is delivered");
+            CollectionAssert.AreNotEqual(File.ReadAllBytes(ArtFile("spark.png")), File.ReadAllBytes(ArtFile("logo.png")),
+                "logo.png is the layered mark, not a copy of the simple Spark");
+            var library = Source("Scripts/UI/Art/ArtLibrary.cs");
+            StringAssert.DoesNotContain("FallbackOf", library);
+            StringAssert.DoesNotContain("\"logo\" ? \"spark\"", library);
         }
 
         [Test]
@@ -95,18 +98,24 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(expected, ArtLibrary.VariantFor(dp, dp));
 
         [Test]
-        public void Spark_ShownInEverySlotTheClientListed()
+        public void Logo_OnLargeSlots_SparkOnSmallIcons()
         {
-            var slots = new Dictionary<string, string>
-            {
-                { "Splash", "art--logo" }, { "Welcome", "art--logo" }, { "Language", "art--logo" },
-                { "ExploreInfo", "art--spark" }, { "ExploreHome", "art--spark" }, { "Home", "art--spark" },
-                { "SparksReward", "art--spark" }, { "Congratulations", "art--spark" },
-            };
-            foreach (var pair in slots)
-                StringAssert.Contains(pair.Value, Source($"UI/Resources/Screens/{pair.Key}.uxml"), pair.Key);
-            StringAssert.Contains("explore-info__signup-spark", Source("UI/Resources/Screens/ExploreInfo.uxml"), "the Sign Up button's Spark");
-            StringAssert.Contains("chip--sparks", Source("UI/Resources/Screens/Home.uxml"), "the 100 Sparks reserved chip");
+            foreach (var screen in new[] { "Splash", "Welcome", "Language", "Congratulations", "SparksReward", "Home", "ExploreHome", "ParentHome", "AgeGate" })
+                StringAssert.Contains("art--logo", Source($"UI/Resources/Screens/{screen}.uxml"), screen + " large mark");
+            var reward = Source("UI/Resources/Screens/SparksReward.uxml");
+            StringAssert.Contains("art--logo spark-hero__art", reward, "the big reward mark is the logo");
+            StringAssert.Contains("art--spark reward__title-icon", reward, "the title icon stays the simple Spark");
+            StringAssert.Contains("art--logo spark-hero__art", Source("UI/Resources/Screens/Congratulations.uxml"));
+
+            var home = Source("UI/Resources/Screens/Home.uxml");
+            StringAssert.Contains("art--spark chip__icon", home, "the reserved-Sparks chip");
+            StringAssert.Contains("chip--sparks", home);
+            var info = Source("UI/Resources/Screens/ExploreInfo.uxml");
+            StringAssert.Contains("art--spark explore-benefit__glyph", info, "Explore info list icon");
+            StringAssert.Contains("explore-info__signup-spark", info, "the Sign Up button's Spark");
+            StringAssert.Contains("art--spark spark-badge__art", Source("UI/Resources/Screens/ExploreHome.uxml"), "the banner icon");
+            StringAssert.Contains("new ArtElement(\"spark\", 0)", Source("Scripts/UI/Art/AmbientBackground.cs"), "loading");
+            StringAssert.Contains("new ArtElement(\"spark\", 0)", Source("Scripts/UI/Forms.cs"), "busy buttons");
             StringAssert.Contains("SmallSuffix", Source("Scripts/UI/Art/ArtLibrary.cs"));
         }
 

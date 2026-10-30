@@ -17,10 +17,8 @@ namespace SatsangSpark.UI
             var c = r.center;
             switch (key)
             {
-                case "logo":
-                    Circle(p, c, s * 0.5f, AnimationConfig.Peach);
-                    Ring(p, c, s * 0.5f, s * 0.035f, AnimationConfig.Gold);
-                    Lotus(p, c + new Vector2(0, s * 0.12f), s * 0.62f);
+                case "logo":   // stand-in only if logo.png is missing; the file is the layered Spark
+                    Spark(p, c, s * 0.5f);
                     break;
                 case "lotus":
                     Lotus(p, c + new Vector2(0, s * 0.18f), s * 0.9f);
@@ -31,7 +29,7 @@ namespace SatsangSpark.UI
                 case "petal":
                     Petal(p, c + new Vector2(0, s * 0.45f), s * 0.9f, s * 0.42f, 0f, AnimationConfig.GoldGlow);
                     break;
-                case "spark":   // the brand Spark (also the app emblem until logo.png arrives)
+                case "spark":   // simple Spark for small icons (chips, lists, buttons, loading)
                     Spark(p, c, s * 0.5f);
                     break;
                 case "ember":   // soft orange particle on navy screens

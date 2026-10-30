@@ -6,7 +6,7 @@
         <ui:VisualElement class="screen__content screen__content--brand reward__content">
             <ui:VisualElement name="reward-spark" class="spark-hero reward__spark">
                 <ui:VisualElement class="brand-glow" />
-                <ui:VisualElement name="reward-spark-art" class="art art--spark spark-hero__art" />
+                <ui:VisualElement name="reward-spark-art" class="art art--logo spark-hero__art" />
             </ui:VisualElement>
             <ui:Label name="reward-amount" class="reward__amount" />
             <ui:VisualElement class="reward__title-row">

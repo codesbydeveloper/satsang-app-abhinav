@@ -6,7 +6,7 @@
         <ui:VisualElement class="screen__content screen__content--brand congrats__content">
             <ui:VisualElement name="congrats-spark" class="spark-hero congrats__spark">
                 <ui:VisualElement class="brand-glow" />
-                <ui:VisualElement name="congrats-spark-art" class="art art--spark spark-hero__art" />
+                <ui:VisualElement name="congrats-spark-art" class="art art--logo spark-hero__art" />
             </ui:VisualElement>
             <ui:Label name="congrats-title" class="title text-center congrats__title" />
             <ui:VisualElement name="congrats-badge-slot" class="congrats__badge" />

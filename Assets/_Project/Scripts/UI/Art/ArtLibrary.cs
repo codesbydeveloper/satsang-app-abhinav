@@ -8,7 +8,8 @@ namespace SatsangSpark.UI
     /// Every image slot in the app. In UXML: &lt;ui:VisualElement class="art art--logo" /&gt;. If
     /// Assets/_Project/UI/Resources/Art/&lt;key&gt;.png exists it is shown (fit inside the slot); otherwise a vector
     /// placeholder is drawn (PlaceholderArt). So Om's artwork replaces a placeholder by dropping in one PNG with
-    /// the right name — no code or UXML change.
+    /// the right name — no code or UXML change. <c>logo</c> is the final layered mark (large slots only) and does
+    /// not fall back to <c>spark</c>, which stays the simple icon for chips, lists, buttons and loading.
     /// </summary>
     public static class ArtLibrary
     {
@@ -25,9 +26,6 @@ namespace SatsangSpark.UI
             "ember", "compass", "signup", "login", "chevron", "cloud", "phone", "trophy", "restore",
         };
 
-        /// <summary>Until Om delivers logo.png, the app emblem is the Spark (spark.png, or its placeholder).</summary>
-        static string FallbackOf(string key) => key == "logo" ? "spark" : null;
-
         public static string KeyOf(VisualElement el) =>
             el.GetClasses().FirstOrDefault(c => c.StartsWith(KeyPrefix))?.Substring(KeyPrefix.Length);
 
@@ -39,20 +37,17 @@ namespace SatsangSpark.UI
             el.userData = new ArtMarker();
             el.pickingMode = PickingMode.Ignore;
 
-            var loaded = key;
             var texture = Resources.Load<Texture2D>(ResourcesFolder + "/" + key);
-            var fallback = FallbackOf(key);
-            if (texture == null && fallback != null) texture = Resources.Load<Texture2D>(ResourcesFolder + "/" + (loaded = fallback));
             if (texture != null)
             {
                 el.style.backgroundImage = new StyleBackground(texture);
-                var small = Resources.Load<Texture2D>(ResourcesFolder + "/" + loaded + SmallSuffix);
-                var tiny = Resources.Load<Texture2D>(ResourcesFolder + "/" + loaded + TinySuffix);
+                var small = Resources.Load<Texture2D>(ResourcesFolder + "/" + key + SmallSuffix);
+                var tiny = Resources.Load<Texture2D>(ResourcesFolder + "/" + key + TinySuffix);
                 if (small != null || tiny != null) el.RegisterCallback<GeometryChangedEvent>(_ => UseSize(el, texture, small, tiny));
                 return;
             }
             el.AddToClassList("art--placeholder");
-            el.generateVisualContent += mgc => PlaceholderArt.Draw(fallback ?? key, mgc.painter2D, el.contentRect, Brand.IsNavy(el));
+            el.generateVisualContent += mgc => PlaceholderArt.Draw(key, mgc.painter2D, el.contentRect, Brand.IsNavy(el));
         }
 
         /// <summary>
