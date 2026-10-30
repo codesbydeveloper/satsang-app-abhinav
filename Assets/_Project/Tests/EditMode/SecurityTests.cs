@@ -141,7 +141,7 @@ namespace SatsangSpark.Tests
         [Test]
         public void SecureStorage_KnowsEveryKeyItHolds()
         {
-            CollectionAssert.AreEquivalent(new[] { SecureTokenStore.RefreshKey, ActivityTracker.StoreKey }, SecureStorage.Keys);
+            CollectionAssert.AreEquivalent(new[] { SecureTokenStore.RefreshKey, ActivityTracker.StoreKey, InstallId.Key }, SecureStorage.Keys);
         }
 
         [Test]

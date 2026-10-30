@@ -8,14 +8,16 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// "You've earned 100 Sparks!" — shown once, right after the email is verified (the server reserves the sign-up
     /// bonus then; it is credited when Sparks launch in Milestone 2). Navy brand: a big glowing, breathing Spark, the
-    /// amount counting up, a gentle celebration. The root screen (Back = Continue): Continue → the signed-in start
-    /// (Profile setup for an independent account, "Who is playing?" for a parent).
+    /// amount counting up, a gentle celebration. The root screen (Back = Continue): Continue → "Have a referral code?"
+    /// while the account may still apply one (<see cref="ReferralRules.OfferAfterReward"/>; client, 30 Oct 2026), then
+    /// the signed-in start (Profile setup for an independent account, "Who is playing?" for a parent). Offline or a
+    /// server error: straight to the signed-in start (a code can still be entered in Settings within 48 h).
     /// </summary>
     public class SparksRewardScreen : AppScreen
     {
         System.IDisposable breathing;
         Label amount;
-        bool celebrated;
+        bool celebrated, leaving;
 
         protected override string UxmlPath => "Screens/SparksReward";
 
@@ -46,7 +48,20 @@ namespace SatsangSpark.UI.Screens
             return true;
         }
 
-        void Continue() => App.ShowSignedInStart();
+        async void Continue()
+        {
+            if (leaving) return;
+            leaving = true;
+            ReferralView view = null;
+            try
+            {
+                using (App.Shell.Loading()) view = await App.Auth.GetReferral();
+            }
+            catch (SatsangSpark.Networking.ApiException) { /* offline / server: no referral step now */ }
+            if (IsDestroyed) return;
+            if (ReferralRules.OfferAfterReward(view)) App.Screens.ResetTo(ReferralScreen.AfterReward());
+            else App.ShowSignedInStart();
+        }
 
         /// <summary>The number as the argument of "reward.amount" (culture-independent digits).</summary>
         static string Amount(int n) => n.ToString(System.Globalization.CultureInfo.InvariantCulture);

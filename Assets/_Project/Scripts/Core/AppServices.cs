@@ -90,6 +90,9 @@ namespace SatsangSpark.Core
             catch (Exception e) { UnityEngine.Debug.LogException(e); }
         }
 
+        /// <summary>This installation's random id (secure storage), sent only with a referral code (Core/Referrals.cs).</summary>
+        public string InstallId { get; internal set; }
+
         /// <summary>Daily time of the active child profile (beats queued on the device, sent by AppBootstrap).</summary>
         public ActivityTracker Activity { get; internal set; }
 

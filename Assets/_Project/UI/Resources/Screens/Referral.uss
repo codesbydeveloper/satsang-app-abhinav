@@ -1,0 +1,40 @@
+/* "Have a referral code?" (Theme.uss has the shared form, button and chip styles). */
+.referral__logo {
+    width: 72px;
+    height: 72px;
+    align-self: center;
+    margin-bottom: var(--space-s);
+}
+
+.referral__done {
+    align-items: stretch;
+}
+
+.chip.referral__chip {
+    align-self: center;
+    margin: var(--space-m) 0;
+}
+
+/* "My referral code" */
+.referral__loading {
+    align-self: center;
+    margin: var(--space-l) 0;
+}
+
+.referral__code-card {
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.referral__code {
+    font-size: var(--font-title);
+    letter-spacing: 6px;
+    color: var(--color-text);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.referral__counts {
+    padding: var(--space-m);
+    margin-bottom: var(--space-m);
+}

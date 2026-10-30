@@ -14,7 +14,7 @@ namespace SatsangSpark.Networking
     }
 
     /// <summary>Milestone 1 account calls. Screens call this, never ApiClient directly.</summary>
-    public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi
+    public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi, SatsangSpark.Core.IReferralApi
     {
         readonly ApiClient api;
         public AuthResponse Current { get; private set; }
@@ -92,6 +92,13 @@ namespace SatsangSpark.Networking
         /// <summary>POST /me/explore-import: one batch of the Explore record (see Core/ExploreImport.cs).</summary>
         public Task<SatsangSpark.Core.ExploreImportResponse> ImportExplore(SatsangSpark.Core.ExploreImportRequest request) =>
             api.Post<SatsangSpark.Core.ExploreImportResponse>("/me/explore-import", request);
+
+        /// <summary>GET /me/referral: the account's own code, counts and the code it used (Core/Referrals.cs).</summary>
+        public Task<SatsangSpark.Core.ReferralView> GetReferral() => api.Get<SatsangSpark.Core.ReferralView>("/me/referral");
+
+        /// <summary>POST /me/referral/apply. The code is sent, never logged; deviceId is the random install id.</summary>
+        public Task<SatsangSpark.Core.ReferralApplyResponse> ApplyReferral(string code, string deviceId) =>
+            api.Post<SatsangSpark.Core.ReferralApplyResponse>("/me/referral/apply", new { code, deviceId });
 
         /// <summary>PATCH /profiles/{id} (avatar, language, mode). Keeps <see cref="Current"/> in step with the server.</summary>
         public async Task<ProfileView> UpdateProfile(long profileId, ProfilePatch patch)

@@ -1,0 +1,29 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Referral.uss" />
+    <!-- Settings "My referral code": the account's code, counts (no names), Share (behind the parental gate for a
+         parent account) and Copy. -->
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#my_referral.title" class="title text-center" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="loading" class="spark-loader referral__loading" />
+            <ui:Label name="load-error" text="#my_referral.unavailable" class="body text-center text-secondary" style="display: none;" />
+            <ui:Button name="retry" text="#common.try_again" class="btn btn--secondary" style="display: none;" />
+
+            <ui:VisualElement name="content" class="no-stagger" style="display: none;">
+                <ui:VisualElement class="card referral__code-card">
+                    <ui:Label name="code" class="referral__code" />
+                </ui:VisualElement>
+                <ui:Label name="explain" class="body text-center text-secondary" />
+                <ui:VisualElement class="card settings-group referral__counts">
+                    <ui:Label name="count-joined" class="body" />
+                    <ui:Label name="count-waiting" class="small text-secondary" />
+                </ui:VisualElement>
+                <ui:Button name="share" text="#my_referral.share" class="btn" />
+                <ui:Button name="copy" text="#my_referral.copy" class="btn btn--secondary" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

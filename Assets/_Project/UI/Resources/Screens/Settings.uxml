@@ -36,6 +36,19 @@
                 </ui:Button>
             </ui:VisualElement>
 
+            <!-- Referrals (account level): my code + Share; "Enter referral code" only within 48 h of signing up. -->
+            <ui:Label text="#settings.referrals" class="section-label" />
+            <ui:VisualElement class="card settings-group">
+                <ui:Button name="my-referral-row" class="settings-row">
+                    <ui:Label text="#settings.my_referral" class="settings-row__title" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+                <ui:Button name="enter-referral-row" class="settings-row settings-row--last" style="display: none;">
+                    <ui:Label text="#settings.enter_referral" class="settings-row__title" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+            </ui:VisualElement>
+
             <!-- Privacy Policy and Terms open in the browser behind the parental gate ("Ask a grown-up"). -->
             <ui:Label text="#settings.about" class="section-label" />
             <ui:VisualElement class="card settings-group">

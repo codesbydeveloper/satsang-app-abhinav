@@ -16,6 +16,7 @@ namespace SatsangSpark.UI.Screens
     public class SettingsScreen : AppScreen, IParentAreaScreen
     {
         Label languageValue, pathValue, countryValue;
+        Button myReferral, enterReferral;
         bool isParent;
 
         public bool ClosesWhenLocked => isParent;
@@ -71,6 +72,8 @@ namespace SatsangSpark.UI.Screens
             OnClick("privacy-row", () => App.Screens.Push(new ParentalGateScreen(() => OpenLink(AppLinks.PrivacyPolicy))));
             OnClick("terms-row", () => App.Screens.Push(new ParentalGateScreen(() => OpenLink(AppLinks.Terms))));
             OnClick("licenses-row", () => App.Screens.Push(new OpenSourceScreen()));
+            myReferral = OnClick("my-referral-row", () => App.Screens.Push(new MyReferralScreen()));
+            enterReferral = OnClick("enter-referral-row", () => App.Screens.Push(ReferralScreen.FromSettings()));
             OnClick("logout", LogOut);
             OnClick("delete-account", () => App.Screens.Push(new DeleteAccountScreen()));
             Loc.LanguageChanged += Refresh;
@@ -83,7 +86,23 @@ namespace SatsangSpark.UI.Screens
             App.Settings.ModeChanged -= Refresh;
         }
 
-        protected override void OnShow() => Refresh();
+        protected override void OnShow()
+        {
+            Refresh();
+            RefreshReferral();
+        }
+
+        /// <summary>"Enter referral code" only while the account may still apply one (GET /me/referral; hidden offline).</summary>
+        async void RefreshReferral()
+        {
+            ReferralView view = null;
+            try { view = await App.Auth.GetReferral(); }
+            catch (SatsangSpark.Networking.ApiException) { /* offline: the row stays hidden */ }
+            if (IsDestroyed) return;
+            bool show = ReferralRules.ShowsEnterRow(view);
+            enterReferral.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            myReferral.EnableInClassList("settings-row--last", !show);
+        }
 
         void Refresh()
         {

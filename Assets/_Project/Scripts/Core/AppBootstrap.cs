@@ -140,6 +140,7 @@ namespace SatsangSpark.Core
             settings.LanguageSaved += Context.Explore.SetLanguage;
             SecureStorage.MoveFromPlain(secure, prefs, ActivityTracker.StoreKey);
             Context.Activity = new ActivityTracker(new SecureKeyValueStore(secure), Context.Parent.SendBeats);
+            Context.InstallId = InstallId.Get(new SecureKeyValueStore(secure));   // referral abuse check only
             shell.Root.RegisterCallback<PointerDownEvent>(_ => Context.ParentLock.Touch(DateTime.UtcNow), TrickleDown.TrickleDown);
             Context.Screens = new ScreenManager(shell.ScreenLayer, Context);
             Context.ParentLock.Locked += () =>   // idle, background or leaving: parent-area screens close
