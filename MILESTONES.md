@@ -184,6 +184,18 @@
 - [x] (b) Minimal glow: large logos use a short rim (90% of the hero, opacity 0.4). Explore info icons, the Sparks and Explore chips, and the Explore banner use a very soft 4 px halo. Values live in Theme.uss and AnimationConfig
 - [ ] Phone check: final logo on Splash, Language, Welcome, Congratulations, Sparks reward and an empty state; simple Spark still on a chip, the Explore list and loading; glow is a short rim on the big logo and a faint halo on the list icons, chips and banner
 
+### Client changes 30 Oct 2026 (app `m1/startup-flow`, backend + admin `m1/client-30oct`)
+- [x] Glow (phone test 30 Oct): no solid disc anywhere; large logos get a very soft radial gradient (peak 0.25, smooth to 0); no glow behind the Explore compass; layered logo for Spark slots from 32 dp; disabled primary on navy = opaque faded orange `#E08F52` + white 60 %
+- [x] Explore setup: Nickname → Avatar → Path (Sanatan / Satsang cards) → Start, "Step X of 3"; the path is saved in the Explore profile
+- [x] Explore progress record (`ExploreProgress`, versioned): nickname, avatarId, path, language + Sparks / purchases / scores / progress lists, each entry with a unique transaction id (`IExploreProgressWriter` for Milestones 2–3); nothing personal
+- [x] Sign Up from Explore does not start over: Just me → Birthday → Your details → Email/password → Verify → 100 Sparks → Referral → Username (pre-filled with the nickname, live-checked) → Country → Language → Congratulations → Home; no Avatar / Path step. `POST /me/explore-import` after the profile is created; the Explore record is deleted only after success (retried at the next launch). Parent: "Use your Explore progress for your first child?" (Yes → pre-filled Add child + import into that child; No → kept on the device)
+- [x] Referral: "Have a referral code?" after the 100 Sparks (Apply code / Skip for now, "+25 Sparks reserved", friendly errors); Settings "Enter referral code" (within 48 h) and "My referral code" + Share (behind the parental gate for parent accounts and child profiles); en + gu
+- [x] "Step X of N" + progress dots on every sign-up / setup screen (Just me 11, from Explore 9, Parent 5, Explore setup 3, Add child 6); back arrow (top-left, 44 dp, light on navy) on Account type, Birthday, Your details, Email/password, Verify (asks "Leave without verifying?"), Referral, Profile setup, Path, Explore setup, Add child, Forgot password: the same as Android Back; none on root screens
+- [x] Login / codes checked: email codes only for the first verification, password reset and `EMAIL_NOT_VERIFIED`; a normal login never asks for one. Fixed: a login with Remember me off that needed verification was remembered anyway
+- [x] EditMode tests `ClientChangesTests` (plus the glow tests in `DesignMotionTests`); compiled for Editor / Android / iOS, pure logic run in a console harness. NUnit not yet run in the Unity Test Runner
+- [ ] Phone test of the whole 30 Oct list (en + gu); Unity Test Runner
+- [ ] Questions for Loyadham: which profile of a parent account gets the referral +25 / sign-up 100 Sparks in M2; `referral_max_per_referrer` (unlimited for now); Gujarati review of the new texts
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending
