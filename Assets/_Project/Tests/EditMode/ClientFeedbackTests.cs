@@ -29,10 +29,11 @@ namespace SatsangSpark.Tests
 
         // ---- (a) Official Spark ----
 
-        [TestCase("spark.png", 512)]
         [TestCase("logo.png", 1024)]
-        [TestCase("spark-small.png", 128)]
-        [TestCase("spark-tiny.png", 64)]
+        [TestCase("logo-256.png", 256)]
+        [TestCase("logo-128.png", 128)]
+        [TestCase("logo-64.png", 64)]
+        [TestCase("logo-48.png", 48)]
         public void Spark_ArtIsThere_SquareTransparentAndOpaqueInTheMiddle(string file, int size)
         {
             var path = ArtFile(file);
@@ -54,12 +55,12 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void Logo_IsTheFinalMark_AndDoesNotFallBackToTheSpark()
+        public void Logo_IsTheOnlyMark_TheOldSimpleSparkIsGone()
         {
-            Assert.IsNotNull(Resources.Load<Texture2D>("Art/spark"));
             Assert.IsNotNull(Resources.Load<Texture2D>("Art/logo"));
-            CollectionAssert.AreNotEqual(File.ReadAllBytes(ArtFile("spark.png")), File.ReadAllBytes(ArtFile("logo.png")),
-                "logo.png is the layered mark, not a copy of the simple Spark");
+            foreach (var old in new[] { "spark.png", "spark-small.png", "spark-tiny.png", "logo-small.png" })
+                Assert.IsFalse(File.Exists(ArtFile(old)), old + " removed (client, 31 Oct 2026)");
+            Assert.IsNull(Resources.Load<Texture2D>("Art/spark"));
             var library = Source("Scripts/UI/Art/ArtLibrary.cs");
             StringAssert.DoesNotContain("FallbackOf", library);
             StringAssert.DoesNotContain("\"logo\" ? \"spark\"", library);
@@ -104,7 +105,7 @@ namespace SatsangSpark.Tests
                 StringAssert.Contains("art--logo", Source($"UI/Resources/Screens/{screen}.uxml"), screen + " large mark");
             var reward = Source("UI/Resources/Screens/SparksReward.uxml");
             StringAssert.Contains("art--logo spark-hero__art", reward, "the big reward mark is the logo");
-            StringAssert.Contains("art--spark reward__title-icon", reward, "the title icon stays the simple Spark");
+            StringAssert.Contains("art--spark reward__title-icon", reward, "the title icon: a Spark slot, which shows the logo");
             StringAssert.Contains("art--logo spark-hero__art", Source("UI/Resources/Screens/Congratulations.uxml"));
 
             var home = Source("UI/Resources/Screens/Home.uxml");

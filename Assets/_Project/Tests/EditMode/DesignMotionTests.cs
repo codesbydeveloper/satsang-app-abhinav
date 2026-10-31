@@ -126,17 +126,28 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void SparkSlots_FromThirtyTwoDp_ShowTheLayeredLogo()
+        public void EverySparkSlot_ShowsTheLayeredLogo_FromASharpCopy()
         {
-            Assert.AreEqual("spark-tiny", ArtLibrary.SparkArtFor(18, 18));
-            Assert.AreEqual("spark-small", ArtLibrary.SparkArtFor(28, 28));
-            Assert.AreEqual("spark-small", ArtLibrary.SparkArtFor(31.9f, 31.9f));
-            Assert.AreEqual("logo-small", ArtLibrary.SparkArtFor(32, 32));
-            Assert.AreEqual("logo-small", ArtLibrary.SparkArtFor(40, 40), "the Sparks tile on Explore Home");
-            Assert.AreEqual("logo", ArtLibrary.SparkArtFor(56, 56));
+            Assert.AreEqual("logo-48", ArtLibrary.LogoArtFor(14, 14), "sparkles, tiny icons");
+            Assert.AreEqual("logo-48", ArtLibrary.LogoArtFor(16, 16));
+            Assert.AreEqual("logo-64", ArtLibrary.LogoArtFor(18, 18), "chips");
+            Assert.AreEqual("logo-128", ArtLibrary.LogoArtFor(22, 22), "busy button badge");
+            Assert.AreEqual("logo-128", ArtLibrary.LogoArtFor(28, 28), "Sign Up badge");
+            Assert.AreEqual("logo-128", ArtLibrary.LogoArtFor(40, 40), "the Sparks tile on Explore Home");
+            Assert.AreEqual("logo-256", ArtLibrary.LogoArtFor(64, 64), "the breathing loader");
+            Assert.AreEqual("logo", ArtLibrary.LogoArtFor(128, 128), "Splash / Welcome");
+            foreach (var px in ArtLibrary.LogoCopies)
+            {
+                float dp = px / ArtLibrary.PxPerDp - 0.01f;   // just inside the boundary (float rounding)
+                Assert.AreEqual("logo-" + px, ArtLibrary.LogoArtFor(dp, dp), "never blurry: at least PxPerDp pixels per dp");
+            }
             var art = Path.Combine(Application.dataPath, "_Project/UI/Resources/Art");
-            Assert.IsTrue(File.Exists(Path.Combine(art, "logo-small.png")), "128 px copy for 32–40 dp slots");
-            StringAssert.Contains("textureShape: 1", File.ReadAllText(Path.Combine(art, "logo-small.png.meta")), "2D, never a Cubemap");
+            foreach (var px in ArtLibrary.LogoCopies)
+                StringAssert.Contains("textureShape: 1", File.ReadAllText(Path.Combine(art, $"logo-{px}.png.meta")), "2D, never a Cubemap");
+            var library = File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Art/ArtLibrary.cs"));
+            StringAssert.Contains("if (key == SparkKey) key = LogoKey;", library, "a spark slot loads the logo");
+            StringAssert.DoesNotContain("case \"spark\"", File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Art/PlaceholderArt.cs")),
+                "no simple-Spark placeholder either");
         }
 
         [Test]

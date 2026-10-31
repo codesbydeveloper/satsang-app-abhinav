@@ -243,7 +243,7 @@ namespace SatsangSpark.Tests
         {
             var root = Load("Screens/SparksReward");
             Assert.IsTrue(root.Q("reward-spark-art").ClassListContains("art--logo"), "the large mark is the final logo");
-            Assert.IsTrue(root.Q(className: "reward__title-icon").ClassListContains("art--spark"), "the small icon stays the simple Spark");
+            Assert.IsTrue(root.Q(className: "reward__title-icon").ClassListContains("art--spark"), "a Spark slot (shows the layered logo)");
             Assert.IsNotNull(root.Q<Button>("continue-button"));
             StringAssert.Contains("ScreenLook.Navy", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/SparksRewardScreen.cs")));
             StringAssert.Contains("new SparksRewardScreen()", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/VerifyEmailScreen.cs")),

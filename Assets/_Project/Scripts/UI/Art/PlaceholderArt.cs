@@ -29,9 +29,6 @@ namespace SatsangSpark.UI
                 case "petal":
                     Petal(p, c + new Vector2(0, s * 0.45f), s * 0.9f, s * 0.42f, 0f, AnimationConfig.GoldGlow);
                     break;
-                case "spark":   // simple Spark for small icons (chips, lists, buttons, loading)
-                    Spark(p, c, s * 0.5f);
-                    break;
                 case "ember":   // soft orange particle on navy screens
                     for (int i = 4; i >= 1; i--)
                     {
