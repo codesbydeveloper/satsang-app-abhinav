@@ -7,7 +7,8 @@ namespace SatsangSpark.UI
 {
     /// <summary>
     /// Grid of the avatars from GET /avatars: 4 per row on phones, 6 on tablets / landscape (from the real width).
-    /// Exactly one can be selected: gold border + gold glow + a check that blooms in (like the choice cards).
+    /// Exactly one can be selected: a round gold ring + gold glow + a check that blooms in. No tile box or shadow behind
+    /// the avatars (the artwork has its own round frame).
     /// Reused by Profile setup (Part 6) and the parent's Add child screen (Part 8).
     /// UXML: an empty &lt;ui:VisualElement name="…" class="avatar-grid" /&gt;; the tiles are built here.
     /// </summary>
@@ -53,8 +54,7 @@ namespace SatsangSpark.UI
                 var id = a.id;
                 var tile = new Button { focusable = true };
                 tile.AddToClassList(TileClass);
-                ShadowLayer.Attach(tile);
-                ShadowLayer.Attach(tile, ShadowLayer.Kind.Glow);
+                ShadowLayer.Attach(tile, ShadowLayer.Kind.Glow);   // selected only; no shadow box behind the framed art
                 var image = new AvatarImage();
                 image.AddToClassList("avatar-tile__image");
                 image.Set(id, a.kind);

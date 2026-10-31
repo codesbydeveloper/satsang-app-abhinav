@@ -542,6 +542,48 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(StartScreen.Welcome, StartRoute.For(BootOutcome.LoggedOut, true, false, false));
         }
 
+        // ---- Avatars (31 Oct 2026): the 16 PNGs by id, nothing drawn behind them ----
+
+        [Test]
+        public void Avatars_AllSixteen_LoadByIdAsFramedArt()
+        {
+            for (int id = 1; id <= AvatarImage.Count; id++)
+            {
+                var file = Path.Combine(Project, $"UI/Resources/Art/avatars/{id}.png");
+                Assert.IsTrue(File.Exists(file), id + ".png");
+                StringAssert.Contains("textureShape: 1", File.ReadAllText(file + ".meta"), id + ": 2D, never a Cubemap");
+                var texture = Resources.Load<Texture2D>(AvatarImage.ResourcePath(id));
+                Assert.IsNotNull(texture, $"{id}: loads from Art/avatars (run `git lfs pull` if this fails)");
+                Assert.AreEqual(texture.width, texture.height, id + ": square");
+
+                var image = new AvatarImage();
+                image.Set(id);
+                Assert.IsFalse(image.ClassListContains(AvatarImage.PlaceholderClass), id + ": the artwork, not the placeholder");
+                Assert.AreSame(texture, image.style.backgroundImage.value.texture);
+                Assert.AreEqual(DisplayStyle.None, image.Q<Label>(className: "avatar__number").style.display.value, id + ": no number");
+            }
+        }
+
+        [Test]
+        public void Avatars_NoExtraCircleBehindThem()
+        {
+            var theme = Source("UI/Styles/Theme.uss");
+            var avatar = Regex.Match(theme, @"\n\.avatar \{([^}]*)\}").Groups[1].Value;
+            StringAssert.DoesNotContain("border-radius", avatar, "the art is not clipped to a second circle");
+            StringAssert.DoesNotContain("background-color", avatar);
+            var tile = Regex.Match(theme, @"\.unity-button\.avatar-tile,[^{]*\{([^}]*)\}").Groups[1].Value;
+            StringAssert.Contains("background-color: var(--color-transparent)", tile, "no box behind the art");
+
+            var grid = new VisualElement();
+            var picker = new AvatarPicker(grid);
+            picker.SetAvatars(Enumerable.Range(1, AvatarImage.Count).Select(id => new SatsangSpark.Networking.AvatarView { id = id }).ToList());
+            foreach (var t in grid.Query(className: AvatarPicker.TileClass).ToList())
+            {
+                var layers = t.Children().Where(c => c.ClassListContains(ShadowLayer.ClassName)).ToList();
+                Assert.IsTrue(layers.All(l => l.ClassListContains(ShadowLayer.GlowClassName)), "only the selection glow, no shadow");
+            }
+        }
+
         // ---- Texts and logs ----
 
         [Test]

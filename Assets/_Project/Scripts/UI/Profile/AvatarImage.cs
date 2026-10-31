@@ -4,10 +4,11 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI
 {
     /// <summary>
-    /// One of the 16 fixed avatars (contract: 10 animal, 6 human), as a circle. Shows Om's artwork from
-    /// Assets/_Project/UI/Resources/Art/avatars/&lt;avatarId&gt;.png when it exists (1.png … 16.png, the ids of GET /avatars);
-    /// otherwise a themed vector placeholder (animal or human silhouette) with the avatar number. Id 0 = nothing
-    /// chosen yet (an empty peach circle). Size comes from USS (class "avatar") or the constructor.
+    /// One of the 16 fixed avatars. Shows the artwork from Assets/_Project/UI/Resources/Art/avatars/&lt;avatarId&gt;.png
+    /// (1.png … 16.png, the ids of GET /avatars), as delivered: each PNG has its own round frame, so nothing is drawn
+    /// or clipped behind it. Only when a PNG is missing: a themed vector placeholder disc (animal or human silhouette)
+    /// with the avatar number. Id 0 = nothing chosen yet (an empty peach circle). Size comes from USS (class "avatar")
+    /// or the constructor.
     /// </summary>
     public sealed class AvatarImage : VisualElement
     {

@@ -182,6 +182,6 @@ Style: calm, graceful, peaceful, warm, "a temple at sunrise". Premium and modern
 | `lock` | Parent area / PIN padlock: buttons 22, PIN screen 56, Forgot PIN 72 | 288 × 288 |
 | `settings` | Settings gear on Home 26 (in a 48 tap target) | 112 × 112 (calm line icon, deep brown / secondary) |
 | `farewell` | Farewell screen after account deletion 104 | 416 × 416 (gentle, not sad) |
-| `avatars/1` … `avatars/16` | The 16 fixed avatars (`Art/avatars/<avatarId>.png`; 1–10 animal, 11–16 human, ids from GET /avatars): grid tile ~70–85, Home 72, preview 120 | 512 × 512 each, circular composition (shown in a circle), full-bleed or transparent background, no text |
+| `avatars/1` … `avatars/16` | The 16 fixed avatars (`Art/avatars/<avatarId>.png`, ids from GET /avatars), **delivered 31 Oct 2026** (512 px, each with its own round gold frame: the app draws no circle, box or shadow behind them and does not clip them). The delivered set is 8 people (1–8) + 8 devotional symbols (9–16), not the contract's 10 animal / 6 human: open question for Loyadham. Grid tile ~70–85, Home 72, preview 120 | 512 × 512 each, circular composition, no text |
 
 Also needed from Om (not slots yet): app icon (Android adaptive icon 432 × 432 foreground + background layers, Play Store 512 × 512; iOS 1024 × 1024 without alpha), Android 12+ splash icon 1152 × 1152 (centre 768 safe zone), an optional subtle cream background pattern (tileable 512 × 512, low contrast), and exact hex codes for the palette.

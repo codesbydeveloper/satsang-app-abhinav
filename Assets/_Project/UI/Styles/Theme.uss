@@ -1249,13 +1249,13 @@
 
 /* ---------- Profiles (Part 6; reused by Add child in Part 8) ---------- */
 
-/* Avatar circle (AvatarImage): Om's PNG from Resources/Art/avatars/<id>.png, or a vector placeholder + number. */
+/* Avatar (AvatarImage): the PNG from Resources/Art/avatars/<id>.png (each has its own round gold frame, so nothing is
+   drawn or clipped behind it), or a vector placeholder disc + number when the PNG is missing. */
 .avatar {
     width: 64px;
     height: 64px;
     flex-shrink: 0;
     align-self: center;
-    border-radius: var(--radius-circle);
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
@@ -1289,10 +1289,10 @@
 .unity-button.avatar-tile:hover:active {
     margin: 0;
     padding: 6px;
-    border-radius: var(--radius-card);
+    border-radius: var(--radius-circle);          /* no box behind the art; the selected ring and glow hug it */
     border-width: 2px;
     border-color: var(--color-transparent);
-    background-color: var(--color-surface);
+    background-color: var(--color-transparent);
     align-items: center;
     justify-content: center;
     transition-property: scale, border-color;
