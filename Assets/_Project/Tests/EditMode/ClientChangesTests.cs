@@ -1,0 +1,472 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using SatsangSpark.Core;
+using SatsangSpark.Localization;
+using SatsangSpark.Networking;
+using SatsangSpark.UI;
+using SatsangSpark.UI.Screens;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SatsangSpark.Tests
+{
+    /// <summary>
+    /// Client changes of 30 Oct 2026 (chunks 1–10): disabled orange on navy, Explore path, Explore import, Sign Up
+    /// from Explore (prefilled username, skipped steps), referral rules, "Step X of N" per flow, back arrows, Login /
+    /// verification and Remember me, texts in en + gu, nothing personal in logs. Glow and layered logo: DesignMotionTests.
+    /// </summary>
+    public class ClientChangesTests
+    {
+        static readonly DateTime Now = new DateTime(2026, 10, 30, 12, 0, 0, DateTimeKind.Utc);
+
+        static string Project => Path.Combine(Application.dataPath, "_Project");
+        static string Source(string relative) => File.ReadAllText(Path.Combine(Project, relative));
+
+        static Dictionary<string, string> LocFile(string lang) =>
+            JObject.Parse(Source($"Localization/{lang}.json")).Properties().ToDictionary(p => p.Name, p => (string)p.Value);
+
+        [SetUp]
+        public void SetUp()
+        {
+            Loc.Load(Loc.English, "{}");
+            Loc.Load(Loc.Gujarati, "{}");
+        }
+
+        [TearDown]
+        public void TearDown() => Loc.Reset();
+
+        static VisualElement Load(string path)
+        {
+            var tree = Resources.Load<VisualTreeAsset>(path);
+            Assert.IsNotNull(tree, path);
+            return tree.Instantiate();
+        }
+
+        static ExploreStore NewExplore(out MemoryStore device)
+        {
+            device = new MemoryStore();
+            var store = new ExploreStore(device);
+            store.Create("RadhaPlays", 3, Loc.English, Now, UserSettings.Sanatan);
+            return store;
+        }
+
+        // ---- Chunk 1: disabled primary on navy ----
+
+        [Test]
+        public void DisabledPrimaryOnNavy_IsALightOrange_NeverBrown()
+        {
+            var theme = Source("UI/Styles/Theme.uss");
+            var hex = Regex.Match(theme, @"--color-disabled-on-navy:\s*(#[0-9A-Fa-f]{6})").Groups[1].Value;
+            Assert.IsTrue(ColorUtility.TryParseHtmlString(hex, out var c), "an opaque hex colour, not a translucent fill");
+            Color.RGBToHSV(c, out float h, out float s, out float v);
+            Assert.That(h * 360f, Is.InRange(15f, 40f), "orange hue");
+            Assert.Greater(v, 0.8f, "bright: brown is a dark orange");
+            Assert.That(s, Is.InRange(0.3f, 0.8f), "faded, not the full brand orange");
+        }
+
+        // ---- Chunk 2: Explore path ----
+
+        [Test]
+        public void ExploreSetup_HasThePathStep_WithBothPaths()
+        {
+            var root = Load("Screens/ExploreSetup");
+            var path = root.Q("step-path");
+            Assert.IsNotNull(path);
+            Assert.IsNotNull(path.Q<Button>("choice-sanatan"));
+            Assert.IsNotNull(path.Q<Button>("choice-satsang"));
+            Assert.IsNotNull(root.Q<Label>("step-label-3"));
+            Assert.AreEqual(3, SignupProgress.Count(SignupFlow.ExploreSetup));
+            CollectionAssert.AreEqual(new[] { SignupStep.Username, SignupStep.Avatar, SignupStep.Path }, SignupProgress.Steps(SignupFlow.ExploreSetup));
+        }
+
+        [Test]
+        public void ExploreProfile_SavesThePath_SatsangWhenMissing()
+        {
+            var device = new MemoryStore();
+            new ExploreStore(device).Create("RadhaPlays", 3, Loc.English, Now, UserSettings.Sanatan);
+            Assert.AreEqual(UserSettings.Sanatan, new ExploreStore(device).Current.mode, "survives a restart");
+
+            var other = new ExploreStore(new MemoryStore());
+            other.Create("RadhaPlays", 3, Loc.English, Now, "something-else");
+            Assert.AreEqual(UserSettings.Satsang, other.Current.mode);
+        }
+
+        // ---- Chunks 3 + 4: Explore record and import ----
+
+        sealed class FakeImportApi : IExploreImportApi
+        {
+            public readonly List<ExploreImportRequest> Sent = new List<ExploreImportRequest>();
+            public ApiException Fail;
+
+            public Task<ExploreImportResponse> ImportExplore(ExploreImportRequest request)
+            {
+                Sent.Add(request);
+                if (Fail != null) return Task.FromException<ExploreImportResponse>(Fail);
+                return Task.FromResult(new ExploreImportResponse { imported = request.Count });
+            }
+        }
+
+        static IEnumerable<string> TxIds(IEnumerable<ExploreImportRequest> sent) =>
+            sent.SelectMany(r => r.sparks.Select(e => e.txId).Concat(r.purchases.Select(e => e.txId))
+                .Concat(r.scores.Select(e => e.txId)).Concat(r.progress.Select(e => e.txId)));
+
+        [Test]
+        public void ExploreRecord_EveryEntryHasItsOwnTransactionId()
+        {
+            var store = NewExplore(out _);
+            var ids = new[]
+            {
+                store.AddSparks(10, "quiz_correct", Now), store.AddSparks(10, "quiz_correct", Now),
+                store.AddPurchase("item_1", 50, Now), store.AddScore("quiz", "q1", 7, Now), store.AddProgress("learn", "l1", 100, Now),
+            };
+            Assert.AreEqual(ids.Length, ids.Distinct().Count());
+            Assert.IsTrue(ids.All(id => Guid.TryParse(id, out _)), "UUIDs, as the server expects");
+            Assert.AreEqual(ExploreProgress.CurrentVersion, store.Current.version);
+        }
+
+        [Test]
+        public void ExploreImport_Retry_SendsTheSameTransactionIds_AndKeepsTheRecordUntilSuccess()
+        {
+            var store = NewExplore(out _);
+            store.AddSparks(10, "quiz_correct", Now);
+            store.AddScore("quiz", "q1", 7, Now);
+            store.MarkImport(42, null);
+
+            var api = new FakeImportApi { Fail = new ApiException(0, "NETWORK", "offline") };
+            Assert.AreEqual(ExploreImportResult.Retry, ExploreImporter.Run(api, store).Result);
+            Assert.IsTrue(store.Exists, "kept: tried again on the next launch");
+            var first = TxIds(api.Sent).ToList();
+
+            api.Sent.Clear();
+            api.Fail = null;
+            Assert.AreEqual(ExploreImportResult.Done, ExploreImporter.Run(api, store).Result);
+            CollectionAssert.AreEqual(first, TxIds(api.Sent).ToList(), "same ids: the server counts a retry as duplicates");
+            Assert.IsFalse(store.Exists, "deleted only after success");
+        }
+
+        [Test]
+        public void ExploreImport_ServerRefusal_KeepsThePlainExploreProfile()
+        {
+            var store = NewExplore(out _);
+            store.MarkImport(42, null);
+            var api = new FakeImportApi { Fail = new ApiException(409, "EXPLORE_ALREADY_IMPORTED", "x") };
+            Assert.AreEqual(ExploreImportResult.Refused, ExploreImporter.Run(api, store).Result);
+            Assert.IsTrue(store.Exists);
+            Assert.IsNull(store.Current.importAccountId, "no import target any more: not retried");
+            Assert.AreEqual(ExploreImportResult.Retry, ExploreImporter.Classify(new ApiException(503, "X", "x")));
+            Assert.AreEqual(ExploreImportResult.Retry, ExploreImporter.Classify(new ApiException(403, "PARENT_MODE_REQUIRED", "x")));
+        }
+
+        [Test]
+        public void ExploreImport_Batches_KeepEveryEntryOnce_AvatarAndPathOnlyInTheFirst()
+        {
+            var store = NewExplore(out _);
+            for (int i = 0; i < ExploreImporter.MaxPerRequest + 5; i++) store.AddSparks(1, "quiz_correct", Now);
+            var batches = ExploreImporter.Batches(store.Current, 7);
+            Assert.AreEqual(2, batches.Count);
+            Assert.IsTrue(batches.All(b => b.Count <= ExploreImporter.MaxPerRequest && b.profileId == 7));
+            Assert.AreEqual(3, batches[0].avatarId);
+            Assert.AreEqual(UserSettings.Sanatan, batches[0].mode);
+            Assert.IsNull(batches[1].avatarId);
+            Assert.IsNull(batches[1].mode);
+            var ids = TxIds(batches).ToList();
+            Assert.AreEqual(ExploreImporter.MaxPerRequest + 5, ids.Distinct().Count());
+            Assert.AreEqual(1, ExploreImporter.Batches(NewExplore(out _).Current, null).Count, "always one request (avatar + path)");
+        }
+
+        // ---- Chunk 5: Sign Up from Explore ----
+
+        [Test]
+        public void SignUpFromExplore_PrefillsTheNickname_AsTheUsername()
+        {
+            var store = NewExplore(out _);
+            var handover = ExploreHandoverFlow.AfterSignIn(store, 42, independentAccount: true, needsProfileSetup: true, parentWithoutChildren: false);
+            Assert.IsNotNull(handover);
+            Assert.AreEqual("RadhaPlays", ExploreHandoverFlow.SuggestedUsername(handover));
+            Assert.IsTrue(store.Exists, "kept until the import succeeded");
+            Assert.IsNull(ExploreHandoverFlow.SuggestedUsername(new ExploreHandover { SuggestedUsername = "a" }), "invalid: empty field");
+            StringAssert.Contains("ExploreHandoverFlow.SuggestedUsername", Source("Scripts/UI/Screens/ProfileSetupScreen.cs"));
+        }
+
+        [Test]
+        public void SignUpFromExplore_SkipsAvatarAndPath()
+        {
+            CollectionAssert.AreEqual(new[] { SetupStep.Username, SetupStep.Country, SetupStep.Language }, ProfileSetupFlow.OrderFor(true));
+            CollectionAssert.DoesNotContain(SignupProgress.Steps(SignupFlow.JustMeFromExplore), SignupStep.Avatar);
+            CollectionAssert.DoesNotContain(SignupProgress.Steps(SignupFlow.JustMeFromExplore), SignupStep.Path);
+            Assert.IsNull(ProfileSetupFlow.Next(SetupStep.Language, fromExplore: true), "the profile is created after Language");
+            Assert.AreEqual(UserSettings.Sanatan, ProfileSetupScreen.ExploreSetupPath(new ExploreHandover { Mode = UserSettings.Sanatan }));
+            Assert.AreEqual(UserSettings.Satsang, ProfileSetupScreen.ExploreSetupPath(null));
+        }
+
+        [Test]
+        public void ParentSignUp_IsOfferedTheExploreProgress_OnlyOnce()
+        {
+            var store = NewExplore(out _);
+            Assert.IsTrue(ExploreHandoverFlow.OfferToParent(store.Current, 42, children: 0));
+            Assert.IsFalse(ExploreHandoverFlow.OfferToParent(store.Current, 42, children: 1));
+            store.DeclineFor(42);
+            Assert.IsFalse(ExploreHandoverFlow.OfferToParent(store.Current, 42, children: 0), "No: not asked again");
+            Assert.IsTrue(store.Exists, "No keeps it on the device");
+        }
+
+        // ---- Chunks 6 + 7: referral rules (the server decides; tests in the backend's referrals.test.js) ----
+
+        [TestCase("ABC234", true)]
+        [TestCase("abc-234", true)]
+        [TestCase(" abc 234 ", true)]
+        [TestCase("ABC230", false)]   // 0
+        [TestCase("ABCO23", false)]   // O
+        [TestCase("ABC231", false)]   // 1
+        [TestCase("ABCI23", false)]   // I
+        [TestCase("ABC23", false)]
+        [TestCase("ABC2345", false)]
+        [TestCase(null, false)]
+        public void ReferralCode_Format(string typed, bool ok) => Assert.AreEqual(ok, ReferralRules.IsWellFormed(typed));
+
+        [Test]
+        public void Referral_OnlyWhileTheServerAllows_48hWindowAndOneCode()
+        {
+            var open = new ReferralView { canApply = true, windowHours = 48 };
+            var closed = new ReferralView { canApply = false, windowHours = 48, applied = new ReferralUsed { sparks = 25 } };
+            Assert.IsTrue(ReferralRules.OfferAfterReward(open));
+            Assert.IsTrue(ReferralRules.ShowsEnterRow(open));
+            Assert.IsFalse(ReferralRules.OfferAfterReward(closed), "after 48 h or once a code was used");
+            Assert.IsFalse(ReferralRules.ShowsEnterRow(closed));
+            Assert.IsFalse(ReferralRules.ShowsEnterRow(null), "offline: no row");
+            Assert.IsTrue(ReferralRules.ClosesTheOffer(new ApiException(409, "ALREADY_APPLIED", "x")));
+            Assert.IsTrue(ReferralRules.ClosesTheOffer(new ApiException(400, "WINDOW_EXPIRED", "x")));
+            Assert.IsFalse(ReferralRules.ClosesTheOffer(new ApiException(400, "INVALID_CODE", "x")), "a typo can be fixed");
+            Assert.IsFalse(ReferralRules.ClosesTheOffer(new ApiException(400, "SELF_REFERRAL", "x")));
+        }
+
+        [Test]
+        public void Referral_EveryErrorHasAFriendlyText_InEnglishAndGujarati()
+        {
+            var en = LocFile("en");
+            var gu = LocFile("gu");
+            var expected = new Dictionary<string, string>
+            {
+                ["INVALID_CODE"] = "referral.error.invalid",
+                ["SELF_REFERRAL"] = "referral.error.self",
+                ["ALREADY_APPLIED"] = "referral.error.already",
+                ["WINDOW_EXPIRED"] = "referral.error.expired",
+                ["REFERRER_LIMIT"] = "referral.error.limit",
+            };
+            foreach (var pair in expected)
+            {
+                var key = ReferralRules.ErrorKey(new ApiException(400, pair.Key, "server text"));
+                Assert.AreEqual(pair.Value, key, pair.Key);
+                Assert.IsTrue(en.ContainsKey(key) && gu.ContainsKey(key), key + " in en + gu");
+            }
+            var offline = ReferralRules.ErrorKey(new ApiException(0, "NETWORK", "x"));
+            Assert.IsTrue(en.ContainsKey(offline) && gu.ContainsKey(offline), offline);
+        }
+
+        [Test]
+        public void Referral_ShareIsBehindTheGate_ForChildrenAndParents()
+        {
+            Assert.IsTrue(ReferralRules.ShareNeedsGate(isParentAccount: true, childProfileActive: false));
+            Assert.IsTrue(ReferralRules.ShareNeedsGate(isParentAccount: false, childProfileActive: true));
+            Assert.IsFalse(ReferralRules.ShareNeedsGate(isParentAccount: false, childProfileActive: false));
+        }
+
+        // ---- Chunk 9: "Step X of N" and back arrows ----
+
+        [TestCase(SignupFlow.JustMe, 11)]
+        [TestCase(SignupFlow.JustMeFromExplore, 9)]
+        [TestCase(SignupFlow.Parent, 5)]
+        [TestCase(SignupFlow.ExploreSetup, 3)]
+        [TestCase(SignupFlow.AddChild, 6)]
+        public void StepCount_PerFlow(SignupFlow flow, int count)
+        {
+            Assert.AreEqual(count, SignupProgress.Count(flow));
+            Assert.AreEqual(count, SignupProgress.Steps(flow).Distinct().Count(), "each step once");
+        }
+
+        [Test]
+        public void StepNumbers_FollowTheFlow()
+        {
+            Assert.AreEqual(1, SignupProgress.Number(SignupFlow.JustMe, SignupStep.AccountType));
+            Assert.AreEqual(2, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Birthday));
+            Assert.AreEqual(5, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Verify));
+            Assert.AreEqual(11, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Path));
+            Assert.AreEqual(9, SignupProgress.Number(SignupFlow.JustMeFromExplore, SignupStep.Language));
+            Assert.AreEqual(0, SignupProgress.Number(SignupFlow.Parent, SignupStep.Birthday), "a parent has no birthday step");
+            Assert.AreEqual(0, SignupProgress.Number(SignupFlow.JustMeFromExplore, SignupStep.Avatar), "nothing shown");
+            Assert.AreEqual(SignupFlow.Parent, SignupProgress.ForAccount("parent", exploreOnDevice: true));
+            Assert.AreEqual(SignupFlow.JustMeFromExplore, SignupProgress.ForAccount("adult", exploreOnDevice: true));
+            Assert.AreEqual(SignupFlow.JustMe, SignupProgress.ForAccount(null, exploreOnDevice: false));
+            foreach (var step in ProfileSetupFlow.Order)
+                Assert.Greater(SignupProgress.Number(SignupFlow.JustMe, ProfileSetupScreen.ToSignupStep(step)), 0, step.ToString());
+        }
+
+        [Test]
+        public void StepDots_DoneCurrentAndLater()
+        {
+            var row = StepIndicator.Dots(3, 5);
+            Assert.AreEqual(5, row.childCount);
+            Assert.AreEqual(2, row.Children().Count(d => d.ClassListContains(StepIndicator.DoneClass)));
+            Assert.IsTrue(row[2].ClassListContains(StepIndicator.CurrentClass));
+            Assert.AreEqual(1, row.Children().Count(d => d.ClassListContains(StepIndicator.CurrentClass)));
+            Assert.AreEqual(PickingMode.Ignore, row.pickingMode, "never takes a tap");
+
+            var parent = new VisualElement();
+            var label = new Label();
+            parent.Add(label);
+            StepIndicator.Attach(label, 1, 3);
+            StepIndicator.Attach(label, 2, 3);
+            Assert.AreEqual(2, parent.childCount, "replaced, never doubled");
+            StepIndicator.Remove(label);
+            Assert.AreEqual(1, parent.childCount);
+        }
+
+        static readonly string[] ScreensWithBackArrow =
+        {
+            "RegisterTypeScreen", "BirthdayScreen", "DetailsScreen", "RegisterScreen", "VerifyEmailScreen", "ReferralScreen",
+            "ProfileSetupScreen", "ExploreSetupScreen", "AddChildScreen", "ForgotPasswordScreen",
+        };
+
+        static readonly string[] RootScreens = { "WelcomeScreen", "HomeScreen", "ExploreHomeScreen", "ParentHomeScreen", "SplashScreen" };
+
+        [Test]
+        public void BackArrow_OnEverySignUpAndSetupStep_NotOnRootScreens()
+        {
+            foreach (var name in ScreensWithBackArrow)
+                StringAssert.Contains("public override bool ShowsBackArrow => true;", Source($"Scripts/UI/Screens/{name}.cs"), name);
+            StringAssert.Contains("ShowsBackArrow => newProfile != null", Source("Scripts/UI/Screens/ModeScreen.cs"), "Mode: only as a setup step");
+            foreach (var name in RootScreens)
+            {
+                var file = Path.Combine(Project, $"Scripts/UI/Screens/{name}.cs");
+                if (File.Exists(file)) StringAssert.DoesNotContain("ShowsBackArrow", File.ReadAllText(file), name);
+            }
+            var screen = Source("Scripts/UI/AppScreen.cs");
+            StringAssert.Contains("public virtual bool ShowsBackArrow => false;", screen);
+            StringAssert.Contains("App.Screens.Back();", screen, "the arrow = Android Back (the screen's OnBack first)");
+        }
+
+        [Test]
+        public void BackArrow_SitsInEveryNavyHeader_OrAtTheTopLeft()
+        {
+            var withHeaders = new VisualElement();
+            for (int i = 0; i < 2; i++)
+            {
+                var header = new VisualElement();
+                header.AddToClassList("brand-header");
+                withHeaders.Add(header);
+            }
+            BackArrow.AttachTo(withHeaders, () => { });
+            foreach (var header in withHeaders.Children())
+            {
+                var arrow = header.Q<Button>(className: BackArrow.ArrowClass);
+                Assert.IsNotNull(arrow, "one per step header");
+                Assert.IsTrue(arrow.ClassListContains(BackArrow.LightClass), "light on navy");
+                Assert.IsFalse(arrow.focusable, "never steals the keyboard focus");
+            }
+
+            var plain = new VisualElement();
+            BackArrow.AttachTo(plain, () => { });
+            Assert.IsTrue(plain.ClassListContains(BackArrow.ScreenClass), "the content moves below the arrow");
+            Assert.IsNotNull(plain.Q<Button>(className: BackArrow.ArrowClass));
+
+            var theme = Source("UI/Styles/Theme.uss");
+            var rule = Regex.Match(theme, @"\.unity-button\.back-arrow,[^{]*\{([^}]*)\}").Groups[1].Value;
+            StringAssert.Contains("width: 44px", rule, "44 dp tap area");
+            StringAssert.Contains("height: 44px", rule);
+        }
+
+        [Test]
+        public void VerifyEmail_BackAndArrow_AskBeforeLeaving()
+        {
+            var verify = Source("Scripts/UI/Screens/VerifyEmailScreen.cs");
+            StringAssert.Contains("AskToLeave();", verify);
+            StringAssert.Contains("verify.leave_title", verify);
+        }
+
+        // ---- Chunk 10: Login / email codes / Remember me ----
+
+        [Test]
+        public void NormalLogin_NeverAsksForACode()
+        {
+            var login = Source("Scripts/UI/Screens/LoginScreen.cs");
+            Assert.AreEqual(1, Regex.Matches(login, @"new VerifyEmailScreen\(").Count, "only for EMAIL_NOT_VERIFIED");
+            StringAssert.Contains("if (e.Code == \"EMAIL_NOT_VERIFIED\")", login);
+            StringAssert.Contains("App.ShowSignedInStart();", login, "success goes straight in");
+            var screens = Directory.GetFiles(Path.Combine(Project, "Scripts/UI/Screens"), "*.cs")
+                .Where(f => File.ReadAllText(f).Contains("new VerifyEmailScreen("))
+                .Select(Path.GetFileNameWithoutExtension).OrderBy(n => n).ToArray();
+            CollectionAssert.AreEqual(new[] { "LoginScreen", "RegisterScreen" }, screens, "codes: first verification (and reset, its own screen)");
+        }
+
+        [Test]
+        public void RememberMe_Off_AlsoAfterALoginThatNeededVerification()
+        {
+            Assert.IsTrue(new VerifyEmailScreen("a@b.co").Remember, "sign-up verification remembers");
+            Assert.IsFalse(new VerifyEmailScreen("a@b.co", remember: false).Remember);
+            StringAssert.Contains("new VerifyEmailScreen(address, remember: keep)", Source("Scripts/UI/Screens/LoginScreen.cs"));
+            StringAssert.Contains("App.Auth.VerifyEmail(email, value, remember)", Source("Scripts/UI/Screens/VerifyEmailScreen.cs"));
+            StringAssert.DoesNotContain("remember: true));", Source("Scripts/Networking/AuthService.cs"), "VerifyEmail takes the choice");
+        }
+
+        [Test]
+        public void RememberMe_OnResumes_OffOpensWelcome()
+        {
+            var secure = new MemorySecureStore();
+            new SecureTokenStore(secure) { Persist = true, RefreshToken = "r1" };
+            Assert.AreEqual("r1", new SecureTokenStore(secure).RefreshToken, "on: the next start resumes");
+            Assert.AreEqual(StartScreen.Home, StartRoute.For(BootOutcome.LoggedIn, true, false, false));
+            Assert.AreEqual(StartScreen.ParentHome, StartRoute.For(BootOutcome.LoggedIn, true, false, false, isParentArea: true),
+                "a parent: Who is playing?");
+
+            var off = new MemorySecureStore();
+            new SecureTokenStore(off) { Persist = false, RefreshToken = "r1" };
+            Assert.IsNull(new SecureTokenStore(off).RefreshToken, "off: nothing to resume");
+            Assert.AreEqual(StartScreen.Welcome, StartRoute.For(BootOutcome.LoggedOut, true, false, false));
+        }
+
+        // ---- Texts and logs ----
+
+        [Test]
+        public void NewTexts_ExistInEnglishAndGujarati()
+        {
+            var en = LocFile("en");
+            var gu = LocFile("gu");
+            foreach (var key in new[] { "common.back", "profile_setup.step", "verify.leave_title", "verify.leave_message" })
+                Assert.IsTrue(en.ContainsKey(key) && gu.ContainsKey(key), key);
+            var referral = en.Keys.Where(k => k.StartsWith("referral.")).ToList();
+            Assert.IsNotEmpty(referral);
+            foreach (var key in referral)
+                Assert.IsTrue(gu.ContainsKey(key) && !string.IsNullOrWhiteSpace(gu[key]), key + " in gu");
+            Assert.That(en["profile_setup.step"], Does.Contain("{0}").And.Contain("{1}"));
+        }
+
+        [Test]
+        public void Logs_NeverContainCodesNicknamesOrPersonalData()
+        {
+            var files = new[]
+            {
+                "Scripts/Core/Referrals.cs", "Scripts/Core/ExploreImport.cs", "Scripts/Core/ExploreStore.cs", "Scripts/Core/SignupProgress.cs",
+                "Scripts/UI/Screens/ReferralScreen.cs", "Scripts/UI/Screens/ExploreSetupScreen.cs", "Scripts/UI/Screens/LoginScreen.cs",
+                "Scripts/UI/Screens/VerifyEmailScreen.cs", "Scripts/UI/Screens/ProfileSetupScreen.cs", "Scripts/UI/StepIndicator.cs",
+            };
+            var log = new Regex(@"(Debug\.Log\w*|BootLog\.\w+)\(([^;]*)\);");
+            var personal = new Regex(@"code|nickname|email|address|password|username|txId|deviceId|InstallId|dob|firstName|lastName", RegexOptions.IgnoreCase);
+            foreach (var file in files)
+                foreach (Match m in log.Matches(Source(file)))
+                {
+                    var args = Regex.Replace(m.Groups[2].Value, @"\be\.(Code|Status)\b", "");   // an API error code is not personal
+                    Assert.IsFalse(personal.IsMatch(args), $"{file}: {m.Value}");
+                }
+
+            var appServices = Source("Scripts/Core/AppServices.cs");
+            foreach (Match m in log.Matches(appServices))
+                Assert.IsFalse(Regex.IsMatch(m.Groups[2].Value, @"\b(code|nickname|txId|deviceId)\b"), "AppServices: " + m.Value);
+        }
+    }
+}
