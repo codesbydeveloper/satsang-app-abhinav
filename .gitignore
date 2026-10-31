@@ -45,5 +45,26 @@ GoogleService-Info.plist
 # Unity / Gradle crash dumps (the JVM writes them into the project root when memory runs out)
 hs_err_pid*.log
 replay_pid*.log
-# Command-line builds (Editor/CommandLineBuild.cs)
-/Builds/
+
+
+
+.env.*
+!.env.example
+
+
+
+# Logs
+/logs/
+*.log
+npm-debug.log*
+
+
+# Uploads / local files
+uploads/
+/tmp/
+coverage/
+
+
+# OS / editor
+.DS_Store
+Thumbs.db
