@@ -195,6 +195,56 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
+        public void PrefilledUsername_IsCheckedAtOnce_ContinueAsSoonAsAvailable()
+        {
+            var debounce = new TaskCompletionSource<bool>();   // the typing debounce never ends in this test
+            var answer = new TaskCompletionSource<UsernameCheck>();
+            int delays = 0;
+            var checks = new List<string>();
+            var checker = new UsernameChecker(name => { checks.Add(name); return answer.Task; }, _ => { delays++; return debounce.Task; });
+            var states = new List<UsernameState>();
+            checker.Changed += () => states.Add(checker.State);
+
+            var typing = checker.Update("RadhaPlays");   // the field's own change callback (prefill sets the text)
+            Assert.AreEqual(UsernameState.Waiting, checker.State);
+            var now = checker.CheckNow("RadhaPlays");
+            Assert.AreEqual(UsernameState.Checking, checker.State, "Checking… at once, no debounce");
+            Assert.AreEqual("username.checking", checker.MessageKey);
+            Assert.AreEqual(1, delays, "only the typing path waited");
+            CollectionAssert.AreEqual(new[] { "RadhaPlays" }, checks);
+            Assert.IsFalse(checker.CanContinue, "not before the answer");
+
+            answer.SetResult(new UsernameCheck { available = true });
+            now.GetAwaiter().GetResult();
+            Assert.AreEqual(UsernameState.Available, checker.State);
+            Assert.IsTrue(checker.CanContinue, "Continue as soon as it is available");
+
+            debounce.SetResult(true);
+            typing.GetAwaiter().GetResult();
+            Assert.AreEqual(UsernameState.Available, checker.State, "the replaced typing check changes nothing");
+            Assert.AreEqual(1, checks.Count, "one request");
+
+            Assert.IsTrue(checker.CheckNow("RadhaPlays").IsCompleted, "the same name again: no new request");
+            Assert.AreEqual(1, checks.Count);
+        }
+
+        [Test]
+        public void PrefilledUsername_BothScreensUseIt_WithASmallSpinner()
+        {
+            foreach (var screen in new[] { "ProfileSetupScreen", "AddChildScreen" })
+            {
+                var source = Source($"Scripts/UI/Screens/{screen}.cs");
+                StringAssert.Contains("username.Prefill(suggested);", source, screen);
+                StringAssert.DoesNotContain("TextEditing.SetText(username.Field", source, screen + ": not the typing path");
+            }
+            var field = Source("Scripts/UI/Profile/UsernameField.cs");
+            StringAssert.Contains("Run(Checker.CheckNow(name));", field);
+            StringAssert.Contains("AnimationConfig.StatusSpinTurn", field);
+            StringAssert.Contains("AnimationConfig.ReduceMotion) return;", field, "a still arc with reduce motion");
+            StringAssert.Contains("case UsernameState.Checking:", field);
+        }
+
+        [Test]
         public void SignUpFromExplore_SkipsAvatarAndPath()
         {
             CollectionAssert.AreEqual(new[] { SetupStep.Username, SetupStep.Country, SetupStep.Language }, ProfileSetupFlow.OrderFor(true));

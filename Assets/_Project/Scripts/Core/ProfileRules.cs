@@ -110,12 +110,21 @@ namespace SatsangSpark.Core
         public bool IsError => State == UsernameState.Invalid || State == UsernameState.Taken || State == UsernameState.NotAllowed;
 
         /// <summary>Call on every change of the text.</summary>
-        public async Task Update(string raw)
+        public Task Update(string raw) => Update(raw, debounce: true);
+
+        /// <summary>
+        /// A name filled in by the app (the Explore nickname, client 31 Oct 2026): checked at once, without waiting for
+        /// typing to stop, so "Checking…" shows immediately and Continue is enabled as soon as it is available. A typing
+        /// check of the same name still waiting for its debounce is replaced.
+        /// </summary>
+        public Task CheckNow(string raw) => Update(raw, debounce: false);
+
+        async Task Update(string raw, bool debounce)
         {
             var clean = UsernameRules.Clean(raw);
             // The same name again (a phone keyboard re-sending its text after it closed, a trailing space): keep the
             // answer or the check already running. Restarting it would disable Continue on every step for nothing.
-            if (clean.Length > 0 && clean == Name && State != UsernameState.Empty) return;
+            if (clean.Length > 0 && clean == Name && State != UsernameState.Empty && (debounce || State != UsernameState.Waiting)) return;
             int mine = ++version;
             Name = clean;
             if (Name.Length == 0)
@@ -123,9 +132,12 @@ namespace SatsangSpark.Core
                 Set(UsernameState.Empty, null);
                 return;
             }
-            Set(UsernameState.Waiting, null);
-            await delay(DebounceMs);
-            if (mine != version) return;   // typed again meanwhile
+            if (debounce)
+            {
+                Set(UsernameState.Waiting, null);
+                await delay(DebounceMs);
+                if (mine != version) return;   // typed again meanwhile
+            }
 
             var formatKey = UsernameRules.Validate(Name);
             if (formatKey != null)

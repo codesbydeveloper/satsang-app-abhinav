@@ -31,6 +31,7 @@ namespace SatsangSpark.UI
         public const int Breathe = 2800;         // one full breath (the Spark: loader, heroes)
         public const int Shimmer = 1100;         // golden sweep across a title
         public const int SplashArtFade = 600;
+        public const int StatusSpinTurn = 900;   // one turn of the small "Checking…" spinner (username check, client 31 Oct)
         public const int AmbientCycleMin = 14000, AmbientCycleMax = 22000;   // one float of an ambient petal
 
         // ---- Distances / scales ----

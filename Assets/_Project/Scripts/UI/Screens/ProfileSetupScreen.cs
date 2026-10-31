@@ -133,7 +133,7 @@ namespace SatsangSpark.UI.Screens
 
             KeyboardAvoider.Attach(scroll);
             var suggested = ExploreHandoverFlow.SuggestedUsername(Handover);
-            if (suggested != null) TextEditing.SetText(username.Field, suggested, suggested.Length);   // live check starts
+            username.Prefill(suggested);   // checked at once: "Checking…", then Continue as soon as it is available
             if (!FromExplore) LoadAvatars();   // while the user types the username (from Explore: the avatar is chosen)
             Loc.LanguageChanged += OnLanguageChanged;
             UpdateState();

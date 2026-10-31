@@ -11,7 +11,8 @@ namespace SatsangSpark.UI
     /// <summary>
     /// Username input with a live check (UsernameChecker): ~500 ms after the user stops typing the format is checked
     /// on the device, then GET /usernames/check. Under the field a status line: ✓ "Available", ✗ "Already taken",
-    /// ✗ "Not allowed", a format message, "Checking…" (breathing dot) or "Couldn't check right now".
+    /// ✗ "Not allowed", a format message, "Checking…" (a small orange spinner; a still arc with reduce motion) or
+    /// "Couldn't check right now". A name the app fills in (<see cref="Prefill"/>) is checked at once.
     /// UXML: only a &lt;ui:TextField name="…" class="input" /&gt;; the status line is added right after it.
     /// Reused by Profile setup (Part 6) and the parent's Add child screen (Part 8).
     /// </summary>
@@ -25,7 +26,7 @@ namespace SatsangSpark.UI
 
         readonly VisualElement status, icon;
         readonly Label message;
-        IDisposable breathing;
+        IVisualElementScheduledItem spin;
 
         /// <summary>The state or the text changed (enable / disable the screen's button).</summary>
         public event Action Changed;
@@ -63,13 +64,28 @@ namespace SatsangSpark.UI
             }, TrickleDown.TrickleDown);
             Field.RegisterCallback<NavigationSubmitEvent>(_ => Submit?.Invoke());
             Checker.Changed += Render;
-            Field.RegisterCallback<AttachToPanelEvent>(_ => Loc.LanguageChanged += Render);
+            Field.RegisterCallback<AttachToPanelEvent>(_ =>
+            {
+                Loc.LanguageChanged += Render;
+                Render();   // a check that started before the screen was shown gets its spinner now
+            });
             Field.RegisterCallback<DetachFromPanelEvent>(_ =>
             {
                 Loc.LanguageChanged -= Render;
-                StopBreathing();
+                StopSpinner();
             });
             Render();
+        }
+
+        /// <summary>
+        /// Fills in a suggested name (Sign Up from Explore: the nickname) and checks it at once: "Checking…" shows
+        /// immediately and Continue is enabled as soon as the server says it is available. The user can still edit it.
+        /// </summary>
+        public void Prefill(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return;
+            TextEditing.SetText(Field, name, name.Length);
+            Run(Checker.CheckNow(name));
         }
 
         /// <summary>The cleaned name (trimmed, NFC) — what is sent to the server.</summary>
@@ -109,16 +125,28 @@ namespace SatsangSpark.UI
             status.EnableInClassList(StatusClass + "--info", state == UsernameState.Checking || state == UsernameState.Unchecked);
             icon.MarkDirtyRepaint();
 
-            if (state == UsernameState.Checking && icon.panel != null)
-                breathing ??= Motion.Breathe(icon, scale: 1.25f, minOpacity: 0.5f, periodMs: 1200);
-            else StopBreathing();
+            if (state == UsernameState.Checking && icon.panel != null) StartSpinner();
+            else StopSpinner();
             Changed?.Invoke();
         }
 
-        void StopBreathing()
+        /// <summary>One turn per <see cref="AnimationConfig.StatusSpinTurn"/>; with reduce motion the arc stays still.</summary>
+        void StartSpinner()
         {
-            breathing?.Dispose();
-            breathing = null;
+            if (spin != null || AnimationConfig.ReduceMotion) return;
+            float start = Time.realtimeSinceStartup;
+            spin = icon.schedule.Execute(() =>
+            {
+                float turns = (Time.realtimeSinceStartup - start) * 1000f / AnimationConfig.StatusSpinTurn;
+                icon.style.rotate = new Rotate(new Angle(turns % 1f * 360f, AngleUnit.Degree));
+            }).Every(16);
+        }
+
+        void StopSpinner()
+        {
+            spin?.Pause();
+            spin = null;
+            icon.style.rotate = StyleKeyword.Null;
         }
 
         void DrawIcon(MeshGenerationContext mgc)
@@ -141,8 +169,9 @@ namespace SatsangSpark.UI
                     Stroke(p, s, c + new Vector2(-s * 0.17f, -s * 0.17f), c + new Vector2(s * 0.17f, s * 0.17f));
                     Stroke(p, s, c + new Vector2(s * 0.17f, -s * 0.17f), c + new Vector2(-s * 0.17f, s * 0.17f));
                     break;
-                case UsernameState.Checking:
-                    Disc(p, c, s * 0.3f, AnimationConfig.Gold);
+                case UsernameState.Checking:   // a small spinner: a faint ring with an orange arc that turns
+                    Ring(p, c, s * 0.38f, s * 0.14f, new Color(AnimationConfig.BrandOrange.r, AnimationConfig.BrandOrange.g, AnimationConfig.BrandOrange.b, 0.2f), 0f, 360f);
+                    Ring(p, c, s * 0.38f, s * 0.14f, AnimationConfig.BrandOrange, -90f, 180f);
                     break;
                 default:
                     Disc(p, c, s * 0.3f, AnimationConfig.TextSecondary);
@@ -157,6 +186,16 @@ namespace SatsangSpark.UI
             p.Arc(c, radius, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree));
             p.ClosePath();
             p.Fill();
+        }
+
+        static void Ring(Painter2D p, Vector2 c, float radius, float width, Color color, float from, float to)
+        {
+            p.strokeColor = color;
+            p.lineWidth = width;
+            p.lineCap = LineCap.Round;
+            p.BeginPath();
+            p.Arc(c, radius, new Angle(from, AngleUnit.Degree), new Angle(to, AngleUnit.Degree));
+            p.Stroke();
         }
 
         static void Stroke(Painter2D p, float s, params Vector2[] points)
