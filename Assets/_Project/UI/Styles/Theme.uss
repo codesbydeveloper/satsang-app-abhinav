@@ -2123,3 +2123,99 @@
     width: 22px;
     height: 22px;
 }
+
+/* ===================================================================================================================
+ * Sign-up / setup progress and back arrow (client, 30 Oct 2026; StepIndicator.cs, BackArrow in StepIndicator.cs).
+ *   .step-dots         subtle dots above "Step X of N": done soft, current orange and wider, later ones faint
+ *   .back-arrow        top-left, 44 dp tap area, "<" drawn in the text colour; light inside navy headers / on navy
+ * =================================================================================================================== */
+.step-dots {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: var(--space-xs);
+}
+
+.step-dots__dot {
+    width: 6px;
+    height: 6px;
+    margin: 0 3px;
+    border-radius: 3px;
+    background-color: var(--color-peach);
+}
+
+.step-dots__dot--done {
+    background-color: var(--color-gold);
+}
+
+.step-dots__dot--current {
+    width: 16px;
+    background-color: var(--color-primary);
+}
+
+/* On navy (navy screens and the navy header cards) the faint dots are light, the current one brand orange. */
+.screen--navy .step-dots__dot,
+.brand-header .step-dots__dot {
+    background-color: var(--color-navy-border);
+}
+
+.screen--navy .step-dots__dot--done,
+.brand-header .step-dots__dot--done {
+    background-color: var(--color-on-navy-secondary);
+}
+
+.screen--navy .step-dots__dot--current,
+.brand-header .step-dots__dot--current {
+    background-color: var(--color-brand-orange);
+}
+
+.step-progress__label {
+    margin: var(--space-s) 0 var(--space-xs) 0;
+    color: var(--color-text-secondary);
+}
+
+.screen--navy .step-progress__label {
+    color: var(--color-on-navy-secondary);
+}
+
+.unity-button.back-arrow,
+.unity-button.back-arrow:hover,
+.unity-button.back-arrow:focus,
+.unity-button.back-arrow:hover:focus {
+    position: absolute;
+    left: var(--space-xs);
+    top: var(--space-xs);
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 22px;
+    background-color: var(--color-transparent);
+    color: var(--color-text);
+    align-items: center;
+    justify-content: center;
+    transition-property: scale;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.back-arrow:active,
+.unity-button.back-arrow:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+    background-color: var(--color-transparent);
+}
+
+.unity-button.back-arrow.back-arrow--light,
+.screen--navy .unity-button.back-arrow {
+    color: var(--color-on-navy);
+}
+
+.back-arrow__icon {
+    width: 24px;
+    height: 24px;
+}
+
+/* Screens without a navy header: the content starts below the arrow (44 dp + a little air). */
+.screen--has-back .screen__content {
+    padding-top: 56px;
+}

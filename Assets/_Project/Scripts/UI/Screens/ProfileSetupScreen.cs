@@ -63,6 +63,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/ProfileSetup";
 
+        public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
         protected override void OnCreate()
         {
             scroll = Q<ScrollView>("scroll");
@@ -74,9 +76,11 @@ namespace SatsangSpark.UI.Screens
             Answers.FromExplore = Handover != null;
             if (FromExplore) Answers.SetAvatar(Handover.AvatarId > 0 ? Handover.AvatarId : (int?)null);   // no Avatar step
             creator = new NewProfile(App, this, this);
-            // Each step's label sits in its UXML step (named by the full order) and shows its number in this flow.
+            // Each step's label sits in its UXML step (named by the full order) and shows the step's number in the whole
+            // sign-up flow ("Step 7 of 11"; from Explore "of 9"), with the progress dots.
+            var flow = FromExplore ? SignupFlow.JustMeFromExplore : SignupFlow.JustMe;
             foreach (var step in ProfileSetupFlow.OrderFor(FromExplore))
-                SetText(Q<Label>("step-label-" + ProfileSetupFlow.Number(step)), "profile_setup.step", ProfileSetupFlow.Number(step, FromExplore), StepCount);
+                ShowProgress(Q<Label>("step-label-" + ProfileSetupFlow.Number(step)), SignupProgress.Number(flow, ToSignupStep(step)), SignupProgress.Count(flow));
 
             username = new UsernameField(Root, "username", App.Auth.CheckUsername);
             username.Changed += UpdateState;
@@ -230,6 +234,14 @@ namespace SatsangSpark.UI.Screens
                 creator.Congratulate(profile);
             }, e => creator.Failed(e, null));
         }
+
+        public static SignupStep ToSignupStep(SetupStep step) => step switch
+        {
+            SetupStep.Username => SignupStep.Username,
+            SetupStep.Country => SignupStep.Country,
+            SetupStep.Avatar => SignupStep.Avatar,
+            _ => SignupStep.Language,
+        };
 
         /// <summary>The path chosen in Explore setup (Satsang if the record has none).</summary>
         public static string ExploreSetupPath(ExploreHandover h) =>

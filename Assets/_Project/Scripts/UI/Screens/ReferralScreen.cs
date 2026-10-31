@@ -30,10 +30,13 @@ namespace SatsangSpark.UI.Screens
 
         public bool IsAfterReward => afterReward;
 
+        public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
         protected override string UxmlPath => "Screens/Referral";
 
         protected override void OnCreate()
         {
+            if (afterReward) AddProgress(SignupFlowFor(App.Auth.Current?.account?.accountType), SignupStep.Referral);
             stepEnter = Q<VisualElement>("step-enter");
             stepDone = Q<VisualElement>("step-done");
             code = new FormField(Root, "code", FieldKind.Text, v => ReferralRules.IsWellFormed(v) ? null : "referral.error.format");

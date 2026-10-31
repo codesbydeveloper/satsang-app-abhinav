@@ -35,6 +35,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override ScreenLook Look => ScreenLook.Navy;
 
+        public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
         /// <summary>The 16 fixed avatars (1–10 animal, 11–16 human), as GET /avatars lists them; Explore works offline.</summary>
         public static List<AvatarView> LocalAvatars() =>
             Enumerable.Range(1, AvatarImage.Count).Select(id => new AvatarView { id = id, kind = AvatarImage.KindOf(id) }).ToList();
@@ -43,7 +45,7 @@ namespace SatsangSpark.UI.Screens
         {
             scroll = Q<ScrollView>("scroll");
             steps = new[] { Q<VisualElement>("step-nickname"), Q<VisualElement>("step-avatar"), Q<VisualElement>("step-path") };
-            for (int i = 1; i <= Steps; i++) SetText(Q<Label>("step-label-" + i), "profile_setup.step", i, Steps);
+            for (int i = 1; i <= Steps; i++) ShowProgress(Q<Label>("step-label-" + i), i, SignupProgress.Count(SignupFlow.ExploreSetup));
 
             nickname = new FormField(Root, "nickname", FieldKind.Text, UsernameRules.Validate);
             nickname.Field.textEdition.autoCorrection = false;   // names are not words

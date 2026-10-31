@@ -24,8 +24,11 @@ namespace SatsangSpark.UI.Screens
 
         protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form (startup brand)
 
+        public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
         protected override void OnCreate()
         {
+            AddProgress(SignupFlowFor("adult"), SignupStep.Birthday);   // only independent accounts are asked
             field = OnClick("birthday-field", Pick);
             valueLabel = Q<Label>("birthday-value");
             error = Q<Label>("birthday-error");

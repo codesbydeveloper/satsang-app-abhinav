@@ -58,13 +58,15 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/AddChild";
 
+        public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
         protected override void OnCreate()
         {
             scroll = Q<ScrollView>("scroll");
             for (int i = 1; i <= DoneStep; i++)
             {
                 steps[i] = Q<VisualElement>("step-" + i);
-                if (i <= Steps) SetText(Q<Label>("step-label-" + i), "profile_setup.step", i, Steps);
+                if (i <= Steps) ShowProgress(Q<Label>("step-label-" + i), i, SignupProgress.Count(SignupFlow.AddChild));
             }
             firstChild = ParentService.Children(App.Auth.Current).Count == 0;
 

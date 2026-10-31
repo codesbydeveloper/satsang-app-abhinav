@@ -22,6 +22,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/ForgotPassword";
 
+        public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
         protected override void OnCreate()
         {
             step1 = Q<VisualElement>("step-email");

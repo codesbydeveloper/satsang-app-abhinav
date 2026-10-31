@@ -57,6 +57,7 @@ namespace SatsangSpark.UI
             Decorations.Apply(Root);   // shadows, art slots, ambient background (design system, by class name)
             loc = new LocBinder(Root);
             OnCreate();
+            if (ShowsBackArrow) BackArrow.AttachTo(Root, GoBack);
             return true;
         }
 
@@ -82,6 +83,57 @@ namespace SatsangSpark.UI
 
         /// <summary>Android back / Escape. Return true if the screen handled it; false lets the manager go back.</summary>
         public virtual bool OnBack() => false;
+
+        /// <summary>
+        /// Sign-up and setup steps (client, 30 Oct 2026): a visible back arrow at the top-left that does exactly what
+        /// Android Back does here (<see cref="OnBack"/> first). Not on root screens unless their OnBack has a meaning.
+        /// </summary>
+        public virtual bool ShowsBackArrow => false;
+
+        void GoBack()
+        {
+            if (IsDestroyed || App?.Screens?.Current != this) return;
+            SoftKeyboard.Dismiss(Root);
+            App.Screens.Back();
+        }
+
+        /// <summary>"Step n of N" on <paramref name="label"/> with the progress dots above it (hidden when n is 0).</summary>
+        protected void ShowProgress(Label label, int number, int count)
+        {
+            if (label == null) return;
+            bool show = number > 0 && count > 0;
+            label.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!show)
+            {
+                StepIndicator.Remove(label);
+                return;
+            }
+            SetText(label, "profile_setup.step", number, count);
+            StepIndicator.Attach(label, number, count);
+        }
+
+        /// <summary>
+        /// One-step screens of a flow: "Step n of N" + dots at the top of the content, just below the navy header card.
+        /// Nothing when the flow does not have the step.
+        /// </summary>
+        protected Label AddProgress(SignupFlow flow, SignupStep step)
+        {
+            int number = SignupProgress.Number(flow, step);
+            var content = Root.Q(className: "screen__content");
+            if (number <= 0 || content == null) return null;
+            var label = new Label();
+            label.AddToClassList("small");
+            label.AddToClassList("text-center");
+            label.AddToClassList("step-progress__label");
+            var header = content.Q(className: "brand-header");
+            content.Insert(header != null && header.parent == content ? content.IndexOf(header) + 1 : 0, label);
+            ShowProgress(label, number, SignupProgress.Count(flow));
+            return label;
+        }
+
+        /// <summary>The sign-up flow of this account (or the one being created) on this device.</summary>
+        protected SignupFlow SignupFlowFor(string accountType) =>
+            SignupProgress.ForAccount(accountType, App?.Explore?.Exists == true);
 
         protected T Q<T>(string name) where T : VisualElement =>
             Root.Q<T>(name) ?? throw new InvalidOperationException($"{GetType().Name}: element '{name}' not found in {UxmlPath}.");

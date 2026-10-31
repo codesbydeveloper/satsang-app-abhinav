@@ -39,6 +39,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form (startup brand)
 
+        public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
         /// <summary>The details as entered, cleaned the way the server stores them.</summary>
         public SignupDetails Details => new SignupDetails
         {
@@ -49,6 +51,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
+            AddProgress(SignupFlowFor(IsParent ? "parent" : "adult"), SignupStep.Details);
             SetText(Q<Label>("subtitle"), IsParent ? "details.parent_subtitle" : "details.subtitle");
             firstName = new FormField(Root, "first-name", FieldKind.Text, AuthValidation.Name);
             lastName = new FormField(Root, "last-name", FieldKind.Text, AuthValidation.Name);

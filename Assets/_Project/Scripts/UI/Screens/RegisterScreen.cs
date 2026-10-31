@@ -39,8 +39,11 @@ namespace SatsangSpark.UI.Screens
 
         protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form (startup brand)
 
+        public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
         protected override void OnCreate()
         {
+            AddProgress(SignupFlowFor(accountType), SignupStep.Credentials);
             SetText(Q<Label>("subtitle"), IsParent ? "register.parent_subtitle" : "register.independent_subtitle");
             email = new FormField(Root, "email", FieldKind.Email, AuthValidation.Email);
             password = new FormField(Root, "password", FieldKind.Password, AuthValidation.Password);
@@ -108,7 +111,7 @@ namespace SatsangSpark.UI.Screens
                 var result = await App.Auth.Register(request);
                 dob = null;   // sent; not kept
                 details = null;
-                App.Screens.Push(new VerifyEmailScreen(result?.email ?? address));
+                App.Screens.Push(new VerifyEmailScreen(result?.email ?? address, SignupFlowFor(accountType)));
             }, e =>
             {
                 if (e.Code == "PARENT_ACCOUNT_REQUIRED")

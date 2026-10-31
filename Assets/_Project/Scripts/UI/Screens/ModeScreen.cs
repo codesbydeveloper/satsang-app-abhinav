@@ -40,6 +40,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/Mode";
 
+        public override bool ShowsBackArrow => newProfile != null;   // the last Profile setup step (Back = the Language step)
+
         protected override ScreenLook Look => ScreenLook.Navy;   // a hub, like Explore Home / Language (brand)
 
         protected override void OnCreate()
@@ -47,7 +49,11 @@ namespace SatsangSpark.UI.Screens
             choices.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
             choices.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
             choices.Changed += _ => continueButton.SetEnabled(true);
-            if (newProfile != null) creator = new NewProfile(App, newProfile, this);
+            if (newProfile != null)
+            {
+                creator = new NewProfile(App, newProfile, this);
+                AddProgress(newProfile.FromExplore ? SignupFlow.JustMeFromExplore : SignupFlow.JustMe, SignupStep.Path);
+            }
             continueButton = newProfile != null
                 ? OnClick("continue-button", CreateProfile)
                 : OnClick("continue-button", () => Run(Continue));

@@ -24,12 +24,22 @@ namespace SatsangSpark.UI.Screens
         IVisualElementScheduledItem countdown;
         bool done, verifying, leavePromptOpen;
 
-        public VerifyEmailScreen(string email) { this.email = email; }
+        readonly SignupFlow? flow;   // set during sign-up ("Step X of N"); null after a login that needs verification
+
+        public VerifyEmailScreen(string email, SignupFlow? flow = null)
+        {
+            this.email = email;
+            this.flow = flow;
+        }
+
+        public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
 
         protected override string UxmlPath => "Screens/VerifyEmail";
 
         protected override void OnCreate()
         {
+            if (flow.HasValue) AddProgress(flow.Value, SignupStep.Verify);
             SetText(Q<Label>("sent-to"), "verify.sent_to", email);
             code = new CodeInput(Root, "code");
             code.Completed += Verify;
