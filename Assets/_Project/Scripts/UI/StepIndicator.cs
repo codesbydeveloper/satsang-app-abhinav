@@ -5,12 +5,16 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI
 {
     /// <summary>
-    /// Subtle progress dots above a "Step X of N" label (client, 30 Oct 2026): done steps soft, the current one orange
-    /// and a little wider, later ones faint (Theme.uss .step-dots). Placed as the label's sibling just before it, so
-    /// the label keeps its own text binding (re-localized with the language).
+    /// Progress dots above a "Step X of N" label (client, 30 / 31 Oct 2026), both in one <see cref="BlockClass"/> block
+    /// that sits in the same spot on every sign-up / setup screen: first in the navy header, below the back arrow row
+    /// (on navy screens without a header: first in the content). Readable on navy in English and Gujarati: white label,
+    /// done dots light orange, the current one brand orange and wider, later ones light blue-grey (Theme.uss
+    /// .step-progress). The label keeps its own text binding (re-localized with the language).
     /// </summary>
     public static class StepIndicator
     {
+        public const string BlockClass = "step-progress";
+        public const string LabelClass = "step-progress__label";
         public const string DotsClass = "step-dots";
         public const string DotClass = "step-dots__dot";
         public const string CurrentClass = "step-dots__dot--current";
@@ -32,20 +36,50 @@ namespace SatsangSpark.UI
             return row;
         }
 
-        /// <summary>Puts (or replaces) the dots just before <paramref name="label"/>.</summary>
+        /// <summary>
+        /// Shows "dots + label" for step <paramref name="number"/> of <paramref name="count"/>: the label is moved into
+        /// its block (created once, at the label's place) and the dots are put (or replaced) above it.
+        /// </summary>
         public static void Attach(VisualElement label, int number, int count)
         {
             if (label?.parent == null) return;
-            Remove(label);
-            var parent = label.parent;
-            parent.Insert(parent.IndexOf(label), Dots(number, count));
+            var block = BlockOf(label) ?? Wrap(label);
+            block.Q(className: DotsClass)?.RemoveFromHierarchy();
+            block.Insert(0, Dots(number, count));
+            block.style.display = DisplayStyle.Flex;
         }
 
+        /// <summary>Hides the whole block (the flow does not have this step).</summary>
         public static void Remove(VisualElement label)
         {
-            if (label?.parent == null) return;
-            int i = label.parent.IndexOf(label);
-            if (i > 0 && label.parent[i - 1].ClassListContains(DotsClass)) label.parent.RemoveAt(i - 1);
+            var block = BlockOf(label);
+            if (block == null) return;
+            block.Q(className: DotsClass)?.RemoveFromHierarchy();
+            block.style.display = DisplayStyle.None;
+        }
+
+        public static VisualElement BlockOf(VisualElement label) =>
+            label?.parent != null && label.parent.ClassListContains(BlockClass) ? label.parent : null;
+
+        static VisualElement Wrap(VisualElement label)
+        {
+            var parent = label.parent;
+            var block = new VisualElement { pickingMode = PickingMode.Ignore };
+            block.AddToClassList(BlockClass);
+            parent.Insert(parent.IndexOf(label), block);
+            block.Add(label);
+            label.AddToClassList(LabelClass);
+            return block;
+        }
+
+        /// <summary>
+        /// Where a screen with one step puts its label: first in the navy header card (under the back arrow row), else
+        /// first in <paramref name="content"/> (navy screens without a header card).
+        /// </summary>
+        public static void Place(VisualElement content, VisualElement label)
+        {
+            var header = content.Q(className: "brand-header");
+            (header ?? content).Insert(0, label);
         }
     }
 

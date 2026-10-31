@@ -35,6 +35,7 @@
     --color-orange-glow: #FFB25B;
     --color-on-navy: #FFFFFF;
     --color-on-navy-secondary: #B8C4E0;
+    --color-step-upcoming-on-navy: rgba(184, 196, 224, 0.55);   /* later step dots on navy: visible, quieter than the done ones */
     --color-content-bg: #F7F8FC;
     --color-navy-border: rgba(184, 196, 224, 0.22);     /* thin lighter border of navy cards */
     --color-navy-selected: rgba(184, 196, 224, 0.20);   /* selected segment of the language toggle */
@@ -74,6 +75,7 @@
     --space-m: 16px;
     --space-l: 24px;
     --space-xl: 40px;
+    --step-progress-top: 28px;                         /* step dots below the back arrow row (4 + 44 dp, minus the card padding) */
     --content-max-width: 520px;        /* portrait first; tablets and landscape keep a centred column */
 
     /* ---- Motion (AnimationConfig has the same values for C#) ---- */
@@ -2125,22 +2127,35 @@
 }
 
 /* ===================================================================================================================
- * Sign-up / setup progress and back arrow (client, 30 Oct 2026; StepIndicator.cs, BackArrow in StepIndicator.cs).
- *   .step-dots         subtle dots above "Step X of N": done soft, current orange and wider, later ones faint
+ * Sign-up / setup progress and back arrow (client, 30 / 31 Oct 2026; StepIndicator.cs, BackArrow in StepIndicator.cs).
+ *   .step-progress     dots + "Step X of N" in one block, in the same spot on every sign-up / setup screen: first in the
+ *                      navy header card, below the back arrow row (navy screens without a card: first in the content).
+ *                      Readable on navy (white label; done dots light orange, current brand orange and wider, later
+ *                      ones light blue-grey), never faint.
  *   .back-arrow        top-left, 44 dp tap area, "<" drawn in the text colour; light inside navy headers / on navy
  * =================================================================================================================== */
+.step-progress {
+    align-items: center;
+    margin-bottom: var(--space-m);
+}
+
+/* In the header card: below the back arrow row (the arrow is 44 dp at the top-left of the card). */
+.brand-header > .step-progress {
+    margin-top: var(--step-progress-top);
+}
+
 .step-dots {
     flex-direction: row;
     justify-content: center;
     align-items: center;
-    margin-bottom: var(--space-xs);
+    margin-bottom: var(--space-s);
 }
 
 .step-dots__dot {
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
     margin: 0 3px;
-    border-radius: 3px;
+    border-radius: 4px;
     background-color: var(--color-peach);
 }
 
@@ -2149,19 +2164,18 @@
 }
 
 .step-dots__dot--current {
-    width: 16px;
+    width: 20px;
     background-color: var(--color-primary);
 }
 
-/* On navy (navy screens and the navy header cards) the faint dots are light, the current one brand orange. */
 .screen--navy .step-dots__dot,
 .brand-header .step-dots__dot {
-    background-color: var(--color-navy-border);
+    background-color: var(--color-step-upcoming-on-navy);
 }
 
 .screen--navy .step-dots__dot--done,
 .brand-header .step-dots__dot--done {
-    background-color: var(--color-on-navy-secondary);
+    background-color: var(--color-orange-glow);
 }
 
 .screen--navy .step-dots__dot--current,
@@ -2169,13 +2183,15 @@
     background-color: var(--color-brand-orange);
 }
 
-.step-progress__label {
-    margin: var(--space-s) 0 var(--space-xs) 0;
-    color: var(--color-text-secondary);
+.step-progress > .step-progress__label {
+    margin: 0;
+    color: var(--color-text);
+    -unity-font-style: bold;
 }
 
-.screen--navy .step-progress__label {
-    color: var(--color-on-navy-secondary);
+.screen--navy .step-progress > .step-progress__label,
+.brand-header .step-progress > .step-progress__label {
+    color: var(--color-on-navy);
 }
 
 .unity-button.back-arrow,

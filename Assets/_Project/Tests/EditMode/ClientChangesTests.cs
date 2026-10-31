@@ -319,12 +319,74 @@ namespace SatsangSpark.Tests
 
             var parent = new VisualElement();
             var label = new Label();
-            parent.Add(label);
+            parent.Add(new Label("title"));
+            parent.Insert(0, label);
             StepIndicator.Attach(label, 1, 3);
             StepIndicator.Attach(label, 2, 3);
-            Assert.AreEqual(2, parent.childCount, "replaced, never doubled");
+            var block = StepIndicator.BlockOf(label);
+            Assert.IsNotNull(block);
+            Assert.AreSame(block, parent[0], "the block takes the label's place");
+            Assert.AreEqual(2, parent.childCount);
+            Assert.AreEqual(2, block.childCount, "dots + label, replaced, never doubled");
+            Assert.IsTrue(block[0].ClassListContains(StepIndicator.DotsClass));
+            Assert.IsTrue(label.ClassListContains(StepIndicator.LabelClass));
             StepIndicator.Remove(label);
-            Assert.AreEqual(1, parent.childCount);
+            Assert.AreEqual(DisplayStyle.None, block.style.display.value);
+        }
+
+        [Test]
+        public void StepProgress_SameSpotOnEveryScreen_FirstInTheNavyHeader()
+        {
+            // One-step screens: first in the header card (under the back arrow row), never below the card.
+            var content = new VisualElement();
+            var header = new VisualElement();
+            header.AddToClassList("brand-header");
+            header.Add(new VisualElement());   // e.g. the Birthday hero
+            content.Add(header);
+            content.Add(new VisualElement());  // the form card
+            var label = new Label();
+            StepIndicator.Place(content, label);
+            Assert.AreSame(header, label.parent);
+            Assert.AreEqual(0, header.IndexOf(label));
+
+            var navy = new VisualElement();   // a navy screen without a header card (Explore setup, Path)
+            navy.Add(new VisualElement());
+            var other = new Label();
+            StepIndicator.Place(navy, other);
+            Assert.AreEqual(0, navy.IndexOf(other));
+
+            // Multi-step screens: each step's label is the first element of its header card.
+            foreach (var (screen, count) in new[] { ("ProfileSetup", 4), ("AddChild", 6) })
+            {
+                var root = Load("Screens/" + screen);
+                for (int i = 1; i <= count; i++)
+                {
+                    var step = root.Q<Label>("step-label-" + i);
+                    Assert.IsNotNull(step, $"{screen} step-label-{i}");
+                    Assert.IsTrue(step.parent.ClassListContains("brand-header"), $"{screen} {i}: inside the navy header");
+                    Assert.AreEqual(0, step.parent.IndexOf(step), $"{screen} {i}: first in the header");
+                }
+            }
+            foreach (var name in new[] { "Birthday", "Register", "Referral", "RegisterType", "Details", "VerifyEmail" })
+                StringAssert.Contains("AddProgress(", Source($"Scripts/UI/Screens/{name}Screen.cs"), name);
+            StringAssert.Contains("StepIndicator.Place(content, label)", Source("Scripts/UI/AppScreen.cs"));
+        }
+
+        [Test]
+        public void StepProgress_IsReadableOnNavy()
+        {
+            var theme = Source("UI/Styles/Theme.uss");
+            string Rule(string selector) => Regex.Match(theme, Regex.Escape(selector) + @"\s*\{([^}]*)\}").Groups[1].Value;
+            StringAssert.Contains("color: var(--color-on-navy);", Rule(".brand-header .step-progress > .step-progress__label"), "white label");
+            StringAssert.Contains("-unity-font-style: bold", Rule(".step-progress > .step-progress__label"));
+            StringAssert.Contains("var(--color-step-upcoming-on-navy)", Rule(".brand-header .step-dots__dot"));
+            StringAssert.DoesNotContain("navy-border", Rule(".brand-header .step-dots__dot"), "later dots are never faint");
+            StringAssert.Contains("var(--step-progress-top)", Rule(".brand-header > .step-progress"), "below the back arrow row");
+            var alpha = Regex.Match(theme, @"--color-step-upcoming-on-navy:\s*rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\)").Groups[1].Value;
+            Assert.GreaterOrEqual(float.Parse(alpha, System.Globalization.CultureInfo.InvariantCulture), 0.5f);
+            var top = int.Parse(Regex.Match(theme, @"--step-progress-top:\s*(\d+)px").Groups[1].Value);
+            var pad = int.Parse(Regex.Match(theme, @"--space-l:\s*(\d+)px").Groups[1].Value);
+            Assert.GreaterOrEqual(pad + top, 4 + 44, "the dots start below the 44 dp arrow");
         }
 
         static readonly string[] ScreensWithBackArrow =

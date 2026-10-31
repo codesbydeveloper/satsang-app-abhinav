@@ -101,20 +101,21 @@ namespace SatsangSpark.UI
         protected void ShowProgress(Label label, int number, int count)
         {
             if (label == null) return;
-            bool show = number > 0 && count > 0;
-            label.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!show)
+            if (number <= 0 || count <= 0)
             {
+                label.style.display = DisplayStyle.None;
                 StepIndicator.Remove(label);
                 return;
             }
+            label.style.display = DisplayStyle.Flex;
             SetText(label, "profile_setup.step", number, count);
             StepIndicator.Attach(label, number, count);
         }
 
         /// <summary>
-        /// One-step screens of a flow: "Step n of N" + dots at the top of the content, just below the navy header card.
-        /// Nothing when the flow does not have the step.
+        /// One-step screens of a flow: "Step n of N" + dots in the same spot as on the multi-step screens (first in the
+        /// navy header card, under the back arrow row; <see cref="StepIndicator.Place"/>). Nothing when the flow does
+        /// not have the step.
         /// </summary>
         protected Label AddProgress(SignupFlow flow, SignupStep step)
         {
@@ -124,9 +125,7 @@ namespace SatsangSpark.UI
             var label = new Label();
             label.AddToClassList("small");
             label.AddToClassList("text-center");
-            label.AddToClassList("step-progress__label");
-            var header = content.Q(className: "brand-header");
-            content.Insert(header != null && header.parent == content ? content.IndexOf(header) + 1 : 0, label);
+            StepIndicator.Place(content, label);
             ShowProgress(label, number, SignupProgress.Count(flow));
             return label;
         }
