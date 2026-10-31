@@ -26,11 +26,16 @@ namespace SatsangSpark.UI.Screens
 
         readonly SignupFlow? flow;   // set during sign-up ("Step X of N"); null after a login that needs verification
 
-        public VerifyEmailScreen(string email, SignupFlow? flow = null)
+        readonly bool remember;   // sign-up: always; after a login: that login's "Remember me"
+
+        public VerifyEmailScreen(string email, SignupFlow? flow = null, bool remember = true)
         {
             this.email = email;
             this.flow = flow;
+            this.remember = remember;
         }
+
+        public bool Remember => remember;
 
         public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
 
@@ -63,7 +68,7 @@ namespace SatsangSpark.UI.Screens
             try
             {
                 AuthResponse session;
-                using (App.Shell.Loading()) session = await App.Auth.VerifyEmail(email, value);
+                using (App.Shell.Loading()) session = await App.Auth.VerifyEmail(email, value, remember);
                 done = true;
                 SetText(message, "verify.success");
                 message.style.display = DisplayStyle.Flex;

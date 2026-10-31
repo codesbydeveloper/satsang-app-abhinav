@@ -28,7 +28,12 @@ namespace SatsangSpark.Networking
         public Task<MeResponse> GetMe() => api.Get<MeResponse>("/me");
 
         public Task<RegisterResponse> Register(RegisterRequest r) => api.Post<RegisterResponse>("/auth/register", r, false);
-        public Task<AuthResponse> VerifyEmail(string email, string code) => SignedIn(Store(api.Post<AuthResponse>("/auth/verify-email", new { email, code }, false), remember: true));
+        /// <summary>
+        /// POST /auth/verify-email. After sign-up the session is always remembered; after a login that needed verification
+        /// (EMAIL_NOT_VERIFIED) <paramref name="remember"/> is that login's "Remember me".
+        /// </summary>
+        public Task<AuthResponse> VerifyEmail(string email, string code, bool remember = true) =>
+            SignedIn(Store(api.Post<AuthResponse>("/auth/verify-email", new { email, code }, false), remember));
         public Task ResendCode(string email) => api.Post<object>("/auth/resend-code", new { email }, false);
 
         /// <summary>

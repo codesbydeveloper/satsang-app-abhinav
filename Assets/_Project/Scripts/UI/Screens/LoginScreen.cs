@@ -87,7 +87,7 @@ namespace SatsangSpark.UI.Screens
                 {
                     try { await App.Auth.ResendCode(address); }
                     catch (ApiException) { /* the Verify screen can resend */ }
-                    App.Screens.Push(new VerifyEmailScreen(address));
+                    App.Screens.Push(new VerifyEmailScreen(address, remember: keep));   // keeps this login's "Remember me"
                     return;
                 }
                 ShowFormError(AuthErrors.MessageKey(e));
