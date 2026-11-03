@@ -10,25 +10,35 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Profile setup for independent accounts (after login / email verification, when the account has no profile yet).
-    /// One screen, four steps with a soft transition (<see cref="ProfileSetupFlow"/>): 1. username (live check, rules,
-    /// "the only name other people will see"); 2. country / region (pre-selected from the device region, searchable
-    /// list, private); 3. avatar (grid from GET /avatars, big preview with the username, "Customize avatar – Coming
-    /// soon"); 4. Content Language (English / ગુજરાતી for questions, games, PDFs and learning content, pre-selected from
-    /// the app language; client, 3 Nov 2026: choosing it never changes the app / menu language). Continue → Mode screen, which creates the profile with username, avatar, mode and country in one request
-    /// (POST /me/profile) and comes back here with a message if the username was refused.
-    /// Back: one step back; step 1 → "Log out and come back later?" (nothing is created yet).
-    /// Signed up from Explore (client, 30 Oct 2026; <see cref="IExploreHandover"/>): Username (the nickname pre-filled,
-    /// live-checked, editable) → Country → Language; no Avatar step and no Path screen: the last Continue creates the
-    /// profile with the Explore avatar and path (<see cref="NewProfile"/>), uploads the Explore record into it and
-    /// shows Congratulations. The local Explore record is deleted only after that upload succeeded.
+    /// Sign Up steps 3 and 4 of 4 (client, 3 Nov 2026), after the email is verified, on one screen with a soft
+    /// transition (<see cref="ProfileSetupFlow"/>):
+    ///   3 "Your Preferences" — Just me: the path (Sanatan / Satsang), the Content Language (questions, games, PDFs,
+    ///     learning content; never the menus) and the country / region (pre-selected from the device region, private).
+    ///     A parent (<see cref="ForParent"/>): the app language (a tap switches the app and saves it to the account).
+    ///   4 "Avatar &amp; Finish" — Just me: the avatar grid; the username from step 2 (<see cref="AppServices.PendingUsername"/>)
+    ///     or, when it is not known (a restart after verification) or the server refused it, a username field here; an
+    ///     optional "Have a referral code?" (Apply / Skip, only while the account may still apply one). Finish creates the
+    ///     profile with POST /me/profile (username, avatar, path, country, content language) → Explore import →
+    ///     Congratulations (+100 Sparks) → Home. A parent: the referral code, Finish → Congratulations → "Add your first
+    ///     child" (the parent area).
+    /// From Explore (<see cref="IExploreHandover"/>): the Explore path and avatar are used (not asked again), the
+    /// nickname was pre-filled in step 2. Back: step 4 → 3; on step 3 "Log out and come back later?" (a parent: the
+    /// parent area, the account is complete).
     /// </summary>
     public class ProfileSetupScreen : AppScreen
     {
         public static int Steps => ProfileSetupFlow.Count;
 
-        /// <summary>Steps in this flow (3 when signed up from Explore).</summary>
-        public int StepCount => ProfileSetupFlow.CountFor(FromExplore);
+        readonly bool parent;
+
+        public ProfileSetupScreen() : this(false) { }
+
+        ProfileSetupScreen(bool parent) { this.parent = parent; }
+
+        /// <summary>A new parent account right after the email code: app language, referral code, Congratulations.</summary>
+        public static ProfileSetupScreen ForParent() => new ProfileSetupScreen(true);
+
+        public bool IsParentSetup => parent;
 
         public bool FromExplore => Answers.FromExplore;
 
@@ -36,21 +46,24 @@ namespace SatsangSpark.UI.Screens
         CountryField country;
         AvatarPicker avatars;
         AvatarImage preview;
-        readonly ChoiceGroup language = new ChoiceGroup();
+        FormField referralCode;
+        readonly ChoiceGroup path = new ChoiceGroup();
+        readonly ChoiceGroup contentLanguage = new ChoiceGroup();
+        readonly ChoiceGroup appLanguage = new ChoiceGroup();
         readonly Dictionary<SetupStep, VisualElement> steps = new Dictionary<SetupStep, VisualElement>();
-        readonly Dictionary<SetupStep, Button> nextButtons = new Dictionary<SetupStep, Button>();
-        VisualElement avatarLoading, avatarError;
+        Button preferencesNext, finish, referralToggle, referralApply;
+        VisualElement avatarLoading, avatarError, usernameSection, referralSection, referralEntry, referralDone;
         Label previewName;
         ScrollView scroll;
         NewProfile creator;
-        bool loadingAvatars, created;
+        bool loadingAvatars, created, needsUsername;
 
-        /// <summary>Every answer, stored when it is given; Continue on steps 2–4 reads only this (never the UI).</summary>
+        /// <summary>Every answer, stored when it is given; Continue and Finish read only this (never the UI).</summary>
         public SetupAnswers Answers { get; } = new SetupAnswers();
 
-        public SetupStep Step { get; private set; } = SetupStep.Username;
+        public SetupStep Step { get; private set; } = SetupStep.Preferences;
 
-        /// <summary>The chosen name, cleaned as the server stores it (accepted when step 1 was left).</summary>
+        /// <summary>The profile's name: from step 2, or the Finish step's field (cleaned as the server stores it).</summary>
         public string Username => Answers.Username ?? username.Value;
 
         public int AvatarId => Answers.AvatarId ?? 0;
@@ -58,8 +71,14 @@ namespace SatsangSpark.UI.Screens
         /// <summary>The chosen country / region (ISO code). Private: sent only with POST /me/profile.</summary>
         public string Country => Answers.Country;
 
-        /// <summary>The Content Language step's answer (questions, games, PDFs, learning content).</summary>
+        /// <summary>The Content Language (questions, games, PDFs, learning content).</summary>
         public string ContentLanguage => Answers.Language;
+
+        /// <summary>The chosen path (Sanatan / Satsang); from Explore the Explore path.</summary>
+        public string Mode => Answers.Mode;
+
+        /// <summary>The Finish step shows a username field (no name from step 2, or the server refused it).</summary>
+        public bool AsksUsername => needsUsername;
 
         /// <summary>What an Explore profile on this device brings in (null without one).</summary>
         public ExploreHandover Handover { get; private set; }
@@ -71,24 +90,55 @@ namespace SatsangSpark.UI.Screens
         protected override void OnCreate()
         {
             scroll = Q<ScrollView>("scroll");
-            steps[SetupStep.Username] = Q<VisualElement>("step-username");
-            steps[SetupStep.Country] = Q<VisualElement>("step-country");
-            steps[SetupStep.Avatar] = Q<VisualElement>("step-avatar");
-            steps[SetupStep.Language] = Q<VisualElement>("step-language");
-            Handover = App.ExploreHandoverForSetup();   // signed up from Explore: kept on the device until imported
-            Answers.FromExplore = Handover != null;
-            if (FromExplore) Answers.SetAvatar(Handover.AvatarId > 0 ? Handover.AvatarId : (int?)null);   // no Avatar step
+            steps[SetupStep.Preferences] = Q<VisualElement>("step-preferences");
+            steps[SetupStep.Finish] = Q<VisualElement>("step-finish");
+            Answers.Parent = parent;
+            if (!parent)
+            {
+                Handover = App.ExploreHandoverForSetup();   // signed up from Explore: kept on the device until imported
+                Answers.FromExplore = Handover != null;
+            }
+            if (FromExplore)
+            {
+                Answers.SetAvatar(Handover.AvatarId > 0 ? Handover.AvatarId : (int?)null);   // not asked again
+                Answers.SetMode(ExploreSetupPath(Handover));
+            }
             creator = new NewProfile(App, this, this);
-            // Each step's label sits in its UXML step (named by the full order) and shows the step's number in the whole
-            // sign-up flow ("Step 7 of 11"; from Explore "of 9"), with the progress dots.
-            var flow = FromExplore ? SignupFlow.JustMeFromExplore : SignupFlow.JustMe;
-            foreach (var step in ProfileSetupFlow.OrderFor(FromExplore))
-                ShowProgress(Q<Label>("step-label-" + ProfileSetupFlow.Number(step)), SignupProgress.Number(flow, ToSignupStep(step)), SignupProgress.Count(flow));
+            var flow = parent ? SignupFlow.Parent : FromExplore ? SignupFlow.JustMeFromExplore : SignupFlow.JustMe;
+            foreach (var step in ProfileSetupFlow.Order)
+                ShowProgress(Q<Label>("step-label-" + (int)step), SignupProgress.Number(flow, ProfileSetupFlow.ToSignupStep(step)), SignupProgress.Count(flow));
 
-            username = new UsernameField(Root, "username", App.Auth.CheckUsername);
-            username.Changed += UpdateState;
-            username.Submit = Next;
-            nextButtons[SetupStep.Username] = OnClick("next-button", Next);
+            Answers.AcceptUsername(parent ? null : App.PendingUsername);   // chosen and checked in step 2
+            needsUsername = !parent && Answers.Username == null;
+
+            SetText(Q<Label>("preferences-subtitle"), parent ? "signup.preferences_parent_subtitle" : "signup.preferences_subtitle");
+            SetText(Q<Label>("finish-title"), parent ? "signup.finish_title_parent" : "signup.finish_title");
+            Show(Q<VisualElement>("path-section"), !parent && !FromExplore);
+            Show(Q<VisualElement>("content-language-section"), !parent);
+            Show(Q<VisualElement>("country-section"), !parent);
+            Show(Q<VisualElement>("app-language-section"), parent);
+            Show(Q<VisualElement>("avatar-section"), !parent && !FromExplore);
+            Show(Q<VisualElement>("preview"), !parent);
+
+            // ---- Step 3: Your Preferences ----
+            path.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
+            path.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
+            path.Changed += mode =>
+            {
+                Answers.SetMode(mode);
+                UpdateState();
+            };
+            contentLanguage.Add(Loc.English, Q<Button>("choice-en"));
+            contentLanguage.Add(Loc.Gujarati, Q<Button>("choice-gu"));
+            Answers.SetLanguage(Loc.Language);   // pre-selected: the current app language is an answer
+            contentLanguage.Changed += lang =>
+            {
+                Answers.SetLanguage(lang);   // the content language only; the menus stay as they are
+                UpdateState();
+            };
+            appLanguage.Add(Loc.English, Q<Button>("app-en"));
+            appLanguage.Add(Loc.Gujarati, Q<Button>("app-gu"));
+            appLanguage.Changed += lang => Run(() => App.Settings.SetLanguage(lang));   // a parent: switches at once, saved on the account
 
             country = new CountryField(Root, "country-field", DeviceRegion.Country());   // the user can change it
             country.Open = () => App.Screens.Push(new CountryPickerScreen(country.Value, code =>
@@ -102,11 +152,13 @@ namespace SatsangSpark.UI.Screens
                 Answers.SetCountry(code);
                 UpdateState();
             };
-            nextButtons[SetupStep.Country] = OnClick("country-next", Next);
+            preferencesNext = OnClick("preferences-next", Next);
 
+            // ---- Step 4: Avatar & Finish ----
             preview = new AvatarImage();
             preview.AddToClassList("profile-setup__preview-image");
             Q<VisualElement>("preview-slot").Add(preview);
+            if (FromExplore && Handover.AvatarId > 0) preview.Set(Handover.AvatarId);
             previewName = Q<Label>("preview-name");
             avatars = new AvatarPicker(Q<VisualElement>("avatar-grid"));
             avatars.Changed += id =>
@@ -119,26 +171,33 @@ namespace SatsangSpark.UI.Screens
             avatarLoading = Q<VisualElement>("avatar-loading");
             avatarError = Q<VisualElement>("avatar-error");
             OnClick("avatar-retry", LoadAvatars);
-            nextButtons[SetupStep.Avatar] = OnClick("continue-button", Next);
-            OnClick("change-username", () => ShowStep(SetupStep.Username));
 
-            language.Add(Loc.English, Q<Button>("choice-en"));
-            language.Add(Loc.Gujarati, Q<Button>("choice-gu"));
-            Answers.SetLanguage(Loc.Language);   // pre-selected: the current app language is an answer
-            language.Select(Answers.Language, notify: false);
-            language.Changed += lang =>
-            {
-                // The content language only: stored for POST /me/profile (contentLanguage); the menus stay as they are.
-                Answers.SetLanguage(lang);
-                UpdateState();
-            };
-            nextButtons[SetupStep.Language] = OnClick("language-next", Next);
+            usernameSection = Q<VisualElement>("username-section");
+            username = new UsernameField(Root, "username", App.Auth.CheckUsername);
+            username.Changed += UpdateState;
+            username.Submit = Finish;
+            Show(usernameSection, needsUsername);
+            if (needsUsername) username.Prefill(ExploreHandoverFlow.SuggestedUsername(Handover));   // a restart from Explore
 
+            referralSection = Q<VisualElement>("referral-section");
+            referralEntry = Q<VisualElement>("referral-entry");
+            referralDone = Q<VisualElement>("referral-done");
+            referralToggle = OnClick("referral-toggle", OpenReferral);
+            referralCode = new FormField(Root, "referral-code", FieldKind.Text, v => ReferralRules.IsWellFormed(v) ? null : "referral.error.format");
+            referralCode.Field.textEdition.autoCorrection = false;   // codes are not words
+            referralCode.Field.textEdition.maxLength = 12;           // room for spaces or a dash between groups
+            referralCode.Submit = ApplyReferral;
+            referralApply = OnClick("referral-apply", ApplyReferral);
+            referralCode.Changed += () => referralApply.SetEnabled(referralCode.IsValid);
+            referralApply.SetEnabled(false);
+            OnClick("referral-skip", CloseReferral);
+
+            finish = OnClick("finish-button", Finish);
             KeyboardAvoider.Attach(scroll);
-            var suggested = ExploreHandoverFlow.SuggestedUsername(Handover);
-            username.Prefill(suggested);   // checked at once: "Checking…", then Continue as soon as it is available
-            if (!FromExplore) LoadAvatars();   // while the user types the username (from Explore: the avatar is chosen)
+            if (!parent && !FromExplore) LoadAvatars();   // while step 3 is answered
+            LoadReferral();
             Loc.LanguageChanged += OnLanguageChanged;
+            SelectStoredAnswers();
             UpdateState();
         }
 
@@ -148,32 +207,44 @@ namespace SatsangSpark.UI.Screens
             country?.Dispose();
         }
 
-        // Every text was re-localized: the cards show the stored answer and Continue is recomputed now and once more
+        static void Show(VisualElement element, bool show) => element.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+
+        // Every text was re-localized: the cards show the stored answers and the buttons are recomputed now and once more
         // on the next frame, after the re-layout of the new texts has finished.
         void OnLanguageChanged()
         {
-            language.Select(Answers.Language, notify: false);
+            SelectStoredAnswers();
             UpdateState();
             Root.schedule.Execute(UpdateState);
         }
 
         protected override void OnShow()
         {
-            if (Step == SetupStep.Username) username.Focus();
-            language.Select(Answers.Language, notify: false);   // the stored answer, never re-read from the UI
+            if (Step == SetupStep.Finish && needsUsername) username.Focus();
+            SelectStoredAnswers();   // the stored answers, never re-read from the UI
             UpdateState();
         }
 
-        /// <summary>Every step's Continue, from the stored answers (pre-selected values count).</summary>
-        void UpdateState() => ApplyContinue(nextButtons, Answers, username.CanContinue);
-
-        /// <summary>Enables each step's Continue: step 1 by the live username check, steps 2–4 by the stored answers.</summary>
-        public static void ApplyContinue(IReadOnlyDictionary<SetupStep, Button> buttons, SetupAnswers answers, bool usernameLiveOk)
+        void SelectStoredAnswers()
         {
-            foreach (var pair in buttons) pair.Value.SetEnabled(answers.CanContinue(pair.Key, usernameLiveOk));
+            if (Answers.Mode != null) path.Select(Answers.Mode, notify: false);
+            if (Answers.Language != null) contentLanguage.Select(Answers.Language, notify: false);
+            appLanguage.Select(Loc.Language, notify: false);
         }
 
-        bool CanContinue(SetupStep step) => Answers.CanContinue(step, username.CanContinue);
+        /// <summary>Continue (step 3) and Finish (step 4), from the stored answers; Finish also by the username field's live check.</summary>
+        void UpdateState()
+        {
+            ApplyButtons(preferencesNext, finish, Answers, needsUsername && username.CanContinue, created);
+            previewName.text = needsUsername ? username.Value : Answers.Username;   // the user's own text, not a translation
+        }
+
+        /// <summary>Enables step 3's Continue and step 4's Finish from the stored answers (tests drive this too).</summary>
+        public static void ApplyButtons(Button preferencesNext, Button finish, SetupAnswers answers, bool usernameLiveOk, bool created = false)
+        {
+            preferencesNext.SetEnabled(answers.CanContinue(SetupStep.Preferences));
+            finish.SetEnabled(!created && answers.CanContinue(SetupStep.Finish, usernameLiveOk));
+        }
 
         async void LoadAvatars()
         {
@@ -188,8 +259,6 @@ namespace SatsangSpark.UI.Screens
                 var available = list?.avatars ?? new List<AvatarView>();
                 avatars.SetAvatars(available);
                 if (avatars.Count == 0) avatarError.style.display = DisplayStyle.Flex;
-                var explore = ExploreHandoverFlow.AvatarToSelect(Handover, available.ConvertAll(a => a.id), avatars.Selected);
-                if (explore.HasValue) avatars.Select(explore.Value, notify: false);
                 Answers.SetAvatar(avatars.Selected);
                 if (avatars.Selected.HasValue) preview.Set(avatars.Selected.Value, avatars.KindOf(avatars.Selected.Value));
             }
@@ -206,45 +275,107 @@ namespace SatsangSpark.UI.Screens
             UpdateState();
         }
 
-        /// <summary>Continue on the current step: the next step, or after the last one the Path screen.</summary>
+        // ---- Referral code (optional; the server decides, codes are never logged) ----
+
+        /// <summary>"Have a referral code?" only while the account may still apply one (offline / server error: hidden).</summary>
+        async void LoadReferral()
+        {
+            ReferralView view = null;
+            try { view = await App.Auth.GetReferral(); }
+            catch (ApiException) { /* offline: a code can still be entered in Settings within the window */ }
+            if (IsDestroyed) return;
+            Show(referralSection, ReferralRules.ShowsEnterRow(view));
+        }
+
+        void OpenReferral()
+        {
+            Show(referralToggle, false);
+            Show(referralEntry, true);
+            Motion.SlideUp(referralEntry);
+            SoftKeyboard.FocusIfShown(referralCode.Field);
+        }
+
+        /// <summary>Skip: the code part closes again (Finish never needs it).</summary>
+        void CloseReferral()
+        {
+            SoftKeyboard.Dismiss(Root);
+            Show(referralEntry, false);
+            Show(referralToggle, true);
+        }
+
+        void ApplyReferral()
+        {
+            referralCode.Touch();
+            if (!referralCode.IsValid || IsSubmitting) return;
+            Submit(referralApply, async () =>
+            {
+                var r = await App.Auth.ApplyReferral(ReferralRules.Normalize(referralCode.Value), App.InstallId);
+                SetText(Q<Label>("referral-done-text"), "referral.success", (r?.applied?.sparks ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                SoftKeyboard.Dismiss(Root);
+                Show(referralEntry, false);
+                Show(referralDone, true);
+                Motion.Celebrate(referralDone);
+            }, e =>
+            {
+                referralCode.ShowServerError(ReferralRules.ErrorKey(e));
+                if (ReferralRules.ClosesTheOffer(e)) referralApply.SetEnabled(false);   // nothing more to enter: Skip remains
+            });
+        }
+
+        // ---- Steps ----
+
+        /// <summary>Continue on step 3 → step 4.</summary>
         void Next()
         {
-            if (created || !CanContinue(Step)) return;
-            if (Step == SetupStep.Username) Answers.AcceptUsername(username.Value);
-            var next = ProfileSetupFlow.Next(Step, FromExplore);
-            if (next == null)
+            if (created || Step != SetupStep.Preferences || !Answers.CanContinue(SetupStep.Preferences)) return;
+            ShowStep(SetupStep.Finish);
+        }
+
+        /// <summary>Finish: Just me creates the profile; a parent goes to Congratulations.</summary>
+        void Finish()
+        {
+            if (created || IsSubmitting || Step != SetupStep.Finish) return;
+            if (parent)
             {
-                if (FromExplore) CreateFromExplore();
-                else App.Screens.Push(ModeScreen.ForNewProfile(this));
+                FinishParent();
                 return;
             }
-            if (next == SetupStep.Avatar) previewName.text = Username;   // the user's own text, not a translation
-            ShowStep(next.Value);
-        }
-
-        /// <summary>From Explore, after the Language step: the profile with the Explore avatar and path, then the import.</summary>
-        void CreateFromExplore()
-        {
-            if (IsSubmitting || !Answers.ReadyToCreate) return;
-            var mode = ExploreSetupPath(Handover);
-            var button = nextButtons[SetupStep.Language];
-            Submit(button, async () =>
+            if (needsUsername)
             {
-                var profile = await creator.Create(mode);
+                if (!username.CanContinue) return;
+                Answers.AcceptUsername(username.Value);
+            }
+            if (!Answers.ReadyToCreate) return;
+            Submit(finish, async () =>
+            {
+                var profile = await creator.Create(Answers.Mode);   // from Explore: imported too
                 created = true;
-                button.SetEnabled(false);
-                Motion.Celebrate(button);
+                App.PendingUsername = null;
+                finish.SetEnabled(false);
+                Motion.Celebrate(finish);
                 creator.Congratulate(profile);
-            }, e => creator.Failed(e, null));
+            }, e =>
+            {
+                if (needsUsername) Answers.RejectUsername();   // typed here: checked again before the next try
+                creator.Failed(e, null);
+            });
         }
 
-        public static SignupStep ToSignupStep(SetupStep step) => step switch
+        /// <summary>A parent: "Congratulations, {first name}!" with the reserved +100 Sparks, then "Add your first child".</summary>
+        async void FinishParent()
         {
-            SetupStep.Username => SignupStep.Username,
-            SetupStep.Country => SignupStep.Country,
-            SetupStep.Avatar => SignupStep.Avatar,
-            _ => SignupStep.Language,
-        };
+            created = true;
+            finish.SetEnabled(false);
+            MeResponse me = null;
+            try
+            {
+                using (App.Shell.Loading()) me = await App.Auth.GetMe();
+            }
+            catch (Exception) { /* offline / server: no name, no Sparks line */ }
+            if (IsDestroyed) return;
+            var name = Congratulations.NameFor(me?.account?.firstName, null);
+            App.Screens.ResetTo(new CongratulationsScreen(name, App.ShowSignedInStart, sparks: Congratulations.SparksFor(me?.account?.signupBonus)));
+        }
 
         /// <summary>The path chosen in Explore setup (Satsang if the record has none).</summary>
         public static string ExploreSetupPath(ExploreHandover h) =>
@@ -254,7 +385,7 @@ namespace SatsangSpark.UI.Screens
         void ShowStep(SetupStep step)
         {
             if (step == Step) return;
-            SoftKeyboard.Dismiss(Root);   // only the username step has a text field: close the keyboard
+            SoftKeyboard.Dismiss(Root);
             bool forward = step > Step;
             var from = steps[Step];
             var to = steps[step];
@@ -266,33 +397,41 @@ namespace SatsangSpark.UI.Screens
                 scroll.scrollOffset = Vector2.zero;
                 to.pickingMode = PickingMode.Position;
                 UiFade.In(to, AnimationConfig.ScreenIn, from: new Vector2(0, forward ? slide : -slide / 2f));
-                if (step == SetupStep.Username) username.Focus();
+                if (step == SetupStep.Finish && needsUsername) username.Focus();
                 UpdateState();   // again once the step is on screen (an answer may have arrived meanwhile)
             }, to: new Vector2(0, forward ? -slide / 2f : slide));
             UpdateState();
         }
 
         /// <summary>
-        /// Called by the Mode screen when POST /me/profile refused the username (taken a moment ago, blocked word …):
-        /// back to step 1 with the message under the field.
+        /// POST /me/profile refused the username (taken a moment ago, blocked word …): the Finish step shows the username
+        /// field with the name and the message, and Finish waits for an available name.
         /// </summary>
         public void ShowUsernameError(UsernameState state, string key)
         {
-            username.ShowServerError(state, key);
+            var refused = Answers.Username ?? username.Value;
             Answers.RejectUsername();
-            ShowStep(SetupStep.Username);
+            App.PendingUsername = null;
+            needsUsername = true;
+            Show(usernameSection, true);
+            if (!string.IsNullOrEmpty(refused) && username.Value != refused) TextEditing.SetText(username.Field, refused, refused.Length);
+            username.ShowServerError(state, key);
+            if (Step != SetupStep.Finish) ShowStep(SetupStep.Finish);
+            UpdateState();
+            scroll.ScrollTo(username.Field);
         }
 
         public override bool OnBack()
         {
             if (created || IsSubmitting) return true;   // the profile is being opened
-            var previous = ProfileSetupFlow.Previous(Step, FromExplore);
+            var previous = ProfileSetupFlow.Previous(Step);
             if (previous != null)
             {
                 ShowStep(previous.Value);
                 return true;
             }
-            AskToLogOut();
+            if (parent) App.ShowSignedInStart();   // the account is complete: "Who is playing?"
+            else AskToLogOut();
             return true;   // root screen: never the exit prompt here
         }
 

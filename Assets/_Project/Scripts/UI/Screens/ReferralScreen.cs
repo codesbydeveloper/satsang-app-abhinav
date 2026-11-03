@@ -7,28 +7,22 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// "Have a referral code?" (client, 30 Oct 2026). After "You've earned 100 Sparks" (<see cref="AfterReward"/>, the
-    /// root: Skip / Back / Continue → the signed-in start) and from Settings while the account may still apply one
-    /// (within 48 h; Back returns to Settings). "Apply code" → POST /me/referral/apply → "+25 Sparks reserved".
+    /// "Enter referral code" from Settings (client, 30 Oct 2026) while the account may still apply one (within 48 h;
+    /// Back returns to Settings). During Sign Up the code is entered on step 4, Avatar &amp; Finish (ProfileSetupScreen,
+    /// 3 Nov 2026). "Apply code" → POST /me/referral/apply → "+25 Sparks reserved".
     /// The code is checked on the device first (6 characters, no 0 / O / 1 / I) and never logged.
     /// </summary>
     public class ReferralScreen : AppScreen
     {
-        readonly bool afterReward;
         FormField code;
         Button apply;
         VisualElement stepEnter, stepDone;
         bool done;
 
-        ReferralScreen(bool afterReward) { this.afterReward = afterReward; }
-
-        /// <summary>Right after the Sparks reward (sign-up): then Profile setup / "Who is playing?".</summary>
-        public static ReferralScreen AfterReward() => new ReferralScreen(true);
+        ReferralScreen() { }
 
         /// <summary>Settings "Enter referral code".</summary>
-        public static ReferralScreen FromSettings() => new ReferralScreen(false);
-
-        public bool IsAfterReward => afterReward;
+        public static ReferralScreen FromSettings() => new ReferralScreen();
 
         public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
 
@@ -36,7 +30,6 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
-            if (afterReward) AddProgress(SignupFlowFor(App.Auth.Current?.account?.accountType), SignupStep.Referral);
             stepEnter = Q<VisualElement>("step-enter");
             stepDone = Q<VisualElement>("step-done");
             code = new FormField(Root, "code", FieldKind.Text, v => ReferralRules.IsWellFormed(v) ? null : "referral.error.format");
@@ -79,18 +72,7 @@ namespace SatsangSpark.UI.Screens
             if (ReferralRules.ClosesTheOffer(e)) apply.SetEnabled(false);   // nothing more to enter: Skip remains
         }
 
-        /// <summary>Skip, Continue or Back.</summary>
-        void Leave()
-        {
-            if (afterReward) App.ShowSignedInStart();
-            else App.Screens.Back();
-        }
-
-        public override bool OnBack()
-        {
-            if (!afterReward) return false;
-            Leave();
-            return true;
-        }
+        /// <summary>Skip or Continue: back to Settings.</summary>
+        void Leave() => App.Screens.Back();
     }
 }

@@ -126,7 +126,7 @@ namespace SatsangSpark.Tests
 
         // ---- 3. "Already have an account?" and "Log in" never break apart ----
 
-        [TestCase("Screens/RegisterType", "login-link", "#welcome.log_in")]
+        [TestCase("Screens/AboutYou", "login-link", "#welcome.log_in")]
         [TestCase("Screens/Register", "login-link", "#welcome.log_in")]
         [TestCase("Screens/Login", "register-link", "#welcome.create_account")]
         public void AccountSwitchLink_IsItsOwnButton(string screen, string button, string key)

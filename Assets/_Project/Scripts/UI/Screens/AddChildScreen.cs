@@ -181,7 +181,7 @@ namespace SatsangSpark.UI.Screens
 
         async void PickBirthday()
         {
-            var picked = await App.Shell.PickDate(BirthdayScreen.BirthdayOptions(AgeGate.Today(), dob));
+            var picked = await App.Shell.PickDate(AboutYouScreen.BirthdayOptions(AgeGate.Today(), dob));
             if (picked == null) return;
             dob = picked;
             birthdayError.style.display = DisplayStyle.None;

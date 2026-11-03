@@ -2,32 +2,90 @@
     <Style src="ProfileSetup.uss" />
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView name="scroll" class="screen__scroll">
-        <!-- Step 1: username -->
-        <ui:VisualElement name="step-username" class="screen__content auth__content">
-            <!-- Brand header (navy card, like Login). -->
+        <!-- Sign Up step 3 "Your Preferences" (client, 3 Nov 2026). Just me: path (not asked again from Explore), Content
+             Language and Country / region (private). A parent: the app language. -->
+        <ui:VisualElement name="step-preferences" class="screen__content auth__content">
             <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:Label name="step-label-1" class="small text-center profile-setup__step" />
-                <ui:Label text="#profile_setup.username_title" class="title text-center" />
-                <ui:Label text="#profile_setup.username_hint" class="body text-center text-secondary" />
+                <ui:Label name="step-label-3" class="small text-center profile-setup__step" />
+                <ui:Label text="#signup.preferences_title" class="title text-center" />
+                <ui:Label name="preferences-subtitle" class="body text-center text-secondary" />
             </ui:VisualElement>
 
-            <ui:VisualElement class="card form-card">
-                <ui:TextField name="username" label="#profile_setup.username_label" placeholder-text="#profile_setup.username_placeholder" class="input" />
-                <ui:VisualElement class="profile-setup__rules">
-                    <ui:Label text="#username.hint" class="input__hint profile-setup__rule" />
+            <ui:VisualElement name="path-section" class="no-stagger">
+                <ui:Label text="#signup.path_label" class="section-label" />
+                <ui:VisualElement class="choice-list">
+                    <ui:Button name="choice-sanatan" class="choice-card">
+                        <ui:VisualElement class="art art--sanatan choice-card__icon" />
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#mode.sanatan" class="choice-card__title" />
+                            <ui:Label text="#mode.sanatan_desc" class="choice-card__hint" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                    <ui:Button name="choice-satsang" class="choice-card">
+                        <ui:VisualElement class="art art--satsang choice-card__icon" />
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#mode.satsang" class="choice-card__title" />
+                            <ui:Label text="#mode.satsang_desc" class="choice-card__hint" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Button name="next-button" text="#common.continue" class="btn" />
-        </ui:VisualElement>
-
-        <!-- Step 2: country / region (pre-selected from the device region; the list opens CountryPickerScreen) -->
-        <ui:VisualElement name="step-country" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
-            <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:Label name="step-label-2" class="small text-center profile-setup__step" />
-                <ui:Label text="#profile_setup.country_title" class="title text-center" />
+            <!-- Content Language: questions, games, PDFs, learning content. Never changes the menus. -->
+            <ui:VisualElement name="content-language-section" class="no-stagger">
+                <ui:Label text="#profile_setup.language_title" class="section-label" />
+                <ui:Label text="#profile_setup.language_hint" class="small text-secondary profile-setup__hint" />
+                <ui:VisualElement class="choice-list">
+                    <ui:Button name="choice-en" class="choice-card">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#language.name_en" class="choice-card__title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                    <ui:Button name="choice-gu" class="choice-card">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#language.name_gu" class="choice-card__title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement class="card form-card">
+
+            <!-- A parent: the app language (menus, buttons, settings); a tap switches the app at once. -->
+            <ui:VisualElement name="app-language-section" class="no-stagger" style="display: none;">
+                <ui:Label text="#settings.language" class="section-label" />
+                <ui:VisualElement class="choice-list">
+                    <ui:Button name="app-en" class="choice-card">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#language.name_en" class="choice-card__title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                    <ui:Button name="app-gu" class="choice-card">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#language.name_gu" class="choice-card__title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Country / region, compact (pre-selected from the device region; the list opens CountryPickerScreen). -->
+            <ui:VisualElement name="country-section" class="card form-card no-stagger">
                 <ui:Label text="#country.field_label" class="field-label" />
                 <ui:Button name="country-field" class="date-field date-field--empty">
                     <ui:Label class="date-field__value" />
@@ -35,23 +93,31 @@
                 </ui:Button>
                 <ui:Label text="#country.private_hint" class="input__hint" />
             </ui:VisualElement>
-            <ui:Button name="country-next" text="#common.continue" class="btn" />
+
+            <ui:Button name="preferences-next" text="#common.continue" class="btn btn--arrow" />
         </ui:VisualElement>
 
-        <!-- Step 3: avatar -->
-        <ui:VisualElement name="step-avatar" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
-            <!-- Brand header (navy card, like Login). -->
+        <!-- Sign Up step 4 "Avatar & Finish": the avatar (not asked again from Explore), the username only when it is not
+             known yet or the server refused it, an optional referral code (Apply / Skip), Finish. A parent: the code. -->
+        <ui:VisualElement name="step-finish" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
             <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:Label name="step-label-3" class="small text-center profile-setup__step" />
-                <ui:Label text="#profile_setup.avatar_title" class="title text-center" />
+                <ui:Label name="step-label-4" class="small text-center profile-setup__step" />
+                <ui:Label name="finish-title" class="title text-center" />
             </ui:VisualElement>
 
-            <ui:VisualElement class="profile-setup__preview">
+            <ui:VisualElement name="preview" class="profile-setup__preview">
                 <ui:VisualElement name="preview-slot" class="profile-setup__preview-avatar" />
                 <ui:Label name="preview-name" class="heading text-center profile-setup__preview-name" />
             </ui:VisualElement>
 
-            <ui:VisualElement class="card profile-setup__avatars avatar-card">
+            <ui:VisualElement name="username-section" class="card form-card no-stagger" style="display: none;">
+                <ui:TextField name="username" label="#profile_setup.username_label" placeholder-text="#profile_setup.username_placeholder" class="input" />
+                <ui:VisualElement class="profile-setup__rules">
+                    <ui:Label text="#username.hint" class="input__hint profile-setup__rule" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="avatar-section" class="card profile-setup__avatars avatar-card">
                 <ui:VisualElement name="avatar-grid" />
                 <ui:VisualElement name="avatar-loading" class="profile-setup__loading">
                     <ui:VisualElement class="spark-loader" />
@@ -63,36 +129,22 @@
                 <ui:Label text="#profile_setup.customize_soon" class="chip chip--disabled profile-setup__chip" />
             </ui:VisualElement>
 
-            <ui:Button name="continue-button" text="#common.continue" class="btn btn--arrow" />
-            <ui:Button name="change-username" text="#profile_setup.change_username" class="btn btn--text" />
-        </ui:VisualElement>
+            <!-- Optional: shown only while the account may still apply a code (GET /me/referral canApply). -->
+            <ui:VisualElement name="referral-section" class="card form-card no-stagger" style="display: none;">
+                <ui:Button name="referral-toggle" text="#signup.referral_question" class="btn btn--link profile-setup__referral-toggle" />
+                <ui:VisualElement name="referral-entry" style="display: none;">
+                    <ui:TextField name="referral-code" label="#referral.field" placeholder-text="#referral.placeholder" class="input" />
+                    <ui:Label name="referral-code-error" class="input__error" />
+                    <ui:Button name="referral-apply" text="#referral.apply" class="btn btn--secondary" />
+                    <ui:Button name="referral-skip" text="#referral.skip" class="btn btn--text" />
+                </ui:VisualElement>
+                <ui:VisualElement name="referral-done" class="chip chip--sparks profile-setup__referral-done" style="display: none;">
+                    <ui:VisualElement class="art art--spark chip__icon" />
+                    <ui:Label name="referral-done-text" class="chip__text" />
+                </ui:VisualElement>
+            </ui:VisualElement>
 
-        <!-- Step 4: language preference (a tap switches the app at once) -->
-        <ui:VisualElement name="step-language" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
-            <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:Label name="step-label-4" class="small text-center profile-setup__step" />
-                <ui:Label text="#profile_setup.language_title" class="title text-center" />
-                <ui:Label text="#profile_setup.language_hint" class="body text-center text-secondary" />
-            </ui:VisualElement>
-            <ui:VisualElement class="choice-list">
-                <ui:Button name="choice-en" class="choice-card">
-                    <ui:VisualElement class="choice-card__text">
-                        <ui:Label text="#language.name_en" class="choice-card__title" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="choice-card__radio">
-                        <ui:VisualElement class="art art--check choice-card__check" />
-                    </ui:VisualElement>
-                </ui:Button>
-                <ui:Button name="choice-gu" class="choice-card">
-                    <ui:VisualElement class="choice-card__text">
-                        <ui:Label text="#language.name_gu" class="choice-card__title" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="choice-card__radio">
-                        <ui:VisualElement class="art art--check choice-card__check" />
-                    </ui:VisualElement>
-                </ui:Button>
-            </ui:VisualElement>
-            <ui:Button name="language-next" text="#common.continue" class="btn" />
+            <ui:Button name="finish-button" text="#signup.finish" class="btn btn--arrow" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

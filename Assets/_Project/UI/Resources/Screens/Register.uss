@@ -6,3 +6,12 @@
     color: var(--color-primary);
 }
 
+
+/* Just me: the username (live check status line added by UsernameField under the field). */
+.profile-setup__rules {
+    margin-top: var(--space-s);
+}
+
+.profile-setup__rule {
+    margin-top: var(--space-xs);
+}

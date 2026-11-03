@@ -39,7 +39,14 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
-            SetText(Q<Label>("congrats-name"), "congrats.name_line", name);
+            var nameLine = Q<Label>("congrats-name");
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                // No first name known (offline): "Congratulations!" on its own, never "Congratulations, !".
+                SetText(Q<Label>("congrats-greeting"), "congrats.alone");
+                nameLine.style.display = DisplayStyle.None;
+            }
+            else SetText(nameLine, "congrats.name_line", name);
             var chip = Q<VisualElement>("congrats-sparks");
             if (sparks > 0) SetText(Q<Label>("congrats-sparks-text"), "congrats.sparks", sparks);
             else chip.style.display = DisplayStyle.None;

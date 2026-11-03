@@ -7,11 +7,12 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Create account, last step: email, password (+ confirm), Privacy Policy / Terms, and for parents "I am 18 or
-    /// older". Independent accounts arrive here after the birthday and "Your details" steps, parents after "Your
-    /// details"; the date of birth and the details are sent with the request and nowhere else. The button stays
-    /// disabled until everything is valid. Sends the language chosen on the Language screen. Success → Verify email.
-    /// A server error for a details field goes Back to "Your details" and shows it there.
+    /// Sign Up step 2 of 4, "Create Your Account" (client, 3 Nov 2026): email, password (+ confirm), the username (Just
+    /// me only: live check, the Explore nickname pre-filled; it is public and becomes the profile's name in step 4) and
+    /// the Privacy Policy / Terms switch. "I am 18 or older" was answered in step 1 (About You); the date of birth and
+    /// the details are sent with POST /auth/register and nowhere else. The button stays disabled until everything is
+    /// valid. Sends the app language. Success → the email code, still step 2 (<see cref="VerifyEmailScreen"/>).
+    /// A server error for a details field goes Back to About You and shows it there.
     /// (No phone field: the client's Sign Up has none; the API still accepts an optional phone.)
     /// </summary>
     public class RegisterScreen : AppScreen
@@ -21,7 +22,8 @@ namespace SatsangSpark.UI.Screens
         SignupDetails details;         // "Your details"; never shown or logged
         readonly Action<string, string> detailsError;   // (field, message key) on the details step
         FormField email, password, confirm;
-        SwitchControl adult, policy;
+        UsernameField username;   // Just me only
+        SwitchControl policy;
         Button submit, loginInstead;
         Label formError;
 
@@ -43,7 +45,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
-            AddProgress(SignupFlowFor(accountType), SignupStep.Credentials);
+            AddProgress(SignupFlowFor(accountType), SignupStep.Account);
             SetText(Q<Label>("subtitle"), IsParent ? "register.parent_subtitle" : "register.independent_subtitle");
             email = new FormField(Root, "email", FieldKind.Email, AuthValidation.Email);
             password = new FormField(Root, "password", FieldKind.Password, AuthValidation.Password);
@@ -52,8 +54,11 @@ namespace SatsangSpark.UI.Screens
             password.Next = confirm;
             confirm.Submit = () => Q<ScrollView>("scroll").ScrollTo(submit);
 
-            adult = new SwitchControl(Root, "confirm-adult");
-            adult.Button.style.display = IsParent ? DisplayStyle.Flex : DisplayStyle.None;   // parents only
+            username = new UsernameField(Root, "username", App.Auth.CheckUsername);
+            username.Changed += UpdateState;
+            username.Submit = () => SoftKeyboard.Dismiss(Root);
+            Q<VisualElement>("username-section").style.display = IsParent ? DisplayStyle.None : DisplayStyle.Flex;
+            if (!IsParent) username.Prefill(ExploreHandoverFlow.SuggestedUsername(App.Explore?.Current?.nickname));   // from Explore
             policy = new SwitchControl(Root, "accept-policy");
 
             formError = Q<Label>("form-error");
@@ -67,7 +72,6 @@ namespace SatsangSpark.UI.Screens
             email.Changed += () => { loginInstead.style.display = DisplayStyle.None; UpdateState(); };
             password.Changed += () => { confirm.Refresh(); UpdateState(); };
             confirm.Changed += UpdateState;
-            adult.Changed += _ => UpdateState();
             policy.Changed += _ => UpdateState();
             KeyboardAvoider.Attach(Q<ScrollView>("scroll"));
             UpdateState();
@@ -78,8 +82,9 @@ namespace SatsangSpark.UI.Screens
             if (!AppLinks.Open(url)) App.Shell.Toast(Loc.Get("legal.unavailable"));
         }
 
-        bool FormValid => AuthValidation.DetailsValid(details) &&
-            AuthValidation.RegisterFormValid(email.Value, password.Value, confirm.Value, "", accountType, adult.Value, policy.Value, dob.HasValue);
+        // A parent confirmed "I am 18 or older" in step 1 (required there); Just me also needs an available username.
+        bool FormValid => AuthValidation.DetailsValid(details) && (IsParent || username.CanContinue) &&
+            AuthValidation.RegisterFormValid(email.Value, password.Value, confirm.Value, "", accountType, IsParent, policy.Value, dob.HasValue);
 
         void UpdateState()
         {
@@ -98,7 +103,7 @@ namespace SatsangSpark.UI.Screens
                 email = address,
                 password = password.Value,
                 accountType = accountType,
-                language = App.Settings.Language,                         // chosen on the Language screen
+                language = App.Settings.Language,                         // the app language (first screen)
                 acceptPrivacyPolicy = policy.Value,
                 confirmAdult = IsParent ? true : (bool?)null,             // parents: "I am 18 or older"
                 dob = IsParent || !dob.HasValue ? null : AgeGate.ToIso(dob.Value),
@@ -111,6 +116,7 @@ namespace SatsangSpark.UI.Screens
                 var result = await App.Auth.Register(request);
                 dob = null;   // sent; not kept
                 details = null;
+                App.RememberSignupUsername(result?.email ?? address, IsParent ? null : username.Value);   // step 4 creates the profile with it
                 App.Screens.Push(new VerifyEmailScreen(result?.email ?? address, SignupFlowFor(accountType)));
             }, e =>
             {
@@ -126,7 +132,7 @@ namespace SatsangSpark.UI.Screens
                 var field = AuthErrors.FieldOf(e);
                 if (Array.IndexOf(AuthErrors.DetailFields, field) >= 0 && detailsError != null)
                 {
-                    App.Screens.Back();          // "Your details" again, with the message under the field
+                    App.Screens.Back();          // About You again, with the message under the field
                     detailsError(field, key);
                     return;
                 }

@@ -1,0 +1,4 @@
+/* Sign Up step 1 "About You". Layout from Theme.uss (.choice-list, .form-card, .chip-list, .switch-row). */
+.about-you__adult {
+    margin-top: var(--space-m);
+}

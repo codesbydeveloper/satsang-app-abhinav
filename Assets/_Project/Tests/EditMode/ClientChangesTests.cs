@@ -247,10 +247,14 @@ namespace SatsangSpark.Tests
         [Test]
         public void SignUpFromExplore_SkipsAvatarAndPath()
         {
-            CollectionAssert.AreEqual(new[] { SetupStep.Username, SetupStep.Country, SetupStep.Language }, ProfileSetupFlow.OrderFor(true));
-            CollectionAssert.DoesNotContain(SignupProgress.Steps(SignupFlow.JustMeFromExplore), SignupStep.Avatar);
-            CollectionAssert.DoesNotContain(SignupProgress.Steps(SignupFlow.JustMeFromExplore), SignupStep.Path);
-            Assert.IsNull(ProfileSetupFlow.Next(SetupStep.Language, fromExplore: true), "the profile is created after Language");
+            // 3 Nov 2026: the same 4 steps; inside them the Explore path and avatar are used, not asked again.
+            Assert.AreEqual(4, SignupProgress.Count(SignupFlow.JustMeFromExplore));
+            var setup = Source("Scripts/UI/Screens/ProfileSetupScreen.cs");
+            StringAssert.Contains("Show(Q<VisualElement>(\"path-section\"), !parent && !FromExplore);", setup);
+            StringAssert.Contains("Show(Q<VisualElement>(\"avatar-section\"), !parent && !FromExplore);", setup);
+            StringAssert.Contains("Answers.SetMode(ExploreSetupPath(Handover));", setup);
+            StringAssert.Contains("ExploreHandoverFlow.SuggestedUsername(App.Explore?.Current?.nickname)", Source("Scripts/UI/Screens/RegisterScreen.cs"),
+                "the nickname is pre-filled on step 2");
             Assert.AreEqual(UserSettings.Sanatan, ProfileSetupScreen.ExploreSetupPath(new ExploreHandover { Mode = UserSettings.Sanatan }));
             Assert.AreEqual(UserSettings.Satsang, ProfileSetupScreen.ExploreSetupPath(null));
         }
@@ -285,10 +289,8 @@ namespace SatsangSpark.Tests
         {
             var open = new ReferralView { canApply = true, windowHours = 48 };
             var closed = new ReferralView { canApply = false, windowHours = 48, applied = new ReferralUsed { sparks = 25 } };
-            Assert.IsTrue(ReferralRules.OfferAfterReward(open));
-            Assert.IsTrue(ReferralRules.ShowsEnterRow(open));
-            Assert.IsFalse(ReferralRules.OfferAfterReward(closed), "after 48 h or once a code was used");
-            Assert.IsFalse(ReferralRules.ShowsEnterRow(closed));
+            Assert.IsTrue(ReferralRules.ShowsEnterRow(open), "Sign Up step 4 and Settings");
+            Assert.IsFalse(ReferralRules.ShowsEnterRow(closed), "after 48 h or once a code was used");
             Assert.IsFalse(ReferralRules.ShowsEnterRow(null), "offline: no row");
             Assert.IsTrue(ReferralRules.ClosesTheOffer(new ApiException(409, "ALREADY_APPLIED", "x")));
             Assert.IsTrue(ReferralRules.ClosesTheOffer(new ApiException(400, "WINDOW_EXPIRED", "x")));
@@ -329,9 +331,9 @@ namespace SatsangSpark.Tests
 
         // ---- Chunk 9: "Step X of N" and back arrows ----
 
-        [TestCase(SignupFlow.JustMe, 11)]
-        [TestCase(SignupFlow.JustMeFromExplore, 9)]
-        [TestCase(SignupFlow.Parent, 5)]
+        [TestCase(SignupFlow.JustMe, 4)]
+        [TestCase(SignupFlow.JustMeFromExplore, 4)]
+        [TestCase(SignupFlow.Parent, 4)]
         [TestCase(SignupFlow.ExploreSetup, 3)]
         [TestCase(SignupFlow.AddChild, 6)]
         public void StepCount_PerFlow(SignupFlow flow, int count)
@@ -343,18 +345,17 @@ namespace SatsangSpark.Tests
         [Test]
         public void StepNumbers_FollowTheFlow()
         {
-            Assert.AreEqual(1, SignupProgress.Number(SignupFlow.JustMe, SignupStep.AccountType));
-            Assert.AreEqual(2, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Birthday));
-            Assert.AreEqual(5, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Verify));
-            Assert.AreEqual(11, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Path));
-            Assert.AreEqual(9, SignupProgress.Number(SignupFlow.JustMeFromExplore, SignupStep.Language));
-            Assert.AreEqual(0, SignupProgress.Number(SignupFlow.Parent, SignupStep.Birthday), "a parent has no birthday step");
-            Assert.AreEqual(0, SignupProgress.Number(SignupFlow.JustMeFromExplore, SignupStep.Avatar), "nothing shown");
+            Assert.AreEqual(1, SignupProgress.Number(SignupFlow.JustMe, SignupStep.AboutYou));
+            Assert.AreEqual(2, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Account), "email code: still step 2");
+            Assert.AreEqual(3, SignupProgress.Number(SignupFlow.Parent, SignupStep.Preferences));
+            Assert.AreEqual(4, SignupProgress.Number(SignupFlow.JustMeFromExplore, SignupStep.Finish));
+            Assert.AreEqual(0, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Birthday), "the birthday is part of step 1");
+            Assert.AreEqual(2, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Birthday));
             Assert.AreEqual(SignupFlow.Parent, SignupProgress.ForAccount("parent", exploreOnDevice: true));
             Assert.AreEqual(SignupFlow.JustMeFromExplore, SignupProgress.ForAccount("adult", exploreOnDevice: true));
             Assert.AreEqual(SignupFlow.JustMe, SignupProgress.ForAccount(null, exploreOnDevice: false));
             foreach (var step in ProfileSetupFlow.Order)
-                Assert.Greater(SignupProgress.Number(SignupFlow.JustMe, ProfileSetupScreen.ToSignupStep(step)), 0, step.ToString());
+                Assert.Greater(SignupProgress.Number(SignupFlow.JustMe, ProfileSetupFlow.ToSignupStep(step)), 0, step.ToString());
         }
 
         [Test]
@@ -399,17 +400,17 @@ namespace SatsangSpark.Tests
             Assert.AreSame(header, label.parent);
             Assert.AreEqual(0, header.IndexOf(label));
 
-            var navy = new VisualElement();   // a navy screen without a header card (Explore setup, Path)
+            var navy = new VisualElement();   // a navy screen without a header card (Explore setup)
             navy.Add(new VisualElement());
             var other = new Label();
             StepIndicator.Place(navy, other);
             Assert.AreEqual(0, navy.IndexOf(other));
 
             // Multi-step screens: each step's label is the first element of its header card.
-            foreach (var (screen, count) in new[] { ("ProfileSetup", 4), ("AddChild", 6) })
+            foreach (var (screen, first, count) in new[] { ("ProfileSetup", 3, 4), ("AddChild", 1, 6) })
             {
                 var root = Load("Screens/" + screen);
-                for (int i = 1; i <= count; i++)
+                for (int i = first; i <= count; i++)
                 {
                     var step = root.Q<Label>("step-label-" + i);
                     Assert.IsNotNull(step, $"{screen} step-label-{i}");
@@ -417,7 +418,7 @@ namespace SatsangSpark.Tests
                     Assert.AreEqual(0, step.parent.IndexOf(step), $"{screen} {i}: first in the header");
                 }
             }
-            foreach (var name in new[] { "Birthday", "Register", "Referral", "RegisterType", "Details", "VerifyEmail" })
+            foreach (var name in new[] { "AboutYou", "Register", "VerifyEmail" })
                 StringAssert.Contains("AddProgress(", Source($"Scripts/UI/Screens/{name}Screen.cs"), name);
             StringAssert.Contains("StepIndicator.Place(content, label)", Source("Scripts/UI/AppScreen.cs"));
         }
@@ -441,7 +442,7 @@ namespace SatsangSpark.Tests
 
         static readonly string[] ScreensWithBackArrow =
         {
-            "RegisterTypeScreen", "BirthdayScreen", "DetailsScreen", "RegisterScreen", "VerifyEmailScreen", "ReferralScreen",
+            "AboutYouScreen", "RegisterScreen", "VerifyEmailScreen", "ReferralScreen", "ContentLanguageScreen",
             "ProfileSetupScreen", "ExploreSetupScreen", "AddChildScreen", "ForgotPasswordScreen",
         };
 
@@ -452,7 +453,7 @@ namespace SatsangSpark.Tests
         {
             foreach (var name in ScreensWithBackArrow)
                 StringAssert.Contains("public override bool ShowsBackArrow => true;", Source($"Scripts/UI/Screens/{name}.cs"), name);
-            StringAssert.Contains("ShowsBackArrow => newProfile != null", Source("Scripts/UI/Screens/ModeScreen.cs"), "Mode: only as a setup step");
+            StringAssert.DoesNotContain("ShowsBackArrow", Source("Scripts/UI/Screens/ModeScreen.cs"), "Mode is no longer a setup step (3 Nov 2026)");
             foreach (var name in RootScreens)
             {
                 var file = Path.Combine(Project, $"Scripts/UI/Screens/{name}.cs");

@@ -67,3 +67,17 @@
 .edit-child__delete {
     margin-top: var(--space-xl);
 }
+
+/* Sign Up step 3: the short line under a section title. */
+.profile-setup__hint {
+    margin: 0 var(--space-xs) var(--space-s) var(--space-xs);
+}
+
+/* Sign Up step 4: the optional referral code. */
+.profile-setup__referral-toggle {
+    align-self: center;
+}
+
+.profile-setup__referral-done {
+    align-self: center;
+}

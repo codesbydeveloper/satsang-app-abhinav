@@ -3,12 +3,10 @@
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content auth__content">
+            <!-- Sign Up step 2 "Create Your Account" (client, 3 Nov 2026): email, password, confirm, the username (Just me;
+                 live check, the Explore nickname pre-filled) and the privacy switch; Create → the email code (same step). -->
             <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:VisualElement class="spark-hero spark-hero--header">
-                    <ui:VisualElement class="brand-glow" />
-                    <ui:VisualElement class="art art--logo art--hero-small spark-hero__art" />
-                </ui:VisualElement>
-                <ui:Label text="#register.title" class="title text-center" />
+                <ui:Label text="#signup.account_title" class="title text-center" />
                 <ui:Label name="subtitle" class="body text-center text-secondary" />
             </ui:VisualElement>
 
@@ -23,13 +21,16 @@
                 <ui:Label name="confirm-error" class="input__error" />
             </ui:VisualElement>
 
+            <!-- Just me: the public username (a parent has none; each child gets one in Add child). -->
+            <ui:VisualElement name="username-section" class="card form-card">
+                <ui:TextField name="username" label="#profile_setup.username_label" placeholder-text="#profile_setup.username_placeholder" class="input" />
+                <ui:VisualElement class="profile-setup__rules">
+                    <ui:Label text="#username.hint" class="input__hint profile-setup__rule" />
+                </ui:VisualElement>
+                <ui:Label text="#signup.username_public" class="input__hint" />
+            </ui:VisualElement>
+
             <ui:VisualElement class="card form-card">
-                <ui:Button name="confirm-adult" class="switch-row">
-                    <ui:Label text="#register.confirm_adult" class="body switch-row__label" />
-                    <ui:VisualElement class="switch">
-                        <ui:VisualElement class="switch__knob" />
-                    </ui:VisualElement>
-                </ui:Button>
                 <ui:Button name="accept-policy" class="switch-row">
                     <ui:Label text="#register.accept_policy" class="body switch-row__label" />
                     <ui:VisualElement class="switch">
@@ -43,7 +44,7 @@
             </ui:VisualElement>
 
             <ui:Label name="form-error" class="form__error" />
-            <ui:Button name="register-button" text="#welcome.create_account" class="btn" />
+            <ui:Button name="register-button" text="#welcome.create_account" class="btn btn--arrow" />
             <!-- The question and the link are separate, so "Log in" never breaks apart (it moves to its own line). -->
             <ui:VisualElement class="auth__switch">
                 <ui:Label text="#auth.have_account" class="auth__switch-text" />

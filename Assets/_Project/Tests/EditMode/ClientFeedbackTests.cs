@@ -101,11 +101,9 @@ namespace SatsangSpark.Tests
         [Test]
         public void Logo_OnLargeSlots_SparkOnSmallIcons()
         {
-            foreach (var screen in new[] { "Splash", "Welcome", "Language", "SparksReward", "Home", "ExploreHome", "ParentHome", "AgeGate" })
+            // The "You've earned 100 Sparks" screen left the Sign Up flow on 3 Nov 2026 (the +100 is on Congratulations).
+            foreach (var screen in new[] { "Splash", "Welcome", "Language", "Home", "ExploreHome", "ParentHome", "AgeGate" })
                 StringAssert.Contains("art--logo", Source($"UI/Resources/Screens/{screen}.uxml"), screen + " large mark");
-            var reward = Source("UI/Resources/Screens/SparksReward.uxml");
-            StringAssert.Contains("art--logo spark-hero__art", reward, "the big reward mark is the logo");
-            StringAssert.Contains("art--spark reward__title-icon", reward, "the title icon: a Spark slot, which shows the logo");
             // Congratulations shows the mascot since 3 Nov 2026 (client mockup), with the Spark in its "+100 Sparks" chip.
             StringAssert.Contains("art--mascot", Source("UI/Resources/Screens/Congratulations.uxml"));
             StringAssert.Contains("art--spark chip__icon", Source("UI/Resources/Screens/Congratulations.uxml"));

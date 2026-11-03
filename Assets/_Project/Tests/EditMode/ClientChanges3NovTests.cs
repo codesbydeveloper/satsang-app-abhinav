@@ -320,6 +320,127 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(StyleKeyword.Null, el.style.rotate.keyword, "stopping leaves it upright");
         }
 
+        // ---- (e) Sign Up in 4 steps ----
+
+        [TestCase(SignupFlow.JustMe)]
+        [TestCase(SignupFlow.JustMeFromExplore)]
+        [TestCase(SignupFlow.Parent)]
+        public void SignUp_FourSteps_InEveryFlow(SignupFlow flow)
+        {
+            CollectionAssert.AreEqual(new[] { SignupStep.AboutYou, SignupStep.Account, SignupStep.Preferences, SignupStep.Finish },
+                SignupProgress.Steps(flow));
+            Assert.AreEqual(4, SignupProgress.Count(flow));
+        }
+
+        [Test]
+        public void SignUp_EachScreenShowsItsStep()
+        {
+            StringAssert.Contains("SignupStep.AboutYou", Source("Scripts/UI/Screens/AboutYouScreen.cs"));
+            StringAssert.Contains("SignupStep.Account", Source("Scripts/UI/Screens/RegisterScreen.cs"));
+            StringAssert.Contains("AddProgress(flow.Value, SignupStep.Account)", Source("Scripts/UI/Screens/VerifyEmailScreen.cs"),
+                "the email code is part of step 2");
+            Assert.AreEqual(SignupStep.Preferences, ProfileSetupFlow.ToSignupStep(SetupStep.Preferences));
+            Assert.AreEqual(SignupStep.Finish, ProfileSetupFlow.ToSignupStep(SetupStep.Finish));
+            Assert.IsInstanceOf<SatsangSpark.UI.Screens.AboutYouScreen>(SatsangSpark.UI.Screens.WelcomeScreen.ScreenFor(SatsangSpark.UI.Screens.WelcomeChoice.SignUp));
+            foreach (var gone in new[] { "RegisterType", "Birthday", "Details", "SparksReward" })
+            {
+                Assert.IsFalse(File.Exists(Path.Combine(Project, $"Scripts/UI/Screens/{gone}Screen.cs")), gone + ": merged into the 4 steps");
+                Assert.IsFalse(File.Exists(Path.Combine(Project, $"UI/Resources/Screens/{gone}.uxml")), gone);
+            }
+        }
+
+        [Test]
+        public void Step1_AboutYou_ChildSafety_DetailsOnlyAfterTheBirthday()
+        {
+            var today = new System.DateTime(2026, 11, 3);
+            Assert.IsFalse(SatsangSpark.UI.Screens.RegisterFlow.ShowsDetails("adult", null, today, 13), "no birthday: no names");
+            Assert.IsFalse(SatsangSpark.UI.Screens.RegisterFlow.ShowsDetails("adult", today.AddYears(-12), today, 13), "12: ask a parent");
+            Assert.IsTrue(SatsangSpark.UI.Screens.RegisterFlow.ShowsDetails("adult", today.AddYears(-13), today, 13));
+            Assert.IsTrue(SatsangSpark.UI.Screens.RegisterFlow.ShowsDetails("parent", null, today, 13));
+            var uxml = Source("UI/Resources/Screens/AboutYou.uxml");
+            var order = new[] { "type-independent", "type-parent", "birthday-section", "details-section", "first-name", "last-name",
+                "gender", "confirm-adult", "continue-button" }.Select(n => uxml.IndexOf($"name=\"{n}\"")).ToArray();
+            Assert.IsTrue(order.All(i => i >= 0));
+            CollectionAssert.IsOrdered(order, "type → birthday → names → gender → 18+ → Continue");
+            StringAssert.Contains("name=\"details-section\" class=\"card form-card no-stagger\" style=\"display: none;\"", uxml, "hidden until allowed");
+        }
+
+        [Test]
+        public void Step2_CreateYourAccount_UsernameForJustMe_PrefilledFromExplore()
+        {
+            var uxml = Source("UI/Resources/Screens/Register.uxml");
+            var order = new[] { "email", "password", "confirm", "username", "accept-policy", "register-button" }
+                .Select(n => uxml.IndexOf($"name=\"{n}\"")).ToArray();
+            Assert.IsTrue(order.All(i => i >= 0));
+            CollectionAssert.IsOrdered(order, "Email, Password, Confirm, Username, privacy switch → Create");
+            var code = Source("Scripts/UI/Screens/RegisterScreen.cs");
+            StringAssert.Contains("(IsParent || username.CanContinue)", code, "Just me: an available username before Create");
+            StringAssert.Contains("App.RememberSignupUsername(", code);
+            Assert.AreEqual("radha_7", ExploreHandoverFlow.SuggestedUsername("radha_7"));
+            Assert.IsNull(ExploreHandoverFlow.SuggestedUsername("x"), "an invalid nickname is not suggested");
+            Assert.IsNull(ExploreHandoverFlow.SuggestedUsername((string)null));
+        }
+
+        [Test]
+        public void PendingUsername_BelongsToTheRegisteredEmailOnly()
+        {
+            Assert.IsTrue(AppServices.KeepsPendingUsername("Meera@Example.org", "meera@example.org"), "the same account");
+            Assert.IsFalse(AppServices.KeepsPendingUsername("meera@example.org", "ravi@example.org"), "another account signs in");
+            Assert.IsFalse(AppServices.KeepsPendingUsername(null, "ravi@example.org"));
+            StringAssert.Contains("PendingUsername = null;", Source("Scripts/Core/AppServices.cs"), "cleared at log out");
+        }
+
+        [Test]
+        public void Step3And4_JustMe_ParentAndExplore_SeeTheirOwnParts()
+        {
+            var code = Source("Scripts/UI/Screens/ProfileSetupScreen.cs");
+            StringAssert.Contains("Show(Q<VisualElement>(\"path-section\"), !parent && !FromExplore);", code);
+            StringAssert.Contains("Show(Q<VisualElement>(\"content-language-section\"), !parent);", code);
+            StringAssert.Contains("Show(Q<VisualElement>(\"country-section\"), !parent);", code);
+            StringAssert.Contains("Show(Q<VisualElement>(\"app-language-section\"), parent);", code);
+            StringAssert.Contains("Show(Q<VisualElement>(\"avatar-section\"), !parent && !FromExplore);", code);
+            StringAssert.Contains("ReferralRules.ShowsEnterRow(view)", code, "the referral code only while the account may apply one");
+            StringAssert.Contains("App.Auth.ApplyReferral(ReferralRules.Normalize(referralCode.Value), App.InstallId)", code);
+            StringAssert.Contains("creator.Create(Answers.Mode)", code, "Finish creates the profile");
+            StringAssert.Contains("new CongratulationsScreen(name, App.ShowSignedInStart", code, "a parent: Congratulations → Add your first child");
+            var verify = Source("Scripts/UI/Screens/VerifyEmailScreen.cs");
+            StringAssert.Contains("app.Screens.ResetTo(ProfileSetupScreen.ForParent())", verify);
+            StringAssert.Contains("contentLanguage = contentLanguage", Source("Scripts/Networking/AuthService.cs"), "POST /me/profile");
+        }
+
+        [Test]
+        public void Step4_UsernameRefused_TheFinishStepAsksAgain()
+        {
+            var answers = new SetupAnswers();
+            answers.AcceptUsername("radha_7");
+            answers.SetCountry("IN");
+            answers.SetLanguage("en");
+            answers.SetMode("satsang");
+            answers.SetAvatar(3);
+            Assert.IsTrue(answers.ReadyToCreate);
+            answers.RejectUsername();
+            Assert.IsFalse(answers.CanContinue(SetupStep.Finish), "Finish waits for a new name");
+            Assert.IsTrue(answers.CanContinue(SetupStep.Finish, usernameLiveOk: true));
+            var code = Source("Scripts/UI/Screens/ProfileSetupScreen.cs");
+            StringAssert.Contains("public void ShowUsernameError(UsernameState state, string key)", code);
+            StringAssert.Contains("Show(usernameSection, true);", code);
+            StringAssert.Contains("setup.ShowUsernameError(", Source("Scripts/UI/Screens/NewProfile.cs"));
+        }
+
+        [Test]
+        public void SignUpTexts_InEnglishAndGujarati()
+        {
+            var en = LocFile("en");
+            var gu = LocFile("gu");
+            Assert.AreEqual("About You", en["signup.about_title"]);
+            Assert.AreEqual("Create Your Account", en["signup.account_title"]);
+            Assert.AreEqual("Your Preferences", en["signup.preferences_title"]);
+            Assert.AreEqual("Avatar & Finish", en["signup.finish_title"]);
+            Assert.AreEqual("Have a referral code?", en["signup.referral_question"]);
+            foreach (var key in en.Keys.Where(k => k.StartsWith("signup.")))
+                Assert.IsTrue(gu.ContainsKey(key) && gu[key].Any(c => c >= '઀' && c <= '૿'), key + " in Gujarati");
+        }
+
         /// <summary>The body of the USS rule that starts with <paramref name="selector"/> (possibly one of a selector list).</summary>
         static string Rule(string uss, string selector) =>
             Regex.Match(uss, @"(^|\n)" + Regex.Escape(selector) + @"(,[^{]*)?\s*\{([^}]*)\}").Groups[3].Value;

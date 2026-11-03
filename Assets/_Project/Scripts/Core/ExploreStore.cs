@@ -158,10 +158,13 @@ namespace SatsangSpark.Core
     public static class ExploreHandoverFlow
     {
         /// <summary>The nickname as the username to suggest, if it still follows the username rules (else empty field).</summary>
-        public static string SuggestedUsername(ExploreHandover h)
+        public static string SuggestedUsername(ExploreHandover h) => h == null ? null : SuggestedUsername(h.SuggestedUsername);
+
+        /// <summary>Sign Up step 2 (before the account exists): the Explore nickname on this device, if it is a valid username.</summary>
+        public static string SuggestedUsername(string nickname)
         {
-            if (h == null) return null;
-            var clean = UsernameRules.Clean(h.SuggestedUsername);
+            if (string.IsNullOrEmpty(nickname)) return null;
+            var clean = UsernameRules.Clean(nickname);
             return UsernameRules.Validate(clean) == null ? clean : null;
         }
 

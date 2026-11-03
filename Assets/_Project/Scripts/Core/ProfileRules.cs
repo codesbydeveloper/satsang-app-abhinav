@@ -216,134 +216,113 @@ namespace SatsangSpark.Core
         }
     }
 
-    public enum SetupStep { Username = 1, Country, Avatar, Language }
+    /// <summary>Sign Up steps 3 and 4 (client, 3 Nov 2026), on Profile setup after the email is verified.</summary>
+    public enum SetupStep { Preferences = 3, Finish = 4 }
 
     /// <summary>
-    /// Profile setup order (client, Oct 2026): Username → Country / region → Avatar → Language preference, then the
-    /// Path screen (which creates the profile) → Home. Signed up from Explore (client, 30 Oct 2026): Username (the
-    /// nickname, pre-filled) → Country → Language, then the profile is created with the Explore avatar and path (no
-    /// Avatar step, no Path screen; both can be changed later in Settings). Add child: Username → Birthday → Country →
-    /// Avatar → Language → Path + consent.
+    /// Sign Up steps 3–4 (client, 3 Nov 2026; steps 1–2 are About You and Create Your Account):
+    ///   3 Your Preferences — Just me: path (Sanatan / Satsang; from Explore the Explore path, not asked), Content
+    ///     Language, Country / region; a parent: the app language (no profile of their own).
+    ///   4 Avatar &amp; Finish — Just me: the avatar (from Explore the Explore one, not asked), the username only when it
+    ///     is not known yet (a restart after verification) or the server refused it; an optional referral code; Finish
+    ///     creates the profile (POST /me/profile). A parent: the referral code and Finish.
+    /// Then Congratulations (+100 Sparks) → Home, or for a parent → "Add your first child".
     /// </summary>
     public static class ProfileSetupFlow
     {
-        public static readonly IReadOnlyList<SetupStep> Order = new[] { SetupStep.Username, SetupStep.Country, SetupStep.Avatar, SetupStep.Language };
-
-        /// <summary>From Explore: the avatar (and the path) are already chosen.</summary>
-        public static readonly IReadOnlyList<SetupStep> ExploreOrder = new[] { SetupStep.Username, SetupStep.Country, SetupStep.Language };
-
-        public static IReadOnlyList<SetupStep> OrderFor(bool fromExplore) => fromExplore ? ExploreOrder : Order;
+        public static readonly IReadOnlyList<SetupStep> Order = new[] { SetupStep.Preferences, SetupStep.Finish };
 
         public static int Count => Order.Count;
 
-        public static int CountFor(bool fromExplore) => OrderFor(fromExplore).Count;
+        /// <summary>The next step, or null after the last one (Finish).</summary>
+        public static SetupStep? Next(SetupStep step) => step == SetupStep.Preferences ? SetupStep.Finish : (SetupStep?)null;
 
-        /// <summary>The next step, or null after the last one (then the Path screen, or from Explore the profile is created).</summary>
-        public static SetupStep? Next(SetupStep step, bool fromExplore = false)
-        {
-            var order = OrderFor(fromExplore);
-            int i = IndexOf(order, step);
-            return i + 1 < order.Count ? order[i + 1] : (SetupStep?)null;
-        }
+        /// <summary>The step before, or null on the first one (Back then asks to log out; a parent goes to the parent area).</summary>
+        public static SetupStep? Previous(SetupStep step) => step == SetupStep.Finish ? SetupStep.Preferences : (SetupStep?)null;
 
-        /// <summary>The step before, or null on the first one (Back then asks to log out).</summary>
-        public static SetupStep? Previous(SetupStep step, bool fromExplore = false)
-        {
-            var order = OrderFor(fromExplore);
-            int i = IndexOf(order, step);
-            return i > 0 ? order[i - 1] : (SetupStep?)null;
-        }
-
-        /// <summary>1-based number of the step in its flow.</summary>
-        public static int Number(SetupStep step, bool fromExplore = false) => IndexOf(OrderFor(fromExplore), step) + 1;
-
-        static int IndexOf(IReadOnlyList<SetupStep> order, SetupStep step)
-        {
-            for (int i = 0; i < order.Count; i++) if (order[i] == step) return i;
-            throw new ArgumentOutOfRangeException(nameof(step));
-        }
-
-        /// <summary>Continue is allowed on a step once its answer is there (the language always has one).</summary>
-        public static bool CanContinue(SetupStep step, bool usernameOk, string country, int? avatarId, string language) => step switch
-        {
-            SetupStep.Username => usernameOk,
-            SetupStep.Country => Countries.IsValid(country),
-            SetupStep.Avatar => avatarId.HasValue,
-            SetupStep.Language => language == "en" || language == "gu",
-            _ => false,
-        };
+        /// <summary>The step's number in the 4-step Sign Up ("Step 3 of 4").</summary>
+        public static SignupStep ToSignupStep(SetupStep step) => step == SetupStep.Preferences ? SignupStep.Preferences : SignupStep.Finish;
 
         /// <summary>
-        /// Whether a step's Continue is enabled: its own answer and every earlier one (the username can be refused while
-        /// the user is further on). The screen recomputes it whenever a step is shown (forward and back), an answer
-        /// changes and after a language switch.
+        /// Step 3 is complete: a parent always (the app language is always set); Just me: content language, country and
+        /// the path (from Explore the Explore path is the answer).
         /// </summary>
-        public static bool CanContinueThrough(SetupStep step, bool usernameOk, string country, int? avatarId, string language,
-            bool fromExplore = false)
-        {
-            foreach (var s in OrderFor(fromExplore))
-            {
-                if (!CanContinue(s, usernameOk, country, avatarId, language)) return false;
-                if (s == step) return true;
-            }
-            return false;
-        }
+        public static bool PreferencesDone(bool parent, string mode, string contentLanguage, string country) =>
+            parent || (UserSettings.IsValidMode(mode) && UserSettings.IsValidLanguage(contentLanguage) && Countries.IsValid(country));
 
         /// <summary>
-        /// The username counts as answered when the live check allows it, or while the name accepted on step 1 is being
-        /// checked again (never disables the later steps). A refusal or a different name does not count.
+        /// The username counts as answered when the live check allows it, or while the name accepted earlier is being
+        /// checked again (never disables Finish while it re-checks). A refusal or a different name does not count.
         /// </summary>
         public static bool UsernameAnswered(bool liveOk, UsernameState state, string accepted, string current) =>
             liveOk || (accepted != null && accepted == current && (state == UsernameState.Waiting || state == UsernameState.Checking));
 
-
         /// <summary>Everything POST /me/profile needs (the country is always sent; the API keeps it optional).</summary>
-        public static bool ReadyToCreate(bool usernameOk, string country, int? avatarId, string language) =>
-            usernameOk && Countries.IsValid(country) && avatarId.HasValue && (language == "en" || language == "gu");
+        public static bool ReadyToCreate(bool usernameOk, string country, int? avatarId, string contentLanguage, string mode) =>
+            usernameOk && avatarId.HasValue && PreferencesDone(false, mode, contentLanguage, country);
     }
 
     /// <summary>
-    /// Profile setup's answers, stored when they are given (never read back from the UI): the username accepted when
-    /// step 1 is left, the country, the avatar and the language. A language switch re-localizes every text on the
-    /// screen and a hidden username field may re-check itself, so Continue on steps 2–4 depends only on this state.
-    /// Step 1 alone uses the live username check. A ticked language card always means Continue is enabled.
+    /// Profile setup's answers, stored when they are given (never read back from the UI): the username from Create Your
+    /// Account (or typed on Finish), the path, the content language, the country and the avatar. A language switch
+    /// re-localizes every text on the screen, so Continue / Finish depend only on this state. A ticked card always
+    /// counts as an answer.
     /// </summary>
     public sealed class SetupAnswers
     {
         public string Username { get; private set; }
         public string Country { get; private set; }
         public int? AvatarId { get; private set; }
+        /// <summary>The Content Language (questions, games, PDFs, learning content).</summary>
         public string Language { get; private set; }
+        public string Mode { get; private set; }
 
-        /// <summary>Signed up from Explore: no Avatar step (the Explore avatar is the answer), see <see cref="ProfileSetupFlow.ExploreOrder"/>.</summary>
+        /// <summary>Signed up from Explore: the Explore path and avatar are the answers (not asked again).</summary>
         public bool FromExplore { get; set; }
 
-        /// <summary>Step 1 left with this name (its live check allowed it).</summary>
+        /// <summary>A parent account: no profile of their own (steps 3–4 are the app language and the referral code).</summary>
+        public bool Parent { get; set; }
+
+        /// <summary>A name the live check allowed (Create Your Account, or the Finish step's field).</summary>
         public void AcceptUsername(string name) => Username = string.IsNullOrEmpty(name) ? null : name;
 
-        /// <summary>The server refused the name when the profile was created: back to step 1.</summary>
+        /// <summary>The server refused the name when the profile was created: Finish shows the field again.</summary>
         public void RejectUsername() => Username = null;
 
         public void SetCountry(string code) => Country = Countries.IsValid(code) ? code : null;
 
         public void SetAvatar(int? id) => AvatarId = id;
 
-        /// <summary>True when the language changed; tapping the already-selected card changes nothing.</summary>
+        /// <summary>True when the path changed; tapping the already-selected card changes nothing.</summary>
+        public bool SetMode(string mode)
+        {
+            if (!UserSettings.IsValidMode(mode) || mode == Mode) return false;
+            Mode = mode;
+            return true;
+        }
+
+        /// <summary>True when the content language changed; tapping the already-selected card changes nothing.</summary>
         public bool SetLanguage(string language)
         {
-            if (!IsLanguage(language) || language == Language) return false;
+            if (!UserSettings.IsValidLanguage(language) || language == Language) return false;
             Language = language;
             return true;
         }
 
-        /// <summary>Continue on <paramref name="step"/>: step 1 by the live check, later steps by the stored answers.</summary>
-        public bool CanContinue(SetupStep step, bool usernameLiveOk) => step == SetupStep.Username
-            ? usernameLiveOk
-            : ProfileSetupFlow.CanContinueThrough(step, Username != null, Country, AvatarId, Language, FromExplore);
+        public bool PreferencesDone => ProfileSetupFlow.PreferencesDone(Parent, Mode, Language, Country);
 
-        public bool ReadyToCreate => ProfileSetupFlow.ReadyToCreate(Username != null, Country, AvatarId, Language);
+        /// <summary>
+        /// Continue on step 3 / Finish on step 4. Finish needs a username: the accepted one, or the Finish field's
+        /// live check (<paramref name="usernameLiveOk"/>) when it is shown. A parent: always.
+        /// </summary>
+        public bool CanContinue(SetupStep step, bool usernameLiveOk = false)
+        {
+            if (Parent) return true;
+            if (!PreferencesDone) return false;
+            return step == SetupStep.Preferences || (AvatarId.HasValue && (Username != null || usernameLiveOk));
+        }
 
-        static bool IsLanguage(string language) => language == "en" || language == "gu";
+        public bool ReadyToCreate => !Parent && ProfileSetupFlow.ReadyToCreate(Username != null, Country, AvatarId, Language, Mode);
     }
 
     public enum ProfileCreateOutcome { ProfileExists, Username, ParentRequired, Network, Other }

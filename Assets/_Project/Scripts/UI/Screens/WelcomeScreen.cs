@@ -29,7 +29,7 @@ namespace SatsangSpark.UI.Screens
             switch (choice)
             {
                 case WelcomeChoice.Explore: return new ExploreInfoScreen();
-                case WelcomeChoice.SignUp: return new RegisterTypeScreen();
+                case WelcomeChoice.SignUp: return new AboutYouScreen();
                 default: return new LoginScreen();
             }
         }

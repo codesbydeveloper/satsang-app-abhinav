@@ -27,7 +27,7 @@ namespace SatsangSpark.UI.Screens
             OnClick("privacy-row", () => App.Screens.Push(new ParentalGateScreen(() => OpenLink(AppLinks.PrivacyPolicy))));
             OnClick("terms-row", () => App.Screens.Push(new ParentalGateScreen(() => OpenLink(AppLinks.Terms))));
             OnClick("licenses-row", () => App.Screens.Push(new OpenSourceScreen()));
-            OnClick("create-account", () => App.Screens.Push(new RegisterTypeScreen()));
+            OnClick("create-account", () => App.Screens.Push(new AboutYouScreen()));
             OnClick("leave-explore", Leave);
             Loc.LanguageChanged += Refresh;
             App.Explore.Changed += Refresh;

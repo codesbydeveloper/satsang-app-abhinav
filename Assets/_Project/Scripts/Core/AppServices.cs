@@ -52,6 +52,26 @@ namespace SatsangSpark.Core
         /// </summary>
         public ExploreHandover PendingExploreHandover { get; private set; }
 
+        /// <summary>
+        /// The username chosen on Sign Up step 2 (Create Your Account; live-checked there), used when step 4 creates the
+        /// profile. Memory only: after a restart, step 4 asks for it again. Cleared once the profile exists, at log out,
+        /// and when a different account signs in (it belongs to the email it was registered with).
+        /// </summary>
+        public string PendingUsername { get; set; }
+
+        string pendingUsernameEmail;
+
+        /// <summary>Step 2 registered <paramref name="email"/>: keep its username until that account creates its profile.</summary>
+        public void RememberSignupUsername(string email, string username)
+        {
+            pendingUsernameEmail = email;
+            PendingUsername = username;
+        }
+
+        /// <summary>A sign-in: the pending username stays only for the account it was chosen for.</summary>
+        public static bool KeepsPendingUsername(string pendingEmail, string signedInEmail) =>
+            !string.IsNullOrEmpty(pendingEmail) && string.Equals(pendingEmail.Trim(), signedInEmail?.Trim(), StringComparison.OrdinalIgnoreCase);
+
         /// <summary>The profile exists now (or setup was left): the hand-over in memory is done.</summary>
         public void FinishExploreHandover() => PendingExploreHandover = null;
 
@@ -106,6 +126,10 @@ namespace SatsangSpark.Core
             StoreUrl = storeUrl;
             Parent = new ParentService(api, auth);
             auth.PasswordSignIn += () => ParentLock.Unlock(DateTime.UtcNow);   // the first pick after login needs no PIN
+            auth.PasswordSignIn += () =>
+            {
+                if (!KeepsPendingUsername(pendingUsernameEmail, Auth.Current?.account?.email)) PendingUsername = null;
+            };
             // Login or sign-up on this device: the Explore record is kept only when it goes into the new profile
             // (or is waiting to be imported); a login to an existing account deletes it (ExploreHandoverFlow.AfterSignIn).
             auth.PasswordSignIn += () => PendingExploreHandover = ExploreHandoverFlow.AfterSignIn(Explore,
@@ -113,6 +137,7 @@ namespace SatsangSpark.Core
                 ParentService.Children(Auth.Current).Count == 0);
             auth.SessionForgotten += () =>
             {
+                PendingUsername = null;   // log out / deleted: a sign-up's username never moves to another account
                 Activity?.Clear();   // log out / deleted: no queued daily time stays behind
                 PendingExploreHandover = null;   // a kept Explore record stays (import retried at the next sign-in)
             };

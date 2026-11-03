@@ -1,6 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Referral.uss" />
-    <!-- "Have a referral code?" after "You've earned 100 Sparks" (and from Settings within 48 h). -->
+    <!-- Settings "Enter referral code" (within 48 h). During Sign Up the code is on step 4, Avatar &amp; Finish. -->
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content auth__content">

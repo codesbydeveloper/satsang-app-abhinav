@@ -727,5 +727,19 @@
   "content_language.saved": "સામગ્રી ભાષા સાચવી",
   "congrats.greeting": "અભિનંદન,",
   "congrats.name_line": "{0}!",
-  "congrats.sparks": "+{0} સ્પાર્ક્સ"
+  "congrats.sparks": "+{0} સ્પાર્ક્સ",
+  "signup.about_title": "તમારા વિશે",
+  "signup.about_subtitle": "ખાનગી — બીજાને ફક્ત તમારું યુઝરનેમ દેખાય છે.",
+  "signup.type_label": "આ એકાઉન્ટ કોના માટે છે?",
+  "signup.account_title": "તમારું એકાઉન્ટ બનાવો",
+  "signup.username_public": "બીજા લોકો ફક્ત તમારું યુઝરનેમ જ જોશે.",
+  "signup.preferences_title": "તમારી પસંદગીઓ",
+  "signup.preferences_subtitle": "તમે આ સેટિંગ્સમાં ગમે ત્યારે બદલી શકો છો.",
+  "signup.preferences_parent_subtitle": "મેનુ અને બટન માટે ભાષા પસંદ કરો. દરેક બાળક ઉમેરતી વખતે તમે તેનો માર્ગ અને સામગ્રી ભાષા પસંદ કરશો.",
+  "signup.path_label": "તમારો માર્ગ",
+  "signup.finish_title": "અવતાર અને પૂર્ણ",
+  "signup.finish_title_parent": "લગભગ પૂર્ણ",
+  "signup.referral_question": "રેફરલ કોડ છે?",
+  "signup.finish": "પૂર્ણ કરો",
+  "congrats.alone": "અભિનંદન!"
 }

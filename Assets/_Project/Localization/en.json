@@ -727,5 +727,19 @@
   "content_language.saved": "Content language saved",
   "congrats.greeting": "Congratulations,",
   "congrats.name_line": "{0}!",
-  "congrats.sparks": "+{0} Sparks"
+  "congrats.sparks": "+{0} Sparks",
+  "signup.about_title": "About You",
+  "signup.about_subtitle": "Private — only your username is shown to others.",
+  "signup.type_label": "Who is this account for?",
+  "signup.account_title": "Create Your Account",
+  "signup.username_public": "Your username is the only name other people will see.",
+  "signup.preferences_title": "Your Preferences",
+  "signup.preferences_subtitle": "You can change these any time in Settings.",
+  "signup.preferences_parent_subtitle": "Choose the language for menus and buttons. You set each child's path and content language when you add them.",
+  "signup.path_label": "Your path",
+  "signup.finish_title": "Avatar & Finish",
+  "signup.finish_title_parent": "Almost done",
+  "signup.referral_question": "Have a referral code?",
+  "signup.finish": "Finish",
+  "congrats.alone": "Congratulations!"
 }

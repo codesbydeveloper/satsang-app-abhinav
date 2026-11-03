@@ -1,0 +1,79 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="AboutYou.uss" />
+    <ui:VisualElement class="ambient-background" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <!-- Sign Up step 1 "About You" (client, 3 Nov 2026). Just me: the birthday first; the names and gender appear
+             only after a birthday at or over the consent age (under it: "ask a parent", nothing stored). Parent: the
+             names, gender and "I am 18 or older". All private: only the username is ever shown to others. -->
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#signup.about_title" class="title text-center" />
+                <ui:Label text="#signup.about_subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
+
+            <ui:Label text="#signup.type_label" class="section-label" />
+            <ui:VisualElement class="choice-list">
+                <ui:Button name="type-independent" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#register.adult" class="choice-card__title" />
+                        <ui:Label text="#register.adult_hint" class="choice-card__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="type-parent" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#register.parent" class="choice-card__title" />
+                        <ui:Label text="#register.parent_hint" class="choice-card__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+
+            <!-- Just me: the birthday (neutral wording, no hint of any age limit). -->
+            <ui:VisualElement name="birthday-section" class="card form-card no-stagger" style="display: none;">
+                <ui:Label text="#birthday.title" class="field-label" />
+                <ui:Button name="birthday-field" class="date-field date-field--empty">
+                    <ui:Label name="birthday-value" class="date-field__value" />
+                    <ui:VisualElement class="date-field__chevron" />
+                </ui:Button>
+                <ui:Label name="birthday-error" class="input__error" />
+            </ui:VisualElement>
+
+            <!-- Names and gender: Just me after the birthday; Parent at once (with "I am 18 or older"). -->
+            <ui:VisualElement name="details-section" class="card form-card no-stagger" style="display: none;">
+                <ui:TextField name="first-name" label="#details.first_name" class="input" />
+                <ui:Label name="first-name-error" class="input__error" />
+                <ui:TextField name="last-name" label="#details.last_name" class="input" />
+                <ui:Label name="last-name-error" class="input__error" />
+                <ui:Label text="#details.private_hint" class="input__hint" />
+
+                <ui:Label text="#details.gender" class="field-label" />
+                <!-- Three themed chips (never a Toggle or Dropdown): one is chosen. -->
+                <ui:VisualElement name="gender" class="chip-list">
+                    <ui:Button name="gender-male" text="#gender.male" class="choice-chip" />
+                    <ui:Button name="gender-female" text="#gender.female" class="choice-chip" />
+                    <ui:Button name="gender-prefer_not_to_say" text="#gender.prefer_not_to_say" class="choice-chip" />
+                </ui:VisualElement>
+                <ui:Label name="gender-error" class="input__error" />
+
+                <ui:Button name="confirm-adult" class="switch-row about-you__adult">
+                    <ui:Label text="#register.confirm_adult" class="body switch-row__label" />
+                    <ui:VisualElement class="switch">
+                        <ui:VisualElement class="switch__knob" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:Button name="continue-button" text="#common.continue" class="btn btn--arrow" />
+            <!-- The question and the link are separate, so "Log in" never breaks apart (it moves to its own line). -->
+            <ui:VisualElement class="auth__switch">
+                <ui:Label text="#auth.have_account" class="auth__switch-text" />
+                <ui:Button name="login-link" text="#welcome.log_in" class="btn btn--text auth__switch-link" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

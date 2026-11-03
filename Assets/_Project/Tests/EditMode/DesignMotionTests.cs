@@ -451,7 +451,7 @@ namespace SatsangSpark.Tests
         public void BirthdayWheel_Covers100Years_AndStartsAtANeutralMiddleYear()
         {
             var today = new DateTime(2026, 10, 23);
-            var o = SatsangSpark.UI.Screens.BirthdayScreen.BirthdayOptions(today, null);
+            var o = SatsangSpark.UI.Screens.AboutYouScreen.BirthdayOptions(today, null);
             Assert.AreEqual(2026, o.LastYear);
             Assert.AreEqual(1926, o.FirstYear);
             Assert.AreEqual(1976, o.NeutralStart.Year, "the middle, not this year");

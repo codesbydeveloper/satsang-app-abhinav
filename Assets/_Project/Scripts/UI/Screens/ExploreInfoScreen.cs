@@ -12,7 +12,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
-            OnClick("signup-button", () => App.Screens.Push(new RegisterTypeScreen()));
+            OnClick("signup-button", () => App.Screens.Push(new AboutYouScreen()));
             OnClick("continue-button", () => App.Screens.Push(new ExploreSetupScreen()));
         }
     }

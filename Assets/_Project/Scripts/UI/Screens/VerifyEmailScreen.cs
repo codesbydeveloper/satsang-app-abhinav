@@ -9,7 +9,9 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// "We sent a code to …": six code boxes (auto-advance, paste, numeric keyboard), sent automatically when
     /// complete. Resend with a 60-second countdown. Wrong code → gentle shake + message. Success → a short
-    /// celebration, then the signed-in start (the API logs in directly). Back asks "Leave without verifying?".
+    /// celebration, then Sign Up step 3 (<see cref="AfterVerified"/>; the API logs in directly). Back asks "Leave
+    /// without verifying?". During Sign Up it is still step 2 "Create Your Account" (client, 3 Nov 2026: the code is
+    /// part of that step), so it shows "Step 2 of 4".
     /// </summary>
     public class VerifyEmailScreen : AppScreen
     {
@@ -44,7 +46,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
-            if (flow.HasValue) AddProgress(flow.Value, SignupStep.Verify);
+            if (flow.HasValue) AddProgress(flow.Value, SignupStep.Account);
             SetText(Q<Label>("sent-to"), "verify.sent_to", email);
             code = new CodeInput(Root, "code");
             code.Completed += Verify;
@@ -78,7 +80,7 @@ namespace SatsangSpark.UI.Screens
                     if (string.IsNullOrEmpty(session?.accessToken))
                         App.Screens.Replace(new LoginScreen(email));   // no tokens: log in with the email filled
                     else
-                        App.Screens.ResetTo(new SparksRewardScreen());   // "You've earned 100 Sparks!" → signed-in start
+                        AfterVerified(App);   // Sign Up step 3 (the +100 Sparks are shown on Congratulations)
                 }).ExecuteLater(AnimationConfig.ReduceMotion ? 200 : CelebrateMs);
             }
             catch (ApiException e)
@@ -94,6 +96,17 @@ namespace SatsangSpark.UI.Screens
                 ShowCodeError("common.error");
             }
             finally { verifying = false; }
+        }
+
+        /// <summary>
+        /// The email is verified (the server reserved the sign-up bonus): Sign Up goes on with step 3. Just me: Profile
+        /// setup (through the signed-in start, which opens it while there is no profile); a parent without children:
+        /// Profile setup for parents (app language, referral code, Congratulations), then "Add your first child".
+        /// </summary>
+        public static void AfterVerified(AppServices app)
+        {
+            if (app.Settings.IsParent && app.Settings.NeedsProfileSetup) app.Screens.ResetTo(ProfileSetupScreen.ForParent());
+            else app.ShowSignedInStart();
         }
 
         void ShowCodeError(string key)

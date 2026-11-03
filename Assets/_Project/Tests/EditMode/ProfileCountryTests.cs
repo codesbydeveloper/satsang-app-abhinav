@@ -37,31 +37,32 @@ namespace SatsangSpark.Tests
             Loc.SetLanguage(Loc.English);
         }
 
-        // ---- Profile setup order ----
+        // ---- Profile setup order (Sign Up steps 3–4 since 3 Nov 2026) ----
 
         [Test]
-        public void ProfileSetup_Order_UsernameCountryAvatarLanguage_ThenPath()
+        public void ProfileSetup_Order_PreferencesThenFinish()
         {
-            CollectionAssert.AreEqual(new[] { SetupStep.Username, SetupStep.Country, SetupStep.Avatar, SetupStep.Language }, ProfileSetupFlow.Order);
-            Assert.AreEqual(SetupStep.Country, ProfileSetupFlow.Next(SetupStep.Username));
-            Assert.AreEqual(SetupStep.Avatar, ProfileSetupFlow.Next(SetupStep.Country));
-            Assert.AreEqual(SetupStep.Language, ProfileSetupFlow.Next(SetupStep.Avatar));
-            Assert.IsNull(ProfileSetupFlow.Next(SetupStep.Language), "after the language: the Path screen, then Home");
-            Assert.IsNull(ProfileSetupFlow.Previous(SetupStep.Username), "Back on step 1 asks to log out");
-            Assert.AreEqual(SetupStep.Avatar, ProfileSetupFlow.Previous(SetupStep.Language));
-            Assert.AreEqual(2, ProfileSetupFlow.Number(SetupStep.Country));
-            Assert.AreEqual(4, ProfileSetupScreen.Steps);
+            CollectionAssert.AreEqual(new[] { SetupStep.Preferences, SetupStep.Finish }, ProfileSetupFlow.Order);
+            Assert.AreEqual(SetupStep.Finish, ProfileSetupFlow.Next(SetupStep.Preferences));
+            Assert.IsNull(ProfileSetupFlow.Next(SetupStep.Finish), "Finish creates the profile → Congratulations → Home");
+            Assert.IsNull(ProfileSetupFlow.Previous(SetupStep.Preferences), "Back on step 3 asks to log out");
+            Assert.AreEqual(SetupStep.Preferences, ProfileSetupFlow.Previous(SetupStep.Finish));
+            Assert.AreEqual(SignupStep.Preferences, ProfileSetupFlow.ToSignupStep(SetupStep.Preferences));
+            Assert.AreEqual(3, SignupProgress.Number(SignupFlow.JustMe, ProfileSetupFlow.ToSignupStep(SetupStep.Preferences)));
+            Assert.AreEqual(4, SignupProgress.Number(SignupFlow.JustMe, ProfileSetupFlow.ToSignupStep(SetupStep.Finish)));
+            Assert.AreEqual(2, ProfileSetupScreen.Steps);
         }
 
         [Test]
         public void ProfileSetup_Uxml_HasTheStepsInThatOrder()
         {
             var uxml = Source("UI/Resources/Screens/ProfileSetup.uxml");
-            var positions = new[] { "step-username", "step-country", "step-avatar", "step-language" }
+            var positions = new[] { "step-preferences", "path-section", "content-language-section", "country-section", "step-finish",
+                    "username-section", "avatar-section", "referral-section", "finish-button" }
                 .Select(n => uxml.IndexOf($"name=\"{n}\"")).ToArray();
-            Assert.IsTrue(positions.All(p => p >= 0), "every step exists");
+            Assert.IsTrue(positions.All(p => p >= 0), "every part exists");
             CollectionAssert.IsOrdered(positions);
-            for (int i = 1; i <= 4; i++) StringAssert.Contains($"name=\"step-label-{i}\"", uxml);
+            foreach (var i in new[] { 3, 4 }) StringAssert.Contains($"name=\"step-label-{i}\"", uxml);
             StringAssert.Contains("name=\"country-field\"", uxml);
             StringAssert.Contains("#country.private_hint", uxml);
             StringAssert.Contains("name=\"choice-en\"", uxml);
@@ -72,16 +73,15 @@ namespace SatsangSpark.Tests
         [Test]
         public void ProfileSetup_ContinueNeedsEachAnswer_CountryIsAlwaysSent()
         {
-            Assert.IsFalse(ProfileSetupFlow.CanContinue(SetupStep.Username, false, null, null, "en"));
-            Assert.IsTrue(ProfileSetupFlow.CanContinue(SetupStep.Username, true, null, null, "en"));
-            Assert.IsFalse(ProfileSetupFlow.CanContinue(SetupStep.Country, true, null, null, "en"), "no country yet: pick one");
-            Assert.IsFalse(ProfileSetupFlow.CanContinue(SetupStep.Country, true, "UK", null, "en"), "not an ISO code");
-            Assert.IsTrue(ProfileSetupFlow.CanContinue(SetupStep.Country, true, "IN", null, "en"));
-            Assert.IsFalse(ProfileSetupFlow.CanContinue(SetupStep.Avatar, true, "IN", null, "en"));
-            Assert.IsTrue(ProfileSetupFlow.CanContinue(SetupStep.Avatar, true, "IN", 3, "en"));
-            Assert.IsTrue(ProfileSetupFlow.CanContinue(SetupStep.Language, true, "IN", 3, "gu"));
-            Assert.IsFalse(ProfileSetupFlow.ReadyToCreate(true, null, 3, "en"), "the country is always sent");
-            Assert.IsTrue(ProfileSetupFlow.ReadyToCreate(true, "US", 3, "en"));
+            Assert.IsFalse(ProfileSetupFlow.PreferencesDone(false, "satsang", "en", null), "no country yet: pick one");
+            Assert.IsFalse(ProfileSetupFlow.PreferencesDone(false, "satsang", "en", "UK"), "not an ISO code");
+            Assert.IsFalse(ProfileSetupFlow.PreferencesDone(false, null, "en", "IN"), "no path yet");
+            Assert.IsTrue(ProfileSetupFlow.PreferencesDone(false, "satsang", "gu", "IN"));
+            Assert.IsTrue(ProfileSetupFlow.PreferencesDone(true, null, null, null), "a parent: only the app language");
+            Assert.IsFalse(ProfileSetupFlow.ReadyToCreate(true, null, 3, "en", "satsang"), "the country is always sent");
+            Assert.IsFalse(ProfileSetupFlow.ReadyToCreate(true, "US", null, "en", "satsang"), "no avatar");
+            Assert.IsFalse(ProfileSetupFlow.ReadyToCreate(false, "US", 3, "en", "satsang"), "no username");
+            Assert.IsTrue(ProfileSetupFlow.ReadyToCreate(true, "US", 3, "en", "satsang"));
 
             var request = JObject.Parse(JsonConvert.SerializeObject(new CreateProfileRequest { username = "lotus_star", avatarId = 3, mode = "satsang", country = "IN" }));
             Assert.AreEqual("IN", (string)request["country"]);
@@ -211,9 +211,9 @@ namespace SatsangSpark.Tests
 
         // ---- Continue state (phone test 29 Oct 2026: Continue stayed disabled on the Language step and after Back) ----
 
-        static readonly SetupStep[] AllSteps = { SetupStep.Username, SetupStep.Country, SetupStep.Avatar, SetupStep.Language };
+        static readonly SetupStep[] AllSteps = { SetupStep.Preferences, SetupStep.Finish };
 
-        /// <summary>A checker whose debounce never ends unless released: like the hidden username step on a phone.</summary>
+        /// <summary>A checker whose debounce never ends unless released: like a hidden username field on a phone.</summary>
         static UsernameChecker StuckChecker(List<TaskCompletionSource<bool>> pauses, List<string> calls) =>
             new UsernameChecker(name =>
             {
@@ -226,11 +226,6 @@ namespace SatsangSpark.Tests
                 return t.Task;
             });
 
-        static bool Enabled(SetupStep step, UsernameChecker c, string accepted, string current, string country, int? avatar, string selectedLanguage) =>
-            ProfileSetupFlow.CanContinueThrough(step,
-                ProfileSetupFlow.UsernameAnswered(c.CanContinue && c.Name == current, c.State, accepted, current),
-                country, avatar, selectedLanguage ?? Loc.Language);
-
         static UsernameChecker AvailableChecker(string name, List<TaskCompletionSource<bool>> pauses, List<string> calls)
         {
             var c = StuckChecker(pauses, calls);
@@ -241,15 +236,26 @@ namespace SatsangSpark.Tests
             return c;
         }
 
+        /// <summary>Steps 3–4 answered as the screen stores them: the username from step 2, the device country, …</summary>
+        static SetupAnswers Answered(string country = "IN", int? avatar = 7, string language = null, string mode = "satsang")
+        {
+            var a = new SetupAnswers();
+            a.AcceptUsername("radha_7");
+            a.SetCountry(country);
+            a.SetAvatar(avatar);
+            a.SetLanguage(language ?? Loc.Language);
+            a.SetMode(mode);
+            return a;
+        }
+
         [Test]
-        public void ContinueState_LanguageStep_PreselectedLanguage_IsEnabledAtOnce()
+        public void ContinueState_PreselectedLanguageAndDeviceCountry_CountAsAnswers()
         {
             LoadBothLanguages();
-            var c = AvailableChecker("radha_7", new List<TaskCompletionSource<bool>>(), new List<string>());
-            Assert.IsTrue(Enabled(SetupStep.Language, c, "radha_7", "radha_7", "IN", 7, null), "nothing tapped yet: the app language counts");
-            Assert.IsTrue(Enabled(SetupStep.Language, c, "radha_7", "radha_7", "IN", 7, Loc.English));
-            Assert.IsTrue(Enabled(SetupStep.Language, c, "radha_7", "radha_7", "IN", 7, Loc.Gujarati));
-            Assert.IsTrue(Enabled(SetupStep.Country, c, "radha_7", "radha_7", Countries.FromRegion("IN"), null, null), "the device country counts");
+            Assert.IsTrue(Answered().CanContinue(SetupStep.Preferences), "nothing tapped but the path: the app language counts");
+            Assert.IsTrue(Answered(language: Loc.Gujarati).CanContinue(SetupStep.Preferences));
+            Assert.IsTrue(Answered(country: Countries.FromRegion("IN")).CanContinue(SetupStep.Preferences), "the device country counts");
+            Assert.IsFalse(Answered(mode: null).CanContinue(SetupStep.Preferences), "the path is asked");
         }
 
         [Test]
@@ -273,25 +279,21 @@ namespace SatsangSpark.Tests
         public void ContinueState_BackAndForward_KeepsContinueEnabled()
         {
             LoadBothLanguages();
-            var c = AvailableChecker("radha_7", new List<TaskCompletionSource<bool>>(), new List<string>());
-            const string accepted = "radha_7";   // step 1 left with this name
-            // Forward 1 → 4, then Back 4 → 1, then forward again: every shown step has its answer.
-            var path = new[] { SetupStep.Username, SetupStep.Country, SetupStep.Avatar, SetupStep.Language, SetupStep.Avatar, SetupStep.Country, SetupStep.Username, SetupStep.Country, SetupStep.Avatar, SetupStep.Language };
-            foreach (var shown in path)
-                Assert.IsTrue(Enabled(shown, c, accepted, "radha_7", "IN", 7, Loc.English), $"Continue on {shown}");
+            var answers = Answered();
+            foreach (var shown in new[] { SetupStep.Preferences, SetupStep.Finish, SetupStep.Preferences, SetupStep.Finish })
+                Assert.IsTrue(answers.CanContinue(shown), $"Continue / Finish on {shown}");
 
-            // Even a re-check of the accepted name (Waiting / Checking) never disables the later steps.
+            // Add child keeps its own username step: a re-check of the accepted name (Waiting / Checking) never disables it.
+            const string accepted = "radha_7";
             foreach (var state in new[] { UsernameState.Waiting, UsernameState.Checking })
-                foreach (var step in AllSteps)
-                    Assert.IsTrue(ProfileSetupFlow.CanContinueThrough(step, ProfileSetupFlow.UsernameAnswered(false, state, accepted, "radha_7"), "IN", 7, "en"), $"{state} on {step}");
-
-            // A refusal or a different name does: the user must fix step 1 first.
+                Assert.IsTrue(ProfileSetupFlow.UsernameAnswered(false, state, accepted, "radha_7"), state.ToString());
             Assert.IsFalse(ProfileSetupFlow.UsernameAnswered(false, UsernameState.Taken, accepted, "radha_7"));
             Assert.IsFalse(ProfileSetupFlow.UsernameAnswered(false, UsernameState.Waiting, accepted, "radha_8"));
-            Assert.IsFalse(ProfileSetupFlow.UsernameAnswered(false, UsernameState.Waiting, null, "radha_7"), "step 1 not left yet");
-            Assert.IsFalse(Enabled(SetupStep.Country, c, accepted, "radha_7", null, 7, "en"), "no country");
-            Assert.IsFalse(Enabled(SetupStep.Avatar, c, accepted, "radha_7", "IN", null, "en"), "no avatar");
-            Assert.IsTrue(Enabled(SetupStep.Country, c, accepted, "radha_7", "IN", null, "en"), "the avatar is not needed before its step");
+            Assert.IsFalse(ProfileSetupFlow.UsernameAnswered(false, UsernameState.Waiting, null, "radha_7"), "not accepted yet");
+
+            Assert.IsFalse(Answered(country: null).CanContinue(SetupStep.Preferences), "no country");
+            Assert.IsFalse(Answered(avatar: null).CanContinue(SetupStep.Finish), "no avatar");
+            Assert.IsTrue(Answered(avatar: null).CanContinue(SetupStep.Preferences), "the avatar is not needed before its step");
         }
 
         [Test]
@@ -299,13 +301,14 @@ namespace SatsangSpark.Tests
         {
             LoadBothLanguages();
             var c = AvailableChecker("radha_7", new List<TaskCompletionSource<bool>>(), new List<string>());
+            var answers = Answered();
             new UserSettings(new MemoryStore(), new FakeAccount()).SetLanguage(Loc.Gujarati);
             Assert.AreEqual(Loc.Gujarati, Loc.Language);
             foreach (var step in AllSteps)
-                Assert.IsTrue(Enabled(step, c, "radha_7", "radha_7", "IN", 7, Loc.Gujarati), $"Gujarati: {step}");
+                Assert.IsTrue(answers.CanContinue(step), $"Gujarati: {step}");
             Loc.SetLanguage(Loc.English);
             foreach (var step in AllSteps)
-                Assert.IsTrue(Enabled(step, c, "radha_7", "radha_7", "IN", 7, Loc.English), $"English again: {step}");
+                Assert.IsTrue(answers.CanContinue(step), $"English again: {step}");
             Assert.AreEqual(UsernameState.Available, c.State, "a language switch never re-checks the name");
         }
 
@@ -339,7 +342,8 @@ namespace SatsangSpark.Tests
             Assert.IsTrue(task.IsCompleted, "logged out: nothing to send");
 
             var code = Source("Scripts/UI/Screens/ProfileSetupScreen.cs");
-            StringAssert.DoesNotContain("App.Settings.SetLanguage(lang)", code, "3 Nov 2026: the setup step is the Content Language; the menus stay");
+            StringAssert.DoesNotContain("App.Settings.SetLanguage(lang)", code.Substring(0, code.IndexOf("appLanguage.Changed")),
+                "3 Nov 2026: the setup step is the Content Language; the menus stay (only a parent's app-language cards switch them)");
             StringAssert.Contains("setup.ContentLanguage", Source("Scripts/UI/Screens/NewProfile.cs"), "sent as contentLanguage with POST /me/profile");
             StringAssert.Contains("Answers.SetLanguage(Loc.Language)", code, "pre-selected from the current app language");
             StringAssert.DoesNotContain("LanguageToApply", Source("Scripts/UI/Screens/ModeScreen.cs"), "the Explore language no longer overrides the choice");

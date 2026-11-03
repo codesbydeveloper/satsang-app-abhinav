@@ -87,62 +87,71 @@ namespace SatsangSpark.Tests
             Assert.IsFalse(AuthValidation.DetailsValid(new SignupDetails { FirstName = "Meera", LastName = "Patel" }));
         }
 
-        // ---- Order: the age gate before any personal detail ----
+        // ---- Order: the age gate before any personal detail (Sign Up step 1 "About You", 3 Nov 2026) ----
 
         [Test]
-        public void Parent_GoesToYourDetails_WithoutABirthday()
+        public void Parent_SeesTheDetailsAtOnce_WithoutABirthday()
         {
-            var next = RegisterFlow.AfterType("parent", ageGateBlocked: false);
-            Assert.IsInstanceOf<DetailsScreen>(next);
-            Assert.AreEqual("parent", ((DetailsScreen)next).AccountType);
-            Assert.IsFalse(((DetailsScreen)next).HasBirthday);
-            Assert.IsInstanceOf<DetailsScreen>(RegisterFlow.AfterType("parent", ageGateBlocked: true), "the age gate is for independent accounts");
+            Assert.IsTrue(RegisterFlow.ShowsDetails("parent", null, Today, 13), "a parent gives no birthday");
+            Assert.IsFalse(RegisterFlow.ShowsDetails(null, null, Today, 13), "nothing before the account type");
+            var details = new SignupDetails { FirstName = "Meera", LastName = "Patel", Gender = "female" };
+            Assert.IsFalse(RegisterFlow.AboutYouDone("parent", true, details, confirmAdult: false), "\"I am 18 or older\" is required");
+            Assert.IsTrue(RegisterFlow.AboutYouDone("parent", true, details, confirmAdult: true));
         }
 
         [Test]
         public void JustMe_AsksTheBirthdayFirst()
         {
-            Assert.IsInstanceOf<BirthdayScreen>(RegisterFlow.AfterType("adult", ageGateBlocked: false));
-            Assert.IsInstanceOf<AgeGateScreen>(RegisterFlow.AfterType("adult", ageGateBlocked: true), "stopped once: not again this session");
-            Assert.IsNull(RegisterFlow.AfterType(null, false));
+            Assert.IsFalse(RegisterFlow.ShowsDetails("adult", null, Today, 13), "no birthday yet: no name or gender fields");
+            var details = new SignupDetails { FirstName = "Meera", LastName = "Patel", Gender = "female" };
+            Assert.IsFalse(RegisterFlow.AboutYouDone("adult", false, details, false), "the birthday has to pass first");
+            Assert.IsTrue(RegisterFlow.AboutYouDone("adult", true, details, false), "no 18+ switch for Just me");
+            Assert.AreEqual("birthday.incomplete", RegisterFlow.BirthdayProblem(null));
+            var code = File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/AboutYouScreen.cs"));
+            StringAssert.Contains("if (accountType == \"adult\" && App.AgeGateBlocked)", code, "stopped once: not again this session");
         }
 
         [Test]
         public void UnderTheConsentAge_StopsBeforeYourDetails()
         {
-            var young = Today.AddYears(-12);
-            Assert.IsInstanceOf<AgeGateScreen>(RegisterFlow.AfterBirthday(young, Today, 13));
-            var old = Today.AddYears(-13);
-            var next = RegisterFlow.AfterBirthday(old, Today, 13);
-            Assert.IsInstanceOf<DetailsScreen>(next, "13 today: details next");
-            Assert.AreEqual("adult", ((DetailsScreen)next).AccountType);
-            Assert.IsTrue(((DetailsScreen)next).HasBirthday);
+            Assert.IsFalse(RegisterFlow.ShowsDetails("adult", Today.AddYears(-12), Today, 13), "12: ask a parent, no details");
+            Assert.IsTrue(RegisterFlow.ShowsDetails("adult", Today.AddYears(-13), Today, 13), "13 today: the details appear");
+            Assert.IsFalse(RegisterFlow.ShowsDetails("adult", Today.AddDays(1), Today, 13), "a date in the future is not a birthday");
+            var code = File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/AboutYouScreen.cs"));
+            StringAssert.Contains("App.AgeGateBlocked = true;", code);
+            StringAssert.Contains("App.Screens.ResetTo(new AgeGateScreen());", code, "no way back to this date");
+            StringAssert.Contains("chosen = null;", code, "nothing kept");
         }
 
         [Test]
-        public void YourDetails_IsASignUpStep()
+        public void AboutYou_AndCreateAccount_AreSignUpSteps()
         {
-            Assert.IsTrue(RegisterFlow.IsStep(new DetailsScreen("adult", Today.AddYears(-20))));
+            Assert.IsTrue(RegisterFlow.IsStep(new AboutYouScreen()));
             Assert.IsTrue(RegisterFlow.IsStep(new RegisterScreen("parent", null, new SignupDetails())));
         }
 
         // ---- Screens: themed chips, no Toggle / Dropdown, no phone, hint, Light / Navy brand ----
 
         [Test]
-        public void DetailsScreen_HasNamesHintAndThreeGenderChips()
+        public void AboutYou_HasTypeBirthdayNamesHintAndThreeGenderChips()
         {
-            var root = Load("Screens/Details");
+            var root = Load("Screens/AboutYou");
+            Assert.IsNotNull(root.Q<Button>("type-independent"));
+            Assert.IsNotNull(root.Q<Button>("type-parent"));
+            Assert.IsNotNull(root.Q<Button>("birthday-field"));
             Assert.IsNotNull(root.Q<TextField>("first-name"));
             Assert.IsNotNull(root.Q<TextField>("last-name"));
             Assert.IsNotNull(root.Q<Label>("first-name-error"));
             Assert.IsNotNull(root.Q<Label>("last-name-error"));
+            Assert.IsNotNull(root.Q<Button>("confirm-adult"), "a parent's \"I am 18 or older\"");
             var chips = root.Q("gender").Query<Button>(className: "choice-chip").ToList();
             CollectionAssert.AreEqual(AuthValidation.Genders.Select(g => "gender-" + g), chips.Select(c => c.name));
             Assert.AreEqual(0, root.Query<Toggle>().ToList().Count, "never Unity's Toggle");
             Assert.AreEqual(0, root.Query<DropdownField>().ToList().Count, "never Unity's DropdownField");
-            var uxml = File.ReadAllText(Path.Combine(Project, "UI/Resources/Screens/Details.uxml"));
+            var uxml = File.ReadAllText(Path.Combine(Project, "UI/Resources/Screens/AboutYou.uxml"));
             StringAssert.Contains("#details.private_hint", uxml);
-            StringAssert.Contains("ScreenLook.Light", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/DetailsScreen.cs")));
+            Assert.Less(uxml.IndexOf("name=\"birthday-section\""), uxml.IndexOf("name=\"details-section\""), "the birthday comes first");
+            StringAssert.Contains("ScreenLook.Light", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/AboutYouScreen.cs")));
         }
 
         [Test]
@@ -152,7 +161,8 @@ namespace SatsangSpark.Tests
             Assert.IsNull(root.Q<TextField>("phone"), "the client's Sign Up has no phone");
             Assert.IsNotNull(root.Q<TextField>("email"));
             Assert.IsNotNull(root.Q<TextField>("confirm"));
-            Assert.IsNotNull(root.Q<Button>("confirm-adult"));
+            Assert.IsNotNull(root.Q<TextField>("username"), "Just me: the username on step 2 (3 Nov 2026)");
+            Assert.IsNull(root.Q<Button>("confirm-adult"), "18+ moved to step 1");
             Assert.IsNotNull(root.Q<Button>("accept-policy"));
         }
 
@@ -239,18 +249,17 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void RewardScreen_IsNavy_UsesTheSparkIcon_NoEmoji()
+        public void SignupBonus_ShownOnCongratulations_NoEmoji()
         {
-            var root = Load("Screens/SparksReward");
-            Assert.IsTrue(root.Q("reward-spark-art").ClassListContains("art--logo"), "the large mark is the final logo");
-            Assert.IsTrue(root.Q(className: "reward__title-icon").ClassListContains("art--spark"), "a Spark slot (shows the layered logo)");
-            Assert.IsNotNull(root.Q<Button>("continue-button"));
-            StringAssert.Contains("ScreenLook.Navy", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/SparksRewardScreen.cs")));
-            StringAssert.Contains("new SparksRewardScreen()", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/VerifyEmailScreen.cs")),
-                "verification opens the reward");
+            // 3 Nov 2026: the separate "You've earned 100 Sparks" screen left the flow; the +100 is on the mascot screen.
+            var root = Load("Screens/Congratulations");
+            Assert.IsTrue(root.Q("congrats-sparks").Q(className: "chip__icon").ClassListContains("art--spark"), "a Spark slot (shows the layered logo)");
+            StringAssert.DoesNotContain("SparksRewardScreen", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/VerifyEmailScreen.cs")));
+            StringAssert.Contains("AfterVerified(App)", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/VerifyEmailScreen.cs")),
+                "verification goes on with step 3");
             var emoji = new Regex(@"[✨⭐]|[\uD83C-\uD83E][\uDC00-\uDFFF]");
             foreach (var lang in new[] { "en", "gu" })
-            foreach (var key in new[] { "reward.title", "reward.subtitle", "home.sparks_reserved" })
+            foreach (var key in new[] { "congrats.sparks", "home.sparks_reserved" })
                 Assert.IsFalse(emoji.IsMatch(LocFile(lang)[key]), $"{lang} {key}: no emoji (Noto Sans has none)");
         }
 
@@ -313,13 +322,12 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void Handover_IsWiredIntoProfileSetupAndMode()
+        public void Handover_IsWiredIntoProfileSetup()
         {
             var setup = File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/ProfileSetupScreen.cs"));
             StringAssert.Contains("App.ExploreHandoverForSetup()", setup, "taken at sign-in, or again from the kept record after a restart");
             StringAssert.Contains("ExploreHandoverFlow.SuggestedUsername", setup);
-            var mode = File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/ModeScreen.cs"));
-            StringAssert.Contains("ExploreHandoverFlow.ModeToSelect", mode);
+            StringAssert.Contains("Answers.SetMode(ExploreSetupPath(Handover))", setup, "the Explore path (3 Nov 2026: step 3, not the Mode screen)");
             var created = File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/NewProfile.cs"));
             StringAssert.Contains("app.FinishExploreHandover()", created);
             StringAssert.Contains("app.ImportExplore(null)", created, "the Explore record goes into the new profile");

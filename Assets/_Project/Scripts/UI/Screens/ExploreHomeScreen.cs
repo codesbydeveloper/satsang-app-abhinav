@@ -26,7 +26,7 @@ namespace SatsangSpark.UI.Screens
             Q<VisualElement>("avatar-slot").Add(avatar);
 
             OnClick("settings-button", () => App.Screens.Push(new ExploreSettingsScreen()));
-            OnClick("signup-banner", () => App.Screens.Push(new RegisterTypeScreen()));
+            OnClick("signup-banner", () => App.Screens.Push(new AboutYouScreen()));
             OnClick("sparks-tile", ComingInMilestone2);
             OnClick("leaderboard-tile", ComingInMilestone2);
 

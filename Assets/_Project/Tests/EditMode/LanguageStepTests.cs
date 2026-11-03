@@ -12,46 +12,50 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.Tests
 {
     /// <summary>
-    /// Phone test 29 Oct 2026 (Samsung): on Profile setup's "Language preference" step, tapping a card switched the
-    /// app language and Continue became disabled although a card was ticked. Continue now comes from the stored
-    /// answers (<see cref="SetupAnswers"/>), recomputed on the language-changed event and once more on the next
-    /// frame. These tests drive the same pieces the screen uses: real cards (ChoiceGroup + Buttons), real Continue
-    /// Buttons (<see cref="ProfileSetupScreen.ApplyContinue"/>), the real language switch (UserSettings → Loc), and a
+    /// Phone test 29 Oct 2026 (Samsung): tapping a language card re-localized the screen and Continue became disabled
+    /// although a card was ticked. Continue now comes from the stored answers (<see cref="SetupAnswers"/>), recomputed
+    /// on the language-changed event and once more on the next frame. Since 3 Nov 2026 the language on Sign Up step 3
+    /// ("Your Preferences") is the Content Language: a tap stores the answer and never switches the app language, and
+    /// Continue must still follow the stored answers when the app language changes for another reason. These tests
+    /// drive the same pieces the screen uses: real cards (ChoiceGroup + Buttons), the real Continue / Finish buttons
+    /// (<see cref="ProfileSetupScreen.ApplyButtons"/>), the real app-language switch (UserSettings → Loc), and a
     /// re-localization that disturbs the UI the way a rebuild can.
-    /// Since 3 Nov 2026 the step is the Content Language: a tap stores the answer and never switches the app language;
-    /// Continue must still follow the stored answer when the app language changes for another reason.
     /// </summary>
     public class LanguageStepTests
     {
         static string Project => Path.Combine(Application.dataPath, "_Project");
 
-        /// <summary>The Language step as the screen wires it, without a panel.</summary>
+        /// <summary>Step 3 as the screen wires it (path + content language + country), without a panel.</summary>
         sealed class Step : IDisposable
         {
             public readonly SetupAnswers Answers = new SetupAnswers();
             public readonly ChoiceGroup Cards = new ChoiceGroup();
-            public readonly Button En = new Button(), Gu = new Button();
-            public readonly Dictionary<SetupStep, Button> Continue = new Dictionary<SetupStep, Button>();
+            public readonly ChoiceGroup Path = new ChoiceGroup();
+            public readonly Button En = new Button(), Gu = new Button(), Sanatan = new Button(), Satsang = new Button();
+            public readonly Button Continue = new Button(), Finish = new Button();
             public readonly UserSettings Settings = new UserSettings(new MemoryStore(), new NoAccount());
             public readonly List<Action> NextFrame = new List<Action>();
-            public bool UsernameLiveOk = true;   // the hidden step-1 field: irrelevant for steps 2–4
-            public int Switches;
+            public int Changes;
 
             public Step()
             {
-                foreach (var s in ProfileSetupFlow.Order) Continue[s] = new Button();
-                // Steps 1–3 answered and left (as Next() stores them).
+                // ProfileSetupScreen.OnCreate: the username from step 2, the device country, the avatar later.
                 Answers.AcceptUsername("radha_7");
                 Answers.SetCountry("IN");
-                Answers.SetAvatar(7);
-                // ProfileSetupScreen.OnCreate
                 Cards.Add(Loc.English, En);
                 Cards.Add(Loc.Gujarati, Gu);
+                Path.Add(UserSettings.Sanatan, Sanatan);
+                Path.Add(UserSettings.Satsang, Satsang);
                 Answers.SetLanguage(Loc.Language);
                 Cards.Select(Answers.Language, notify: false);
                 Cards.Changed += lang =>
                 {
-                    if (Answers.SetLanguage(lang)) Switches++;   // the content language only: the menus stay
+                    if (Answers.SetLanguage(lang)) Changes++;   // the content language only: the menus stay
+                    Update();
+                };
+                Path.Changed += mode =>
+                {
+                    Answers.SetMode(mode);
                     Update();
                 };
                 Loc.LanguageChanged += OnLanguageChanged;
@@ -61,11 +65,12 @@ namespace SatsangSpark.Tests
             void OnLanguageChanged()
             {
                 Cards.Select(Answers.Language, notify: false);
+                if (Answers.Mode != null) Path.Select(Answers.Mode, notify: false);
                 Update();
                 NextFrame.Add(Update);   // Root.schedule.Execute(UpdateState)
             }
 
-            public void Update() => ProfileSetupScreen.ApplyContinue(Continue, Answers, UsernameLiveOk);
+            public void Update() => ProfileSetupScreen.ApplyButtons(Continue, Finish, Answers, usernameLiveOk: false);
 
             public void Tap(string lang) => Cards.Select(lang);   // a card's clicked handler
 
@@ -76,7 +81,7 @@ namespace SatsangSpark.Tests
                 foreach (var a in pending) a();
             }
 
-            public bool LanguageContinue => Continue[SetupStep.Language].enabledSelf;
+            public bool ContinueEnabled => Continue.enabledSelf;
 
             public bool Ticked(string lang) => (lang == Loc.English ? En : Gu).ClassListContains(ChoiceGroup.SelectedClass);
 
@@ -105,19 +110,22 @@ namespace SatsangSpark.Tests
         public void TearDown() => Loc.Reset();
 
         [Test]
-        public void PreSelected_ContinueEnabledAtOnce()
+        public void ContentLanguagePreSelected_ContinueWaitsOnlyForThePath()
         {
             using var step = new Step();
-            Assert.IsTrue(step.Ticked(Loc.English));
-            Assert.IsTrue(step.LanguageContinue, "English pre-selected: Continue enabled before any tap");
+            Assert.IsTrue(step.Ticked(Loc.English), "the app language is pre-selected");
+            Assert.IsFalse(step.ContinueEnabled, "no path yet");
+            step.Path.Select(UserSettings.Satsang);
+            Assert.IsTrue(step.ContinueEnabled, "path + content language + country");
         }
 
         [Test]
-        public void SelectGujarati_Switch_ThenEnglish_Switch_ContinueStaysEnabled()
+        public void SelectGujarati_ThenEnglish_TheMenusStay_ContinueStaysEnabled()
         {
             using var step = new Step();
+            step.Path.Select(UserSettings.Sanatan);
             // A rebuild that loses the button state (as on the phone): it runs after the screen's own handler.
-            Action rebuild = () => { foreach (var b in step.Continue.Values) b.SetEnabled(false); };
+            Action rebuild = () => { step.Continue.SetEnabled(false); step.Finish.SetEnabled(false); };
             Loc.LanguageChanged += rebuild;
 
             step.Tap(Loc.Gujarati);
@@ -125,29 +133,16 @@ namespace SatsangSpark.Tests
             step.Settings.SetLanguage(Loc.Gujarati);   // the app language changes for another reason: a full re-localization
             Assert.IsTrue(step.Ticked(Loc.Gujarati));
             step.RunNextFrame();   // after the re-localization has finished
-            Assert.IsTrue(step.LanguageContinue, "ગુજરાતી ticked → Continue enabled");
+            Assert.IsTrue(step.ContinueEnabled, "ગુજરાતી ticked → Continue enabled");
 
             step.Tap(Loc.English);
             Assert.AreEqual(Loc.Gujarati, Loc.Language, "the tap changes the content language only");
             step.Settings.SetLanguage(Loc.English);
             Assert.IsTrue(step.Ticked(Loc.English));
             step.RunNextFrame();
-            Assert.IsTrue(step.LanguageContinue, "English ticked → Continue enabled");
+            Assert.IsTrue(step.ContinueEnabled, "English ticked → Continue enabled");
 
             Loc.LanguageChanged -= rebuild;
-        }
-
-        [Test]
-        public void ContinueDoesNotDependOnTheHiddenUsernameField()
-        {
-            using var step = new Step();
-            step.UsernameLiveOk = false;   // the hidden field re-checking itself during the switch
-            step.Tap(Loc.Gujarati);
-            step.RunNextFrame();
-            Assert.IsTrue(step.LanguageContinue, "steps 2–4 use the name accepted on step 1");
-            Assert.IsTrue(step.Continue[SetupStep.Country].enabledSelf);
-            Assert.IsTrue(step.Continue[SetupStep.Avatar].enabledSelf);
-            Assert.IsFalse(step.Continue[SetupStep.Username].enabledSelf, "step 1 itself still follows the live check");
         }
 
         [Test]
@@ -155,42 +150,54 @@ namespace SatsangSpark.Tests
         {
             using var step = new Step();
             step.Tap(Loc.Gujarati);
-            Assert.AreEqual(1, step.Switches);
+            Assert.AreEqual(1, step.Changes);
             step.Tap(Loc.Gujarati);
             step.Tap(Loc.Gujarati);
-            Assert.AreEqual(1, step.Switches, "no second change");
+            Assert.AreEqual(1, step.Changes, "no second change");
             Assert.AreEqual(Loc.English, Loc.Language, "the menus stay in the app language");
             Assert.IsTrue(step.Ticked(Loc.Gujarati));
-            Assert.IsTrue(step.LanguageContinue);
         }
 
         [Test]
-        public void BackAndForward_AfterASwitch_ContinueStaysEnabled()
+        public void Finish_NeedsTheAvatar_AndAUsername()
         {
             using var step = new Step();
-            step.Tap(Loc.Gujarati);
-            step.RunNextFrame();
-            // Back 4 → 3 → 2 and forward again: each step is recomputed when shown (ShowStep / fade-in / OnShow).
-            foreach (var shown in new[] { SetupStep.Avatar, SetupStep.Country, SetupStep.Avatar, SetupStep.Language })
-            {
-                step.Update();
-                Assert.IsTrue(step.Continue[shown].enabledSelf, $"{shown} after Back/forward");
-            }
-            Assert.IsTrue(step.Ticked(Loc.Gujarati), "the stored answer is shown again");
-            Assert.AreEqual(Loc.Gujarati, step.Answers.Language);
-            Assert.IsTrue(step.Answers.ReadyToCreate, "the Path screen can create the profile → Congratulations");
+            step.Path.Select(UserSettings.Satsang);
+            Assert.IsFalse(step.Finish.enabledSelf, "no avatar yet");
+            step.Answers.SetAvatar(7);
+            step.Update();
+            Assert.IsTrue(step.Finish.enabledSelf, "the username from step 2 counts");
+            Assert.IsTrue(step.Answers.ReadyToCreate, "Finish can create the profile → Congratulations");
+            step.Answers.RejectUsername();   // POST /me/profile: taken a moment ago → the Finish step asks again
+            step.Update();
+            Assert.IsFalse(step.Finish.enabledSelf);
+            ProfileSetupScreen.ApplyButtons(step.Continue, step.Finish, step.Answers, usernameLiveOk: true);
+            Assert.IsTrue(step.Finish.enabledSelf, "a new available name typed on the Finish step");
+            Assert.IsTrue(step.ContinueEnabled, "step 3 does not depend on the username");
         }
 
         [Test]
-        public void RefusedUsername_DisablesLaterSteps_UntilStepOneIsLeftAgain()
+        public void FromExplore_ThePathAndAvatarAreTheAnswers()
         {
-            using var step = new Step();
-            step.Answers.RejectUsername();   // POST /me/profile: taken a moment ago → back to step 1
-            step.Update();
-            Assert.IsFalse(step.LanguageContinue);
-            step.Answers.AcceptUsername("radha_8");
-            step.Update();
-            Assert.IsTrue(step.LanguageContinue);
+            var answers = new SetupAnswers { FromExplore = true };
+            answers.AcceptUsername("radha_7");
+            answers.SetCountry("IN");
+            answers.SetLanguage("gu");
+            answers.SetAvatar(5);
+            answers.SetMode(ProfileSetupScreen.ExploreSetupPath(new ExploreHandover { Mode = "sanatan" }));
+            Assert.IsTrue(answers.CanContinue(SetupStep.Preferences));
+            Assert.IsTrue(answers.CanContinue(SetupStep.Finish));
+            Assert.AreEqual("sanatan", answers.Mode);
+            Assert.AreEqual(UserSettings.Satsang, ProfileSetupScreen.ExploreSetupPath(new ExploreHandover()), "none recorded: Satsang");
+        }
+
+        [Test]
+        public void Parent_StepsThreeAndFour_AlwaysOpen()
+        {
+            var answers = new SetupAnswers { Parent = true };
+            Assert.IsTrue(answers.CanContinue(SetupStep.Preferences), "the app language is always set");
+            Assert.IsTrue(answers.CanContinue(SetupStep.Finish), "the referral code is optional");
+            Assert.IsFalse(answers.ReadyToCreate, "a parent has no profile of their own");
         }
 
         [Test]
@@ -207,6 +214,8 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("Root.schedule.Execute(UpdateState)", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/ExploreSetupScreen.cs")));
             var setup = File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/ProfileSetupScreen.cs"));
             StringAssert.Contains("Root.schedule.Execute(UpdateState)", setup);
+            StringAssert.DoesNotContain("App.Settings.SetLanguage(lang)", setup.Substring(0, setup.IndexOf("appLanguage.Changed")),
+                "the content language never switches the app; only a parent's app-language cards do");
             StringAssert.Contains("if (notify && changed) Changed?.Invoke(value)", File.ReadAllText(Path.Combine(Project, "Scripts/UI/ChoiceGroup.cs")));
         }
     }

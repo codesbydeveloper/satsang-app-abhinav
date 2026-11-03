@@ -71,10 +71,10 @@ namespace SatsangSpark.Core
             return code.Length == CodeLength && code.All(c => Alphabet.IndexOf(c) >= 0);
         }
 
-        /// <summary>The "Have a referral code?" step after the Sparks reward: only while the account may still apply one.</summary>
-        public static bool OfferAfterReward(ReferralView view) => view != null && view.canApply;
-
-        /// <summary>Settings "Enter referral code": only within the window and before a code was used.</summary>
+        /// <summary>
+        /// "Have a referral code?" on Sign Up step 4 (Avatar &amp; Finish) and Settings "Enter referral code": only within
+        /// the window and before a code was used.
+        /// </summary>
         public static bool ShowsEnterRow(ReferralView view) => view != null && view.canApply;
 
         /// <summary>

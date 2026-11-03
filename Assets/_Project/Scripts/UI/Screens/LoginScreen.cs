@@ -40,7 +40,7 @@ namespace SatsangSpark.UI.Screens
             formError = Q<Label>("form-error");
             submit = OnClick("login-button", LogIn);
             OnClick("forgot-button", () => App.Screens.Push(new ForgotPasswordScreen(email.Trimmed)));
-            OnClick("register-link", () => App.Screens.Replace(new RegisterTypeScreen()));
+            OnClick("register-link", () => App.Screens.Replace(new AboutYouScreen()));
             email.Changed += UpdateState;
             password.Changed += UpdateState;
             KeyboardAvoider.Attach(Q<ScrollView>("scroll"));

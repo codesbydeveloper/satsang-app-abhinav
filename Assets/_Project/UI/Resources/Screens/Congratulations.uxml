@@ -7,7 +7,7 @@
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand congrats__content">
             <ui:VisualElement name="congrats-bubble" class="congrats__bubble">
-                <ui:Label text="#congrats.greeting" class="congrats__greeting" />
+                <ui:Label name="congrats-greeting" text="#congrats.greeting" class="congrats__greeting" />
                 <ui:Label name="congrats-name" class="congrats__name" />
                 <ui:VisualElement class="congrats__bubble-tail" />
             </ui:VisualElement>

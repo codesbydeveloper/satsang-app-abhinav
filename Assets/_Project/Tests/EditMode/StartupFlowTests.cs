@@ -67,7 +67,7 @@ namespace SatsangSpark.Tests
         public void Welcome_CardsLeadToExplore_SignUp_Login()
         {
             Assert.IsInstanceOf<ExploreInfoScreen>(WelcomeScreen.ScreenFor(WelcomeChoice.Explore));
-            Assert.IsInstanceOf<RegisterTypeScreen>(WelcomeScreen.ScreenFor(WelcomeChoice.SignUp), "Sign Up: account type first (For myself / Parent)");
+            Assert.IsInstanceOf<AboutYouScreen>(WelcomeScreen.ScreenFor(WelcomeChoice.SignUp), "Sign Up step 1, About You: account type first (Just me / Parent)");
             Assert.IsInstanceOf<LoginScreen>(WelcomeScreen.ScreenFor(WelcomeChoice.Login));
         }
 
@@ -270,7 +270,7 @@ namespace SatsangSpark.Tests
             var scripts = Path.Combine(Application.dataPath, "_Project/Scripts/UI/Screens");
             foreach (var name in new[] { "Splash", "Language", "Welcome", "ExploreInfo", "ExploreSetup", "ExploreHome" })
                 StringAssert.Contains("ScreenLook.Navy", File.ReadAllText(Path.Combine(scripts, name + "Screen.cs")), name);
-            foreach (var name in new[] { "RegisterType", "Birthday", "Register", "Login", "ExploreSettings" })
+            foreach (var name in new[] { "AboutYou", "Register", "Login", "ExploreSettings", "ContentLanguage" })
                 StringAssert.Contains("ScreenLook.Light", File.ReadAllText(Path.Combine(scripts, name + "Screen.cs")), name);
         }
 
