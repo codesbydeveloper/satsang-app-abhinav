@@ -63,6 +63,11 @@
     margin: 0 0 var(--space-s) 0;
 }
 
+/* Edit child: the group headings (About your child, Preferences, Avatar), like the steps of Add child. */
+.edit-child__group {
+    margin-top: var(--space-l);
+}
+
 /* Edit child: "Delete this profile" at the end of the form, away from Save. */
 .edit-child__delete {
     margin-top: var(--space-xl);

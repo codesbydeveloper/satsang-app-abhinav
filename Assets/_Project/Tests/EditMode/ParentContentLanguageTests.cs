@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -113,6 +114,21 @@ namespace SatsangSpark.Tests
             var json = JObject.Parse(JsonConvert.SerializeObject(diff));
             CollectionAssert.AreEquivalent(new[] { "contentLanguage" }, json.Properties().Select(p => p.Name).ToArray(), "PATCH /profiles/{id} sends only what changed");
             StringAssert.Contains("content-gu", Source("UI/Resources/Screens/EditChild.uxml"));
+        }
+
+        [Test]
+        public void EditChild_SameGroupsAsAddChild()
+        {
+            var uxml = Source("UI/Resources/Screens/EditChild.uxml");
+            var order = new[] { "#add_child.about_title", "name=\"username\"", "#add_child.rule_no_real_name", "#add_child.preferences_title",
+                    "name=\"country-field\"", "name=\"choice-en\"", "name=\"content-en\"", "name=\"choice-sanatan\"", "#edit_child.avatar", "name=\"avatar-grid\"", "name=\"delete-profile\"" }
+                .Select(s => uxml.IndexOf(s)).ToArray();
+            Assert.IsTrue(order.All(p => p >= 0), string.Join(",", order));
+            CollectionAssert.IsOrdered(order, "About your child → Preferences (country, app + content language, path) → Avatar → Delete");
+            Assert.AreEqual(3, Regex.Matches(uxml, "class=\"heading edit-child__group\"").Count);
+            StringAssert.Contains(".edit-child__group", Source("UI/Resources/Screens/ProfileSetup.uss"));
+            StringAssert.DoesNotContain("name=\"birthday", uxml, "the birthday is never shown or edited");
+            StringAssert.DoesNotContain("#birthday.", uxml);
         }
 
         [Test]
