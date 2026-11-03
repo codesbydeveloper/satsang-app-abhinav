@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using UnityEngine;
 using NUnit.Framework;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
@@ -219,9 +221,15 @@ namespace SatsangSpark.Tests
         [Test]
         public void GetIn_ReturnsTextInRequestedLanguage_WhateverTheCurrentOne()
         {
+            var dir = Path.Combine(Application.dataPath, "_Project/Localization");
+            Loc.Load(Loc.English, File.ReadAllText(Path.Combine(dir, "en.json")));
+            Loc.Load(Loc.Gujarati, File.ReadAllText(Path.Combine(dir, "gu.json")));
             Loc.SetLanguage(Loc.Gujarati);
             Assert.AreEqual("App Language", Loc.GetIn(Loc.English, "language.title"));
             Assert.AreEqual("એપ ભાષા", Loc.GetIn(Loc.Gujarati, "language.title"));
+            var screen = File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Screens/LanguageScreen.cs"));
+            StringAssert.Contains("Loc.GetIn(Loc.English, \"language.title\")", screen);
+            StringAssert.Contains("Loc.GetIn(Loc.Gujarati, \"language.title\")", screen);
         }
     }
 }

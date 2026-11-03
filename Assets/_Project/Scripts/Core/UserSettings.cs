@@ -242,12 +242,20 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>
-        /// Saves the active profile's content language (Settings). The menus stay in the app language. Network or server
-        /// (5xx) errors keep it on the device (SavedOnDevice); a 4xx rejection throws ApiException and nothing is kept.
+        /// Saves the active profile's content language (Settings). The menus stay in the app language. An unknown
+        /// language ("en" / "gu" only) throws <see cref="ArgumentException"/> at once, the same as
+        /// <see cref="SetLanguage"/>. Network or server (5xx) errors keep it on the device (SavedOnDevice); a 4xx
+        /// rejection throws ApiException and nothing is kept.
         /// </summary>
-        public async Task<SaveResult> SetContentLanguage(string language)
+        public Task<SaveResult> SetContentLanguage(string language)
         {
+            // Before the async method, so callers (and tests) see the exception immediately, as with SetLanguage.
             if (!IsValidLanguage(language)) throw new ArgumentException($"Unknown language '{language}'.", nameof(language));
+            return SaveContentLanguage(language);
+        }
+
+        async Task<SaveResult> SaveContentLanguage(string language)
+        {
             var profile = ActiveProfile;
             if (profile == null) return SaveResult.NoProfile;
 

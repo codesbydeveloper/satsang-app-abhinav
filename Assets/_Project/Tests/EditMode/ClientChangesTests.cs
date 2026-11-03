@@ -231,12 +231,20 @@ namespace SatsangSpark.Tests
         [Test]
         public void PrefilledUsername_BothScreensUseIt_WithASmallSpinner()
         {
-            foreach (var screen in new[] { "ProfileSetupScreen", "AddChildScreen" })
-            {
-                var source = Source($"Scripts/UI/Screens/{screen}.cs");
-                StringAssert.Contains("username.Prefill(suggested);", source, screen);
-                StringAssert.DoesNotContain("TextEditing.SetText(username.Field", source, screen + ": not the typing path");
-            }
+            // 3 Nov 2026: Just me types the username on step 2 (Create Your Account). Add child still has its own.
+            // Profile setup asks again only when step 2 never stored one (a restart). Each suggestion goes through
+            // Prefill, which checks at once ("Checking…" + the small spinner), not the typing path.
+            var register = Source("Scripts/UI/Screens/RegisterScreen.cs");
+            StringAssert.Contains("username.Prefill(ExploreHandoverFlow.SuggestedUsername(App.Explore?.Current?.nickname));", register, "Create Your Account");
+            StringAssert.DoesNotContain("TextEditing.SetText(username.Field", register, "RegisterScreen: not the typing path");
+
+            var child = Source("Scripts/UI/Screens/AddChildScreen.cs");
+            StringAssert.Contains("username.Prefill(suggested);", child, "Add child");
+            StringAssert.DoesNotContain("TextEditing.SetText(username.Field", child, "AddChildScreen: not the typing path");
+
+            var setup = Source("Scripts/UI/Screens/ProfileSetupScreen.cs");
+            StringAssert.Contains("username.Prefill(ExploreHandoverFlow.SuggestedUsername(Handover));", setup, "restart: still Prefill");
+            StringAssert.Contains("TextEditing.SetText(username.Field, refused, refused.Length)", setup, "only to put a refused name back");
             var field = Source("Scripts/UI/Profile/UsernameField.cs");
             StringAssert.Contains("Run(Checker.CheckNow(name));", field);
             StringAssert.Contains("AnimationConfig.StatusSpinTurn", field);
