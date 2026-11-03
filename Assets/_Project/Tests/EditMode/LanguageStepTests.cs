@@ -18,6 +18,8 @@ namespace SatsangSpark.Tests
     /// frame. These tests drive the same pieces the screen uses: real cards (ChoiceGroup + Buttons), real Continue
     /// Buttons (<see cref="ProfileSetupScreen.ApplyContinue"/>), the real language switch (UserSettings → Loc), and a
     /// re-localization that disturbs the UI the way a rebuild can.
+    /// Since 3 Nov 2026 the step is the Content Language: a tap stores the answer and never switches the app language;
+    /// Continue must still follow the stored answer when the app language changes for another reason.
     /// </summary>
     public class LanguageStepTests
     {
@@ -49,11 +51,7 @@ namespace SatsangSpark.Tests
                 Cards.Select(Answers.Language, notify: false);
                 Cards.Changed += lang =>
                 {
-                    if (Answers.SetLanguage(lang))
-                    {
-                        Switches++;
-                        Settings.SetLanguage(lang);
-                    }
+                    if (Answers.SetLanguage(lang)) Switches++;   // the content language only: the menus stay
                     Update();
                 };
                 Loc.LanguageChanged += OnLanguageChanged;
@@ -123,13 +121,15 @@ namespace SatsangSpark.Tests
             Loc.LanguageChanged += rebuild;
 
             step.Tap(Loc.Gujarati);
-            Assert.AreEqual(Loc.Gujarati, Loc.Language, "the app switched");
+            Assert.AreEqual(Loc.English, Loc.Language, "content language: the app language does not switch");
+            step.Settings.SetLanguage(Loc.Gujarati);   // the app language changes for another reason: a full re-localization
             Assert.IsTrue(step.Ticked(Loc.Gujarati));
             step.RunNextFrame();   // after the re-localization has finished
             Assert.IsTrue(step.LanguageContinue, "ગુજરાતી ticked → Continue enabled");
 
             step.Tap(Loc.English);
-            Assert.AreEqual(Loc.English, Loc.Language);
+            Assert.AreEqual(Loc.Gujarati, Loc.Language, "the tap changes the content language only");
+            step.Settings.SetLanguage(Loc.English);
             Assert.IsTrue(step.Ticked(Loc.English));
             step.RunNextFrame();
             Assert.IsTrue(step.LanguageContinue, "English ticked → Continue enabled");
@@ -158,8 +158,8 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(1, step.Switches);
             step.Tap(Loc.Gujarati);
             step.Tap(Loc.Gujarati);
-            Assert.AreEqual(1, step.Switches, "no second switch, no second save");
-            Assert.AreEqual(Loc.Gujarati, Loc.Language);
+            Assert.AreEqual(1, step.Switches, "no second change");
+            Assert.AreEqual(Loc.English, Loc.Language, "the menus stay in the app language");
             Assert.IsTrue(step.Ticked(Loc.Gujarati));
             Assert.IsTrue(step.LanguageContinue);
         }

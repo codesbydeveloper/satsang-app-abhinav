@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using SatsangSpark.Core;
 using SatsangSpark.Localization;
 using SatsangSpark.Networking;
 using SatsangSpark.UI;
@@ -129,6 +131,125 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(1, button.Query(className: ButtonArrow.ArrowClass).ToList().Count, "attached once");
             Assert.AreEqual("Continue", button.text, "the label stays a normal localized text");
             StringAssert.Contains("btn--arrow", Source("UI/Resources/Screens/ExploreSetup.uxml"));
+        }
+
+        // ---- (c) Two languages: App language (menus) vs Content language (questions, games, PDFs, learning) ----
+
+        /// <summary>One independent account with one profile; records PATCH /profiles calls; can fail like the network.</summary>
+        sealed class FakeAccount : IAccountApi
+        {
+            public AuthResponse Current { get; } = new AuthResponse
+            {
+                account = new AccountView { id = 1, accountType = "adult", language = "en" },
+                profiles = new List<ProfileView> { new ProfileView { id = 9, username = "radha_7", language = "en", contentLanguage = "en" } },
+                activeProfileId = 9,
+            };
+            public readonly List<ProfilePatch> Patches = new List<ProfilePatch>();
+            public ApiException Fail;
+
+            public Task<ProfileView> UpdateProfile(long id, ProfilePatch patch)
+            {
+                Patches.Add(patch);
+                if (Fail != null) return Task.FromException<ProfileView>(Fail);
+                var p = Current.profiles.Single(x => x.id == id);
+                return Task.FromResult(new ProfileView { id = id, language = p.language, contentLanguage = patch.contentLanguage ?? p.contentLanguage });
+            }
+
+            public Task<AccountView> UpdateAccount(AccountPatch patch) => Task.FromResult(Current.account);
+        }
+
+        static T Wait<T>(Task<T> task)
+        {
+            Assert.IsTrue(task.Wait(2000), "finished");
+            return task.Result;
+        }
+
+        [Test]
+        public void ContentLanguage_SavedToTheProfile_TheMenusStay()
+        {
+            Loc.Load(Loc.English, Source("Localization/en.json"));
+            Loc.Load(Loc.Gujarati, Source("Localization/gu.json"));
+            Loc.SetLanguage(Loc.English);
+            var api = new FakeAccount();
+            var settings = new UserSettings(new MemoryStore(), api);
+            int changed = 0;
+            settings.ContentLanguageChanged += () => changed++;
+
+            Assert.AreEqual(SaveResult.Saved, Wait(settings.SetContentLanguage(Loc.Gujarati)));
+            Assert.AreEqual(Loc.English, Loc.Language, "the app / menu language never changes");
+            Assert.AreEqual("gu", api.Patches.Single().contentLanguage);
+            Assert.IsNull(api.Patches.Single().language, "PATCH /profiles sends only the content language");
+            Assert.AreEqual("gu", settings.ContentLanguage);
+            Assert.AreEqual("gu", api.Current.profiles[0].contentLanguage, "the session follows");
+            Assert.AreEqual(1, changed);
+            Assert.Throws<System.ArgumentException>(() => settings.SetContentLanguage("hi"));
+        }
+
+        [Test]
+        public void ContentLanguage_Offline_KeptOnTheDevice_SentLater()
+        {
+            var api = new FakeAccount { Fail = new ApiException(0, "NETWORK", "offline") };
+            var store = new MemoryStore();
+            var settings = new UserSettings(store, api);
+            Assert.AreEqual(SaveResult.SavedOnDevice, Wait(settings.SetContentLanguage("gu")));
+            Assert.AreEqual("gu", settings.ContentLanguage, "the device choice wins until it is sent");
+            Assert.AreEqual("gu", store.Get(UserSettings.PendingContentLanguagePrefix + 9));
+
+            api.Fail = null;
+            Assert.IsTrue(settings.SyncPending().Wait(2000));
+            Assert.IsNull(store.Get(UserSettings.PendingContentLanguagePrefix + 9), "sent at the next start");
+            Assert.AreEqual("gu", api.Patches.Last().contentLanguage);
+        }
+
+        [Test]
+        public void ContentLanguage_FallsBackToTheAppLanguage()
+        {
+            Assert.AreEqual("gu", UserSettings.ContentLanguageOf(new ProfileView { language = "gu", contentLanguage = "gu" }));
+            Assert.AreEqual("en", UserSettings.ContentLanguageOf(new ProfileView { language = "gu", contentLanguage = "en" }), "its own wins");
+            Assert.AreEqual("gu", UserSettings.ContentLanguageOf(new ProfileView { language = "gu" }), "older server: the app language");
+            Assert.AreEqual("en", UserSettings.ContentLanguageOf(null));
+            var json = JObject.Parse(Newtonsoft.Json.JsonConvert.SerializeObject(new CreateProfileRequest { username = "radha_7", avatarId = 3, contentLanguage = "gu" }));
+            Assert.AreEqual("gu", (string)json["contentLanguage"], "POST /me/profile");
+        }
+
+        [Test]
+        public void EditChild_ContentLanguage_OnlyWhenChanged()
+        {
+            var child = new ProfileView { id = 5, username = "kid_aaa", avatarId = 3, mode = "satsang", language = "en", contentLanguage = "en", isChild = true };
+            Assert.IsNull(ChildEdits.Diff(child, "kid_aaa", 3, "satsang", "en", null, "en"), "nothing changed");
+            var r = ChildEdits.Diff(child, "kid_aaa", 3, "satsang", "en", null, "gu");
+            Assert.AreEqual("gu", r.contentLanguage);
+            Assert.IsNull(r.language, "the child's app language is a separate choice");
+            var uxml = Source("UI/Resources/Screens/EditChild.uxml");
+            Assert.Less(uxml.IndexOf("#edit_child.language"), uxml.IndexOf("#edit_child.content_language"), "App language, then Content language");
+            StringAssert.Contains("name=\"content-en\"", uxml);
+            StringAssert.Contains("name=\"content-gu\"", uxml);
+        }
+
+        [Test]
+        public void Settings_TwoSeparateRows_AppLanguageAndContentLanguage()
+        {
+            var uxml = Source("UI/Resources/Screens/Settings.uxml");
+            Assert.Less(uxml.IndexOf("name=\"language-row\""), uxml.IndexOf("name=\"content-language-row\""));
+            var code = Source("Scripts/UI/Screens/SettingsScreen.cs");
+            StringAssert.Contains("new ContentLanguageScreen()", code);
+            StringAssert.Contains("contentLanguage.style.display = DisplayStyle.None", code, "a parent sets each child's in Edit child");
+            StringAssert.DoesNotContain("Loc.SetLanguage", Source("Scripts/UI/Screens/ContentLanguageScreen.cs"));
+            StringAssert.DoesNotContain("Settings.SetLanguage", Source("Scripts/UI/Screens/ContentLanguageScreen.cs"));
+        }
+
+        [Test]
+        public void LanguageTexts_AppLanguageFirst_ContentLanguageInSetup()
+        {
+            var en = LocFile("en");
+            var gu = LocFile("gu");
+            Assert.AreEqual("App Language", en["language.title"]);
+            Assert.AreEqual("એપ ભાષા", gu["language.title"]);
+            Assert.AreEqual("Content Language", en["profile_setup.language_title"]);
+            Assert.AreEqual("સામગ્રી ભાષા", gu["profile_setup.language_title"]);
+            foreach (var key in new[] { "settings.language", "settings.content_language", "edit_child.content_language", "content_language.title",
+                         "content_language.hint", "content_language.menus_stay", "content_language.save", "content_language.saved" })
+                Assert.IsTrue(en.ContainsKey(key) && gu.ContainsKey(key) && gu[key] != en[key], key);
         }
 
         /// <summary>The body of the USS rule that starts with <paramref name="selector"/> (possibly one of a selector list).</summary>

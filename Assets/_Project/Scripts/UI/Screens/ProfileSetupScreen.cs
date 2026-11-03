@@ -14,8 +14,8 @@ namespace SatsangSpark.UI.Screens
     /// One screen, four steps with a soft transition (<see cref="ProfileSetupFlow"/>): 1. username (live check, rules,
     /// "the only name other people will see"); 2. country / region (pre-selected from the device region, searchable
     /// list, private); 3. avatar (grid from GET /avatars, big preview with the username, "Customize avatar – Coming
-    /// soon"); 4. language preference (English / ગુજરાતી, pre-selected from the app language; a tap switches the app at
-    /// once). Continue → Mode screen, which creates the profile with username, avatar, mode and country in one request
+    /// soon"); 4. Content Language (English / ગુજરાતી for questions, games, PDFs and learning content, pre-selected from
+    /// the app language; client, 3 Nov 2026: choosing it never changes the app / menu language). Continue → Mode screen, which creates the profile with username, avatar, mode and country in one request
     /// (POST /me/profile) and comes back here with a message if the username was refused.
     /// Back: one step back; step 1 → "Log out and come back later?" (nothing is created yet).
     /// Signed up from Explore (client, 30 Oct 2026; <see cref="IExploreHandover"/>): Username (the nickname pre-filled,
@@ -57,6 +57,9 @@ namespace SatsangSpark.UI.Screens
 
         /// <summary>The chosen country / region (ISO code). Private: sent only with POST /me/profile.</summary>
         public string Country => Answers.Country;
+
+        /// <summary>The Content Language step's answer (questions, games, PDFs, learning content).</summary>
+        public string ContentLanguage => Answers.Language;
 
         /// <summary>What an Explore profile on this device brings in (null without one).</summary>
         public ExploreHandover Handover { get; private set; }
@@ -125,8 +128,8 @@ namespace SatsangSpark.UI.Screens
             language.Select(Answers.Language, notify: false);
             language.Changed += lang =>
             {
-                // Stored first, then the app switches (every text is re-localized) and Continue is recomputed.
-                if (Answers.SetLanguage(lang)) Run(() => App.Settings.SetLanguage(lang));   // saved on the account in the background
+                // The content language only: stored for POST /me/profile (contentLanguage); the menus stay as they are.
+                Answers.SetLanguage(lang);
                 UpdateState();
             };
             nextButtons[SetupStep.Language] = OnClick("language-next", Next);

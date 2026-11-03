@@ -7,13 +7,18 @@
                 <ui:Label text="#settings.title" class="title" />
             </ui:VisualElement>
 
-            <!-- Preferences: language (everyone); path and country / region (independent accounts; a parent sets each
-                 child's path and country in Edit child, in the parent area) -->
+            <!-- Preferences: App language (everyone: menus, buttons, settings); Content language, path and country / region
+                 (independent accounts; a parent sets each child's in Edit child, in the parent area). Client, 3 Nov 2026. -->
             <ui:Label text="#settings.preferences" class="section-label" />
             <ui:VisualElement class="card settings-group">
                 <ui:Button name="language-row" class="settings-row">
                     <ui:Label text="#settings.language" class="settings-row__title" />
                     <ui:Label name="language-value" class="settings-row__value" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+                <ui:Button name="content-language-row" class="settings-row">
+                    <ui:Label text="#settings.content_language" class="settings-row__title" />
+                    <ui:Label name="content-language-value" class="settings-row__value" />
                     <ui:VisualElement class="settings-row__chevron" />
                 </ui:Button>
                 <ui:Button name="path-row" class="settings-row">

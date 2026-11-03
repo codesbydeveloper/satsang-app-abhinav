@@ -30,7 +30,7 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Creates the profile from Profile setup's answers and <paramref name="mode"/>; then imports Explore.</summary>
         public async Task<ProfileView> Create(string mode)
         {
-            var profile = await app.Auth.CreateOwnProfile(setup.Username, setup.AvatarId, mode, setup.Country);
+            var profile = await app.Auth.CreateOwnProfile(setup.Username, setup.AvatarId, mode, setup.Country, setup.ContentLanguage);
             await AfterCreated();
             return profile;
         }

@@ -1,0 +1,34 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ContentLanguage.uss" />
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#content_language.title" class="title text-center" />
+                <ui:Label text="#content_language.hint" class="body text-center text-secondary" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="choice-list">
+                <ui:Button name="choice-en" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#language.name_en" class="choice-card__title" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="choice-gu" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#language.name_gu" class="choice-card__title" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+
+            <ui:Label text="#content_language.menus_stay" class="small text-center text-secondary" />
+            <ui:Button name="save-button" text="#content_language.save" class="btn" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

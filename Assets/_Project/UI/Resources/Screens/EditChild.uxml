@@ -71,6 +71,27 @@
                 </ui:Button>
             </ui:VisualElement>
 
+            <!-- The child's Content Language (questions, games, PDFs, learning content; client, 3 Nov 2026). -->
+            <ui:Label text="#edit_child.content_language" class="section-label" />
+            <ui:VisualElement class="choice-list">
+                <ui:Button name="content-en" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#language.name_en" class="choice-card__title" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="content-gu" class="choice-card">
+                    <ui:VisualElement class="choice-card__text">
+                        <ui:Label text="#language.name_gu" class="choice-card__title" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-card__radio">
+                        <ui:VisualElement class="art art--check choice-card__check" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+
             <!-- The child's country / region (private); only a parent changes it, here. -->
             <ui:Label text="#edit_child.country" class="section-label" />
             <ui:VisualElement class="card form-card">

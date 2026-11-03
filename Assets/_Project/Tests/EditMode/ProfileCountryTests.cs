@@ -330,7 +330,7 @@ namespace SatsangSpark.Tests
         // ---- Language preference ----
 
         [Test]
-        public void LanguagePreference_SwitchesTheAppAtOnce()
+        public void SettingsLanguage_SwitchesTheAppAtOnce_ButTheSetupStepIsTheContentLanguage()
         {
             LoadBothLanguages();
             var settings = new UserSettings(new MemoryStore(), new FakeAccount());
@@ -339,7 +339,8 @@ namespace SatsangSpark.Tests
             Assert.IsTrue(task.IsCompleted, "logged out: nothing to send");
 
             var code = Source("Scripts/UI/Screens/ProfileSetupScreen.cs");
-            StringAssert.Contains("App.Settings.SetLanguage(lang)", code, "a tap on a language card switches the app");
+            StringAssert.DoesNotContain("App.Settings.SetLanguage(lang)", code, "3 Nov 2026: the setup step is the Content Language; the menus stay");
+            StringAssert.Contains("setup.ContentLanguage", Source("Scripts/UI/Screens/NewProfile.cs"), "sent as contentLanguage with POST /me/profile");
             StringAssert.Contains("Answers.SetLanguage(Loc.Language)", code, "pre-selected from the current app language");
             StringAssert.DoesNotContain("LanguageToApply", Source("Scripts/UI/Screens/ModeScreen.cs"), "the Explore language no longer overrides the choice");
         }
@@ -356,12 +357,13 @@ namespace SatsangSpark.Tests
             for (int i = 1; i <= 7; i++) StringAssert.Contains($"name=\"step-{i}\"", uxml);
             var code = Source("Scripts/UI/Screens/AddChildScreen.cs");
             StringAssert.Contains("country = country.Value", code, "sent with POST /profiles");
-            StringAssert.Contains("language = childLanguage", code);
+            StringAssert.Contains("contentLanguage = childLanguage", code, "3 Nov 2026: the child's Content Language");
             StringAssert.DoesNotContain("SetLanguage", code, "the child's language never switches the parent's app");
 
-            var request = JObject.Parse(JsonConvert.SerializeObject(new AddChildRequest { username = "kid", avatarId = 2, dob = "2018-01-01", country = "US", language = "gu", parentalConsent = true }));
+            var request = JObject.Parse(JsonConvert.SerializeObject(new AddChildRequest { username = "kid", avatarId = 2, dob = "2018-01-01", country = "US", contentLanguage = "gu", parentalConsent = true }));
             Assert.AreEqual("US", (string)request["country"]);
-            Assert.AreEqual("gu", (string)request["language"]);
+            Assert.AreEqual("gu", (string)request["contentLanguage"]);
+            Assert.IsFalse(request.ContainsKey("language"), "the child's app language starts as the parent's (server default)");
         }
 
         [Test]

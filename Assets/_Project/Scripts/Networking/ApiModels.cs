@@ -40,7 +40,8 @@ namespace SatsangSpark.Networking
     public class ProfilePatch
     {
         public int? avatarId;
-        public string language;           // "en" | "gu"
+        public string language;           // "en" | "gu": the app language (menus, buttons, settings)
+        public string contentLanguage;    // "en" | "gu": questions, games, PDFs, learning content (client, 3 Nov 2026)
         public string mode;               // "sanatan" | "satsang"
         public string country;            // ISO 3166-1 alpha-2 ("IN"); private
         public string pin;
@@ -62,7 +63,8 @@ namespace SatsangSpark.Networking
         public int avatarId;
         public string ageGroup;
         public bool isChild;
-        public string language;
+        public string language;           // app language (menus, buttons, settings)
+        public string contentLanguage;    // content language (questions, games, PDFs, learning content); older servers: null
         public string mode;               // "sanatan" | "satsang" | null
         // Country / region (ISO 3166-1 alpha-2, null for older profiles). Private: the server sends it only to the
         // owning account; the app shows it only in Settings / Edit child and never logs it.
@@ -120,6 +122,7 @@ namespace SatsangSpark.Networking
         public int avatarId;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string mode;   // "sanatan" | "satsang"
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string country;   // always sent by Profile setup; private
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string contentLanguage;   // "en" | "gu"; server default: the app language
     }
 
     /// <summary>201 from POST /me/profile: a new access token for the new active profile (the refresh token stays).</summary>
@@ -138,6 +141,7 @@ namespace SatsangSpark.Networking
         public string dob;                // YYYY-MM-DD
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string mode;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string language;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string contentLanguage;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string country;   // always sent by Add child; private
         public bool parentalConsent;
     }
@@ -149,6 +153,7 @@ namespace SatsangSpark.Networking
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public int? avatarId;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string mode;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string language;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string contentLanguage;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public string country;
     }
 

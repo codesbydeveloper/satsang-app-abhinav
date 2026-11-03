@@ -15,10 +15,13 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
-    /// The user's language and mode (Sanatan / Satsang). Screens and the later Settings screen change them only here.
-    /// Language: chosen on the device (first launch) and, when logged in, saved to the account (PATCH /me) and the
-    /// active profile (PATCH /profiles/{id}). Mode: belongs to the active profile (PATCH /profiles/{id}).
-    /// Both are written on the device first, so a missing connection never loses the choice.
+    /// The user's languages and mode (Sanatan / Satsang). Screens and the Settings screen change them only here.
+    /// App language (menus, buttons, settings, account setup; <see cref="Language"/>): chosen on the device (first
+    /// launch) and, when logged in, saved to the account (PATCH /me) and the active profile (PATCH /profiles/{id}).
+    /// Content language (questions, games, PDFs, learning content; client, 3 Nov 2026; <see cref="ContentLanguage"/>):
+    /// the active profile's own setting (PATCH /profiles/{id} contentLanguage); changing it never changes the menus.
+    /// Mode: belongs to the active profile (PATCH /profiles/{id}).
+    /// All are written on the device first, so a missing connection never loses the choice.
     /// </summary>
     public sealed class UserSettings
     {
@@ -28,11 +31,15 @@ namespace SatsangSpark.Core
         public const string LanguageKey = "ss_lang";
         public const string PendingLanguageKey = "ss_pending_lang";
         public const string PendingModePrefix = "ss_pending_mode_";
+        public const string PendingContentLanguagePrefix = "ss_pending_content_lang_";
 
         readonly IKeyValueStore store;
         readonly IAccountApi account;
 
         public event Action ModeChanged;
+
+        /// <summary>The active profile's content language changed (not the menus: those follow Loc.LanguageChanged).</summary>
+        public event Action ContentLanguageChanged;
 
         /// <summary>A language was chosen and saved on the device (the Explore profile follows it).</summary>
         public event Action<string> LanguageSaved;
@@ -210,6 +217,69 @@ namespace SatsangSpark.Core
             }
         }
 
+        // ---- Content language (questions, games, PDFs, learning content) ----
+
+        /// <summary>A profile's content language: its own, else (older profiles / servers) its app language, else English.</summary>
+        public static string ContentLanguageOf(ProfileView profile) =>
+            IsValidLanguage(profile?.contentLanguage) ? profile.contentLanguage
+            : IsValidLanguage(profile?.language) ? profile.language : "en";
+
+        public static bool IsValidLanguage(string language) => language == "en" || language == "gu";
+
+        /// <summary>
+        /// The active profile's content language: a not-yet-synced choice on this device wins over the server value.
+        /// No active profile (logged out, Explore, parent area): the app language.
+        /// </summary>
+        public string ContentLanguage
+        {
+            get
+            {
+                var profile = ActiveProfile;
+                if (profile == null) return Language;
+                var pending = store.Get(PendingContentLanguagePrefix + profile.id);
+                return IsValidLanguage(pending) ? pending : ContentLanguageOf(profile);
+            }
+        }
+
+        /// <summary>
+        /// Saves the active profile's content language (Settings). The menus stay in the app language. Network or server
+        /// (5xx) errors keep it on the device (SavedOnDevice); a 4xx rejection throws ApiException and nothing is kept.
+        /// </summary>
+        public async Task<SaveResult> SetContentLanguage(string language)
+        {
+            if (!IsValidLanguage(language)) throw new ArgumentException($"Unknown language '{language}'.", nameof(language));
+            var profile = ActiveProfile;
+            if (profile == null) return SaveResult.NoProfile;
+
+            store.Set(PendingContentLanguagePrefix + profile.id, language);
+            ContentLanguageChanged?.Invoke();
+            return await SyncContentLanguage(profile.id, throwOnReject: true) ? SaveResult.Saved : SaveResult.SavedOnDevice;
+        }
+
+        async Task<bool> SyncContentLanguage(long profileId, bool throwOnReject)
+        {
+            var key = PendingContentLanguagePrefix + profileId;
+            var language = store.Get(key);
+            if (language == null) return true;
+            try
+            {
+                var updated = await account.UpdateProfile(profileId, new ProfilePatch { contentLanguage = language });
+                var profile = account.Current?.profiles?.FirstOrDefault(p => p.id == profileId);
+                if (profile != null) profile.contentLanguage = updated?.contentLanguage ?? language;
+                if (store.Get(key) == language) store.Delete(key);
+                return true;
+            }
+            catch (ApiException e) when (IsRetryable(e)) { return false; }
+            catch (ApiException e)
+            {
+                store.Delete(key);
+                ContentLanguageChanged?.Invoke();
+                if (throwOnReject) throw;
+                Debug.LogWarning($"UserSettings: content language not saved on the server: {e.Code} {e.Message}");
+                return false;
+            }
+        }
+
         // ---- Country / region ----
 
         /// <summary>The active profile's country (ISO code), or null (none yet, or no active profile).</summary>
@@ -236,7 +306,11 @@ namespace SatsangSpark.Core
         public void ForgetAccount()
         {
             store.Delete(PendingLanguageKey);
-            foreach (var p in account.Current?.profiles ?? Enumerable.Empty<ProfileView>()) store.Delete(PendingModePrefix + p.id);
+            foreach (var p in account.Current?.profiles ?? Enumerable.Empty<ProfileView>())
+            {
+                store.Delete(PendingModePrefix + p.id);
+                store.Delete(PendingContentLanguagePrefix + p.id);
+            }
         }
 
         /// <summary>Sends choices that were saved while offline. Called after the session is resumed at start-up.</summary>
@@ -246,6 +320,7 @@ namespace SatsangSpark.Core
             await SyncLanguage();
             var profile = ActiveProfile;
             if (profile != null) await SyncMode(profile.id, throwOnReject: false);
+            if (profile != null) await SyncContentLanguage(profile.id, throwOnReject: false);
         }
 
         static bool IsRetryable(ApiException e) => e.IsNetwork || e.Status >= 500;

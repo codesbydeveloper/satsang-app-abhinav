@@ -220,8 +220,8 @@ namespace SatsangSpark.Tests
         public void GetIn_ReturnsTextInRequestedLanguage_WhateverTheCurrentOne()
         {
             Loc.SetLanguage(Loc.Gujarati);
-            Assert.AreEqual("Choose your language", Loc.GetIn(Loc.English, "language.title"));
-            Assert.AreEqual("ભાષા પસંદ કરો", Loc.GetIn(Loc.Gujarati, "language.title"));
+            Assert.AreEqual("App Language", Loc.GetIn(Loc.English, "language.title"));
+            Assert.AreEqual("એપ ભાષા", Loc.GetIn(Loc.Gujarati, "language.title"));
         }
     }
 }

@@ -107,7 +107,8 @@ namespace SatsangSpark.UI.Screens
             OnClick("avatar-retry", LoadAvatars);
             next4 = OnClick("next-4", () => Go(LanguageStep));
 
-            // The child's language (used while the child plays): a choice for the profile only; the parent's app stays.
+            // The child's Content Language (questions, games, PDFs, learning content; client, 3 Nov 2026): a choice for the
+            // profile only; the parent's app stays. The child's app language starts as the parent's (Edit child changes it).
             language.Add(Loc.English, Q<Button>("choice-en"));
             language.Add(Loc.Gujarati, Q<Button>("choice-gu"));
             childLanguage = App.Settings.Language;   // pre-selected: the app language is an answer
@@ -301,7 +302,7 @@ namespace SatsangSpark.UI.Screens
                 avatarId = avatars.Selected ?? 0,
                 dob = AgeGate.ToIso(dob.Value),
                 mode = path.Selected,
-                language = childLanguage ?? App.Settings.Language,
+                contentLanguage = childLanguage ?? App.Settings.Language,
                 country = country.Value,   // always sent (private)
                 parentalConsent = consent.Value,
             };
