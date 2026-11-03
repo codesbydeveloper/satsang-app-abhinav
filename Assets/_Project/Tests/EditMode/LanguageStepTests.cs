@@ -209,7 +209,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("Root.schedule.Execute(UpdateContinue)", language);
             var child = File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/AddChildScreen.cs"));
             StringAssert.Contains("childLanguage = lang;", child, "Add child: stored on the tap");
-            StringAssert.Contains("next5.SetEnabled(childLanguage != null)", child);
+            StringAssert.Contains("next4.SetEnabled(childLanguage != null)", child, "step 4 since 3 Nov 2026");
             StringAssert.Contains("Root.schedule.Execute(UpdateState)", child);
             StringAssert.Contains("Root.schedule.Execute(UpdateState)", File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/ExploreSetupScreen.cs")));
             var setup = File.ReadAllText(Path.Combine(Project, "Scripts/UI/Screens/ProfileSetupScreen.cs"));

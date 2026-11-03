@@ -11,8 +11,9 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// Add child (parent accounts), one screen in steps with a soft transition, like Profile setup:
     /// 1 username (live check) → 2 birthday (date picker, neutral wording) → 3 country / region (pre-selected from the
-    /// device region, searchable list, private) → 4 avatar → 5 the child's language (pre-selected from the app language;
-    /// the parent's app does not switch) → 6 path + parental consent → POST /profiles → 7 "Welcome" with the age group
+    /// device region, searchable list, private) → 4 the child's Content Language (questions, games, PDFs, learning
+    /// content; pre-selected from the parent's app language; the parent's app does not switch) → 5 avatar → 6 path +
+    /// parental consent → POST /profiles → 7 "Welcome" with the age group
     /// the server worked out (soft celebration).
     /// Children have no email, phone or login. The birthday is kept in memory only until it is sent; it is never shown
     /// again or logged. After the first child the parent sets the Parent PIN straight away.
@@ -25,7 +26,7 @@ namespace SatsangSpark.UI.Screens
     {
         public const int Steps = 6;
         const int DoneStep = 7;
-        const int CountryStep = 3, AvatarStep = 4, LanguageStep = 5, PathStep = 6;
+        const int CountryStep = 3, LanguageStep = 4, AvatarStep = 5, PathStep = 6;
 
         UsernameField username;
         AvatarPicker avatars;
@@ -90,7 +91,7 @@ namespace SatsangSpark.UI.Screens
                 return System.Threading.Tasks.Task.CompletedTask;
             }, inParentArea: ClosesWhenLocked));
             country.Changed += _ => UpdateState();
-            next3 = OnClick("next-3", () => Go(AvatarStep));
+            next3 = OnClick("next-3", () => Go(LanguageStep));
 
             preview = new AvatarImage();
             Q<VisualElement>("preview-slot").Add(preview);
@@ -105,7 +106,7 @@ namespace SatsangSpark.UI.Screens
             avatarLoading = Q<VisualElement>("avatar-loading");
             avatarError = Q<VisualElement>("avatar-error");
             OnClick("avatar-retry", LoadAvatars);
-            next4 = OnClick("next-4", () => Go(LanguageStep));
+            next5 = OnClick("next-5", () => Go(PathStep));
 
             // The child's Content Language (questions, games, PDFs, learning content; client, 3 Nov 2026): a choice for the
             // profile only; the parent's app stays. The child's app language starts as the parent's (Edit child changes it).
@@ -118,7 +119,7 @@ namespace SatsangSpark.UI.Screens
                 childLanguage = lang;
                 UpdateState();
             };
-            next5 = OnClick("next-5", () => Go(PathStep));
+            next4 = OnClick("next-4", () => Go(AvatarStep));
 
             path.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
             path.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
@@ -171,8 +172,8 @@ namespace SatsangSpark.UI.Screens
             next1.SetEnabled(UsernameOk);
             next2.SetEnabled(dob.HasValue);
             next3.SetEnabled(Countries.IsValid(country.Value));
-            next4.SetEnabled(avatars.Selected.HasValue);
-            next5.SetEnabled(childLanguage != null);   // a ticked card always means Continue
+            next4.SetEnabled(childLanguage != null);   // a ticked card always means Continue
+            next5.SetEnabled(avatars.Selected.HasValue);
             create.SetEnabled(path.Selected != null && consent.Value && UsernameOk && dob.HasValue
                 && Countries.IsValid(country.Value) && avatars.Selected.HasValue && childLanguage != null);
         }
@@ -252,9 +253,9 @@ namespace SatsangSpark.UI.Screens
                 case CountryStep when AgeGate.AgeOn(dob.Value, AgeGate.Today()) > 18:
                     ShowBirthdayError("add_child.too_old");
                     return;
-                case AvatarStep when !Countries.IsValid(country.Value): return;
-                case LanguageStep when !avatars.Selected.HasValue: return;
-                case PathStep when childLanguage == null: return;
+                case LanguageStep when !Countries.IsValid(country.Value): return;
+                case AvatarStep when childLanguage == null: return;
+                case PathStep when !avatars.Selected.HasValue: return;
             }
             if (step == 2 && Step == 1) acceptedUsername = username.Value;
             if (step == AvatarStep) previewName.text = username.Value;   // the child's own name
