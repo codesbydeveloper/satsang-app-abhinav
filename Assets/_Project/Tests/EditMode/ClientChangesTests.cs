@@ -343,7 +343,7 @@ namespace SatsangSpark.Tests
         [TestCase(SignupFlow.JustMeFromExplore, 4)]
         [TestCase(SignupFlow.Parent, 4)]
         [TestCase(SignupFlow.ExploreSetup, 3)]
-        [TestCase(SignupFlow.AddChild, 6)]
+        [TestCase(SignupFlow.AddChild, 3)]
         public void StepCount_PerFlow(SignupFlow flow, int count)
         {
             Assert.AreEqual(count, SignupProgress.Count(flow));
@@ -358,7 +358,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(3, SignupProgress.Number(SignupFlow.Parent, SignupStep.Preferences));
             Assert.AreEqual(4, SignupProgress.Number(SignupFlow.JustMeFromExplore, SignupStep.Finish));
             Assert.AreEqual(0, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Birthday), "the birthday is part of step 1");
-            Assert.AreEqual(2, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Birthday));
+            Assert.AreEqual(2, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Preferences), "Add child in 3 steps (3 Nov 2026)");
             Assert.AreEqual(SignupFlow.Parent, SignupProgress.ForAccount("parent", exploreOnDevice: true));
             Assert.AreEqual(SignupFlow.JustMeFromExplore, SignupProgress.ForAccount("adult", exploreOnDevice: true));
             Assert.AreEqual(SignupFlow.JustMe, SignupProgress.ForAccount(null, exploreOnDevice: false));
@@ -415,7 +415,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(0, navy.IndexOf(other));
 
             // Multi-step screens: each step's label is the first element of its header card.
-            foreach (var (screen, first, count) in new[] { ("ProfileSetup", 3, 4), ("AddChild", 1, 6) })
+            foreach (var (screen, first, count) in new[] { ("ProfileSetup", 3, 4), ("AddChild", 1, 3) })
             {
                 var root = Load("Screens/" + screen);
                 for (int i = first; i <= count; i++)

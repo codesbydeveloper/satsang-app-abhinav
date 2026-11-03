@@ -16,7 +16,7 @@ namespace SatsangSpark.Core
     ///   4 Avatar &amp; Finish (avatar — not for a parent — and an optional referral code).
     /// From Explore the known answers (nickname, avatar, path) are filled in or skipped inside the steps.
     ///   Explore setup: Nickname (Username) → Avatar → Path (3);
-    ///   Add child: Username → Birthday → Country → Content language → Avatar → Path + consent (6; 3 Nov 2026).
+    ///   Add child (3 Nov 2026, like Sign Up): About your child (username + birthday) → Preferences (country, content language, path) → Avatar &amp; finish (avatar + consent) (3).
     /// </summary>
     public static class SignupProgress
     {
@@ -30,7 +30,7 @@ namespace SatsangSpark.Core
             [SignupFlow.ExploreSetup] = new[] { SignupStep.Username, SignupStep.Avatar, SignupStep.Path },
             [SignupFlow.AddChild] = new[]
             {
-                SignupStep.Username, SignupStep.Birthday, SignupStep.Country, SignupStep.Language, SignupStep.Avatar, SignupStep.Path,
+                SignupStep.AboutYou, SignupStep.Preferences, SignupStep.Finish,
             },
         };
 

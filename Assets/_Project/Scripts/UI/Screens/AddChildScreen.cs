@@ -9,12 +9,13 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Add child (parent accounts), one screen in steps with a soft transition, like Profile setup:
-    /// 1 username (live check) → 2 birthday (date picker, neutral wording) → 3 country / region (pre-selected from the
-    /// device region, searchable list, private) → 4 the child's Content Language (questions, games, PDFs, learning
-    /// content; pre-selected from the parent's app language; the parent's app does not switch) → 5 avatar → 6 path +
-    /// parental consent → POST /profiles → 7 "Welcome" with the age group
-    /// the server worked out (soft celebration).
+    /// Add child (parent accounts), one screen in 3 steps with a soft transition, like the 4-step Sign Up (client,
+    /// 3 Nov 2026): 1 About your child — username (live check) + birthday (date picker, neutral wording);
+    /// 2 Preferences — country / region (pre-selected from the device region, searchable list, private), the child's
+    /// Content Language (questions, games, PDFs, learning content; pre-selected from the parent's app language; the
+    /// parent's app does not switch) and the path; 3 Avatar &amp; finish — avatar + parental consent → POST /profiles →
+    /// Congratulations (first child) or "Welcome" with the age group the server worked out (later children).
+    /// Each step's Continue stays disabled until that step's answers are valid.
     /// Children have no email, phone or login. The birthday is kept in memory only until it is sent; it is never shown
     /// again or logged. After the first child the parent sets the Parent PIN straight away.
     /// Back: one step back; on step 1 back to where Add child was opened.
@@ -24,9 +25,9 @@ namespace SatsangSpark.UI.Screens
     /// </summary>
     public class AddChildScreen : AppScreen, IParentAreaScreen
     {
-        public const int Steps = 6;
-        const int DoneStep = 7;
-        const int CountryStep = 3, LanguageStep = 4, AvatarStep = 5, PathStep = 6;
+        public const int Steps = 3;
+        const int DoneStep = 4;
+        const int AboutStep = 1, PreferencesStep = 2, FinishStep = 3;
 
         UsernameField username;
         AvatarPicker avatars;
@@ -36,7 +37,7 @@ namespace SatsangSpark.UI.Screens
         CountryField country;
         SwitchControl consent;
         readonly Dictionary<int, VisualElement> steps = new Dictionary<int, VisualElement>();
-        Button next1, next2, next3, next4, next5, create;
+        Button next1, next2, create;
         Label birthdayValue, birthdayError, createError, previewName;
         Button birthdayField;
         VisualElement avatarLoading, avatarError;
@@ -45,7 +46,7 @@ namespace SatsangSpark.UI.Screens
         ProfileView created;
         bool firstChild, loadingAvatars;
         string acceptedUsername;   // the name step 1 was left with (a re-check of it keeps the later steps enabled)
-        string childLanguage;      // the language step's answer, stored on the tap (never re-read from the cards)
+        string childLanguage;      // step 2's Content Language answer, stored on the tap (never re-read from the cards)
 
         public int Step { get; private set; } = 1;
 
@@ -73,14 +74,13 @@ namespace SatsangSpark.UI.Screens
 
             username = new UsernameField(Root, "username", App.Auth.CheckUsername);
             username.Changed += UpdateState;
-            username.Submit = () => Go(2);
-            next1 = OnClick("next-1", () => Go(2));
+            username.Submit = () => { if (dob.HasValue) Go(PreferencesStep); else PickBirthday(); };   // "Next": the birthday
+            next1 = OnClick("next-1", () => Go(PreferencesStep));
             OnClick("cancel", () => App.Screens.PopWithoutAsking(this));
 
             birthdayField = OnClick("birthday-field", PickBirthday);
             birthdayValue = Q<Label>("birthday-value");
             birthdayError = Q<Label>("birthday-error");
-            next2 = OnClick("next-2", () => Go(CountryStep));
             Loc.LanguageChanged += ShowBirthday;   // month names follow the language
             Loc.LanguageChanged += OnLanguageChanged;   // the texts were rebuilt: the buttons keep their state
 
@@ -91,7 +91,6 @@ namespace SatsangSpark.UI.Screens
                 return System.Threading.Tasks.Task.CompletedTask;
             }, inParentArea: ClosesWhenLocked));
             country.Changed += _ => UpdateState();
-            next3 = OnClick("next-3", () => Go(LanguageStep));
 
             preview = new AvatarImage();
             Q<VisualElement>("preview-slot").Add(preview);
@@ -106,7 +105,6 @@ namespace SatsangSpark.UI.Screens
             avatarLoading = Q<VisualElement>("avatar-loading");
             avatarError = Q<VisualElement>("avatar-error");
             OnClick("avatar-retry", LoadAvatars);
-            next5 = OnClick("next-5", () => Go(PathStep));
 
             // The child's Content Language (questions, games, PDFs, learning content; client, 3 Nov 2026): a choice for the
             // profile only; the parent's app stays. The child's app language starts as the parent's (Edit child changes it).
@@ -119,11 +117,12 @@ namespace SatsangSpark.UI.Screens
                 childLanguage = lang;
                 UpdateState();
             };
-            next4 = OnClick("next-4", () => Go(AvatarStep));
 
             path.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
             path.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
             path.Changed += _ => UpdateState();
+            next2 = OnClick("next-2", () => Go(FinishStep));
+
             consent = new SwitchControl(Root, "consent");
             consent.Changed += _ => UpdateState();
             OnClick("privacy-link", () => { if (!AppLinks.Open(AppLinks.PrivacyPolicy)) App.Shell.Toast(Loc.Get("legal.unavailable")); });
@@ -151,7 +150,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnShow()
         {
-            if (Step == 1) username.Focus();
+            if (Step == AboutStep) username.Focus();
             UpdateState();
         }
 
@@ -166,22 +165,23 @@ namespace SatsangSpark.UI.Screens
 
         bool UsernameOk => ProfileSetupFlow.UsernameAnswered(username.CanContinue, username.Checker.State, acceptedUsername, username.Value);
 
+        bool AboutDone => UsernameOk && dob.HasValue;
+
+        bool PreferencesDone => Countries.IsValid(country.Value) && childLanguage != null && path.Selected != null;
+
         /// <summary>Every step's button, from the answers as they are now (pre-selected values count).</summary>
         void UpdateState()
         {
-            next1.SetEnabled(UsernameOk);
-            next2.SetEnabled(dob.HasValue);
-            next3.SetEnabled(Countries.IsValid(country.Value));
-            next4.SetEnabled(childLanguage != null);   // a ticked card always means Continue
-            next5.SetEnabled(avatars.Selected.HasValue);
-            create.SetEnabled(path.Selected != null && consent.Value && UsernameOk && dob.HasValue
-                && Countries.IsValid(country.Value) && avatars.Selected.HasValue && childLanguage != null);
+            next1.SetEnabled(AboutDone);
+            next2.SetEnabled(PreferencesDone);   // pre-selected country and language count; a ticked card always means Continue
+            create.SetEnabled(AboutDone && PreferencesDone && avatars.Selected.HasValue && consent.Value);
         }
 
         // ---- Birthday ----
 
         async void PickBirthday()
         {
+            SoftKeyboard.Dismiss(Root);   // the wheels open as a sheet; the username keyboard closes first
             var picked = await App.Shell.PickDate(AboutYouScreen.BirthdayOptions(AgeGate.Today(), dob));
             if (picked == null) return;
             dob = picked;
@@ -248,17 +248,14 @@ namespace SatsangSpark.UI.Screens
         {
             switch (step)
             {
-                case 2 when !UsernameOk: return;
-                case CountryStep when !dob.HasValue: return;
-                case CountryStep when AgeGate.AgeOn(dob.Value, AgeGate.Today()) > 18:
+                case PreferencesStep when !AboutDone: return;
+                case PreferencesStep when AgeGate.AgeOn(dob.Value, AgeGate.Today()) > 18:
                     ShowBirthdayError("add_child.too_old");
                     return;
-                case LanguageStep when !Countries.IsValid(country.Value): return;
-                case AvatarStep when childLanguage == null: return;
-                case PathStep when !avatars.Selected.HasValue: return;
+                case FinishStep when !AboutDone || !PreferencesDone: return;
             }
-            if (step == 2 && Step == 1) acceptedUsername = username.Value;
-            if (step == AvatarStep) previewName.text = username.Value;   // the child's own name
+            if (step == PreferencesStep && Step == AboutStep) acceptedUsername = username.Value;
+            if (step == FinishStep) previewName.text = username.Value;   // the child's own name
             ShowStep(step);
         }
 
@@ -277,7 +274,7 @@ namespace SatsangSpark.UI.Screens
                 scroll.scrollOffset = Vector2.zero;
                 to.pickingMode = PickingMode.Position;
                 UiFade.In(to, AnimationConfig.ScreenIn, from: new Vector2(0, forward ? slide : -slide / 2f));
-                if (step == 1) username.Focus();
+                if (step == AboutStep) username.Focus();
                 if (step == DoneStep) Motion.Celebrate(Q<VisualElement>("done-slot"));
                 UpdateState();   // again once the step is on screen (an answer may have arrived meanwhile)
             }, to: new Vector2(0, forward ? -slide / 2f : slide));
@@ -287,7 +284,7 @@ namespace SatsangSpark.UI.Screens
         public override bool OnBack()
         {
             if (Step == DoneStep) { Finish(); return true; }   // the child exists now
-            if (Step > 1) { ShowStep(Step - 1); return true; }
+            if (Step > AboutStep) { ShowStep(Step - 1); return true; }
             return false;   // step 1: back to where Add child was opened
         }
 
@@ -346,13 +343,13 @@ namespace SatsangSpark.UI.Screens
             if (nameState != null)
             {
                 username.ShowServerError(nameState.Value, ProfileCreateErrors.UsernameKey(e));
-                ShowStep(1);
+                ShowStep(AboutStep);
                 return;
             }
             switch (e.Code)
             {
                 case "CHILD_TOO_OLD":
-                    ShowStep(2);
+                    ShowStep(AboutStep);
                     ShowBirthdayError("add_child.too_old");
                     return;
                 case "PIN_NOT_SET":

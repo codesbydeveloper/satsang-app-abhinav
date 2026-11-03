@@ -24,30 +24,68 @@ namespace SatsangSpark.Tests
         static Dictionary<string, string> LocFile(string lang) =>
             JObject.Parse(Source($"Localization/{lang}.json")).Properties().ToDictionary(p => p.Name, p => (string)p.Value);
 
-        // ---- (1) Add child: Username → Birthday → Country → Content language → Avatar → Path + consent ----
+        // ---- (1) Add child in 3 steps: About your child → Preferences → Avatar & finish ----
 
         [Test]
-        public void AddChild_ContentLanguageComesRightAfterCountry()
+        public void AddChild_ThreeSteps_LikeSignUp()
         {
-            Assert.AreEqual(6, SignupProgress.Count(SignupFlow.AddChild));
-            Assert.AreEqual(3, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Country));
-            Assert.AreEqual(4, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Language), "Step 4 of 6");
-            Assert.AreEqual(5, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Avatar));
-            Assert.AreEqual(6, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Path));
+            Assert.AreEqual(3, AddChildScreen.Steps);
+            Assert.AreEqual(3, SignupProgress.Count(SignupFlow.AddChild), "Step X of 3");
+            Assert.AreEqual(1, SignupProgress.Number(SignupFlow.AddChild, SignupStep.AboutYou));
+            Assert.AreEqual(2, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Preferences));
+            Assert.AreEqual(3, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Finish));
 
             var code = Source("Scripts/UI/Screens/AddChildScreen.cs");
-            StringAssert.Contains("const int CountryStep = 3, LanguageStep = 4, AvatarStep = 5, PathStep = 6;", code,
-                "the step numbers of the screen are the ones \"Step X of 6\" shows");
-            StringAssert.Contains("next3 = OnClick(\"next-3\", () => Go(LanguageStep))", code);
-            StringAssert.Contains("next4 = OnClick(\"next-4\", () => Go(AvatarStep))", code);
+            StringAssert.Contains("const int AboutStep = 1, PreferencesStep = 2, FinishStep = 3;", code,
+                "the step numbers of the screen are the ones \"Step X of 3\" shows");
             StringAssert.Contains("childLanguage = App.Settings.Language;", code, "pre-selected from the parent's app language");
+        }
 
+        static string StepOf(string uxml, int step)
+        {
+            int start = uxml.IndexOf($"name=\"step-{step}\""), end = uxml.IndexOf($"name=\"step-{step + 1}\"");
+            Assert.That(start, Is.GreaterThan(0), "step-" + step);
+            return end < 0 ? uxml.Substring(start) : uxml.Substring(start, end - start);
+        }
+
+        [Test]
+        public void AddChild_EachStepHoldsItsFields()
+        {
             var uxml = Source("UI/Resources/Screens/AddChild.uxml");
-            int step4 = uxml.IndexOf("name=\"step-4\""), step5 = uxml.IndexOf("name=\"step-5\"");
-            Assert.That(uxml.IndexOf("name=\"choice-en\""), Is.GreaterThan(step4).And.LessThan(step5), "the language cards are step 4");
-            Assert.That(uxml.IndexOf("name=\"avatar-grid\""), Is.GreaterThan(step5), "the avatar is step 5");
-            StringAssert.Contains("#add_child.language_title", uxml.Substring(step4, step5 - step4));
-            Assert.AreEqual("Content Language", LocFile("en")["add_child.language_title"]);
+            var about = StepOf(uxml, 1);
+            foreach (var part in new[] { "name=\"step-label-1\"", "#add_child.about_title", "name=\"username\"", "#add_child.rule_no_real_name", "name=\"birthday-field\"", "name=\"next-1\"" })
+                StringAssert.Contains(part, about, "step 1: " + part);
+            var prefs = StepOf(uxml, 2);
+            foreach (var part in new[] { "name=\"step-label-2\"", "#add_child.preferences_title", "name=\"country-field\"", "#add_child.language_title", "name=\"choice-en\"", "name=\"choice-gu\"", "name=\"choice-sanatan\"", "name=\"choice-satsang\"", "name=\"next-2\"" })
+                StringAssert.Contains(part, prefs, "step 2: " + part);
+            var finish = StepOf(uxml, 3);
+            foreach (var part in new[] { "name=\"step-label-3\"", "#add_child.finish_title", "name=\"avatar-grid\"", "name=\"consent\"", "name=\"create-button\"" })
+                StringAssert.Contains(part, finish, "step 3: " + part);
+            StringAssert.Contains("name=\"done-slot\"", StepOf(uxml, 4), "later children: Welcome");
+            for (int i = 4; i <= 7; i++) StringAssert.DoesNotContain($"step-label-{i}", uxml);
+
+            Assert.AreEqual("Please don't use your child's real name.", LocFile("en")["add_child.rule_no_real_name"]);
+            foreach (var key in new[] { "add_child.about_title", "add_child.preferences_title", "add_child.preferences_hint", "add_child.finish_title" })
+                foreach (var lang in new[] { "en", "gu" })
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(LocFile(lang)[key]), $"{lang} {key}");
+        }
+
+        [Test]
+        public void AddChild_ContinueOnlyWhenTheStepIsValid_AndTheChildSafetyRulesStay()
+        {
+            var code = Source("Scripts/UI/Screens/AddChildScreen.cs");
+            StringAssert.Contains("bool AboutDone => UsernameOk && dob.HasValue;", code, "step 1: checked username + birthday");
+            StringAssert.Contains("bool PreferencesDone => Countries.IsValid(country.Value) && childLanguage != null && path.Selected != null;", code);
+            StringAssert.Contains("next1.SetEnabled(AboutDone)", code);
+            StringAssert.Contains("next2.SetEnabled(PreferencesDone)", code);
+            StringAssert.Contains("create.SetEnabled(AboutDone && PreferencesDone && avatars.Selected.HasValue && consent.Value)", code, "consent is required");
+            StringAssert.Contains("case PreferencesStep when AgeGate.AgeOn(dob.Value, AgeGate.Today()) > 18:", code, "over 18: stays on step 1");
+            StringAssert.Contains("case FinishStep when !AboutDone || !PreferencesDone: return;", code);
+            StringAssert.Contains("case \"CHILD_TOO_OLD\":\n                    ShowStep(AboutStep);", code.Replace("\r\n", "\n"), "the server's refusal goes back to the birthday");
+            StringAssert.Contains("if (Step > AboutStep) { ShowStep(Step - 1); return true; }", code, "Back: the previous step");
+            StringAssert.Contains("SoftKeyboard.Dismiss(Root);", code.Substring(code.IndexOf("void ShowStep(")), "the keyboard closes between steps");
+            StringAssert.Contains("dob = null;   // sent; not kept", code);
+            StringAssert.Contains("Congratulations.ForChild(firstChild)", code, "first child: Congratulations");
         }
 
         [Test]

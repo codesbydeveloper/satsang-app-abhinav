@@ -352,13 +352,13 @@ namespace SatsangSpark.Tests
         [Test]
         public void AddChild_HasCountryAndLanguageSteps_TheParentsAppDoesNotSwitch()
         {
-            Assert.AreEqual(6, AddChildScreen.Steps);
+            Assert.AreEqual(3, AddChildScreen.Steps);
             var uxml = Source("UI/Resources/Screens/AddChild.uxml");
-            var order = new[] { "name=\"username\"", "name=\"birthday-field\"", "name=\"country-field\"", "name=\"choice-en\"", "name=\"avatar-grid\"", "name=\"choice-sanatan\"", "name=\"consent\"" }
+            var order = new[] { "name=\"username\"", "name=\"birthday-field\"", "name=\"country-field\"", "name=\"choice-en\"", "name=\"choice-sanatan\"", "name=\"avatar-grid\"", "name=\"consent\"" }
                 .Select(s => uxml.IndexOf(s)).ToArray();
             Assert.IsTrue(order.All(p => p >= 0));
-            CollectionAssert.IsOrdered(order, "Username → Birthday → Country → Content language → Avatar → Path + consent (3 Nov 2026)");
-            for (int i = 1; i <= 7; i++) StringAssert.Contains($"name=\"step-{i}\"", uxml);
+            CollectionAssert.IsOrdered(order, "Username + Birthday → Country + Content language + Path → Avatar + consent (3 steps, 3 Nov 2026)");
+            for (int i = 1; i <= 4; i++) StringAssert.Contains($"name=\"step-{i}\"", uxml);
             var code = Source("Scripts/UI/Screens/AddChildScreen.cs");
             StringAssert.Contains("country = country.Value", code, "sent with POST /profiles");
             StringAssert.Contains("contentLanguage = childLanguage", code, "3 Nov 2026: the child's Content Language");
