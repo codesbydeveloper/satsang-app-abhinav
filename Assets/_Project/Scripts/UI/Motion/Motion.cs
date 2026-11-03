@@ -247,6 +247,31 @@ namespace SatsangSpark.UI
             return new Handle(() => { item.Pause(); ClearTransform(el); });
         }
 
+        /// <summary>
+        /// A gentle hop with a small sway (the Congratulations mascot waving): rises <see cref="AnimationConfig.MascotHop"/>
+        /// px and tilts ± <see cref="AnimationConfig.MascotTilt"/>° once per period, eased, never bouncy. Reduce motion: still.
+        /// </summary>
+        public static IDisposable Bounce(VisualElement el, float hop = AnimationConfig.MascotHop, float tilt = AnimationConfig.MascotTilt,
+            int periodMs = AnimationConfig.MascotBounce)
+        {
+            long elapsed = 0;
+            var item = el.schedule.Execute(state =>
+            {
+                if (AnimationConfig.ReduceMotion || !IsDisplayed(el))
+                {
+                    ClearTransform(el);
+                    el.style.rotate = StyleKeyword.Null;
+                    return;
+                }
+                elapsed += state.deltaTime;
+                float phase = (elapsed % periodMs) / (float)periodMs;
+                float up = 0.5f - 0.5f * Mathf.Cos(phase * Mathf.PI * 2f);   // 0 → 1 → 0, smooth
+                SetTranslate(el, 0f, -hop * up);
+                el.style.rotate = new Rotate(new Angle(tilt * Mathf.Sin(phase * Mathf.PI * 4f)));   // two sways per hop
+            }).Every(33);
+            return new Handle(() => { item.Pause(); ClearTransform(el); el.style.rotate = StyleKeyword.Null; });
+        }
+
         sealed class Handle : IDisposable
         {
             Action stop;

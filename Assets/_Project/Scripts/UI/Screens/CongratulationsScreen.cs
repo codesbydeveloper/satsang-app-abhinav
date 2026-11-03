@@ -6,26 +6,31 @@ using Motion = SatsangSpark.UI.Motion;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// "Congratulations, {name}!" once a new profile is ready (<see cref="Congratulations"/>): a big glowing, breathing
-    /// Spark, a calm petal burst (twice, softly; reduce motion: the glow only), "Your profile is ready. Let's begin your
-    /// journey." and "Let's start". Navy brand, the root screen (Back = Let's start).
+    /// "Congratulations, {name}!" once a new profile is ready (<see cref="Congratulations"/>; client mockup, 3 Nov 2026):
+    /// a cream speech bubble (the name in orange), the mascot below it hopping and waving gently on a soft gold ring,
+    /// a calm petal burst (twice, softly; reduce motion: no hop, no second burst), "+100 Sparks" with the Spark when a
+    /// sign-up bonus is shown, "Your profile is ready. Let's begin your journey." and "Let's start →". Navy brand, the
+    /// root screen (Back = Let's start).
     /// </summary>
     public class CongratulationsScreen : AppScreen
     {
         readonly string name;
         readonly string ageGroup;
+        readonly int sparks;
         readonly Action next;
-        IDisposable breathing;
+        IDisposable bounce;
         bool celebrated, leaving;
 
         /// <param name="name">First name or username (the user's own text, not translated).</param>
         /// <param name="next">"Let's start": Home, or Set Parent PIN after a parent's first child.</param>
         /// <param name="ageGroup">A child: the age group the server worked out (server key), shown as a badge; else null.</param>
-        public CongratulationsScreen(string name, Action next, string ageGroup = null)
+        /// <param name="sparks">"+N Sparks" under the mascot (the sign-up bonus, <see cref="SignupBonus.Sparks"/>); 0 hides it.</param>
+        public CongratulationsScreen(string name, Action next, string ageGroup = null, int sparks = 0)
         {
             this.name = name;
             this.next = next;
             this.ageGroup = ageGroup;
+            this.sparks = sparks;
         }
 
         protected override string UxmlPath => "Screens/Congratulations";
@@ -34,7 +39,10 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
-            SetText(Q<Label>("congrats-title"), "congrats.title", name);
+            SetText(Q<Label>("congrats-name"), "congrats.name_line", name);
+            var chip = Q<VisualElement>("congrats-sparks");
+            if (sparks > 0) SetText(Q<Label>("congrats-sparks-text"), "congrats.sparks", sparks);
+            else chip.style.display = DisplayStyle.None;
             var slot = Q<VisualElement>("congrats-badge-slot");
             if (AgeGroups.LocKey(ageGroup) != null)
             {
@@ -48,7 +56,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnShow()
         {
-            breathing = Motion.Breathe(Q<VisualElement>("congrats-spark-art"));
+            bounce = Motion.Bounce(Q<VisualElement>("congrats-mascot"));
             if (celebrated) return;
             celebrated = true;
             var spark = Q<VisualElement>("congrats-spark");
@@ -57,7 +65,7 @@ namespace SatsangSpark.UI.Screens
                 Root.schedule.Execute(() => Motion.Celebrate(spark)).ExecuteLater(AnimationConfig.CongratsSecondBurst);
         }
 
-        protected override void OnHide() => breathing?.Dispose();
+        protected override void OnHide() => bounce?.Dispose();
 
         public override bool OnBack()
         {

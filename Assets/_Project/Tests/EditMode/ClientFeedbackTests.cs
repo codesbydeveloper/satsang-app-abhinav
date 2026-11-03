@@ -101,12 +101,14 @@ namespace SatsangSpark.Tests
         [Test]
         public void Logo_OnLargeSlots_SparkOnSmallIcons()
         {
-            foreach (var screen in new[] { "Splash", "Welcome", "Language", "Congratulations", "SparksReward", "Home", "ExploreHome", "ParentHome", "AgeGate" })
+            foreach (var screen in new[] { "Splash", "Welcome", "Language", "SparksReward", "Home", "ExploreHome", "ParentHome", "AgeGate" })
                 StringAssert.Contains("art--logo", Source($"UI/Resources/Screens/{screen}.uxml"), screen + " large mark");
             var reward = Source("UI/Resources/Screens/SparksReward.uxml");
             StringAssert.Contains("art--logo spark-hero__art", reward, "the big reward mark is the logo");
             StringAssert.Contains("art--spark reward__title-icon", reward, "the title icon: a Spark slot, which shows the logo");
-            StringAssert.Contains("art--logo spark-hero__art", Source("UI/Resources/Screens/Congratulations.uxml"));
+            // Congratulations shows the mascot since 3 Nov 2026 (client mockup), with the Spark in its "+100 Sparks" chip.
+            StringAssert.Contains("art--mascot", Source("UI/Resources/Screens/Congratulations.uxml"));
+            StringAssert.Contains("art--spark chip__icon", Source("UI/Resources/Screens/Congratulations.uxml"));
 
             var home = Source("UI/Resources/Screens/Home.uxml");
             StringAssert.Contains("art--spark chip__icon", home, "the reserved-Sparks chip");
@@ -180,14 +182,14 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void Congratulations_Screen_SparkGlowBurst_RespectsReduceMotion()
+        public void Congratulations_Screen_MascotGlowBurst_RespectsReduceMotion()
         {
             var uxml = Source("UI/Resources/Screens/Congratulations.uxml");
             StringAssert.Contains("brand-glow", uxml);
             StringAssert.Contains("#congrats.subtitle", uxml);
             StringAssert.Contains("#congrats.start", uxml);
             var code = Source("Scripts/UI/Screens/CongratulationsScreen.cs");
-            StringAssert.Contains("Motion.Breathe(", code);
+            StringAssert.Contains("Motion.Bounce(", code, "3 Nov 2026: the mascot hops and waves (Motion.Bounce: still with reduce motion)");
             StringAssert.Contains("Motion.Celebrate(", code);
             StringAssert.Contains("if (!AnimationConfig.ReduceMotion)", code, "reduce motion: one glow, no second burst");
             StringAssert.Contains("ScreenLook.Navy", code);

@@ -1,15 +1,75 @@
-/* "Congratulations, {name}!" (CongratulationsScreen, navy brand). Spark hero: Theme.uss (.spark-hero). */
+/* "Congratulations, {name}!" (CongratulationsScreen, navy brand; client mockup, 3 Nov 2026). */
 .congrats__content {
     justify-content: center;
     flex-grow: 1;
 }
 
-.congrats__spark {
-    margin-top: var(--space-xl);
+/* Cream speech bubble with a soft orange outline; its tail points down at the mascot. */
+.congrats__bubble {
+    align-self: stretch;
+    align-items: center;
+    margin-top: var(--space-l);
+    padding: var(--space-m) var(--space-l);
+    border-radius: var(--radius-brand-card);
+    border-width: 2px;
+    border-color: var(--color-orange-glow);
+    background-color: var(--color-cream);
 }
 
-.congrats__title {
-    flex-shrink: 1;
+.congrats__greeting {
+    font-size: var(--font-heading);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-navy);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.congrats__name {
+    font-size: var(--font-title);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-brand-orange);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.congrats__bubble-tail {
+    position: absolute;
+    bottom: -12px;
+    left: 62%;
+    width: 22px;
+    height: 22px;
+    rotate: 45deg;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-color: var(--color-orange-glow);
+    background-color: var(--color-cream);
+}
+
+/* The mascot stands on a soft gold ring (an ellipse under its feet). */
+.congrats__stage {
+    width: 220px;
+    height: 220px;
+    align-self: center;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: var(--space-l);
+}
+
+.congrats__ring {
+    position: absolute;
+    bottom: var(--space-xs);
+    width: 168px;
+    height: 34px;
+    border-radius: var(--radius-circle);
+    border-width: 2px;
+    border-color: var(--color-orange-glow);
+    background-color: var(--color-orange-soft);
+}
+
+.congrats__mascot {
+    width: 200px;
+    height: 200px;
+    margin-bottom: var(--space-m);
 }
 
 /* A child's age group (worked out by the server). */
@@ -18,8 +78,13 @@
     margin-top: var(--space-s);
 }
 
+.congrats__sparks {
+    align-self: center;
+    margin-top: var(--space-m);
+}
+
 .congrats__subtitle {
-    margin: var(--space-m) 0 var(--space-xl) 0;
+    margin: var(--space-m) 0 var(--space-l) 0;
 }
 
 .congrats__start {

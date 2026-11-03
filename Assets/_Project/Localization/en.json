@@ -724,5 +724,8 @@
   "content_language.hint": "The language of questions, games, PDFs and learning content.",
   "content_language.menus_stay": "Menus and buttons stay in your app language.",
   "content_language.save": "Save",
-  "content_language.saved": "Content language saved"
+  "content_language.saved": "Content language saved",
+  "congrats.greeting": "Congratulations,",
+  "congrats.name_line": "{0}!",
+  "congrats.sparks": "+{0} Sparks"
 }

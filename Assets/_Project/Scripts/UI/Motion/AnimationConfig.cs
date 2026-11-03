@@ -31,6 +31,7 @@ namespace SatsangSpark.UI
         public const int Breathe = 2800;         // one full breath (the Spark: loader, heroes)
         public const int Shimmer = 1100;         // golden sweep across a title
         public const int SplashArtFade = 600;
+        public const int MascotBounce = 2400;    // one gentle hop + wave of the Congratulations mascot (client, 3 Nov 2026)
         public const int StatusSpinTurn = 900;   // one turn of the small "Checking…" spinner (username check, client 31 Oct)
         public const int AmbientCycleMin = 14000, AmbientCycleMax = 22000;   // one float of an ambient petal
 
@@ -44,6 +45,8 @@ namespace SatsangSpark.UI
         public const float BloomStartScale = 0.6f;
         public const float BreatheScale = 1.05f;
         public const float ShakeDistance = 6f;
+        public const float MascotHop = 8f;       // px the mascot rises at the top of its hop
+        public const float MascotTilt = 3f;      // degrees it sways while waving
         public const int CelebratePetals = 14;
         public const int AmbientParticles = 9;
 

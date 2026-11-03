@@ -1,17 +1,30 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Congratulations.uss" />
-    <!-- "Congratulations, {name}!" after a new profile is ready (CongratulationsScreen, navy brand). -->
+    <!-- "Congratulations, {name}!" after a new profile is ready (CongratulationsScreen, navy brand; client mockup,
+         3 Nov 2026): a cream speech bubble with the name in orange, the waving mascot on a soft gold ring, "+100 Sparks",
+         the subtitle and an orange "Let's start →". -->
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand congrats__content">
-            <ui:VisualElement name="congrats-spark" class="spark-hero congrats__spark">
-                <ui:VisualElement class="brand-glow" />
-                <ui:VisualElement name="congrats-spark-art" class="art art--logo spark-hero__art" />
+            <ui:VisualElement name="congrats-bubble" class="congrats__bubble">
+                <ui:Label text="#congrats.greeting" class="congrats__greeting" />
+                <ui:Label name="congrats-name" class="congrats__name" />
+                <ui:VisualElement class="congrats__bubble-tail" />
             </ui:VisualElement>
-            <ui:Label name="congrats-title" class="title text-center congrats__title" />
+
+            <ui:VisualElement name="congrats-spark" class="congrats__stage">
+                <ui:VisualElement class="brand-glow" />
+                <ui:VisualElement class="congrats__ring" />
+                <ui:VisualElement name="congrats-mascot" class="art art--mascot congrats__mascot" />
+            </ui:VisualElement>
+
             <ui:VisualElement name="congrats-badge-slot" class="congrats__badge" />
+            <ui:VisualElement name="congrats-sparks" class="chip chip--sparks congrats__sparks">
+                <ui:VisualElement class="art art--spark chip__icon" />
+                <ui:Label name="congrats-sparks-text" class="chip__text" />
+            </ui:VisualElement>
             <ui:Label text="#congrats.subtitle" class="body text-center text-secondary congrats__subtitle" />
-            <ui:Button name="start-button" text="#congrats.start" class="btn congrats__start" />
+            <ui:Button name="start-button" text="#congrats.start" class="btn btn--arrow congrats__start" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

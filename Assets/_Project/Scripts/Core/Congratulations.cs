@@ -24,5 +24,9 @@ namespace SatsangSpark.Core
         /// <summary>The name in the title: the first name from GET /me (private, own screen only), else the username.</summary>
         public static string NameFor(string firstName, string username) =>
             string.IsNullOrWhiteSpace(firstName) ? username ?? "" : firstName.Trim();
+
+        /// <summary>"+N Sparks" under the mascot (client, 3 Nov 2026): the reserved sign-up bonus, else 0 (hidden).</summary>
+        public static int SparksFor(SatsangSpark.Networking.SignupBonusView bonus) =>
+            bonus != null && bonus.status == "pending" && bonus.sparks > 0 ? bonus.sparks : 0;
     }
 }

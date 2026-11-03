@@ -724,5 +724,8 @@
   "content_language.hint": "પ્રશ્નો, રમતો, PDF અને શીખવાની સામગ્રીની ભાષા.",
   "content_language.menus_stay": "મેનુ અને બટન તમારી એપ ભાષામાં જ રહેશે.",
   "content_language.save": "સાચવો",
-  "content_language.saved": "સામગ્રી ભાષા સાચવી"
+  "content_language.saved": "સામગ્રી ભાષા સાચવી",
+  "congrats.greeting": "અભિનંદન,",
+  "congrats.name_line": "{0}!",
+  "congrats.sparks": "+{0} સ્પાર્ક્સ"
 }

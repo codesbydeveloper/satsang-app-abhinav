@@ -11,6 +11,7 @@ using SatsangSpark.Networking;
 using SatsangSpark.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Motion = SatsangSpark.UI.Motion;
 
 namespace SatsangSpark.Tests
 {
@@ -250,6 +251,73 @@ namespace SatsangSpark.Tests
             foreach (var key in new[] { "settings.language", "settings.content_language", "edit_child.content_language", "content_language.title",
                          "content_language.hint", "content_language.menus_stay", "content_language.save", "content_language.saved" })
                 Assert.IsTrue(en.ContainsKey(key) && gu.ContainsKey(key) && gu[key] != en[key], key);
+        }
+
+        // ---- (d) Mascot Congratulations ----
+
+        [Test]
+        public void Mascot_ArtIsA2DTextureInTheArtFolder()
+        {
+            var file = Path.Combine(Project, "UI/Resources/Art/mascot.png");
+            Assert.IsTrue(File.Exists(file), "Art/mascot.png");
+            Assert.IsFalse(File.Exists(Path.Combine(Project, "UI/Resources/Art/avatars/mascot.png")), "not one of the 16 avatars");
+            StringAssert.Contains("textureShape: 1", File.ReadAllText(file + ".meta"), "2D, never a Cubemap");
+            CollectionAssert.Contains(ArtLibrary.Keys, "mascot");
+            var texture = Resources.Load<Texture2D>("Art/mascot");
+            Assert.IsNotNull(texture, "loads (run `git lfs pull` if this fails)");
+            Assert.AreEqual(texture.width, texture.height);
+        }
+
+        [Test]
+        public void Congratulations_BubbleMascotRingSparksAndStart_InOrder()
+        {
+            var uxml = Source("UI/Resources/Screens/Congratulations.uxml");
+            var order = new[] { "congrats__bubble", "#congrats.greeting", "name=\"congrats-name\"", "congrats__ring", "art--mascot",
+                "name=\"congrats-sparks\"", "#congrats.subtitle", "btn btn--arrow congrats__start" }.Select(s => uxml.IndexOf(s)).ToArray();
+            Assert.IsTrue(order.All(i => i >= 0), string.Join(",", order));
+            CollectionAssert.IsOrdered(order, "bubble (name) → mascot on its ring → +100 Sparks → subtitle → Let's start →");
+
+            var uss = Source("UI/Resources/Screens/Congratulations.uss");
+            StringAssert.Contains("background-color: var(--color-cream)", Rule(uss, ".congrats__bubble"), "cream bubble");
+            StringAssert.Contains("color: var(--color-brand-orange)", Rule(uss, ".congrats__name"), "the name in orange");
+            StringAssert.Contains("rotate: 45deg", Rule(uss, ".congrats__bubble-tail"));
+            StringAssert.Contains("border-radius: var(--radius-circle)", Rule(uss, ".congrats__ring"), "a soft ellipse under its feet");
+
+            var code = Source("Scripts/UI/Screens/CongratulationsScreen.cs");
+            StringAssert.Contains("ScreenLook.Navy", code);
+            StringAssert.Contains("Motion.Bounce(Q<VisualElement>(\"congrats-mascot\"))", code);
+            StringAssert.Contains("SignupBonus.Sparks", code);
+        }
+
+        [Test]
+        public void Congratulations_Texts_AndSparksOnlyForAReservedBonus()
+        {
+            Loc.Load(Loc.English, Source("Localization/en.json"));
+            Loc.Load(Loc.Gujarati, Source("Localization/gu.json"));
+            Assert.AreEqual("Congratulations,", Loc.GetIn(Loc.English, "congrats.greeting"));
+            Assert.AreEqual("અભિનંદન,", Loc.GetIn(Loc.Gujarati, "congrats.greeting"));
+            Loc.SetLanguage(Loc.English);
+            Assert.AreEqual("Karan!", Loc.Get("congrats.name_line", "Karan"));
+            Assert.AreEqual("+100 Sparks", Loc.Get("congrats.sparks", 100));
+            Assert.AreEqual(100, Congratulations.SparksFor(new SignupBonusView { sparks = 100, status = "pending" }));
+            Assert.AreEqual(0, Congratulations.SparksFor(new SignupBonusView { sparks = 100, status = "credited" }));
+            Assert.AreEqual(0, Congratulations.SparksFor(null), "offline / unknown: no Sparks line");
+        }
+
+        [Test]
+        public void MascotBounce_ReduceMotion_StandsStill()
+        {
+            Assert.Greater(AnimationConfig.MascotBounce, 1500, "gentle, never bouncy");
+            Assert.LessOrEqual(AnimationConfig.MascotHop, 10f);
+            Assert.LessOrEqual(AnimationConfig.MascotTilt, 4f);
+            var motion = Source("Scripts/UI/Motion/Motion.cs");
+            var bounce = motion.Substring(motion.IndexOf("public static IDisposable Bounce("));
+            bounce = bounce.Substring(0, bounce.IndexOf("sealed class Handle"));
+            StringAssert.Contains("if (AnimationConfig.ReduceMotion || !IsDisplayed(el))", bounce, "reduce motion: no hop, no sway");
+            StringAssert.Contains("ClearTransform(el)", bounce);
+            var el = new VisualElement();
+            using (Motion.Bounce(el)) { }
+            Assert.AreEqual(StyleKeyword.Null, el.style.rotate.keyword, "stopping leaves it upright");
         }
 
         /// <summary>The body of the USS rule that starts with <paramref name="selector"/> (possibly one of a selector list).</summary>

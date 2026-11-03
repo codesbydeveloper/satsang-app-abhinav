@@ -49,11 +49,12 @@ namespace SatsangSpark.UI.Screens
 
         /// <summary>
         /// After the short celebration: "Congratulations, {first name}!" (once per profile), then Home. GET /me (the first
-        /// name) runs meanwhile; without an answer in time, the username.
+        /// name and the reserved sign-up bonus, shown as "+100 Sparks") runs meanwhile; without an answer in time, the
+        /// username and no Sparks line.
         /// </summary>
         public async void Congratulate(ProfileView profile)
         {
-            var firstName = FirstName();
+            var me = Me();
             await Wait(AnimationConfig.ReduceMotion ? 200 : CelebrateMs);
             if (owner.IsDestroyed) return;
             if (profile == null || !app.Congratulations.TryClaim(profile.id))
@@ -61,15 +62,16 @@ namespace SatsangSpark.UI.Screens
                 app.ShowSignedInStart();
                 return;
             }
-            await Task.WhenAny(firstName, Task.Delay(Congratulations.FirstNameWaitMs));
-            var name = Congratulations.NameFor(firstName.IsCompleted ? firstName.Result : null, profile.username ?? setup.Username);
-            app.Screens.ResetTo(new CongratulationsScreen(name, app.ShowSignedInStart));
+            await Task.WhenAny(me, Task.Delay(Congratulations.FirstNameWaitMs));
+            var known = me.IsCompleted ? me.Result : null;
+            var name = Congratulations.NameFor(known?.account?.firstName, profile.username ?? setup.Username);
+            app.Screens.ResetTo(new CongratulationsScreen(name, app.ShowSignedInStart, sparks: Congratulations.SparksFor(known?.account?.signupBonus)));
         }
 
-        async Task<string> FirstName()
+        async Task<MeResponse> Me()
         {
-            try { return (await app.Auth.GetMe())?.account?.firstName; }
-            catch (Exception) { return null; }   // offline / server: the username is shown instead
+            try { return await app.Auth.GetMe(); }
+            catch (Exception) { return null; }   // offline / server: the username is shown instead, no Sparks line
         }
 
         Task Wait(int ms)
