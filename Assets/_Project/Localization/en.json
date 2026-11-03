@@ -701,5 +701,21 @@
   "my_referral.copy": "Copy code",
   "my_referral.copied": "Code copied",
   "my_referral.share_text": "Join me on Satsang Spark! Use my referral code {0} when you sign up.",
-  "my_referral.unavailable": "Your referral code could not be loaded. Please try again."
+  "my_referral.unavailable": "Your referral code could not be loaded. Please try again.",
+  "avatar.1": "Shadow",
+  "avatar.2": "Frosty",
+  "avatar.3": "Waddles",
+  "avatar.4": "Turbo",
+  "avatar.5": "Blaze",
+  "avatar.6": "Zippy",
+  "avatar.7": "Bamboo",
+  "avatar.8": "Ace",
+  "avatar.9": "Mango",
+  "avatar.10": "Coco",
+  "avatar.11": "Young Boy",
+  "avatar.12": "Young Man",
+  "avatar.13": "Gentleman",
+  "avatar.14": "Young Girl",
+  "avatar.15": "Young Woman",
+  "avatar.16": "Lady"
 }

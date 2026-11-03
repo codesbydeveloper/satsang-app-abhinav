@@ -26,9 +26,19 @@ namespace SatsangSpark.UI
 
         public static string ResourcePath(int avatarId) => ResourceFolder + "/" + avatarId;
 
+        /// <summary>The client's names by id (3 Nov 2026, backend migration 010): the server keys, shown via Loc "avatar.&lt;id&gt;".</summary>
+        public static readonly string[] Keys =
+        {
+            "shadow", "frosty", "waddles", "turbo", "blaze", "zippy", "bamboo", "ace", "mango", "coco",
+            "young_boy", "young_man", "gentleman", "young_girl", "young_woman", "lady",
+        };
+
+        /// <summary>Localization key of the avatar's name (en + gu), e.g. "avatar.1" = Shadow / શેડો.</summary>
+        public static string NameKey(int avatarId) => "avatar." + avatarId;
+
         /// <summary>
-        /// Kind when only the id is known (a profile has just avatarId): the fixed V1 set is seeded as ids 1–10 animal,
-        /// 11–16 human (backend migration 001). GET /avatars sends the kind itself.
+        /// Kind when only the id is known (a profile has just avatarId): ids 1–10 animal (Shadow … Coco), 11–16 human
+        /// (Young Boy … Lady), backend migrations 001 + 010. GET /avatars sends the kind itself.
         /// </summary>
         public static string KindOf(int avatarId) => avatarId > AnimalCount ? "human" : "animal";
 
