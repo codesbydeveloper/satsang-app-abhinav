@@ -234,7 +234,7 @@ namespace SatsangSpark.Tests
             Assert.Less(uxml.IndexOf("name=\"language-row\""), uxml.IndexOf("name=\"content-language-row\""));
             var code = Source("Scripts/UI/Screens/SettingsScreen.cs");
             StringAssert.Contains("new ContentLanguageScreen()", code);
-            StringAssert.Contains("contentLanguage.style.display = DisplayStyle.None", code, "a parent sets each child's in Edit child");
+            StringAssert.Contains("SettingsAccess.ShowsContentLanguage(isParent, PlayingChild?.id)", code, "a parent: only the playing child's (ParentContentLanguageTests)");
             StringAssert.DoesNotContain("Loc.SetLanguage", Source("Scripts/UI/Screens/ContentLanguageScreen.cs"));
             StringAssert.DoesNotContain("Settings.SetLanguage", Source("Scripts/UI/Screens/ContentLanguageScreen.cs"));
         }

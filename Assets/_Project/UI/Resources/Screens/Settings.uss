@@ -3,6 +3,11 @@
     margin-top: var(--space-l);
 }
 
+/* A parent: "Each child's content language is set in Parent area → Edit child" under Preferences. */
+.settings__note {
+    margin-top: var(--space-s);
+}
+
 /* Explore Settings: the short note above "Create account". */
 .explore-settings__note {
     margin-top: var(--space-l);

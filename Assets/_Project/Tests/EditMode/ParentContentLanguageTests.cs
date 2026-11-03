@@ -96,5 +96,48 @@ namespace SatsangSpark.Tests
             }
             Assert.AreEqual("Content: {0}", LocFile("en")["parent_area.content_chip"]);
         }
+
+        // ---- (3) Settings for a parent ----
+
+        [Test]
+        public void Settings_ContentLanguageRow_OwnForIndependent_PlayingChildsForAParent()
+        {
+            Assert.IsTrue(SettingsAccess.ShowsContentLanguage(isParent: false, playingChildId: null), "independent: its own");
+            Assert.IsFalse(SettingsAccess.ShowsContentLanguage(isParent: true, playingChildId: null), "parent area: set in Edit child");
+            Assert.IsTrue(SettingsAccess.ShowsContentLanguage(isParent: true, playingChildId: 7), "a child was playing (after the PIN)");
+            Assert.IsTrue(SettingsAccess.ShowsChildLanguageNote(isParent: true));
+            Assert.IsFalse(SettingsAccess.ShowsChildLanguageNote(isParent: false));
+            Assert.AreEqual(7, SettingsAccess.PlayingChild(isParent: true, activeProfileId: 7));
+            Assert.IsNull(SettingsAccess.PlayingChild(isParent: true, activeProfileId: null), "opened in the parent area");
+            Assert.IsNull(SettingsAccess.PlayingChild(isParent: false, activeProfileId: 3), "an independent account's own profile");
+        }
+
+        [Test]
+        public void Settings_RemembersThePlayingChild_AcrossThePin_AndSavesToThatProfile()
+        {
+            var settings = Source("Scripts/UI/Screens/SettingsScreen.cs");
+            int open = settings.IndexOf("public static void Open"), pin = settings.IndexOf("ParentPinScreen.Ask", open);
+            int remember = settings.IndexOf("SettingsAccess.PlayingChild(", open);
+            Assert.That(remember, Is.GreaterThan(open).And.LessThan(pin), "read before the PIN switches the session to the parent area");
+            StringAssert.Contains("new SettingsScreen(playing)", settings);
+            StringAssert.Contains("new ContentLanguageScreen(PlayingChild.id)", settings);
+            StringAssert.Contains("\"settings.child_content_language\", child.username", settings);
+            StringAssert.Contains("OnClick(\"child-language-link\", OpenParentArea)", settings);
+            StringAssert.Contains("new ParentAreaScreen()", settings);
+
+            var screen = Source("Scripts/UI/Screens/ContentLanguageScreen.cs");
+            StringAssert.Contains("App.Parent.EditChild(childId.Value, new EditChildRequest { contentLanguage = language })", screen,
+                "the child's profile, PATCH /profiles/{id}");
+            StringAssert.Contains("ClosesWhenLocked => childId.HasValue", screen, "runs in the parent area");
+            StringAssert.DoesNotContain("Settings.SetLanguage", screen, "the parent's app language stays");
+
+            var uxml = Source("UI/Resources/Screens/Settings.uxml");
+            StringAssert.Contains("name=\"content-language-title\"", uxml);
+            StringAssert.Contains("#settings.child_language_note", uxml);
+            StringAssert.Contains("#settings.child_language_link", uxml);
+            foreach (var lang in new[] { "en", "gu" })
+                StringAssert.Contains("{0}", LocFile(lang)["settings.child_content_language"], lang);
+            StringAssert.Contains("Parent area → Edit child", LocFile("en")["settings.child_language_note"]);
+        }
     }
 }

@@ -16,8 +16,9 @@
                     <ui:Label name="language-value" class="settings-row__value" />
                     <ui:VisualElement class="settings-row__chevron" />
                 </ui:Button>
+                <!-- A parent who opened Settings while a child was playing: that child's Content language (PATCH /profiles/{id}). -->
                 <ui:Button name="content-language-row" class="settings-row">
-                    <ui:Label text="#settings.content_language" class="settings-row__title" />
+                    <ui:Label name="content-language-title" text="#settings.content_language" class="settings-row__title" />
                     <ui:Label name="content-language-value" class="settings-row__value" />
                     <ui:VisualElement class="settings-row__chevron" />
                 </ui:Button>
@@ -31,6 +32,11 @@
                     <ui:Label name="country-value" class="settings-row__value" />
                     <ui:VisualElement class="settings-row__chevron" />
                 </ui:Button>
+            </ui:VisualElement>
+            <!-- A parent: each child's Content language is in Parent area → Edit child (client, 3 Nov 2026). -->
+            <ui:VisualElement name="child-language-note" class="settings__note" style="display: none;">
+                <ui:Label text="#settings.child_language_note" class="small text-secondary" />
+                <ui:Button name="child-language-link" text="#settings.child_language_link" class="btn btn--link" />
             </ui:VisualElement>
 
             <ui:Label text="#settings.account" class="section-label" />

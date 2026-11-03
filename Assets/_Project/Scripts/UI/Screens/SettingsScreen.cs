@@ -1,6 +1,8 @@
 using System;
+using System.Linq;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
+using SatsangSpark.Networking;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -8,7 +10,9 @@ namespace SatsangSpark.UI.Screens
 {
     /// <summary>
     /// Settings (Part 8; gear on Home, "Settings" in the parent area): App language (menus), and Content language
-    /// (client, 3 Nov 2026), Path and Country / region (independent accounts only; a parent changes a child's country in Edit child, behind the PIN),
+    /// (client, 3 Nov 2026), Path and Country / region (independent accounts only; a parent changes a child's country in Edit child, behind the PIN).
+    /// A parent sees a note "Each child's content language is set in Parent area → Edit child" with a link; opened while
+    /// a child was playing (after the PIN) it also shows that child's Content language row (saved to the child's profile).
     /// Change password, Privacy Policy and Terms (behind the parental gate), Open-source notices, Log out and, red at
     /// the bottom, Delete account. Open it with <see cref="Open"/>: a parent account needs the Parent PIN first while a
     /// child plays (or the parent area is locked), and then it runs in the parent area (it closes when that locks).
@@ -18,6 +22,12 @@ namespace SatsangSpark.UI.Screens
         Label languageValue, contentLanguageValue, pathValue, countryValue;
         Button myReferral, enterReferral;
         bool isParent;
+        readonly long? playingChildId;   // a parent: the child who was playing when Settings was opened (PIN), or null
+
+        public SettingsScreen(long? playingChildId = null) { this.playingChildId = playingChildId; }
+
+        ProfileView PlayingChild => playingChildId == null ? null
+            : ParentService.Children(App.Auth.Current).FirstOrDefault(p => p.id == playingChildId);
 
         public bool ClosesWhenLocked => isParent;
 
@@ -27,6 +37,7 @@ namespace SatsangSpark.UI.Screens
         public static void Open(AppServices app)
         {
             var entry = SettingsAccess.For(app.Settings.IsParent, app.Auth.Current?.activeProfileId, app.ParentLock.IsUnlocked);
+            var playing = SettingsAccess.PlayingChild(app.Settings.IsParent, app.Auth.Current?.activeProfileId);
             if (entry == SettingsEntry.Open)
             {
                 app.Screens.Push(new SettingsScreen());
@@ -44,7 +55,7 @@ namespace SatsangSpark.UI.Screens
             {
                 // Back from Settings leads to "Who is playing?", never back into the child's session.
                 app.Screens.ResetTo(new ParentHomeScreen());
-                app.Screens.Push(new SettingsScreen());
+                app.Screens.Push(new SettingsScreen(playing));
             }));
         }
 
@@ -56,7 +67,8 @@ namespace SatsangSpark.UI.Screens
             pathValue = Q<Label>("path-value");
             countryValue = Q<Label>("country-value");
             OnClick("language-row", () => App.Screens.Push(new LanguageScreen(firstLaunch: false)));
-            var contentLanguage = OnClick("content-language-row", () => App.Screens.Push(new ContentLanguageScreen()));
+            var contentLanguage = OnClick("content-language-row", () =>
+                App.Screens.Push(PlayingChild != null ? new ContentLanguageScreen(PlayingChild.id) : new ContentLanguageScreen()));
             var path = OnClick("path-row", () => App.Screens.Push(new ModeScreen(onboarding: false)));
             // The country is the active profile's and changes on the server at once (private: never queued offline).
             var country = OnClick("country-row", () => App.Screens.Push(new CountryPickerScreen(App.Settings.Country, async code =>
@@ -67,8 +79,14 @@ namespace SatsangSpark.UI.Screens
             if (!SettingsAccess.ShowsPath(isParent))
             {
                 path.style.display = DisplayStyle.None;
-                contentLanguage.style.display = DisplayStyle.None;   // a parent sets each child's in Edit child
-                Q<Button>("language-row").AddToClassList("settings-row--last");
+                bool childRow = SettingsAccess.ShowsContentLanguage(isParent, PlayingChild?.id);
+                contentLanguage.style.display = childRow ? DisplayStyle.Flex : DisplayStyle.None;
+                (childRow ? contentLanguage : Q<Button>("language-row")).AddToClassList("settings-row--last");
+            }
+            if (SettingsAccess.ShowsChildLanguageNote(isParent))
+            {
+                Q<VisualElement>("child-language-note").style.display = DisplayStyle.Flex;
+                OnClick("child-language-link", OpenParentArea);
             }
             if (!SettingsAccess.ShowsCountry(isParent)) country.style.display = DisplayStyle.None;
             OnClick("password-row", () => App.Screens.Push(new ChangePasswordScreen()));
@@ -112,12 +130,18 @@ namespace SatsangSpark.UI.Screens
         void Refresh()
         {
             SetText(languageValue, Loc.Language == Loc.Gujarati ? "language.name_gu" : "language.name_en");
-            SetText(contentLanguageValue, App.Settings.ContentLanguage == Loc.Gujarati ? "language.name_gu" : "language.name_en");
+            var child = PlayingChild;
+            if (child != null) SetText(Q<Label>("content-language-title"), "settings.child_content_language", child.username);
+            SetText(contentLanguageValue, ParentAreaScreen.LanguageNameKey(child != null ? UserSettings.ContentLanguageOf(child) : App.Settings.ContentLanguage));
             var mode = App.Settings.Mode;
             SetText(pathValue, mode == null ? "settings.path_none" : HomeScreen.ModeNameKey(mode));
             var country = App.Settings.Country;
             SetText(countryValue, country == null ? "settings.country_none" : Countries.NameKey(country));
         }
+
+        /// <summary>The note's link: the parent area (Settings runs in it, so it is unlocked); Back from it → "Who is playing?".</summary>
+        void OpenParentArea() =>
+            App.Screens.ReplaceWhile(s => s is SettingsScreen || s is ParentAreaScreen, new ParentAreaScreen());
 
         void OpenLink(string url)
         {

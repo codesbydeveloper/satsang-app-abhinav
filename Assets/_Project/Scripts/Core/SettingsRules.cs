@@ -23,6 +23,18 @@ namespace SatsangSpark.Core
         /// profile of its own; a child's country is changed in Edit child, in the parent area (PIN).
         /// </summary>
         public static bool ShowsCountry(bool isParent) => !isParent;
+
+        /// <summary>
+        /// The Content language row (client, 3 Nov 2026): an independent account's own; for a parent only when Settings was
+        /// opened while a child was playing (after the PIN), and then it is that child's (PATCH /profiles/{id}).
+        /// </summary>
+        public static bool ShowsContentLanguage(bool isParent, long? playingChildId) => !isParent || playingChildId.HasValue;
+
+        /// <summary>A parent: "Each child's content language is set in Parent area → Edit child" with a link to it.</summary>
+        public static bool ShowsChildLanguageNote(bool isParent) => isParent;
+
+        /// <summary>The child whose session Settings was opened from (a parent account), or null.</summary>
+        public static long? PlayingChild(bool isParent, long? activeProfileId) => isParent ? activeProfileId : null;
     }
 
     /// <summary>
