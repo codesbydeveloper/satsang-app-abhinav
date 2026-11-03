@@ -441,6 +441,50 @@ namespace SatsangSpark.Tests
                 Assert.IsTrue(gu.ContainsKey(key) && gu[key].Any(c => c >= '઀' && c <= '૿'), key + " in Gujarati");
         }
 
+        // ---- (f) Texts and logs ----
+
+        [Test]
+        public void Logs_NeverContainNamesBirthdaysUsernamesOrCodes()
+        {
+            var files = new[]
+            {
+                "Scripts/UI/Screens/AboutYouScreen.cs", "Scripts/UI/Screens/RegisterScreen.cs", "Scripts/UI/Screens/VerifyEmailScreen.cs",
+                "Scripts/UI/Screens/ProfileSetupScreen.cs", "Scripts/UI/Screens/NewProfile.cs", "Scripts/UI/Screens/CongratulationsScreen.cs",
+                "Scripts/UI/Screens/ContentLanguageScreen.cs", "Scripts/UI/Screens/EditChildScreen.cs", "Scripts/UI/Screens/AddChildScreen.cs",
+                "Scripts/UI/Screens/SettingsScreen.cs", "Scripts/UI/Profile/AvatarPicker.cs", "Scripts/Core/UserSettings.cs",
+                "Scripts/Core/ProfileRules.cs", "Scripts/Core/SignupProgress.cs", "Scripts/Core/Congratulations.cs", "Scripts/Core/AppServices.cs",
+            };
+            var log = new Regex(@"(Debug\.Log\w*|BootLog\.\w+)\(([^;]*)\);");
+            var personal = new Regex(@"name|dob|birthday|chosen|email|address|password|username|code|country|details|gender|InstallId|deviceId",
+                RegexOptions.IgnoreCase);
+            foreach (var file in files)
+                foreach (Match m in log.Matches(Source(file)))
+                {
+                    // An API error code / status / server message and an exception object are not personal.
+                    var args = Regex.Replace(m.Groups[2].Value, @"\be\.(Code|Status|Message)\b|GetType\(\)\.Name", "");
+                    Assert.IsFalse(personal.IsMatch(args), $"{file}: {m.Value}");
+                }
+            Assert.AreEqual("SignupDetails(private)", new SignupDetails { FirstName = "Meera", LastName = "Patel", Gender = "female" }.ToString());
+        }
+
+        [Test]
+        public void EveryTextOfToday_InEnglishAndGujarati()
+        {
+            var en = LocFile("en");
+            var gu = LocFile("gu");
+            CollectionAssert.AreEquivalent(en.Keys, gu.Keys, "the same keys in both");
+            var today = en.Keys.Where(k => k.StartsWith("avatar.") || k.StartsWith("signup.") || k.StartsWith("content_language.")
+                || k == "congrats.greeting" || k == "congrats.sparks" || k == "congrats.alone" || k == "settings.content_language"
+                || k == "edit_child.content_language").ToList();
+            Assert.Greater(today.Count, 35);
+            foreach (var key in today)
+            {
+                Assert.IsFalse(string.IsNullOrWhiteSpace(gu[key]), key);
+                Assert.AreNotEqual(en[key], gu[key], "translated: " + key);
+            }
+            Assert.AreEqual(en["congrats.name_line"], gu["congrats.name_line"], "just the name and \"!\"");
+        }
+
         /// <summary>The body of the USS rule that starts with <paramref name="selector"/> (possibly one of a selector list).</summary>
         static string Rule(string uss, string selector) =>
             Regex.Match(uss, @"(^|\n)" + Regex.Escape(selector) + @"(,[^{]*)?\s*\{([^}]*)\}").Groups[3].Value;

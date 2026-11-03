@@ -196,6 +196,16 @@
 - [ ] Phone test of the whole 30 Oct list (en + gu); Unity Test Runner
 - [ ] Questions for Loyadham: which profile of a parent account gets the referral +25 / sign-up 100 Sparks in M2; `referral_max_per_referrer` (unlimited for now); Gujarati review of the new texts
 
+### Client changes 3 Nov 2026 (app + backend `m1/client-3nov`)
+- [x] (a) Avatars: the client's 16 by id — 1 Shadow … 10 Coco (animals), 11 Young Boy … 16 Lady (people) — names in en + gu; backend migration 010 (keys, labels, kinds; ids unchanged). Now matches the contract's 10 animal / 6 human
+- [x] (b) Avatar grid like the client's mockup: 4 per row, round framed picture, navy name pill, cream card, selected = orange glow + check, orange "Continue →" (`ButtonArrow`); Sign Up step 4, Explore setup, Add child, Edit child
+- [x] (c) Two languages: "App Language" / "એપ ભાષા" first after Splash (menus); "Content Language" / "સામગ્રી ભાષા" per profile (questions, games, PDFs, learning) — never changes the menus; Settings rows "App language" + "Content language", Edit child section; backend `profiles.content_language` (migration 011)
+- [x] (d) Congratulations with the mascot: navy, cream speech bubble with the name in orange, gentle hop + wave on a soft gold ring (reduce motion: still), "+100 Sparks", "Let's start →"
+- [x] (e) Sign Up in 4 steps ("Step X of 4"): About You (type, birthday first for Just me — details only at/over the consent age —, names, gender; Parent: 18+), Create Your Account (email, password, username, privacy; email code on the same step), Your Preferences (path, content language, country; Parent: app language), Avatar & Finish (avatar, optional referral code) → Congratulations → Home / "Add your first child". Same API calls. Explore: nickname pre-filled, path and avatar not asked again
+- [x] (f) EditMode tests `ClientChanges3NovTests` + the updated sign-up / language tests; every new text in en + gu; no personal data in logs. Compiled for Editor / Android / iOS outside Unity; NUnit not run in the Unity Test Runner here
+- [ ] Unity Test Runner green; phone test of (a)–(e) in en + gu (incl. tablet landscape for the avatar grid and Congratulations)
+- [ ] Questions for Loyadham: parent step 3 shows the app language (a parent has no profile of their own) — OK?; Gujarati review of the avatar names and new texts; avatar-grid mockup file (only the Congratulations mockup was in `client-art`)
+
 ### Features
 - [ ] Project setup, folder structure, scene flow, Git LFS
 - [ ] English/Gujarati text + Gujarati shaping plugin, real-device sample (iPhone + Android) in week 1 — Android done, iPhone pending
