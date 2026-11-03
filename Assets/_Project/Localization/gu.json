@@ -249,6 +249,8 @@
   "parent_area.today": "આજે: {0} મિનિટ",
   "parent_area.today_loading": "આજે: …",
   "parent_area.today_unavailable": "આજનો સમય અત્યારે લોડ થઈ શકતો નથી.",
+  "parent_area.app_chip": "ઍપ: {0}",
+  "parent_area.content_chip": "સામગ્રી: {0}",
   "pin.title_ask": "તમારો વાલી PIN દાખલ કરો",
   "pin.title_current": "તમારો હાલનો PIN દાખલ કરો",
   "pin.title_new": "વાલી PIN પસંદ કરો",

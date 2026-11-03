@@ -249,6 +249,8 @@
   "parent_area.today": "Today: {0} min",
   "parent_area.today_loading": "Today: …",
   "parent_area.today_unavailable": "Today's time can't be loaded right now.",
+  "parent_area.app_chip": "App: {0}",
+  "parent_area.content_chip": "Content: {0}",
   "pin.title_ask": "Enter your Parent PIN",
   "pin.title_current": "Enter your current PIN",
   "pin.title_new": "Choose a Parent PIN",

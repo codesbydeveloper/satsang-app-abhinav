@@ -1,4 +1,5 @@
 using System;
+using SatsangSpark.Core;
 using SatsangSpark.Localization;
 using SatsangSpark.Networking;
 using UnityEngine;
@@ -8,7 +9,7 @@ namespace SatsangSpark.UI.Screens
 {
     /// <summary>
     /// The parent area (opened with the PIN, or once right after a password login). For each child: avatar, username,
-    /// age group, path, "Today: 25 min" and a 7-day chart of minutes (America/New_York days, from the server), plus
+    /// age group, path, "App: English" + "Content: ગુજરાતી" chips, "Today: 25 min" and a 7-day chart of minutes (America/New_York days, from the server), plus
     /// Edit. Also Add child, Change PIN, "Who is playing?" and Log out. It locks after 5 minutes without a tap, when the
     /// app goes to the background, and when the parent leaves it (Back → "Who is playing?").
     /// </summary>
@@ -51,6 +52,17 @@ namespace SatsangSpark.UI.Screens
             foreach (var child in ParentService.Children(App.Auth.Current)) list.Add(ChildCard(child));
         }
 
+        public static string LanguageNameKey(string language) => language == Loc.Gujarati ? "language.name_gu" : "language.name_en";
+
+        Label LanguageChip(string key, string language)
+        {
+            var chip = new Label();
+            chip.AddToClassList("chip");
+            chip.AddToClassList("chip--mode");
+            SetText(chip, key, Loc.Get(LanguageNameKey(language)));
+            return chip;
+        }
+
         VisualElement ChildCard(ProfileView child)
         {
             var card = new VisualElement();
@@ -79,14 +91,9 @@ namespace SatsangSpark.UI.Screens
             else SetText(path, "home.mode_info", Loc.Get(HomeScreen.ModeNameKey(child.mode)));
             badges.Add(age);
             badges.Add(path);
-            if (Loc.HasLanguage(child.language))
-            {
-                var language = new Label();
-                language.AddToClassList("chip");
-                language.AddToClassList("chip--mode");
-                SetText(language, child.language == Loc.Gujarati ? "language.name_gu" : "language.name_en");
-                badges.Add(language);
-            }
+            // "App: English" (when known) and "Content: ગુજરાતી" (client, 3 Nov 2026; falls back to the app language).
+            if (Loc.HasLanguage(child.language)) badges.Add(LanguageChip("parent_area.app_chip", child.language));
+            badges.Add(LanguageChip("parent_area.content_chip", UserSettings.ContentLanguageOf(child)));
             text.Add(name);
             text.Add(badges);
             header.Add(avatar);
