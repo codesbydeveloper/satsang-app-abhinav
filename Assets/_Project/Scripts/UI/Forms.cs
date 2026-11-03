@@ -353,6 +353,46 @@ namespace SatsangSpark.UI
     }
 
     /// <summary>
+    /// "Continue →" / "Let's start →" (client, 3 Nov 2026). Noto Sans has no arrow glyph, so the arrow is the art slot
+    /// "arrow" (white, <see cref="Size"/> dp) placed <see cref="Gap"/> dp right of the centred label; the button gets
+    /// that much extra right padding, so label + arrow are centred together. UXML: class="btn btn--arrow" (attached by
+    /// Decorations). The label stays a normal localized button text (TextFit, LocBinder, BusyButton all unchanged).
+    /// </summary>
+    public static class ButtonArrow
+    {
+        public const string ClassName = "btn--arrow";
+        public const string ArrowClass = "btn__arrow";
+        public const float Size = 20f, Gap = 8f;
+
+        /// <summary>Left edge of the arrow: just after the label, which is centred in the content box.</summary>
+        public static float ArrowLeft(float contentLeft, float contentWidth, float textWidth) =>
+            contentLeft + (contentWidth + Math.Min(textWidth, contentWidth)) / 2f + Gap;
+
+        public static void Attach(Button button)
+        {
+            if (button.Q(className: ArrowClass) != null) return;
+            var arrow = new ArtElement("arrow", Size) { pickingMode = PickingMode.Ignore };
+            arrow.AddToClassList(ArrowClass);
+            button.Add(arrow);
+            void Place()
+            {
+                var basePadding = button.resolvedStyle.paddingLeft;
+                if (float.IsNaN(basePadding)) return;
+                button.style.paddingRight = basePadding + Size + Gap;
+                var r = button.contentRect;
+                if (r.width <= 0 || float.IsNaN(r.width)) return;
+                var text = button.MeasureTextSize(button.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                arrow.style.left = ArrowLeft(r.x, r.width, text.x);
+            }
+            void Later() => button.schedule.Execute(Place);
+            button.RegisterCallback<GeometryChangedEvent>(_ => Place());
+            button.RegisterCallback<AttachToPanelEvent>(_ => { Loc.LanguageChanged -= Later; Loc.LanguageChanged += Later; Later(); });
+            button.RegisterCallback<DetachFromPanelEvent>(_ => Loc.LanguageChanged -= Later);
+            if (button.panel != null) { Loc.LanguageChanged += Later; Later(); }
+        }
+    }
+
+    /// <summary>
     /// Keeps the focused text field visible above the on-screen keyboard: while a field inside the ScrollView has
     /// focus, the content gets bottom padding for the part of the screen the keyboard covers, decorative hero art
     /// steps aside (<see cref="OpenClass"/>, Theme.uss) and the view scrolls only as far as needed to show the field

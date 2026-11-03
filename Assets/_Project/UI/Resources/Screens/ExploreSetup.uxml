@@ -30,11 +30,11 @@
                 <ui:Label name="preview-name" class="heading text-center profile-setup__preview-name" />
             </ui:VisualElement>
 
-            <ui:VisualElement class="card profile-setup__avatars">
+            <ui:VisualElement class="card profile-setup__avatars avatar-card">
                 <ui:VisualElement name="avatar-grid" />
             </ui:VisualElement>
 
-            <ui:Button name="avatar-next" text="#common.continue" class="btn" />
+            <ui:Button name="avatar-next" text="#common.continue" class="btn btn--arrow" />
             <ui:Button name="change-nickname" text="#explore.change_nickname" class="btn btn--text" />
         </ui:VisualElement>
 

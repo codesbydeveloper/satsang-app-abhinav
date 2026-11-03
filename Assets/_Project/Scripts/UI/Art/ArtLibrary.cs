@@ -25,6 +25,8 @@ namespace SatsangSpark.UI
             "sanatan", "satsang", "offline", "update", "comingsoon", "mail", "eye", "eye-off", "lock", "settings", "farewell",
             // Startup brand (navy + orange): Welcome / Explore icons, chevron, Explore info list, ember particles.
             "ember", "compass", "signup", "login", "chevron", "cloud", "phone", "trophy", "restore",
+            // Client, 3 Nov 2026: the arrow of "Continue →" buttons (white on orange) and the Congratulations mascot.
+            "arrow", "mascot",
         };
 
         public static string KeyOf(VisualElement el) =>

@@ -37,6 +37,7 @@
     --color-on-navy-secondary: #B8C4E0;
     --color-step-upcoming-on-navy: rgba(184, 196, 224, 0.55);   /* later step dots on navy: visible, quieter than the done ones */
     --color-content-bg: #F7F8FC;
+    --color-cream: #FFF6E5;                             /* warm cream card behind the avatar grid (client mockup, 3 Nov 2026) */
     --color-navy-border: rgba(184, 196, 224, 0.22);     /* thin lighter border of navy cards */
     --color-navy-selected: rgba(184, 196, 224, 0.20);   /* selected segment of the language toggle */
     --color-navy-pressed: #1D3470;                      /* navy card while pressed */
@@ -1063,6 +1064,22 @@
     opacity: 1;
 }
 
+/* "Continue →" (ButtonArrow): Noto Sans has no arrow glyph, so a drawn white arrow sits just right of the label; the
+   extra right padding (set inline by ButtonArrow, so no :hover/:active rule overrides it) keeps label + arrow centred. */
+.btn__arrow {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+}
+
+.unity-button.btn:disabled > .btn__arrow {
+    opacity: 0.6;
+}
+
+.unity-button.btn.btn--busy > .btn__arrow {
+    opacity: 0;
+}
+
 .btn__busy {   /* a .spark-badge--small (32, navy) centred on the button */
     position: absolute;
     left: 50%;
@@ -1276,7 +1293,12 @@
     -unity-text-align: middle-center;
 }
 
-/* Avatar grid (AvatarPicker sets the tile size: 4 per row on phones, 6 when wide). */
+/* Avatar grid (AvatarPicker sets the ring size: 4 per row on phones, 6 when wide). Client mockup, 3 Nov 2026: a cream
+   card, each avatar a round framed picture with a navy name pill under it; selected = orange ring + glow + check. */
+.card.avatar-card {
+    background-color: var(--color-cream);
+}
+
 .avatar-grid {
     flex-direction: row;
     flex-wrap: wrap;
@@ -1288,15 +1310,14 @@
 .unity-button.avatar-tile:active,
 .unity-button.avatar-tile:hover:active {
     margin: 0;
-    padding: 6px;
-    border-radius: var(--radius-circle);          /* no box behind the art; the selected ring and glow hug it */
-    border-width: 2px;
-    border-color: var(--color-transparent);
+    padding: 0;
+    border-width: 0;
     background-color: var(--color-transparent);
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    transition-property: scale, border-color;
-    transition-duration: var(--motion-press), var(--motion-select);
+    justify-content: flex-start;
+    transition-property: scale;
+    transition-duration: var(--motion-press);
     transition-timing-function: ease-out-cubic;
 }
 
@@ -1305,10 +1326,18 @@
     scale: var(--motion-press-scale) var(--motion-press-scale);
 }
 
-.unity-button.avatar-tile.avatar-tile--selected,
-.unity-button.avatar-tile.avatar-tile--selected:hover,
-.unity-button.avatar-tile.avatar-tile--selected:focus,
-.unity-button.avatar-tile.avatar-tile--selected:active {
+.avatar-tile__ring {
+    padding: 4px;
+    border-radius: var(--radius-circle);          /* no box behind the art; the selected ring and glow hug it */
+    border-width: 2px;
+    border-color: var(--color-transparent);
+    align-items: center;
+    justify-content: center;
+    transition-property: border-color;
+    transition-duration: var(--motion-select);
+}
+
+.avatar-tile--selected .avatar-tile__ring {
     border-color: var(--color-gold);
 }
 
@@ -1319,8 +1348,8 @@
 
 .avatar-tile__check {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: 0;
+    right: 0;
     width: 22px;
     height: 22px;
     opacity: 0;
@@ -1332,8 +1361,22 @@
     opacity: 1;
 }
 
-.avatar-tile--selected > .shadow-layer--glow {
+.avatar-tile--selected .avatar-tile__ring > .shadow-layer--glow {
     opacity: 1;
+}
+
+/* The avatar's name: a navy pill under the picture (wraps at the space for two-word names, never mid-word). */
+.avatar-tile__name {
+    margin: var(--space-xs) 0 0 0;
+    padding: 2px var(--space-s);
+    max-width: 100%;
+    border-radius: 10px;
+    background-color: var(--color-navy);
+    color: var(--color-on-navy);
+    font-size: 11px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 /* Live username check (UsernameField): a status line under the field. */

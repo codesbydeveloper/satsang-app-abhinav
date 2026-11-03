@@ -1,22 +1,26 @@
 using System;
 using System.Collections.Generic;
+using SatsangSpark.Localization;
 using SatsangSpark.Networking;
 using UnityEngine.UIElements;
 
 namespace SatsangSpark.UI
 {
     /// <summary>
-    /// Grid of the avatars from GET /avatars: 4 per row on phones, 6 on tablets / landscape (from the real width).
-    /// Exactly one can be selected: a round gold ring + gold glow + a check that blooms in. No tile box or shadow behind
-    /// the avatars (the artwork has its own round frame).
-    /// Reused by Profile setup (Part 6) and the parent's Add child screen (Part 8).
-    /// UXML: an empty &lt;ui:VisualElement name="…" class="avatar-grid" /&gt;; the tiles are built here.
+    /// Grid of the avatars from GET /avatars (client mockup, 3 Nov 2026): 4 per row on phones, 6 on tablets / landscape
+    /// (from the real width), on a cream card (.avatar-card). Each tile: the round framed artwork, then a navy pill with
+    /// the avatar's name (Loc "avatar.&lt;id&gt;", follows the app language). Exactly one can be selected: an orange
+    /// ring + orange glow + a check that blooms in. No tile box or shadow behind the artwork (it has its own gold ring).
+    /// Used by Sign Up step 4, Explore setup, Add child and Edit child.
+    /// UXML: an empty &lt;ui:VisualElement name="…" class="avatar-grid" /&gt; inside a .card.avatar-card.
     /// </summary>
     public sealed class AvatarPicker
     {
         public const string GridClass = "avatar-grid";
         public const string TileClass = "avatar-tile";
         public const string SelectedClass = "avatar-tile--selected";
+        public const string RingClass = "avatar-tile__ring";
+        public const string NameClass = "avatar-tile__name";
         public const float WideMinWidth = 440f;   // same breakpoint as the choice-card tiles
         public const float Gap = 8f;
 
@@ -24,6 +28,7 @@ namespace SatsangSpark.UI
         readonly Dictionary<int, Button> tiles = new Dictionary<int, Button>();
         readonly List<Button> order = new List<Button>();   // server order (animals first)
         readonly Dictionary<int, string> kinds = new Dictionary<int, string>();
+        readonly Dictionary<int, Label> names = new Dictionary<int, Label>();
 
         public int? Selected { get; private set; }
         public int Count => tiles.Count;
@@ -39,7 +44,14 @@ namespace SatsangSpark.UI
             this.grid = grid ?? throw new ArgumentNullException(nameof(grid));
             grid.AddToClassList(GridClass);
             grid.RegisterCallback<GeometryChangedEvent>(_ => Layout());
+            grid.RegisterCallback<AttachToPanelEvent>(_ => { Loc.LanguageChanged -= RefreshNames; Loc.LanguageChanged += RefreshNames; RefreshNames(); });
+            grid.RegisterCallback<DetachFromPanelEvent>(_ => Loc.LanguageChanged -= RefreshNames);
         }
+
+        /// <summary>The name shown under an avatar, in the app language.</summary>
+        public static string NameOf(int id) => Loc.Get(AvatarImage.NameKey(id));
+
+        public string NameShown(int id) => names.TryGetValue(id, out var l) ? l.text : null;
 
         public string KindOf(int id) => kinds.TryGetValue(id, out var k) ? k : AvatarImage.KindOf(id);
 
@@ -49,19 +61,27 @@ namespace SatsangSpark.UI
             tiles.Clear();
             order.Clear();
             kinds.Clear();
+            names.Clear();
             foreach (var a in avatars)
             {
                 var id = a.id;
                 var tile = new Button { focusable = true };
                 tile.AddToClassList(TileClass);
-                ShadowLayer.Attach(tile, ShadowLayer.Kind.Glow);   // selected only; no shadow box behind the framed art
+                var ring = new VisualElement { pickingMode = PickingMode.Ignore };
+                ring.AddToClassList(RingClass);
+                ShadowLayer.Attach(ring, ShadowLayer.Kind.Glow);   // selected only; no shadow box behind the framed art
                 var image = new AvatarImage();
                 image.AddToClassList("avatar-tile__image");
                 image.Set(id, a.kind);
-                tile.Add(image);
+                ring.Add(image);
                 var check = new ArtElement("check", 0);
                 check.AddToClassList("avatar-tile__check");
-                tile.Add(check);
+                ring.Add(check);
+                tile.Add(ring);
+                var name = new Label(NameOf(id)) { pickingMode = PickingMode.Ignore };
+                name.AddToClassList(NameClass);
+                tile.Add(name);
+                names[id] = name;
                 tile.clicked += () => Select(id);
                 tiles[id] = tile;
                 order.Add(tile);
@@ -85,6 +105,11 @@ namespace SatsangSpark.UI
 
         public bool IsSelected(int id) => tiles.TryGetValue(id, out var t) && t.ClassListContains(SelectedClass);
 
+        void RefreshNames()
+        {
+            foreach (var pair in names) pair.Value.text = NameOf(pair.Key);
+        }
+
         void Refresh()
         {
             foreach (var pair in tiles) pair.Value.EnableInClassList(SelectedClass, pair.Key == Selected);
@@ -100,7 +125,9 @@ namespace SatsangSpark.UI
             foreach (var tile in order)
             {
                 tile.style.width = size;
-                tile.style.height = size;
+                var ring = tile.Q(className: RingClass);
+                ring.style.width = size;
+                ring.style.height = size;
                 tile.style.marginRight = (i % columns) == columns - 1 ? 0 : Gap;
                 tile.style.marginBottom = Gap;
                 i++;

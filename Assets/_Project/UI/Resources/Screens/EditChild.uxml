@@ -18,7 +18,7 @@
             </ui:VisualElement>
 
             <ui:Label text="#edit_child.avatar" class="section-label" />
-            <ui:VisualElement class="card profile-setup__avatars">
+            <ui:VisualElement class="card profile-setup__avatars avatar-card">
                 <ui:VisualElement name="avatar-grid" />
                 <ui:VisualElement name="avatar-loading" class="profile-setup__loading">
                     <ui:VisualElement class="spark-loader" />

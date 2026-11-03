@@ -39,6 +39,7 @@ namespace SatsangSpark.UI
                     ? ShadowLayer.Kind.SecondaryButton
                     : ShadowLayer.Kind.PrimaryButton);
             });
+            root.Query<Button>(className: ButtonArrow.ClassName).ForEach(ButtonArrow.Attach);
             root.Query(className: ArtLibrary.SlotClass).ForEach(ArtLibrary.Apply);
             root.Query(className: AmbientBackground.ClassName).ForEach(AmbientBackground.Attach);
             root.Query(className: SparkLoader.ClassName).ForEach(SparkLoader.Attach);

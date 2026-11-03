@@ -579,7 +579,8 @@ namespace SatsangSpark.Tests
             picker.SetAvatars(Enumerable.Range(1, AvatarImage.Count).Select(id => new SatsangSpark.Networking.AvatarView { id = id }).ToList());
             foreach (var t in grid.Query(className: AvatarPicker.TileClass).ToList())
             {
-                var layers = t.Children().Where(c => c.ClassListContains(ShadowLayer.ClassName)).ToList();
+                var layers = t.Q(className: AvatarPicker.RingClass).Children().Where(c => c.ClassListContains(ShadowLayer.ClassName)).ToList();
+                Assert.AreEqual(1, layers.Count, "the selection glow on the round picture (3 Nov 2026: ring + name pill)");
                 Assert.IsTrue(layers.All(l => l.ClassListContains(ShadowLayer.GlowClassName)), "only the selection glow, no shadow");
             }
         }

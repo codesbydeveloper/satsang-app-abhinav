@@ -76,6 +76,18 @@ namespace SatsangSpark.UI
                     p.LineTo(c + new Vector2(-s * 0.12f, s * 0.26f));
                     p.Stroke();
                     break;
+                case "arrow":   // "Continue →": white arrow on the orange button
+                    StrokeStyle(p, s * 0.12f, AnimationConfig.OnNavy);   // white
+                    Line(p, c + new Vector2(-s * 0.34f, 0), c + new Vector2(s * 0.3f, 0));
+                    p.BeginPath();
+                    p.MoveTo(c + new Vector2(s * 0.04f, -s * 0.27f));
+                    p.LineTo(c + new Vector2(s * 0.32f, 0));
+                    p.LineTo(c + new Vector2(s * 0.04f, s * 0.27f));
+                    p.Stroke();
+                    break;
+                case "mascot":   // stand-in only if mascot.png is missing: the Spark
+                    Spark(p, c, s * 0.45f);
+                    break;
                 case "cloud":   // Explore info: protect your progress
                     Circle(p, c + new Vector2(-s * 0.16f, s * 0.06f), s * 0.17f, AnimationConfig.OnNavy);
                     Circle(p, c + new Vector2(s * 0.04f, -s * 0.06f), s * 0.22f, AnimationConfig.OnNavy);
