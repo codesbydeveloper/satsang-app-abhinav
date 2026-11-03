@@ -139,5 +139,23 @@ namespace SatsangSpark.Tests
                 StringAssert.Contains("{0}", LocFile(lang)["settings.child_content_language"], lang);
             StringAssert.Contains("Parent area → Edit child", LocFile("en")["settings.child_language_note"]);
         }
+
+        // ---- (4) Parent sign-up step 4 "Almost done" ----
+
+        [Test]
+        public void ParentStep4_ShowsAFriendlyLine_AboveTheReferralCode()
+        {
+            var uxml = Source("UI/Resources/Screens/ProfileSetup.uxml");
+            int finish = uxml.IndexOf("name=\"step-finish\""), ready = uxml.IndexOf("name=\"parent-ready\""), referral = uxml.IndexOf("name=\"referral-section\"");
+            Assert.That(ready, Is.GreaterThan(finish).And.LessThan(referral), "in step 4, above the referral box");
+            StringAssert.Contains("#signup.parent_ready_title", uxml);
+            StringAssert.Contains("#signup.parent_ready_text", uxml);
+            StringAssert.Contains("Show(Q<VisualElement>(\"parent-ready\"), parent)", Source("Scripts/UI/Screens/ProfileSetupScreen.cs"),
+                "only for a parent (Just me sees the avatar grid there)");
+            Assert.AreEqual("You're all set!", LocFile("en")["signup.parent_ready_title"]);
+            StringAssert.StartsWith("Next, add your first child.", LocFile("en")["signup.parent_ready_text"]);
+            foreach (var key in new[] { "signup.parent_ready_title", "signup.parent_ready_text" })
+                Assert.IsFalse(string.IsNullOrWhiteSpace(LocFile("gu")[key]), key);
+        }
     }
 }

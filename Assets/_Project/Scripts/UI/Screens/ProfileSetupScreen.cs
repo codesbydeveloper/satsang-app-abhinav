@@ -119,6 +119,7 @@ namespace SatsangSpark.UI.Screens
             Show(Q<VisualElement>("app-language-section"), parent);
             Show(Q<VisualElement>("avatar-section"), !parent && !FromExplore);
             Show(Q<VisualElement>("preview"), !parent);
+            Show(Q<VisualElement>("parent-ready"), parent);   // "You're all set! Next, add your first child."
 
             // ---- Step 3: Your Preferences ----
             path.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));

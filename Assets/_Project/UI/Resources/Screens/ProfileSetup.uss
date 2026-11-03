@@ -73,6 +73,17 @@
     margin: 0 var(--space-xs) var(--space-s) var(--space-xs);
 }
 
+/* Sign Up step 4, a parent: "You're all set! Next, add your first child." above the referral code. */
+.profile-setup__ready {
+    align-items: center;
+}
+
+.profile-setup__ready-art {
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--space-m);
+}
+
 /* Sign Up step 4: the optional referral code. */
 .profile-setup__referral-toggle {
     align-self: center;
