@@ -302,5 +302,20 @@ namespace SatsangSpark.Tests
             var uxml = Source("UI/Resources/Screens/Settings.uxml");
             StringAssert.Contains("name=\"child-language-link\" text=\"#settings.child_language_link\" class=\"btn btn--text settings__link\"", uxml);
         }
+
+        // ---- Part 8: Login "Remember me" left-aligned with the fields, switch on the right ----
+
+        [Test]
+        public void RememberMe_LabelLeftLikeTheFields_SwitchRight()
+        {
+            var uss = Source("UI/Resources/Screens/Login.uss").Replace("\r\n", "\n");
+            var label = Rule(uss, ".login__remember > .switch-row__label");
+            StringAssert.Contains("-unity-text-align: middle-left;", label, "never the Button's centred text");
+            StringAssert.Contains("margin: 0 var(--space-m) 0 var(--space-xs);", label, "same left inset as the Email / Password labels");
+            StringAssert.Contains("margin-left: 0;", uss.Substring(uss.IndexOf(".unity-button.switch-row.login__remember,")));
+            var uxml = Source("UI/Resources/Screens/Login.uxml");
+            Assert.Less(uxml.IndexOf("switch-row__label", uxml.IndexOf("remember-me")), uxml.IndexOf("class=\"switch\"", uxml.IndexOf("remember-me")),
+                "label first, switch last (right)");
+        }
     }
 }
