@@ -1,1 +1,6 @@
 /* Layout comes from Theme.uss (.choice-list, .choice-card). */
+
+/* A parent editing a playing child's content language: "For {child}" under the title. */
+.content-language__for {
+    color: var(--color-brand-orange);
+}

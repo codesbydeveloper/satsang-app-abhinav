@@ -5,6 +5,7 @@
             <!-- Brand header (navy card, like Login). -->
             <ui:VisualElement class="brand-header brand-fill-navy">
                 <ui:Label text="#content_language.title" class="title text-center" />
+                <ui:Label name="for-child" class="body text-center content-language__for" style="display: none;" />
                 <ui:Label text="#content_language.hint" class="body text-center text-secondary" />
             </ui:VisualElement>
 

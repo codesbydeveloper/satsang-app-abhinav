@@ -4,6 +4,7 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using SatsangSpark.Core;
+using SatsangSpark.Networking;
 using UnityEngine;
 
 namespace SatsangSpark.Tests
@@ -115,6 +116,60 @@ namespace SatsangSpark.Tests
             StringAssert.DoesNotContain("settings.child_content_language", code);
             Assert.AreEqual("For {0}", LocFile("en")["settings.content_language_for"]);
             Assert.AreEqual("{0} માટે", LocFile("gu")["settings.content_language_for"]);
+        }
+
+        // ---- Part 3: a child's content language saves to the child's profile ----
+
+        static AuthResponse ParentSession() => new AuthResponse
+        {
+            account = new AccountView { accountType = "parent" },
+            activeProfileId = null,   // Settings runs in the parent area after the PIN
+            profiles = new List<ProfileView>
+            {
+                new ProfileView { id = 7, isChild = true, language = "en", contentLanguage = "en" },
+                new ProfileView { id = 8, isChild = true, language = "en", contentLanguage = "en" },
+            },
+        };
+
+        [Test]
+        public void ChildContentLanguage_CachedChildUpdated_ParentAreaShowsIt()
+        {
+            var session = ParentSession();
+            var fromServer = new ProfileView { id = 7, isChild = true, language = "en", contentLanguage = "gu" };
+            Assert.IsTrue(ParentService.ApplyChildContentLanguage(session, 7, fromServer, "gu"));
+            var child = ParentService.Children(session).First(p => p.id == 7);
+            Assert.AreEqual("gu", UserSettings.ContentLanguageOf(child), "the parent area's Content chip");
+            Assert.AreEqual("en", UserSettings.ContentLanguageOf(session.profiles.First(p => p.id == 8)), "the other child is untouched");
+            Assert.IsNull(session.activeProfileId, "the parent area stays; nobody is switched");
+        }
+
+        [Test]
+        public void ChildContentLanguage_ResponseWithoutTheField_StillCached()
+        {
+            var session = ParentSession();
+            Assert.IsTrue(ParentService.ApplyChildContentLanguage(session, 7, new ProfileView { id = 7, isChild = true }, "gu"));
+            Assert.AreEqual("gu", session.profiles.First(p => p.id == 7).contentLanguage);
+        }
+
+        [Test]
+        public void ChildContentLanguage_ServerKeptAnotherValue_NotSaved()
+        {
+            var session = ParentSession();
+            var fromServer = new ProfileView { id = 7, isChild = true, contentLanguage = "en" };
+            Assert.IsFalse(ParentService.ApplyChildContentLanguage(session, 7, fromServer, "gu"), "no \"saved\" toast");
+        }
+
+        [Test]
+        public void ChildContentLanguage_Screen_SavesToTheChild_NeverClaimsSavedWithoutAProfile()
+        {
+            var code = Source("Scripts/UI/Screens/ContentLanguageScreen.cs");
+            StringAssert.Contains("App.Parent.EditChild(childId.Value, new EditChildRequest { contentLanguage = language })", code);
+            StringAssert.Contains("ParentService.ApplyChildContentLanguage(App.Auth.Current, childId.Value, updated, language)", code);
+            StringAssert.Contains("result == SaveResult.NoProfile", code);
+            StringAssert.Contains("\"content_language.not_saved\"", code);
+            StringAssert.Contains("new ContentLanguageScreen(PlayingChild.id)", Source("Scripts/UI/Screens/SettingsScreen.cs"));
+            StringAssert.Contains("protected override void OnShow() => Build();", Source("Scripts/UI/Screens/ParentAreaScreen.cs"), "cards rebuild on show");
+            foreach (var lang in new[] { "en", "gu" }) Assert.IsTrue(LocFile(lang).ContainsKey("content_language.not_saved"), lang);
         }
     }
 }

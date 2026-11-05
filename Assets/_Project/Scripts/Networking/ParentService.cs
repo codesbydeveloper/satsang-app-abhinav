@@ -111,6 +111,23 @@ namespace SatsangSpark.Networking
             else session.profiles.Add(profile);
         }
 
+        /// <summary>
+        /// After PATCH /profiles/{id} {contentLanguage} for a child (Settings while that child was playing, phone test
+        /// 5 Nov 2026): true when the server kept <paramref name="requested"/>. The cached child in the session then has it
+        /// too, so "Who is playing?" and the parent area's "Content: …" chip show it at once (they rebuild on show). A
+        /// response without the field (an older server) counts as saved and the cache is set from the request; a
+        /// different value means it was not saved (no "saved" toast).
+        /// </summary>
+        public static bool ApplyChildContentLanguage(AuthResponse session, long childId, ProfileView updated, string requested)
+        {
+            if (updated != null && updated.id == childId && !string.IsNullOrEmpty(updated.contentLanguage)
+                && updated.contentLanguage != requested) return false;
+            var cached = session?.profiles?.Find(p => p.id == childId);
+            if (cached == null) return updated != null;
+            cached.contentLanguage = requested;
+            return true;
+        }
+
         /// <summary>The account's child profiles, in creation order.</summary>
         public static List<ProfileView> Children(AuthResponse session) =>
             session?.profiles?.Where(p => p.isChild).OrderBy(p => p.id).ToList() ?? new List<ProfileView>();

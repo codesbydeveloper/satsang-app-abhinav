@@ -731,6 +731,7 @@
   "content_language.menus_stay": "Menus and buttons stay in your app language.",
   "content_language.save": "Save",
   "content_language.saved": "Content language saved",
+  "content_language.not_saved": "The content language could not be saved. Please try again.",
   "congrats.greeting": "Congratulations,",
   "congrats.name_line": "{0}!",
   "congrats.sparks": "+{0} Sparks",
