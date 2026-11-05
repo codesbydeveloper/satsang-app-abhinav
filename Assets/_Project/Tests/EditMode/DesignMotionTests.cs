@@ -312,10 +312,9 @@ namespace SatsangSpark.Tests
 
             Assert.AreEqual(ScrollViewMode.Vertical, scroll.mode, "no horizontal scrolling");
             Assert.AreEqual(ScrollerVisibility.Hidden, scroll.horizontalScrollerVisibility);
-            Assert.AreEqual(ScrollerVisibility.Auto, scroll.verticalScrollerVisibility);
+            Assert.AreEqual(ScrollerVisibility.Hidden, scroll.verticalScrollerVisibility, "no scroll bars (phone test 5 Nov 2026)");
             Assert.AreEqual(ScrollView.TouchScrollBehavior.Elastic, scroll.touchScrollBehavior);
-            Assert.IsTrue(scroll.ClassListContains(ScrollStyle.ClassName), "Theme.uss styles the thin bar via this class");
-            Assert.IsTrue(scroll.verticalScroller.ClassListContains(ScrollStyle.IdleClass), "the bar starts hidden");
+            Assert.IsTrue(scroll.ClassListContains(ScrollStyle.ClassName), "Theme.uss hides the scrollers via this class");
         }
 
         [Test]

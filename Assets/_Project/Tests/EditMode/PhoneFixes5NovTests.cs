@@ -278,6 +278,22 @@ namespace SatsangSpark.Tests
             StringAssert.DoesNotContain("title.style.color", Source("Scripts/UI/Screens/ParentPinScreen.cs"), "no state recolours it");
         }
 
+        // ---- Part 7: no scroll bars; touch scrolling stays ----
+
+        [Test]
+        public void ScrollViews_NoBars_TouchScrollingStays()
+        {
+            var scroll = new UnityEngine.UIElements.ScrollView();
+            UI.ScrollStyle.Apply(scroll);
+            Assert.AreEqual(UnityEngine.UIElements.ScrollerVisibility.Hidden, scroll.verticalScrollerVisibility);
+            Assert.AreEqual(UnityEngine.UIElements.ScrollerVisibility.Hidden, scroll.horizontalScrollerVisibility);
+            Assert.AreNotEqual(UnityEngine.UIElements.ScrollView.TouchScrollBehavior.Unrestricted, scroll.touchScrollBehavior);
+            var theme = Source("UI/Styles/Theme.uss").Replace("\r\n", "\n");
+            StringAssert.Contains(".app-scroll .unity-scroll-view__vertical-scroller,\n.app-scroll .unity-scroll-view__horizontal-scroller {\n    display: none;", theme);
+            foreach (var file in Directory.GetFiles(Path.Combine(Project, "UI"), "*.uxml", SearchOption.AllDirectories))
+                StringAssert.DoesNotContain("scroller-visibility=\"Auto", File.ReadAllText(file), file);
+        }
+
         [Test]
         public void ChildLanguageNote_PlainText_LinkIsAnOrangeTextButton()
         {

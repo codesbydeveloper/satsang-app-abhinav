@@ -856,64 +856,12 @@
     height: 64px;
 }
 
-/* ---------- Scrolling (mobile). Behaviour (vertical only, elastic touch, auto-hide) is set by ScrollStyle in
-   Decorations.cs; this is the look: no desktop arrows or grey track, a thin rounded warm bar over the content
-   that fades in while scrolling and out shortly after. ---------- */
+/* ---------- Scrolling (mobile). Behaviour (vertical only, elastic touch) is set by ScrollStyle in Decorations.cs,
+   which also hides both scrollers (phone test 5 Nov 2026: no scroll bars anywhere). Kept hidden here too, so a
+   ScrollView never shows a desktop bar, arrows or a grey track. ---------- */
 
 .app-scroll .unity-scroll-view__vertical-scroller,
-.app-scroll .unity-scroller--vertical {
-    position: absolute;
-    top: var(--space-s);
-    bottom: var(--space-s);
-    right: 3px;
-    width: 4px;
-    min-width: 4px;
-    margin: 0;
-    padding: 0;
-    border-width: 0;
-    background-color: var(--color-transparent);
-    opacity: 1;
-    transition-property: opacity;
-    transition-duration: var(--motion-fade);
-}
-
-.app-scroll .unity-scroller--vertical.app-scroll--idle {
-    opacity: 0;
-}
-
-.app-scroll .unity-scroller__low-button,
-.app-scroll .unity-scroller__high-button,
 .app-scroll .unity-scroll-view__horizontal-scroller {
-    display: none;
-}
-
-.app-scroll .unity-scroller--vertical .unity-scroller__slider,
-.app-scroll .unity-scroller--vertical .unity-base-slider__drag-container {
-    flex-grow: 1;
-    width: 4px;
-    min-width: 4px;
-    margin: 0;
-    padding: 0;
-}
-
-.app-scroll .unity-scroller--vertical .unity-base-slider__tracker {
-    width: 4px;
-    left: 0;
-    border-width: 0;
-    border-radius: 2px;
-    background-color: var(--color-transparent);
-}
-
-.app-scroll .unity-scroller--vertical .unity-base-slider__dragger {
-    width: 4px;
-    left: 0;
-    margin: 0;
-    border-width: 0;
-    border-radius: 2px;
-    background-color: rgba(138, 106, 82, 0.45);   /* --color-text-secondary at 45 % */
-}
-
-.app-scroll .unity-scroller--vertical .unity-base-slider__dragger-border {
     display: none;
 }
 

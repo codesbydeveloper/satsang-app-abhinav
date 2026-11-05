@@ -160,30 +160,21 @@ namespace SatsangSpark.UI
     public static class ScrollStyle
     {
         public const string ClassName = "app-scroll";
-        public const string IdleClass = "app-scroll--idle";   // bar faded out
-        const int HideAfterMs = 900;
 
+        /// <summary>
+        /// Vertical only, no scroll bars at all (phone test 5 Nov 2026: Sign Up, Settings, Parent area …); scrolling
+        /// works by touch (elastic, clamped with reduce motion) and the mouse wheel in the editor.
+        /// </summary>
         public static void Apply(ScrollView scroll)
         {
             if (scroll.ClassListContains(ClassName)) return;
             scroll.AddToClassList(ClassName);
             scroll.mode = ScrollViewMode.Vertical;
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            scroll.verticalScrollerVisibility = ScrollerVisibility.Auto;   // only when the content is taller than the screen
+            scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.elasticity = 0.12f;
             UpdateTouchBehavior(scroll);
             scroll.RegisterCallback<AttachToPanelEvent>(_ => UpdateTouchBehavior(scroll));   // reduce motion may have changed
-
-            var bar = scroll.verticalScroller;
-            bar.AddToClassList(IdleClass);
-            IVisualElementScheduledItem hide = null;
-            bar.valueChanged += _ =>
-            {
-                bar.RemoveFromClassList(IdleClass);
-                if (scroll.panel == null) return;
-                hide ??= bar.schedule.Execute(() => bar.AddToClassList(IdleClass));
-                hide.ExecuteLater(HideAfterMs);
-            };
         }
 
         static void UpdateTouchBehavior(ScrollView scroll) =>
