@@ -3,9 +3,19 @@
     margin-top: var(--space-l);
 }
 
-/* A parent: "Each child's content language is set in Parent area → Edit child" under Preferences. */
+/* A parent: "Each child's content language is set in Parent area > Edit child" under Preferences. */
 .settings__note {
     margin-top: var(--space-s);
+}
+
+/* "Open Parent area": the orange text button (.btn--text), left under the note, 44 dp tap height. */
+.settings__note > .unity-button.btn.settings__link,
+.settings__note > .unity-button.btn.settings__link:hover,
+.settings__note > .unity-button.btn.settings__link:active {
+    align-self: flex-start;
+    margin-top: var(--space-xs);
+    padding: 0 var(--space-xs);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
 }
 
 /* Explore Settings: the short note above "Create account". */

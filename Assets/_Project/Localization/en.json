@@ -723,7 +723,7 @@
   "avatar.16": "Lady",
   "settings.content_language": "Content language",
   "settings.content_language_for": "For {0}",
-  "settings.child_language_note": "Each child's content language is set in Parent area → Edit child.",
+  "settings.child_language_note": "Each child's content language is set in Parent area > Edit child.",
   "settings.child_language_link": "Open Parent area",
   "edit_child.content_language": "Content language",
   "content_language.title": "Content Language",

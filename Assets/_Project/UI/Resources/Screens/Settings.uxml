@@ -36,10 +36,10 @@
                     <ui:VisualElement class="settings-row__chevron" />
                 </ui:Button>
             </ui:VisualElement>
-            <!-- A parent: each child's Content language is in Parent area → Edit child (client, 3 Nov 2026). -->
+            <!-- A parent: each child's Content language is in Parent area > Edit child (client, 3 Nov 2026). -->
             <ui:VisualElement name="child-language-note" class="settings__note" style="display: none;">
                 <ui:Label text="#settings.child_language_note" class="small text-secondary" />
-                <ui:Button name="child-language-link" text="#settings.child_language_link" class="btn btn--link" />
+                <ui:Button name="child-language-link" text="#settings.child_language_link" class="btn btn--text settings__link" />
             </ui:VisualElement>
 
             <ui:Label text="#settings.account" class="section-label" />

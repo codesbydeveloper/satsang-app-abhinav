@@ -191,7 +191,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("#settings.child_language_link", uxml);
             foreach (var lang in new[] { "en", "gu" })
                 StringAssert.Contains("{0}", LocFile(lang)["settings.content_language_for"], lang);
-            StringAssert.Contains("Parent area → Edit child", LocFile("en")["settings.child_language_note"]);
+            StringAssert.Contains("Parent area > Edit child", LocFile("en")["settings.child_language_note"]);
         }
 
         // ---- (4) Parent sign-up step 4 "Almost done" ----

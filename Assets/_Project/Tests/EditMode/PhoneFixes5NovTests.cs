@@ -171,5 +171,81 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("protected override void OnShow() => Build();", Source("Scripts/UI/Screens/ParentAreaScreen.cs"), "cards rebuild on show");
             foreach (var lang in new[] { "en", "gu" }) Assert.IsTrue(LocFile(lang).ContainsKey("content_language.not_saved"), lang);
         }
+
+        // ---- Part 4: every character of every text has a glyph; "Open Parent area" is an orange text button ----
+
+        /// <summary>The code points a TrueType font maps to a glyph (cmap formats 4 and 12).</summary>
+        static HashSet<int> FontCharacters(string file)
+        {
+            var b = File.ReadAllBytes(Path.Combine(Project, "Fonts", file));
+            int U16(int o) => (b[o] << 8) | b[o + 1];
+            short S16(int o) => (short)U16(o);
+            long U32(int o) => ((long)U16(o) << 16) | (uint)U16(o + 2);
+            var set = new HashSet<int>();
+            int cmap = -1;
+            for (int i = 0, n = U16(4); i < n; i++)
+            {
+                int rec = 12 + i * 16;
+                if (b[rec] == 'c' && b[rec + 1] == 'm' && b[rec + 2] == 'a' && b[rec + 3] == 'p') cmap = (int)U32(rec + 8);
+            }
+            Assert.GreaterOrEqual(cmap, 0, file + " has no cmap");
+            for (int t = 0, tables = U16(cmap + 2); t < tables; t++)
+            {
+                int st = cmap + (int)U32(cmap + 4 + t * 8 + 4);
+                int format = U16(st);
+                if (format == 4)
+                {
+                    int segX2 = U16(st + 6), ends = st + 14, starts = ends + segX2 + 2, deltas = starts + segX2, offsets = deltas + segX2;
+                    for (int s = 0; s < segX2 / 2; s++)
+                    {
+                        int end = U16(ends + s * 2), start = U16(starts + s * 2), delta = S16(deltas + s * 2), ro = U16(offsets + s * 2);
+                        for (int c = start; c <= end && c != 0xFFFF; c++)
+                        {
+                            int glyph = ro == 0 ? (c + delta) & 0xFFFF : U16(offsets + s * 2 + ro + (c - start) * 2);
+                            if (ro != 0 && glyph != 0) glyph = (glyph + delta) & 0xFFFF;
+                            if (glyph != 0) set.Add(c);
+                        }
+                    }
+                }
+                else if (format == 12)
+                {
+                    for (long g = 0, groups = U32(st + 12); g < groups; g++)
+                    {
+                        int at = st + 16 + (int)g * 12;
+                        for (long c = U32(at); c <= U32(at + 4); c++) set.Add((int)c);
+                    }
+                }
+            }
+            return set;
+        }
+
+        [Test]
+        public void EveryText_HasGlyphsInNotoSansOrNotoSansGujarati()
+        {
+            var regular = FontCharacters("NotoSans-Regular.ttf");
+            regular.UnionWith(FontCharacters("NotoSansGujarati-Regular.ttf"));
+            var bold = FontCharacters("NotoSans-Bold.ttf");
+            bold.UnionWith(FontCharacters("NotoSansGujarati-Bold.ttf"));
+            Assert.IsTrue(regular.Contains('A') && regular.Contains('ક'), "the cmap was read");
+            var missing = new List<string>();
+            foreach (var lang in new[] { "en", "gu" })
+                foreach (var pair in LocFile(lang))
+                    for (int i = 0; i < pair.Value.Length; i += char.IsSurrogatePair(pair.Value, i) ? 2 : 1)
+                    {
+                        int c = char.ConvertToUtf32(pair.Value, i);
+                        if (c < 0x20) continue;
+                        if (!regular.Contains(c) || !bold.Contains(c)) missing.Add($"{lang}.{pair.Key}: U+{c:X4}");
+                    }
+            CollectionAssert.IsEmpty(missing, "a missing glyph shows as a box / \"�\" (no fallback has it)");
+        }
+
+        [Test]
+        public void ChildLanguageNote_PlainText_LinkIsAnOrangeTextButton()
+        {
+            Assert.AreEqual("Each child's content language is set in Parent area > Edit child.", LocFile("en")["settings.child_language_note"]);
+            StringAssert.Contains("વાલી વિભાગ > ફેરફાર કરો", LocFile("gu")["settings.child_language_note"]);
+            var uxml = Source("UI/Resources/Screens/Settings.uxml");
+            StringAssert.Contains("name=\"child-language-link\" text=\"#settings.child_language_link\" class=\"btn btn--text settings__link\"", uxml);
+        }
     }
 }
