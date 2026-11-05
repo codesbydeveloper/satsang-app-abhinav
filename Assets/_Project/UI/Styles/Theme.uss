@@ -2095,6 +2095,13 @@
     color: var(--color-on-navy);
 }
 
+/* A heading in a navy header (Parent PIN: "Parent PIN for Settings" in every state — enter, wrong PIN, set and change
+   PIN; phone test 5 Nov 2026) is white like every header title, on the warm default look and on light screens alike. */
+.brand-header .heading,
+.screen--light .brand-header .heading {
+    color: var(--color-on-navy);
+}
+
 /* ---- Fields on navy: dark input, white text; label, hints and placeholder in light blue-grey (#B8C4E0).
    Every state is listed: Unity's own focus rules for field labels are more specific than a plain selector. ---- */
 .screen--navy .input.unity-base-text-field > .unity-base-field__label,

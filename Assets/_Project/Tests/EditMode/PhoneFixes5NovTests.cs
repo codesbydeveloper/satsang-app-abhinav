@@ -261,6 +261,23 @@ namespace SatsangSpark.Tests
             Assert.IsTrue(header.ClassListContains(UI.BackArrow.HeaderClass));
         }
 
+        // ---- Part 6: the Parent PIN title is white on the navy header (every PIN state uses the same label) ----
+
+        [Test]
+        public void ParentPinTitle_WhiteOnNavy()
+        {
+            var uxml = Source("UI/Resources/Screens/ParentPin.uxml");
+            int header = uxml.IndexOf("class=\"brand-header");
+            int title = uxml.IndexOf("name=\"title\" class=\"heading");
+            Assert.That(header >= 0 && title > header, "the title is a .heading in the navy header");
+            var theme = Source("UI/Styles/Theme.uss").Replace("\r\n", "\n");
+            int light = theme.IndexOf("\n.screen--light .heading,");
+            int rule = theme.IndexOf("\n.brand-header .heading,\n.screen--light .brand-header .heading {");
+            Assert.Greater(rule, light, "after the light look's navy headings, so it wins");
+            StringAssert.Contains("color: var(--color-on-navy);", theme.Substring(rule, theme.IndexOf('}', rule) - rule));
+            StringAssert.DoesNotContain("title.style.color", Source("Scripts/UI/Screens/ParentPinScreen.cs"), "no state recolours it");
+        }
+
         [Test]
         public void ChildLanguageNote_PlainText_LinkIsAnOrangeTextButton()
         {
