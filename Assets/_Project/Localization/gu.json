@@ -747,7 +747,7 @@
   "signup.finish_title_parent": "લગભગ પૂર્ણ",
   "signup.parent_ready_title": "બધું તૈયાર છે!",
   "signup.parent_ready_text": "હવે તમારું પહેલું બાળક ઉમેરો. બાળકોને ઇમેઇલ કે પાસવર્ડની જરૂર નથી.",
-  "signup.referral_question": "રેફરલ કોડ છે?",
+  "signup.referral_optional": "રેફરલ કોડ (વૈકલ્પિક)",
   "signup.finish": "પૂર્ણ કરો",
   "congrats.alone": "અભિનંદન!"
 }

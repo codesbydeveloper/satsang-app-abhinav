@@ -747,7 +747,7 @@
   "signup.finish_title_parent": "Almost done",
   "signup.parent_ready_title": "You're all set!",
   "signup.parent_ready_text": "Next, add your first child. Children don't need an email or a password.",
-  "signup.referral_question": "Have a referral code?",
+  "signup.referral_optional": "Referral code (optional)",
   "signup.finish": "Finish",
   "congrats.alone": "Congratulations!"
 }

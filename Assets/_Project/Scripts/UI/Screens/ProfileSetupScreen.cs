@@ -17,7 +17,8 @@ namespace SatsangSpark.UI.Screens
     ///     A parent (<see cref="ForParent"/>): the app language (a tap switches the app and saves it to the account).
     ///   4 "Avatar &amp; Finish" — Just me: the avatar grid; the username from step 2 (<see cref="AppServices.PendingUsername"/>)
     ///     or, when it is not known (a restart after verification) or the server refused it, a username field here; an
-    ///     optional "Have a referral code?" (Apply / Skip, only while the account may still apply one). Finish creates the
+    ///     optional "Referral code (optional)" field (only while the account may still apply one; a typed code is applied
+    ///     on Finish with POST /me/referral/apply, a refusal shows under the field, empty never blocks). Finish creates the
     ///     profile with POST /me/profile (username, avatar, path, country, content language) → Explore import →
     ///     Congratulations (+100 Sparks) → Home. A parent: the referral code, Finish → Congratulations → "Add your first
     ///     child" (the parent area).
@@ -51,7 +52,8 @@ namespace SatsangSpark.UI.Screens
         readonly ChoiceGroup contentLanguage = new ChoiceGroup();
         readonly ChoiceGroup appLanguage = new ChoiceGroup();
         readonly Dictionary<SetupStep, VisualElement> steps = new Dictionary<SetupStep, VisualElement>();
-        Button preferencesNext, finish, referralToggle, referralApply;
+        Button preferencesNext, finish;
+        bool referralOffered, referralApplied;
         VisualElement avatarLoading, avatarError, usernameSection, referralSection, referralEntry, referralDone;
         Label previewName;
         ScrollView scroll;
@@ -183,15 +185,12 @@ namespace SatsangSpark.UI.Screens
             referralSection = Q<VisualElement>("referral-section");
             referralEntry = Q<VisualElement>("referral-entry");
             referralDone = Q<VisualElement>("referral-done");
-            referralToggle = OnClick("referral-toggle", OpenReferral);
-            referralCode = new FormField(Root, "referral-code", FieldKind.Text, v => ReferralRules.IsWellFormed(v) ? null : "referral.error.format");
+            referralCode = new FormField(Root, "referral-code", FieldKind.Text, ReferralRules.OptionalFieldError);
             referralCode.Field.textEdition.autoCorrection = false;   // codes are not words
-            referralCode.Field.textEdition.maxLength = 12;           // room for spaces or a dash between groups
-            referralCode.Submit = ApplyReferral;
-            referralApply = OnClick("referral-apply", ApplyReferral);
-            referralCode.Changed += () => referralApply.SetEnabled(referralCode.IsValid);
-            referralApply.SetEnabled(false);
-            OnClick("referral-skip", CloseReferral);
+            referralCode.Field.textEdition.keyboardType = TouchScreenKeyboardType.ASCIICapable;
+            referralCode.Field.textEdition.maxLength = ReferralRules.FieldMaxLength;
+            referralCode.Submit = Finish;
+            referralCode.Changed += CleanReferralCode;
 
             finish = OnClick("finish-button", Finish);
             KeyboardAvoider.Attach(scroll);
@@ -278,49 +277,42 @@ namespace SatsangSpark.UI.Screens
 
         // ---- Referral code (optional; the server decides, codes are never logged) ----
 
-        /// <summary>"Have a referral code?" only while the account may still apply one (offline / server error: hidden).</summary>
+        /// <summary>The optional code field only while the account may still apply one (offline / server error: hidden).</summary>
         async void LoadReferral()
         {
             ReferralView view = null;
             try { view = await App.Auth.GetReferral(); }
             catch (ApiException) { /* offline: a code can still be entered in Settings within the window */ }
             if (IsDestroyed) return;
-            Show(referralSection, ReferralRules.ShowsEnterRow(view));
+            referralOffered = ReferralRules.ShowsEnterRow(view);
+            Show(referralSection, referralOffered);
         }
 
-        void OpenReferral()
+        /// <summary>Upper case, letters and digits only, at most 8 (typed or pasted).</summary>
+        void CleanReferralCode()
         {
-            Show(referralToggle, false);
-            Show(referralEntry, true);
-            Motion.SlideUp(referralEntry);
-            SoftKeyboard.FocusIfShown(referralCode.Field);
+            var field = referralCode.Field;
+            var raw = field.value ?? "";
+            var clean = ReferralRules.CleanTyped(raw, field.cursorIndex, out int caret);
+            if (clean != raw) TextEditing.SetText(field, clean, caret);
         }
 
-        /// <summary>Skip: the code part closes again (Finish never needs it).</summary>
-        void CloseReferral()
+        /// <summary>A code was typed and not applied yet (the section is shown only while one may be applied).</summary>
+        bool ReferralPending =>
+            referralOffered && !referralApplied
+            && ReferralRules.Normalize(referralCode.Value).Length > 0;
+
+        /// <summary>
+        /// Finish with a typed code: POST /me/referral/apply first (POST /auth/register has no referral field). Applied
+        /// once only (a later Finish retry after a profile error does not send it again).
+        /// </summary>
+        async Task ApplyReferral()
         {
-            SoftKeyboard.Dismiss(Root);
+            var r = await App.Auth.ApplyReferral(ReferralRules.Normalize(referralCode.Value), App.InstallId);
+            referralApplied = true;
+            SetText(Q<Label>("referral-done-text"), "referral.success", (r?.applied?.sparks ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
             Show(referralEntry, false);
-            Show(referralToggle, true);
-        }
-
-        void ApplyReferral()
-        {
-            referralCode.Touch();
-            if (!referralCode.IsValid || IsSubmitting) return;
-            Submit(referralApply, async () =>
-            {
-                var r = await App.Auth.ApplyReferral(ReferralRules.Normalize(referralCode.Value), App.InstallId);
-                SetText(Q<Label>("referral-done-text"), "referral.success", (r?.applied?.sparks ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
-                SoftKeyboard.Dismiss(Root);
-                Show(referralEntry, false);
-                Show(referralDone, true);
-                Motion.Celebrate(referralDone);
-            }, e =>
-            {
-                referralCode.ShowServerError(ReferralRules.ErrorKey(e));
-                if (ReferralRules.ClosesTheOffer(e)) referralApply.SetEnabled(false);   // nothing more to enter: Skip remains
-            });
+            Show(referralDone, true);
         }
 
         // ---- Steps ----
@@ -336,19 +328,40 @@ namespace SatsangSpark.UI.Screens
         void Finish()
         {
             if (created || IsSubmitting || Step != SetupStep.Finish) return;
-            if (parent)
+            if (!parent)
+            {
+                if (needsUsername)
+                {
+                    if (!username.CanContinue) return;
+                    Answers.AcceptUsername(username.Value);
+                }
+                if (!Answers.ReadyToCreate) return;
+            }
+            bool withCode = ReferralPending;   // empty: Finish never waits for it
+            if (withCode)
+            {
+                referralCode.Touch();
+                if (!referralCode.IsValid) return;   // the format message shows under the field
+            }
+            if (parent && !withCode)
             {
                 FinishParent();
                 return;
             }
-            if (needsUsername)
-            {
-                if (!username.CanContinue) return;
-                Answers.AcceptUsername(username.Value);
-            }
-            if (!Answers.ReadyToCreate) return;
+            bool codeRefused = false;
             Submit(finish, async () =>
             {
+                if (withCode)
+                {
+                    codeRefused = true;
+                    await ApplyReferral();
+                    codeRefused = false;
+                }
+                if (parent)
+                {
+                    FinishParent();
+                    return;
+                }
                 var profile = await creator.Create(Answers.Mode);   // from Explore: imported too
                 created = true;
                 App.PendingUsername = null;
@@ -357,6 +370,12 @@ namespace SatsangSpark.UI.Screens
                 creator.Congratulate(profile);
             }, e =>
             {
+                if (codeRefused)
+                {
+                    // Invalid / own / expired code: shown under the field; Finish waits until it is fixed or cleared.
+                    referralCode.ShowServerError(ReferralRules.ErrorKey(e));
+                    return;
+                }
                 if (needsUsername) Answers.RejectUsername();   // typed here: checked again before the next try
                 creator.Failed(e, null);
             });

@@ -436,7 +436,8 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("Create Your Account", en["signup.account_title"]);
             Assert.AreEqual("Your Preferences", en["signup.preferences_title"]);
             Assert.AreEqual("Avatar & Finish", en["signup.finish_title"]);
-            Assert.AreEqual("Have a referral code?", en["signup.referral_question"]);
+            Assert.AreEqual("Referral code (optional)", en["signup.referral_optional"]);
+            Assert.AreEqual("રેફરલ કોડ (વૈકલ્પિક)", gu["signup.referral_optional"]);
             foreach (var key in en.Keys.Where(k => k.StartsWith("signup.")))
                 Assert.IsTrue(gu.ContainsKey(key) && gu[key].Any(c => c >= '઀' && c <= '૿'), key + " in Gujarati");
         }

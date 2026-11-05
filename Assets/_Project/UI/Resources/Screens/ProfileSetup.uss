@@ -90,10 +90,6 @@
 }
 
 /* Sign Up step 4: the optional referral code. */
-.profile-setup__referral-toggle {
-    align-self: center;
-}
-
 .profile-setup__referral-done {
     align-self: center;
 }

@@ -64,6 +64,33 @@ namespace SatsangSpark.Core
         public static string Normalize(string typed) =>
             new string((typed ?? "").ToUpperInvariant().Where(c => c != ' ' && c != '-' && !char.IsWhiteSpace(c)).ToArray());
 
+        /// <summary>Most characters the Sign Up field takes (phone test 5 Nov 2026; real codes have 6).</summary>
+        public const int FieldMaxLength = 8;
+
+        /// <summary>
+        /// The Sign Up field as it is typed: upper case, ASCII letters and digits only, at most
+        /// <see cref="FieldMaxLength"/>. <paramref name="caret"/> is moved by the characters removed before it.
+        /// </summary>
+        public static string CleanTyped(string typed, int caret, out int newCaret)
+        {
+            var text = typed ?? "";
+            var sb = new System.Text.StringBuilder(FieldMaxLength);
+            newCaret = 0;
+            for (int i = 0; i < text.Length && sb.Length < FieldMaxLength; i++)
+            {
+                char c = char.ToUpperInvariant(text[i]);
+                if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) continue;
+                sb.Append(c);
+                if (i < caret) newCaret = sb.Length;
+            }
+            if (caret >= text.Length) newCaret = sb.Length;
+            return sb.ToString();
+        }
+
+        /// <summary>The optional Sign Up field: empty is fine (Finish never needs it); anything typed must be a code.</summary>
+        public static string OptionalFieldError(string typed) =>
+            string.IsNullOrEmpty(Normalize(typed)) || IsWellFormed(typed) ? null : "referral.error.format";
+
         /// <summary>6 characters from the code alphabet (checked before anything is sent).</summary>
         public static bool IsWellFormed(string typed)
         {

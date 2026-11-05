@@ -136,14 +136,13 @@
                 <ui:Label text="#signup.parent_ready_text" class="body text-center text-secondary" />
             </ui:VisualElement>
 
-            <!-- Optional: shown only while the account may still apply a code (GET /me/referral canApply). -->
+            <!-- Optional (phone test 5 Nov 2026: always open, no toggle): shown only while the account may still apply a
+                 code (GET /me/referral canApply). A typed code is applied when Finish is tapped (POST /me/referral/apply);
+                 empty never blocks Finish. -->
             <ui:VisualElement name="referral-section" class="card form-card no-stagger" style="display: none;">
-                <ui:Button name="referral-toggle" text="#signup.referral_question" class="btn btn--link profile-setup__referral-toggle" />
-                <ui:VisualElement name="referral-entry" style="display: none;">
-                    <ui:TextField name="referral-code" label="#referral.field" placeholder-text="#referral.placeholder" class="input" />
+                <ui:VisualElement name="referral-entry">
+                    <ui:TextField name="referral-code" label="#signup.referral_optional" placeholder-text="#referral.placeholder" class="input" />
                     <ui:Label name="referral-code-error" class="input__error" />
-                    <ui:Button name="referral-apply" text="#referral.apply" class="btn btn--secondary" />
-                    <ui:Button name="referral-skip" text="#referral.skip" class="btn btn--text" />
                 </ui:VisualElement>
                 <ui:VisualElement name="referral-done" class="chip chip--sparks profile-setup__referral-done" style="display: none;">
                     <ui:VisualElement class="art art--spark chip__icon" />
