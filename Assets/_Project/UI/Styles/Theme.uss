@@ -758,21 +758,29 @@
     align-items: center;
     min-height: 48px;
     margin: var(--space-s) 0;
+    justify-content: space-between;
     padding: 0;
     border-width: 0;
     background-color: var(--color-transparent);
 }
 
-.switch-row__label {
+/* The label starts where field labels start (.input label: margin-left --space-xs) and the switch ends at the input
+   boxes' right edge. Without the explicit alignment the label inherits the Button's centred text (it fills the row,
+   so short labels floated towards the middle and long ones wrapped centred), and .body's bottom margin (it sat
+   higher than the switch). Two classes, so it beats .body. */
+.switch-row > .switch-row__label {
     flex-grow: 1;
     flex-shrink: 1;
-    margin-right: var(--space-m);
+    -unity-text-align: middle-left;
+    margin: 0 var(--space-m) 0 var(--space-xs);
+    padding: 0;
 }
 
 .switch {
     width: 52px;
     height: 32px;
     flex-shrink: 0;
+    margin: 0;
     padding: 3px;
     border-radius: 16px;
     background-color: var(--color-peach);

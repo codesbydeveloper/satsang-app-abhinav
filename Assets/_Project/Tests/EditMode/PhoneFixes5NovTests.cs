@@ -303,19 +303,30 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("name=\"child-language-link\" text=\"#settings.child_language_link\" class=\"btn btn--text settings__link\"", uxml);
         }
 
-        // ---- Part 8: Login "Remember me" left-aligned with the fields, switch on the right ----
+        // ---- Part 8: every switch row (Login Remember me, Register policy, About You 18+, Add child consent, UI preview):
+        //      label left-aligned with the fields, switch on the right. Shared rules in Theme.uss only. ----
 
         [Test]
-        public void RememberMe_LabelLeftLikeTheFields_SwitchRight()
+        public void SwitchRows_LabelLeftLikeTheFields_SwitchRight()
         {
-            var uss = Source("UI/Resources/Screens/Login.uss").Replace("\r\n", "\n");
-            var label = Rule(uss, ".login__remember > .switch-row__label");
+            var theme = Source("UI/Styles/Theme.uss").Replace("\r\n", "\n");
+            var label = Rule(theme, ".switch-row > .switch-row__label");
             StringAssert.Contains("-unity-text-align: middle-left;", label, "never the Button's centred text");
-            StringAssert.Contains("margin: 0 var(--space-m) 0 var(--space-xs);", label, "same left inset as the Email / Password labels");
-            StringAssert.Contains("margin-left: 0;", uss.Substring(uss.IndexOf(".unity-button.switch-row.login__remember,")));
-            var uxml = Source("UI/Resources/Screens/Login.uxml");
-            Assert.Less(uxml.IndexOf("switch-row__label", uxml.IndexOf("remember-me")), uxml.IndexOf("class=\"switch\"", uxml.IndexOf("remember-me")),
-                "label first, switch last (right)");
+            StringAssert.Contains("margin: 0 var(--space-m) 0 var(--space-xs);", label, "same left inset as the field labels");
+            var row = theme.Substring(theme.IndexOf(".unity-button.switch-row:hover:active {"));
+            row = row.Substring(0, row.IndexOf('}'));
+            StringAssert.Contains("margin: var(--space-s) 0;", row, "flush with the input boxes left and right");
+            StringAssert.Contains("justify-content: space-between;", row);
+            StringAssert.Contains("margin: 0;", Rule(theme, ".switch"));
+
+            StringAssert.DoesNotContain("switch-row__label", Source("UI/Resources/Screens/Login.uss"), "no per-screen copy");
+            foreach (var screen in new[] { "Login", "Register", "AboutYou", "AddChild", "UiPreview" })
+            {
+                var uxml = Source($"UI/Resources/Screens/{screen}.uxml");
+                int at = uxml.IndexOf("class=\"switch-row");
+                Assert.GreaterOrEqual(at, 0, screen);
+                Assert.Less(uxml.IndexOf("switch-row__label", at), uxml.IndexOf("class=\"switch\"", at), screen + ": label first, switch last (right)");
+            }
         }
     }
 }

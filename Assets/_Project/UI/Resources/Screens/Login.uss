@@ -10,26 +10,4 @@
 .login__remember {
     margin-top: var(--space-s);
 }
-
-/* The label starts where the field labels above start (Email, Password: margin-left --space-xs, Theme.uss .input
-   label) and the switch ends at the input boxes' right edge. Without this the label inherits the Button's centred
-   text (it fills the row, so "Remember me" floated towards the middle) and .body's bottom margin (it sat higher
-   than the switch). */
-.unity-button.switch-row.login__remember,
-.unity-button.switch-row.login__remember:hover,
-.unity-button.switch-row.login__remember:active {
-    padding: 0;
-    margin-left: 0;
-    margin-right: 0;
-    justify-content: space-between;
-}
-
-.login__remember > .switch-row__label {
-    -unity-text-align: middle-left;
-    margin: 0 var(--space-m) 0 var(--space-xs);
-    padding: 0;
-}
-
-.login__remember > .switch {
-    margin: 0;
-}
+/* Label / switch alignment: shared .switch-row rules in Theme.uss. */
