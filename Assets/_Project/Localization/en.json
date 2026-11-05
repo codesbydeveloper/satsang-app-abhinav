@@ -722,7 +722,7 @@
   "avatar.15": "Young Woman",
   "avatar.16": "Lady",
   "settings.content_language": "Content language",
-  "settings.child_content_language": "Content language for {0}",
+  "settings.content_language_for": "For {0}",
   "settings.child_language_note": "Each child's content language is set in Parent area → Edit child.",
   "settings.child_language_link": "Open Parent area",
   "edit_child.content_language": "Content language",

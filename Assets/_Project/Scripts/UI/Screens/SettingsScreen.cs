@@ -131,7 +131,10 @@ namespace SatsangSpark.UI.Screens
         {
             SetText(languageValue, Loc.Language == Loc.Gujarati ? "language.name_gu" : "language.name_en");
             var child = PlayingChild;
-            if (child != null) SetText(Q<Label>("content-language-title"), "settings.child_content_language", child.username);
+            // One line each (phone test 5 Nov 2026): "Content language" stays the title, the child's name is the hint below.
+            var hint = Q<Label>("content-language-hint");
+            hint.style.display = child != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (child != null) SetText(hint, "settings.content_language_for", child.username);
             SetText(contentLanguageValue, ParentAreaScreen.LanguageNameKey(child != null ? UserSettings.ContentLanguageOf(child) : App.Settings.ContentLanguage));
             var mode = App.Settings.Mode;
             SetText(pathValue, mode == null ? "settings.path_none" : HomeScreen.ModeNameKey(mode));

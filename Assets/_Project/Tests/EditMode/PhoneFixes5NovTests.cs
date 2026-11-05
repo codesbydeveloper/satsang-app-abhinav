@@ -77,5 +77,44 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("રેફરલ કોડ (વૈકલ્પિક)", LocFile("gu")["signup.referral_optional"]);
             Assert.AreEqual(8, ReferralRules.FieldMaxLength);
         }
+
+        // ---- Part 2: Settings rows never wrap ----
+
+        static string Rule(string uss, string selector)
+        {
+            int at = uss.IndexOf("\n" + selector + " {");
+            Assert.GreaterOrEqual(at, 0, selector);
+            return uss.Substring(at, uss.IndexOf('}', at) - at);
+        }
+
+        [Test]
+        public void SettingsRows_OneLine_ValueNeverWrapsOrShrinks()
+        {
+            var theme = Source("UI/Styles/Theme.uss").Replace("\r\n", "\n");
+            var value = Rule(theme, ".settings-row__value");
+            StringAssert.Contains("white-space: nowrap;", value);
+            StringAssert.Contains("flex-shrink: 0;", value);
+            StringAssert.Contains("min-width: var(--settings-value-min-width);", value);
+            foreach (var selector in new[] { ".settings-row__title", ".settings-row__hint" })
+            {
+                var rule = Rule(theme, selector);
+                StringAssert.Contains("white-space: nowrap;", rule, selector);
+                StringAssert.Contains("text-overflow: ellipsis;", rule, selector);
+                StringAssert.Contains("overflow: hidden;", rule, selector);
+            }
+        }
+
+        [Test]
+        public void SettingsRows_ChildContentLanguage_NameInTheHint()
+        {
+            var uxml = Source("UI/Resources/Screens/Settings.uxml");
+            StringAssert.Contains("name=\"content-language-title\" text=\"#settings.content_language\"", uxml);
+            StringAssert.Contains("name=\"content-language-hint\" class=\"settings-row__hint\"", uxml);
+            var code = Source("Scripts/UI/Screens/SettingsScreen.cs");
+            StringAssert.Contains("SetText(hint, \"settings.content_language_for\", child.username)", code);
+            StringAssert.DoesNotContain("settings.child_content_language", code);
+            Assert.AreEqual("For {0}", LocFile("en")["settings.content_language_for"]);
+            Assert.AreEqual("{0} માટે", LocFile("gu")["settings.content_language_for"]);
+        }
     }
 }

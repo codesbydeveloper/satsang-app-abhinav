@@ -70,6 +70,8 @@
     --radius-input: 14px;
     --button-height: 56px;
     --button-min-width: 120px;   /* a filled button never gets narrower (its text can never stack letter by letter) */
+    --settings-value-min-width: 64px;   /* a settings row's value ("English", "ગુજરાતી") never shrinks below this */
+    --settings-value-max-width: 50%;    /* a long value (a country) ends in "…" instead of squeezing the title */
     --card-padding: 20px;
     --space-xs: 4px;
     --space-s: 8px;
@@ -387,20 +389,53 @@
     border-bottom-width: 0;
 }
 
+/* Every row stays on one line (phone test 5 Nov 2026): the title ends in "…" if it must, the value never wraps or
+   shrinks below its minimum. A second line of detail goes into .settings-row__hint (inside .settings-row__text). */
 .settings-row__title {
     flex-grow: 1;
     flex-shrink: 1;
+    min-width: 0;
     font-size: var(--font-body);
     color: var(--color-text);
     -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.settings-row__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.settings-row__text > .settings-row__title {
+    flex-grow: 0;
+}
+
+.settings-row__hint {
+    min-width: 0;
+    font-size: var(--font-small);
+    color: var(--color-text-secondary);
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .settings-row__value {
-    flex-shrink: 1;
+    flex-shrink: 0;
+    min-width: var(--settings-value-min-width);
+    max-width: var(--settings-value-max-width);
     margin-left: var(--space-s);
     font-size: var(--font-small);
     color: var(--color-text-secondary);
     -unity-text-align: middle-right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* A small chevron drawn with two borders (like the date field's). */

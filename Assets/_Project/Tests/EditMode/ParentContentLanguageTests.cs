@@ -175,7 +175,7 @@ namespace SatsangSpark.Tests
             Assert.That(remember, Is.GreaterThan(open).And.LessThan(pin), "read before the PIN switches the session to the parent area");
             StringAssert.Contains("new SettingsScreen(playing)", settings);
             StringAssert.Contains("new ContentLanguageScreen(PlayingChild.id)", settings);
-            StringAssert.Contains("\"settings.child_content_language\", child.username", settings);
+            StringAssert.Contains("\"settings.content_language_for\", child.username", settings);
             StringAssert.Contains("OnClick(\"child-language-link\", OpenParentArea)", settings);
             StringAssert.Contains("new ParentAreaScreen()", settings);
 
@@ -190,7 +190,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("#settings.child_language_note", uxml);
             StringAssert.Contains("#settings.child_language_link", uxml);
             foreach (var lang in new[] { "en", "gu" })
-                StringAssert.Contains("{0}", LocFile(lang)["settings.child_content_language"], lang);
+                StringAssert.Contains("{0}", LocFile(lang)["settings.content_language_for"], lang);
             StringAssert.Contains("Parent area → Edit child", LocFile("en")["settings.child_language_note"]);
         }
 

@@ -24,3 +24,9 @@
     margin-top: var(--space-l);
     padding: 0 var(--space-m);
 }
+
+/* A list to pick from, not a settings row: a long country name wraps at spaces instead of ending in "…". */
+.country-row .settings-row__title {
+    white-space: normal;
+    text-overflow: clip;
+}

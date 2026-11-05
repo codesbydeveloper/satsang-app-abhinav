@@ -18,7 +18,10 @@
                 </ui:Button>
                 <!-- A parent who opened Settings while a child was playing: that child's Content language (PATCH /profiles/{id}). -->
                 <ui:Button name="content-language-row" class="settings-row">
-                    <ui:Label name="content-language-title" text="#settings.content_language" class="settings-row__title" />
+                    <ui:VisualElement class="settings-row__text">
+                        <ui:Label name="content-language-title" text="#settings.content_language" class="settings-row__title" />
+                        <ui:Label name="content-language-hint" class="settings-row__hint" style="display: none;" />
+                    </ui:VisualElement>
                     <ui:Label name="content-language-value" class="settings-row__value" />
                     <ui:VisualElement class="settings-row__chevron" />
                 </ui:Button>
