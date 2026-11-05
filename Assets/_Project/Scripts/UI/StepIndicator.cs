@@ -94,6 +94,7 @@ namespace SatsangSpark.UI
         public const string ArrowClass = "back-arrow";
         public const string LightClass = "back-arrow--light";
         public const string ScreenClass = "screen--has-back";
+        public const string HeaderClass = "brand-header--has-back";   // the header keeps a top row free for the arrow
         public const int RepeatGuardMs = 450;
 
         public static void AttachTo(VisualElement root, Action onTap)
@@ -106,7 +107,11 @@ namespace SatsangSpark.UI
                 root.Add(Create(onTap, light: Brand.IsNavy(root)));
                 return;
             }
-            foreach (var header in headers) header.Add(Create(onTap, light: true));
+            foreach (var header in headers)
+            {
+                header.AddToClassList(HeaderClass);   // its own row: the title never sits under the arrow
+                header.Add(Create(onTap, light: true));
+            }
         }
 
         static Button Create(Action onTap, bool light)

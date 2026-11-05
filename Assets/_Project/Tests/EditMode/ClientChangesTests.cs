@@ -489,6 +489,7 @@ namespace SatsangSpark.Tests
                 Assert.IsNotNull(arrow, "one per step header");
                 Assert.IsTrue(arrow.ClassListContains(BackArrow.LightClass), "light on navy");
                 Assert.IsFalse(arrow.focusable, "never steals the keyboard focus");
+                Assert.IsTrue(header.ClassListContains(BackArrow.HeaderClass), "the header keeps a row free for the arrow");
             }
 
             var plain = new VisualElement();

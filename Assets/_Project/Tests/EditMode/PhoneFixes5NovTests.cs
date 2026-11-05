@@ -239,6 +239,28 @@ namespace SatsangSpark.Tests
             CollectionAssert.IsEmpty(missing, "a missing glyph shows as a box / \"�\" (no fallback has it)");
         }
 
+        // ---- Part 5: the header back arrow has its own row ----
+
+        [Test]
+        public void HeaderBackArrow_OwnRow_TitleNeverUnderIt()
+        {
+            var theme = Source("UI/Styles/Theme.uss").Replace("\r\n", "\n");
+            StringAssert.Contains("padding-top: var(--header-back-row);", Rule(theme, ".brand-header.brand-header--has-back"));
+            StringAssert.Contains("margin-top: 0;", Rule(theme, ".brand-header.brand-header--has-back > .step-progress"));
+            int row = int.Parse(System.Text.RegularExpressions.Regex.Match(theme, @"--header-back-row:\s*(\d+)px").Groups[1].Value);
+            Assert.GreaterOrEqual(row, 4 + 44 + 8, "arrow top inset + 44 dp tap area + air");
+            var arrow = Rule(theme, ".unity-button.back-arrow:hover:focus");
+            StringAssert.Contains("width: 44px", arrow);
+            StringAssert.Contains("height: 44px", arrow);
+
+            var screen = new UnityEngine.UIElements.VisualElement();
+            var header = new UnityEngine.UIElements.VisualElement();
+            header.AddToClassList("brand-header");
+            screen.Add(header);
+            UI.BackArrow.AttachTo(screen, () => { });
+            Assert.IsTrue(header.ClassListContains(UI.BackArrow.HeaderClass));
+        }
+
         [Test]
         public void ChildLanguageNote_PlainText_LinkIsAnOrangeTextButton()
         {

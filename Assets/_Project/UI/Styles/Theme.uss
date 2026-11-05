@@ -78,6 +78,7 @@
     --space-m: 16px;
     --space-l: 24px;
     --space-xl: 40px;
+    --header-back-row: 56px;                          /* a navy header with a back arrow: its own top row (4 + 44 dp + 8) */
     --step-progress-top: 28px;                         /* step dots below the back arrow row (4 + 44 dp, minus the card padding) */
     --content-max-width: 520px;        /* portrait first; tablets and landscape keep a centred column */
 
@@ -2307,6 +2308,16 @@
 .back-arrow__icon {
     width: 24px;
     height: 24px;
+}
+
+/* A navy header with the back arrow (phone test 5 Nov 2026): the arrow has its own row at the top, so the title (or the
+   step dots) always start below it and never touch it, also in Gujarati and on narrow phones. */
+.brand-header.brand-header--has-back {
+    padding-top: var(--header-back-row);
+}
+
+.brand-header.brand-header--has-back > .step-progress {
+    margin-top: 0;
 }
 
 /* Screens without a navy header: the content starts below the arrow (44 dp + a little air). */
