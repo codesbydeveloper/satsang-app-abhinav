@@ -71,6 +71,54 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(4, AvatarPicker.Columns(360f), "4 columns on phones");
         }
 
+        // ---- Part 1b: one-line names, bigger avatars ----
+
+        [Test]
+        public void NamePill_OneLine_NeverWraps_InUss()
+        {
+            var pill = Rule(Source("UI/Styles/Theme.uss"), ".avatar-tile__name");
+            StringAssert.Contains("white-space: nowrap", pill);
+            StringAssert.Contains("font-size: 10px", pill, "matches AvatarPicker.NameFontSize");
+            StringAssert.Contains("padding: 2px 6px", pill, "matches AvatarPicker.PillChrome");
+            StringAssert.DoesNotContain("max-width", pill, "the pill may be wider than the circle");
+            StringAssert.DoesNotContain("ellipsis", pill, "never cut");
+            Assert.AreEqual(10f, AvatarPicker.NameFontSize);
+            Assert.AreEqual(2f * (6f + 1f), AvatarPicker.PillChrome);
+        }
+
+        [Test]
+        public void NamePill_Fits_AtBaseSize_EvenALittleWiderThanTheCircle()
+        {
+            float tile = 72f;
+            Assert.AreEqual(AvatarPicker.NameFontSize, AvatarPicker.NameFontFor(40f, tile), "short name: base size");
+            float widest = tile + AvatarPicker.PillOverhang - AvatarPicker.PillChrome;
+            Assert.AreEqual(AvatarPicker.NameFontSize, AvatarPicker.NameFontFor(widest, tile), "overhangs the circle, still fits");
+        }
+
+        [Test]
+        public void NamePill_TooWide_ShrinksALittle_NeverBelow72Percent()
+        {
+            float tile = 80f;   // "Young Woman" ≈ 80 px at 10 px on a narrow phone: 8.5 px
+            float size = AvatarPicker.NameFontFor(80f, tile);
+            Assert.Less(size, AvatarPicker.NameFontSize);
+            Assert.AreEqual(8.5f, size, 0.01f);
+            Assert.LessOrEqual(80f * size / AvatarPicker.NameFontSize, tile + AvatarPicker.PillOverhang - AvatarPicker.PillChrome + 0.01f, "now fits");
+            float floor = Mathf.Floor(AvatarPicker.NameFontSize * TextFit.MinScale * 2f) / 2f;   // TextFit: half-px steps
+            Assert.AreEqual(floor, AvatarPicker.NameFontFor(500f, tile), 0.01f, "a little smaller, never tiny");
+        }
+
+        [TestCase(296f)]   // 360 px phone
+        [TestCase(366f)]   // 412 px phone
+        public void Grid_PhonePortrait_FourBigCircles_SmallEvenGaps(float width)
+        {
+            Assert.AreEqual(4, AvatarPicker.Columns(width));
+            Assert.LessOrEqual(AvatarPicker.Gap, 6f, "small gaps");
+            float tile = AvatarPicker.TileWidth(width, 4);
+            Assert.AreEqual(width, tile * 4 + AvatarPicker.Gap * 3, 0.01f, "the row fills the panel");
+            Assert.Greater(tile, width * 0.23f, "each circle close to a quarter of the panel");
+            StringAssert.Contains("padding: 12px 8px", Rule(Source("UI/Styles/Theme.uss"), ".card.avatar-card"), "slim panel edges");
+        }
+
         [Test]
         public void Import_Avatars_512_NoMipmaps_AlphaKept()
         {

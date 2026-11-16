@@ -1292,6 +1292,7 @@
    card, each avatar a round framed picture with a navy name pill under it; selected = orange ring + glow + check. */
 .card.avatar-card {
     background-color: var(--color-cream);
+    padding: 12px 8px;                            /* slim edges: the 4 circles fill the panel width like the reference */
 }
 
 .avatar-grid {
@@ -1311,6 +1312,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
+    overflow: visible;                            /* the one-line name pill may be a little wider than the tile */
     transition-property: scale;
     transition-duration: var(--motion-press);
     transition-timing-function: ease-out-cubic;
@@ -1361,21 +1363,25 @@
 }
 
 /* The avatar's name: a navy pill with a thin gold edge, tucked over the bottom of the circle like the client's
-   reference (16 Nov 2026); wraps at the space for two-word names, never mid-word. */
+   reference (16 Nov 2026). Always ONE line ("Young Woman", "Gentleman"): no wrapping, no clipping; the pill is as
+   wide as its text and may be a little wider than the circle. If it would still not fit, AvatarPicker shrinks the
+   font a little (AvatarPicker.NameFontSize = 10, PillChrome = 2 × (6 + 1)). */
 .avatar-tile__name {
     margin: -10px 0 0 0;
-    padding: 2px var(--space-s);
+    padding: 2px 6px;
     min-width: 80%;
-    max-width: 100%;
+    flex-shrink: 0;
     border-radius: 10px;
     border-width: 1px;
     border-color: var(--color-avatar-gold);
     background-color: var(--color-navy);
     color: var(--color-on-navy);
-    font-size: 11px;
+    font-size: 10px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     -unity-text-align: middle-center;
-    white-space: normal;
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
 }
 
 /* Live username check (UsernameField): a status line under the field. */

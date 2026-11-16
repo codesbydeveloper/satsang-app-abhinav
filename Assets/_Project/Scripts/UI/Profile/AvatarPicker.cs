@@ -8,8 +8,9 @@ namespace SatsangSpark.UI
 {
     /// <summary>
     /// Grid of the avatars from GET /avatars (client mockup, 3 Nov 2026): 4 per row on phones, 6 on tablets / landscape
-    /// (from the real width), on a cream card (.avatar-card). Each tile: the round framed artwork, then a navy pill with
-    /// the avatar's name (Loc "avatar.&lt;id&gt;", follows the app language). Exactly one can be selected: an orange
+    /// (from the real width), on a cream card (.avatar-card); small even gaps so the circles fill the panel. Each tile:
+    /// the round framed artwork, then a navy pill with the avatar's name (Loc "avatar.&lt;id&gt;", follows the app
+    /// language), always on one line: the font shrinks a little if a name would not fit. Exactly one can be selected: an orange
     /// ring + orange glow + a check that blooms in. No tile box or shadow behind the artwork (it has its own gold ring).
     /// Used by Sign Up step 4, Explore setup, Add child and Edit child.
     /// UXML: an empty &lt;ui:VisualElement name="…" class="avatar-grid" /&gt; inside a .card.avatar-card.
@@ -22,7 +23,15 @@ namespace SatsangSpark.UI
         public const string RingClass = "avatar-tile__ring";
         public const string NameClass = "avatar-tile__name";
         public const float WideMinWidth = 440f;   // same breakpoint as the choice-card tiles
-        public const float Gap = 8f;
+        public const float Gap = 6f;              // small even gaps: the circles fill the cream panel (16 Nov 2026)
+        public const float RowGap = 12f;          // under each name pill, before the next row of circles
+
+        /// <summary>Name pill font (USS .avatar-tile__name): one line, never wrapped or cut; shrinks to fit if needed.</summary>
+        public const float NameFontSize = 10f;
+        /// <summary>The pill's horizontal padding + border (USS: 6 px + 1 px on each side).</summary>
+        public const float PillChrome = 14f;
+        /// <summary>How much wider than the circle a pill may be (shared with its neighbour's gap, 1 px each side kept clear).</summary>
+        public const float PillOverhang = Gap - 2f;
 
         readonly VisualElement grid;
         readonly Dictionary<int, Button> tiles = new Dictionary<int, Button>();
@@ -38,6 +47,14 @@ namespace SatsangSpark.UI
 
         /// <summary>Tile width so that <paramref name="columns"/> tiles and their gaps fill the row.</summary>
         public static float TileWidth(float width, int columns) => Math.Max(0f, (width - Gap * (columns - 1)) / columns);
+
+        /// <summary>
+        /// Font size for a name that is <paramref name="textWidthAtBase"/> px wide at <see cref="NameFontSize"/>, on a
+        /// tile <paramref name="tileWidth"/> px wide: the base size when the one-line pill fits (it may overhang the
+        /// circle by <see cref="PillOverhang"/>), otherwise a little smaller (TextFit: down to 72 %). Never wraps.
+        /// </summary>
+        public static float NameFontFor(float textWidthAtBase, float tileWidth) =>
+            TextFit.TargetSize(NameFontSize, textWidthAtBase, tileWidth + PillOverhang - PillChrome);
 
         public AvatarPicker(VisualElement grid)
         {
@@ -107,7 +124,31 @@ namespace SatsangSpark.UI
 
         void RefreshNames()
         {
-            foreach (var pair in names) pair.Value.text = NameOf(pair.Key);
+            foreach (var pair in names)
+            {
+                pair.Value.text = NameOf(pair.Key);
+                pair.Value.style.fontSize = StyleKeyword.Null;   // new text: start again from the base size
+            }
+            grid.schedule.Execute(FitNames).ExecuteLater(16);
+        }
+
+        /// <summary>Every name on one line inside its pill: shrink the font a little where the pill would not fit.</summary>
+        void FitNames()
+        {
+            if (grid.panel == null || order.Count == 0) return;
+            float tile = order[0].resolvedStyle.width;
+            if (float.IsNaN(tile) || tile <= 0) return;
+            foreach (var label in names.Values)
+            {
+                if (string.IsNullOrEmpty(label.text)) continue;
+                float current = label.resolvedStyle.fontSize;
+                if (current <= 0) continue;
+                float measured = label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+                if (measured <= 0) continue;
+                float target = NameFontFor(measured * NameFontSize / current, tile);
+                if (Math.Abs(target - NameFontSize) < 0.01f) label.style.fontSize = StyleKeyword.Null;
+                else if (Math.Abs(target - current) >= 0.01f) label.style.fontSize = target;
+            }
         }
 
         void Refresh()
@@ -129,9 +170,10 @@ namespace SatsangSpark.UI
                 ring.style.width = size;
                 ring.style.height = size;
                 tile.style.marginRight = (i % columns) == columns - 1 ? 0 : Gap;
-                tile.style.marginBottom = Gap;
+                tile.style.marginBottom = RowGap;
                 i++;
             }
+            grid.schedule.Execute(FitNames).ExecuteLater(0);   // after the new tile width is applied
         }
     }
 }
