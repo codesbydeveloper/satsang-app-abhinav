@@ -2,3 +2,66 @@
     color: var(--color-success);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
 }
+
+/* Gujarati and long emails (16 Nov 2026): every text wraps (at spaces, and in the email after "@" / before ".",
+   LineBreaks.Email), never cut; the last short word is kept with the one before it (LineBreaks.NoWidow). */
+.verify__title,
+.verify__sent-to,
+.verify__resend,
+.verify__change-email {
+    white-space: normal;
+    overflow: visible;
+    flex-shrink: 0;
+    max-width: 100%;
+}
+
+.verify__sent-to {
+    margin-left: var(--space-s);
+    margin-right: var(--space-s);
+}
+
+/* The area under the code boxes; "verifying" covers it while the code is checked. */
+.verify__below {
+    align-self: stretch;
+}
+
+/* While verifying: the texts under the boxes are hidden (they keep their place, so nothing jumps) and the Spark +
+   "Loading…" sit centred at the top of that area, on their own: no text under them. */
+.verify__below--busy > .form__error,
+.verify__below--busy > .form__message,
+.verify__below--busy > .verify__resend,
+.verify__below--busy > .verify__change-email {
+    visibility: hidden;
+}
+
+.verify__verifying {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-s) 0;
+}
+
+.spark-loader.verify__loader {
+    width: 40px;
+    height: 40px;
+    margin-right: var(--space-s);
+}
+
+.verify__loader > .spark-loader__halo {
+    width: 40px;
+    height: 40px;
+}
+
+.verify__loader > .spark-loader__art {
+    width: 28px;
+    height: 28px;
+}
+
+.verify__verifying-text {
+    margin: 0;
+    flex-shrink: 1;
+}

@@ -22,6 +22,7 @@ namespace SatsangSpark.UI.Screens
         CodeInput code;
         Label message, codeError;
         Button resend;
+        VisualElement below, verifyingRow;
         int secondsLeft;
         IVisualElementScheduledItem countdown;
         bool done, verifying, leavePromptOpen;
@@ -47,14 +48,21 @@ namespace SatsangSpark.UI.Screens
         protected override void OnCreate()
         {
             if (flow.HasValue) AddProgress(flow.Value, SignupStep.Account);
-            SetText(Q<Label>("sent-to"), "verify.sent_to", email);
+            // Clean wrapping in English and Gujarati, also with a long email (client, 16 Nov 2026).
+            SetTextNoWidow(Q<Label>("title"), "verify.title");
+            SetTextNoWidow(Q<Label>("sent-to"), "verify.sent_to", LineBreaks.Email(email));
             code = new CodeInput(Root, "code");
             code.Completed += Verify;
             code.Changed += () => ShowCodeError(null);
             codeError = Q<Label>("code-error");
             message = Q<Label>("message");
+            below = Q<VisualElement>("below");
+            verifyingRow = Q<VisualElement>("verifying");
             resend = OnClick("resend-button", Resend);
-            OnClick("change-email-button", () => App.Screens.PopWithoutAsking(this));   // back to Register / Login, no prompt
+            var changeEmail = OnClick("change-email-button", () => App.Screens.PopWithoutAsking(this));   // back to Register / Login, no prompt
+            SetTextNoWidow(changeEmail, "verify.change_email");
+            // With the keyboard open, the boxes, the resend text and "Change email" all stay above it.
+            KeyboardAvoider.Attach(Q<ScrollView>("scroll"), changeEmail);
             StartCountdown();
         }
 
@@ -62,7 +70,11 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnDestroy() => countdown?.Pause();
 
-        /// <summary>Sent automatically when the 6th digit is entered (no button, so the loading overlay shows instead).</summary>
+        /// <summary>
+        /// Sent automatically when the 6th digit is entered (typed or pasted). No button and no screen-wide loading
+        /// overlay: its see-through "Loading…" lay over "Resend code in 39 s" (client, 16 Nov 2026). Instead the Spark
+        /// and "Loading…" take the place of the texts under the boxes (<see cref="ShowVerifying"/>).
+        /// </summary>
         async void Verify(string value)
         {
             if (done || verifying) return;
@@ -70,7 +82,9 @@ namespace SatsangSpark.UI.Screens
             try
             {
                 AuthResponse session;
-                using (App.Shell.Loading()) session = await App.Auth.VerifyEmail(email, value, remember);
+                ShowVerifying(true);
+                try { session = await App.Auth.VerifyEmail(email, value, remember); }
+                finally { if (!IsDestroyed) ShowVerifying(false); }
                 done = true;
                 SetText(message, "verify.success");
                 message.style.display = DisplayStyle.Flex;
@@ -109,6 +123,15 @@ namespace SatsangSpark.UI.Screens
             else app.ShowSignedInStart();
         }
 
+        /// <summary>While the code is checked: Spark + "Loading…" under the boxes, the texts there hidden, no typing.</summary>
+        void ShowVerifying(bool busy)
+        {
+            below.EnableInClassList("verify__below--busy", busy);
+            verifyingRow.style.display = busy ? DisplayStyle.Flex : DisplayStyle.None;
+            resend.pickingMode = busy ? PickingMode.Ignore : PickingMode.Position;
+            code.SetBusy(busy);
+        }
+
         void ShowCodeError(string key)
         {
             code.SetError(key != null);
@@ -145,8 +168,8 @@ namespace SatsangSpark.UI.Screens
 
         void UpdateResend()
         {
-            if (secondsLeft > 0) SetText(resend, "verify.resend_in", secondsLeft);
-            else SetText(resend, "verify.resend");
+            if (secondsLeft > 0) SetTextNoWidow(resend, "verify.resend_in", secondsLeft);
+            else SetTextNoWidow(resend, "verify.resend");
             resend.SetEnabled(secondsLeft == 0);
         }
 
@@ -154,7 +177,7 @@ namespace SatsangSpark.UI.Screens
         public override bool OnBack()
         {
             if (done) return true;
-            if (leavePromptOpen) return true;
+            if (leavePromptOpen || verifying) return true;   // not while the code is checked
             AskToLeave();
             return true;
         }

@@ -253,13 +253,32 @@ namespace SatsangSpark.UI
     }
 
     /// <summary>
-    /// Six code boxes over one invisible numeric TextField: typing fills the boxes one after another, paste works
-    /// ("123456", "123 456", "Code: 123456"), Backspace goes back. Raises <see cref="Completed"/> when 6 digits are in.
-    /// UXML: &lt;ui:VisualElement name="code" class="code-input"&gt; with six .code-box Labels and a TextField
-    /// class="code-input__field".
+    /// Six code boxes over one invisible numeric TextField: typing fills the boxes one after another, Backspace goes
+    /// back. Paste (16 Nov 2026): a long press on any box (TextEditMenu → <see cref="Paste"/>), the keyboard's
+    /// clipboard suggestion or a code suggestion: the code is taken out of the text ("Your code is 573049"), fills
+    /// the boxes from the first one and is sent like typing the 6th digit. Raises <see cref="Completed"/> when 6
+    /// digits are in. UXML: &lt;ui:VisualElement name="code" class="code-input"&gt; with six .code-box Labels and a
+    /// TextField class="code-input__field".
     /// </summary>
     public sealed class CodeInput
     {
+        public const string FieldClass = "code-input__field";
+        public const int PasteMaxLength = 256;   // a whole pasted email/SMS line still reaches the code in it
+
+        /// <summary>
+        /// The long-press Paste in a code field: the boxes get the code in <paramref name="pasted"/> (from the first
+        /// box, whatever was typed before). False for other fields (they paste at the cursor as usual).
+        /// </summary>
+        public static bool Paste(TextField field, string pasted)
+        {
+            if (field == null || !field.ClassListContains(FieldClass)) return false;
+            var code = AuthValidation.ExtractCode(pasted);
+            if (code.Length == 0) return true;   // nothing to paste: no digits
+            field.value = code;   // change event: boxes, Changed, auto-submit at 6 digits
+            TextEditing.MoveToEnd(field);
+            return true;
+        }
+
         public VisualElement Root { get; }
         readonly TextField field;
         readonly List<Label> boxes = new List<Label>();
@@ -271,17 +290,25 @@ namespace SatsangSpark.UI
             Root = root.Q(name) ?? throw new InvalidOperationException($"Code input '{name}' not found.");
             field = Root.Q<TextField>(className: "code-input__field");
             Root.Query<Label>(className: "code-box").ForEach(boxes.Add);
+            field.AddToClassList(FieldClass);
             SoftKeyboard.Configure(field);
-            field.textEdition.keyboardType = TouchScreenKeyboardType.NumberPad;
-            field.textEdition.maxLength = 32;   // room for a pasted sentence; cleaned to 6 digits
+            // Numeric keys; on iOS the keyboard also offers the code from Mail/Messages (Unity's one-time-code type).
+            // UI Toolkit has no way to set Android's autofill hint, so Android gets the numeric keyboard + paste.
+            field.textEdition.keyboardType = TouchScreenKeyboardType.OneTimeCode;
+            field.textEdition.maxLength = PasteMaxLength;   // room for a whole pasted message; cleaned to 6 digits
             field.textEdition.autoCorrection = false;
             field.RegisterValueChangedCallback(e =>
             {
-                var clean = AuthValidation.CleanCode(e.newValue);
-                if (clean != e.newValue) field.SetValueWithoutNotify(clean);
+                // Paste ("Your code is 573049"), the keyboard's clipboard suggestion or typing: see CodeAfterEdit.
+                var clean = AuthValidation.CodeAfterEdit(e.previousValue, e.newValue);
+                if (clean != e.newValue)
+                {
+                    field.SetValueWithoutNotify(clean);
+                    TextEditing.MoveToEnd(field);   // cursor after the last digit, on screen and on the keyboard
+                }
                 Render();
                 Changed?.Invoke();
-                if (clean.Length == AuthValidation.CodeLength) Completed?.Invoke(clean);
+                if (clean.Length == AuthValidation.CodeLength) Completed?.Invoke(clean);   // auto-submit
             });
             field.RegisterCallback<FocusInEvent>(_ => Render());
             field.RegisterCallback<FocusOutEvent>(_ => Render());
@@ -298,6 +325,9 @@ namespace SatsangSpark.UI
         }
 
         public void SetError(bool error) => Root.EnableInClassList("code-input--error", error);
+
+        /// <summary>While the code is being checked: no typing or pasting (the keyboard stays where it is).</summary>
+        public void SetBusy(bool busy) => field.isReadOnly = busy;
 
         void Render()
         {
@@ -405,7 +435,9 @@ namespace SatsangSpark.UI
         const float FallbackKeyboardShare = 0.42f;   // when the OS does not report the keyboard height
         const float Margin = 16f;                    // space kept above and below the field
 
-        public static void Attach(ScrollView scroll)
+        /// <param name="keepInView">Optional: the last element that must stay visible above the keyboard together with
+        /// the focused field (Verify email: the code boxes, the resend text and "Change email" below them).</param>
+        public static void Attach(ScrollView scroll, VisualElement keepInView = null)
         {
             var content = scroll.contentContainer;
             IVisualElementScheduledItem release = null;
@@ -418,7 +450,7 @@ namespace SatsangSpark.UI
                 release?.Pause();
                 scroll.AddToClassList(OpenClass);
                 // Wait for the keyboard to open (it animates in), then make room and scroll.
-                scroll.schedule.Execute(() => Reveal(scroll, content, field)).ExecuteLater(250);
+                scroll.schedule.Execute(() => Reveal(scroll, content, field, keepInView)).ExecuteLater(250);
             }, TrickleDown.TrickleDown);
 
             scroll.RegisterCallback<FocusOutEvent>(_ =>
@@ -433,7 +465,7 @@ namespace SatsangSpark.UI
             }, TrickleDown.TrickleDown);
         }
 
-        static void Reveal(ScrollView scroll, VisualElement content, TextField field)
+        static void Reveal(ScrollView scroll, VisualElement content, TextField field, VisualElement keepInView)
         {
             var panelRoot = scroll.panel?.visualTree;
             if (panelRoot == null || field.panel == null) return;
@@ -451,6 +483,8 @@ namespace SatsangSpark.UI
                 var error = field.parent?.Q<Label>(field.name + "-error");   // keep a shown error line in view too
                 if (error != null && error.resolvedStyle.display == DisplayStyle.Flex)
                     bottom = Mathf.Max(bottom, error.ChangeCoordinatesTo(content, Vector2.zero).y + error.layout.height);
+                if (keepInView != null && keepInView.panel != null && keepInView.resolvedStyle.display == DisplayStyle.Flex)
+                    bottom = Mathf.Max(bottom, keepInView.ChangeCoordinatesTo(content, Vector2.zero).y + keepInView.layout.height);
                 scroll.scrollOffset = new Vector2(0, ScrollTarget(scroll.scrollOffset.y, top, bottom, visible, Margin));
             });
         }

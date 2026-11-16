@@ -586,7 +586,9 @@ namespace SatsangSpark.UI
                 var field = owner;
                 Hide();
                 var text = TextEditRules.CleanPaste(GUIUtility.systemCopyBuffer);
-                if (text.Length > 0) TextEditing.ReplaceSelection(field, text);
+                if (field == null || text.Length == 0) return;
+                if (CodeInput.Paste(field, text)) return;   // code boxes: the code from the text, from the first box
+                TextEditing.ReplaceSelection(field, text);
             });
             ShadowLayer.Attach(menu);
             root.Add(menu);

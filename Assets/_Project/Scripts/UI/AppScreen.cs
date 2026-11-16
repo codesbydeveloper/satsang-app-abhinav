@@ -194,5 +194,9 @@ namespace SatsangSpark.UI
 
         /// <summary>Localized text set from code; kept up to date when the language changes.</summary>
         protected void SetText(TextElement element, string key, params object[] args) => loc.Set(element, key, args);
+
+        /// <summary>Like <see cref="SetText"/>, but a short last word never stands alone on the last line (LineBreaks).</summary>
+        protected void SetTextNoWidow(TextElement element, string key, params object[] args) =>
+            loc.Set(element, LineBreaks.NoWidow, key, args);
     }
 }

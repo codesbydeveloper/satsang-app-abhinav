@@ -22,7 +22,7 @@
     --color-error-pressed: #C95A4B;    /* danger buttons while pressed */
     --color-on-primary: #FFFFFF;
     --color-scrim: rgba(11, 23, 51, 0.55);
-    --color-scrim-light: rgba(247, 248, 252, 0.86);
+    --color-scrim-light: rgba(247, 248, 252, 0.97);   /* loading: hides the text under "Loading…" (no overlap, 16 Nov 2026) */
     --color-transparent: rgba(0, 0, 0, 0);
     --color-text-selection: rgba(244, 123, 32, 0.28);   /* selected text in fields: soft saffron, not desktop blue */
 

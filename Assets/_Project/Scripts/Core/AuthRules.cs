@@ -81,7 +81,55 @@ namespace SatsangSpark.Core
 
         /// <summary>Only digits, at most 6 (the code boxes accept typing and pasting "123 456" or "Code: 123456").</summary>
         public static string CleanCode(string text) =>
-            new string((text ?? "").Where(char.IsDigit).Take(CodeLength).ToArray());
+            new string(Digits(text).Take(CodeLength).ToArray());
+
+        /// <summary>The digits of <paramref name="text"/> as 0–9 (Gujarati ૦–૯ and other scripts' digits too); the rest is ignored.</summary>
+        static System.Collections.Generic.IEnumerable<char> Digits(string text) =>
+            (text ?? "").Where(char.IsDigit).Select(c => (char)('0' + (int)char.GetNumericValue(c)));
+
+        static readonly Regex SixDigitRun = new Regex(@"(?<!\d)\d{6}(?!\d)");
+
+        /// <summary>
+        /// The code in pasted text (16 Nov 2026), e.g. "Your code is 573049" → "573049": a run of exactly 6 digits
+        /// wins (so "On 12/11 your code is 573049" is not read as "121157"); otherwise its digits, at most 6, which
+        /// fill the boxes from the first one. Non-digits are ignored.
+        /// </summary>
+        public static string ExtractCode(string pasted)
+        {
+            var ascii = new string((pasted ?? "").Select(c => char.IsDigit(c) ? (char)('0' + (int)char.GetNumericValue(c)) : c).ToArray());
+            var run = SixDigitRun.Match(ascii);
+            return run.Success ? run.Value : CleanCode(ascii);
+        }
+
+        /// <summary>
+        /// What one edit put into the field: the text between the part both values start with and the part they end
+        /// with ("12" → "12Your code is 573049" gives "Your code is 573049"). One typed digit gives one character.
+        /// </summary>
+        public static string InsertedText(string before, string after)
+        {
+            before ??= "";
+            after ??= "";
+            int prefix = 0;
+            while (prefix < before.Length && prefix < after.Length && before[prefix] == after[prefix]) prefix++;
+            int suffix = 0;
+            while (suffix < before.Length - prefix && suffix < after.Length - prefix &&
+                   before[before.Length - 1 - suffix] == after[after.Length - 1 - suffix]) suffix++;
+            return after.Substring(prefix, after.Length - prefix - suffix);
+        }
+
+        /// <summary>
+        /// The six boxes after an edit. A paste (the long-press Paste, the keyboard's clipboard suggestion, an SMS/mail
+        /// code suggestion: more than one character at once with a full code or any non-digit) replaces the boxes with
+        /// the pasted code from the first box; typing (one digit, or a few digits at once) just adds digits.
+        /// </summary>
+        public static string CodeAfterEdit(string before, string after)
+        {
+            var inserted = InsertedText(before, after);
+            if (inserted.Length > 1 && inserted.Any(char.IsDigit) &&
+                (!inserted.All(char.IsDigit) || inserted.Count(char.IsDigit) >= CodeLength))
+                return ExtractCode(inserted);
+            return CleanCode(after);
+        }
 
         /// <summary>
         /// Parent: "I am 18 or older" required. Independent ("adult" in the API): no 18+ switch, but the date of birth
