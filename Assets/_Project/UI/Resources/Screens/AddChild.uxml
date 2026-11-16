@@ -72,24 +72,31 @@
 
             <ui:Label text="#add_child.path_title" class="section-label" />
             <ui:Label text="#mode.subtitle" class="small text-secondary profile-setup__hint" />
-            <ui:VisualElement class="choice-list">
-                <ui:Button name="choice-sanatan" class="choice-card">
-                    <ui:VisualElement class="art art--sanatan choice-card__icon" />
-                    <ui:VisualElement class="choice-card__text">
-                        <ui:Label text="#mode.sanatan" class="choice-card__title" />
-                        <ui:Label text="#mode.sanatan_desc" class="choice-card__hint" />
+            <!-- Path cards (client references, 16 Nov 2026): the same markup on every screen; looks: Theme.uss .path-card, art: PathArt. -->
+            <ui:VisualElement class="path-list">
+                <ui:Button name="choice-sanatan" class="choice-card path-card path-card--sanatan">
+                    <ui:VisualElement class="path-card__waves" />
+                    <ui:VisualElement class="path-icon path-icon--sanatan path-card__icon" />
+                    <ui:VisualElement class="path-card__divider" />
+                    <ui:VisualElement class="choice-card__text path-card__text">
+                        <ui:Label text="#mode.sanatan" class="choice-card__title path-card__title" />
+                        <ui:Label text="#mode.sanatan_line2" class="path-card__line2" />
+                        <ui:Label text="#mode.sanatan_line3" class="path-card__line3" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="choice-card__radio">
+                    <ui:VisualElement class="choice-card__radio path-card__tick">
                         <ui:VisualElement class="art art--check choice-card__check" />
                     </ui:VisualElement>
                 </ui:Button>
-                <ui:Button name="choice-satsang" class="choice-card">
-                    <ui:VisualElement class="art art--satsang choice-card__icon" />
-                    <ui:VisualElement class="choice-card__text">
-                        <ui:Label text="#mode.satsang" class="choice-card__title" />
-                        <ui:Label text="#mode.satsang_desc" class="choice-card__hint" />
+                <ui:Button name="choice-satsang" class="choice-card path-card path-card--satsang">
+                    <ui:VisualElement class="path-card__waves" />
+                    <ui:VisualElement class="path-icon path-icon--satsang path-card__icon" />
+                    <ui:VisualElement class="path-card__divider" />
+                    <ui:VisualElement class="choice-card__text path-card__text">
+                        <ui:Label text="#mode.satsang" class="choice-card__title path-card__title" />
+                        <ui:Label text="#mode.satsang_line2" class="path-card__line2" />
+                        <ui:Label text="#mode.satsang_line3" class="path-card__line3" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="choice-card__radio">
+                    <ui:VisualElement class="choice-card__radio path-card__tick">
                         <ui:VisualElement class="art art--check choice-card__check" />
                     </ui:VisualElement>
                 </ui:Button>

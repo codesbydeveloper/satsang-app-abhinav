@@ -12,6 +12,8 @@ namespace SatsangSpark.UI.Screens
     /// root screen when the profile has no mode yet (Continue → Home); opened from Settings it returns there.
     /// (A new profile's path is chosen in Sign Up step 3, Your Preferences, since 3 Nov 2026.)
     /// In Explore mode (<see cref="ForExplore"/>, from Explore Settings) the path is saved on the device only.
+    /// Layout (client, 16 Nov 2026): title + short subtitle, the two large path cards (PathArt), and "Start" always at
+    /// the bottom, greyed until a path is chosen.
     /// </summary>
     public class ModeScreen : AppScreen
     {

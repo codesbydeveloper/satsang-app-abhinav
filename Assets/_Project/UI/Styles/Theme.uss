@@ -2300,3 +2300,154 @@
 .screen--has-back .screen__content {
     padding-top: 56px;
 }
+
+/* ---------- Path cards (client references "SANATAN CARD" / "SATSANG CARD", 16 Nov 2026) ----------
+   Two large stacked cards, full width, on every screen with a path choice (Path, Sign Up step 3, Explore setup, Add
+   child, Edit child): a dark gradient fill (PathArt: orange glow → navy for Sanatan, deep purple for Satsang), a thin
+   gold border, the icon in a lotus halo (Om / Tilak Chandlo), a thin divider, then title / tradition / contents.
+   Selected = orange border + orange glow + tick (like the other choice cards). Texts wrap, never cut (Gujarati):
+   the card grows in height. Kept at the end of the file and specific enough to win over ".screen--navy" card rules. */
+.path-list {
+    flex-direction: column;
+    margin-top: var(--space-l);
+}
+
+.path-list > .unity-button.choice-card.path-card,
+.path-list > .unity-button.choice-card.path-card:hover,
+.path-list > .unity-button.choice-card.path-card:focus,
+.path-list > .unity-button.choice-card.path-card:hover:focus,
+.path-list > .unity-button.choice-card.path-card:active,
+.path-list > .unity-button.choice-card.path-card:hover:active {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 140px;
+    margin: 0 0 var(--space-m) 0;
+    padding: var(--space-m) 40px var(--space-m) var(--space-s);
+    border-radius: var(--radius-card);
+    border-width: 1.5px;
+    border-color: rgba(255, 194, 58, 0.55);
+    background-color: #141A44;
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+.path-list > .unity-button.choice-card.path-card--satsang,
+.path-list > .unity-button.choice-card.path-card--satsang:hover,
+.path-list > .unity-button.choice-card.path-card--satsang:focus,
+.path-list > .unity-button.choice-card.path-card--satsang:hover:focus,
+.path-list > .unity-button.choice-card.path-card--satsang:active,
+.path-list > .unity-button.choice-card.path-card--satsang:hover:active {
+    background-color: #2A0E55;
+}
+
+.path-list > .unity-button.choice-card.path-card.choice-card--selected,
+.path-list > .unity-button.choice-card.path-card.choice-card--selected:hover,
+.path-list > .unity-button.choice-card.path-card.choice-card--selected:focus,
+.path-list > .unity-button.choice-card.path-card.choice-card--selected:hover:focus,
+.path-list > .unity-button.choice-card.path-card.choice-card--selected:active,
+.path-list > .unity-button.choice-card.path-card.choice-card--selected:hover:active {
+    border-width: 3px;
+    border-color: var(--color-brand-orange);
+}
+
+.path-card__waves {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.path-card__icon {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+}
+
+.path-card__divider {
+    width: 1px;
+    align-self: stretch;
+    flex-shrink: 0;
+    margin: var(--space-s) var(--space-m) var(--space-s) var(--space-s);
+    background-color: rgba(255, 170, 60, 0.6);
+}
+
+.path-list .path-card__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    align-items: stretch;
+}
+
+.path-list .path-card__title {
+    font-size: 28px;
+    color: #FFFFFF;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-left;
+    white-space: normal;
+    margin: 0;
+}
+
+.path-list .path-card__line2 {
+    margin-top: var(--space-xs);
+    font-size: 17px;
+    color: #FFFFFF;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+.path-list .path-card__line3 {
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    color: #FFD98C;
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+/* The tick: a small circle in the top-right corner; orange with the check when selected. */
+.path-list .path-card .path-card__tick {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.45);
+    background-color: rgba(11, 23, 51, 0.35);
+}
+
+.path-list .path-card.choice-card--selected .path-card__tick {
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-brand-orange);
+}
+
+.path-list .path-card__tick > .choice-card__check {
+    width: 22px;
+    height: 22px;
+}
+
+/* Om (OmIcon): the glyph ૐ in Noto Sans Gujarati Bold, gold with an orange glow; size set from the icon (OmIcon). */
+.om-icon {
+    align-items: center;
+    justify-content: center;
+}
+
+.om-icon__glyph {
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSansGujarati-Bold%20SDF.asset");
+    color: #FFC23A;
+    -unity-text-align: middle-center;
+    text-shadow: 0 0 6px rgba(255, 122, 26, 0.9);
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+}
+
+/* "Start" on the path step: greyed until a path is chosen, then the bright orange button. */
+.unity-button.btn.btn--start:disabled {
+    background-color: #8A93A8;
+    color: #F2F4F8;
+    opacity: 1;
+}

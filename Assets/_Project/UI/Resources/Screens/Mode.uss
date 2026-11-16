@@ -1,3 +1,18 @@
 .mode__content {
     padding-top: var(--space-xl);
 }
+
+/* "Start" always at the bottom (outside the scroll view, like Edit child's footer). */
+.mode__footer {
+    padding: var(--space-s) var(--space-l) var(--space-m) var(--space-l);
+}
+
+.mode__footer-content {
+    width: 100%;
+    max-width: var(--content-max-width);
+    align-self: center;
+}
+
+.mode__footer-content > .unity-button.btn {
+    margin-top: 0;
+}

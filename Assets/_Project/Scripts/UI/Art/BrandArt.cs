@@ -45,7 +45,7 @@ namespace SatsangSpark.UI
         }
 
         /// <summary>A w×h gradient; <paramref name="colorAt"/> gets 0 at the left / top and 1 at the right / bottom.</summary>
-        static Texture2D Gradient(int w, int h, System.Func<float, Color> colorAt)
+        internal static Texture2D Gradient(int w, int h, System.Func<float, Color> colorAt)
         {
             var tex = NewTexture(w, h);
             for (int y = 0; y < h; y++)

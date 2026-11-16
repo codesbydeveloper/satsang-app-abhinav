@@ -15,6 +15,7 @@ namespace SatsangSpark.UI
     ///   .ambient-background                                 → slow floating golden petals
     ///   .spark-loader                                        → breathing Spark (loading)
     ///   .brand-background / .brand-glow / .brand-fill-orange → navy gradient, orange glow, orange fill (BrandArt)
+    ///   .path-card / .path-icon / .path-card__waves          → the path cards' fill, icons and waves (PathArt)
     ///   inside .screen--navy: cards and choice cards get an orange glow instead of the warm shadow / gold glow
     ///   TextField                                           → no mobile input box (SoftKeyboard)
     /// </summary>
@@ -32,6 +33,7 @@ namespace SatsangSpark.UI
             });
             root.Query(className: "brand-glow-card").ForEach(e => ShadowLayer.Attach(e, ShadowLayer.Kind.BrandGlow));
             BrandArt.Apply(root);
+            PathArt.Apply(root);   // path cards: gradient fill, Om / Tilak Chandlo icons, glowing waves
             root.Query(className: "btn").ForEach(e =>
             {
                 if (e.ClassListContains("btn--text") || e.ClassListContains("btn--link")) return;
