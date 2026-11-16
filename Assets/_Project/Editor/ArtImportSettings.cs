@@ -11,9 +11,13 @@ namespace SatsangSpark.Editor
     public class ArtImportSettings : AssetPostprocessor
     {
         const string ArtFolder = "Assets/_Project/UI/Resources/Art/";
+        public const string AvatarFolder = ArtFolder + "avatars/";
 
-        // Raising it re-imports the art with these settings (2: texture shape and no sprite added).
-        public override uint GetVersion() => 2;
+        /// <summary>The 16 avatars (1254 px PNGs from the client) are never shown larger than ~120 px: 512 is plenty.</summary>
+        public const int AvatarMaxSize = 512;
+
+        // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512).
+        public override uint GetVersion() => 3;
 
         void OnPreprocessTexture()
         {
@@ -27,7 +31,7 @@ namespace SatsangSpark.Editor
             importer.alphaIsTransparency = true;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
-            importer.maxTextureSize = 1024;
+            importer.maxTextureSize = assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : 1024;
         }
     }
 }

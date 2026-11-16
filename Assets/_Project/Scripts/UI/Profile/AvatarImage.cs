@@ -5,10 +5,13 @@ namespace SatsangSpark.UI
 {
     /// <summary>
     /// One of the 16 fixed avatars. Shows the artwork from Assets/_Project/UI/Resources/Art/avatars/&lt;avatarId&gt;.png
-    /// (1.png … 16.png, the ids of GET /avatars), as delivered: each PNG has its own round frame, so nothing is drawn
-    /// or clipped behind it. Only when a PNG is missing: a themed vector placeholder disc (animal or human silhouette)
-    /// with the avatar number. Id 0 = nothing chosen yet (an empty peach circle). Size comes from USS (class "avatar")
-    /// or the constructor.
+    /// (1.png … 16.png, the ids of GET /avatars), as delivered: each PNG has its own round gold frame, so nothing is
+    /// drawn or clipped behind it. The WHOLE picture is shown (16 Nov 2026: fox ears, polar bear and panda heads were
+    /// cut): scaled to fit (contain, never cover/crop), centred, with an inset of <see cref="InsetFraction"/> on every
+    /// side so ears and heads never touch the edge. The fit is worked out from the real size, so it holds on any
+    /// element (grid tile, preview, cards, Home). Only when a PNG is missing: a themed vector placeholder disc (animal or
+    /// human silhouette) with the avatar number. Id 0 = nothing chosen yet (an empty peach circle). Size comes from USS
+    /// (class "avatar") or the constructor.
     /// </summary>
     public sealed class AvatarImage : VisualElement
     {
@@ -17,6 +20,17 @@ namespace SatsangSpark.UI
         public const string EmptyClass = "avatar--empty";
         public const string ResourceFolder = "Art/avatars";
         public const int Count = 16, AnimalCount = 10;
+
+        /// <summary>Inner padding on each side, as a fraction of the smaller side (the art is 90% of the circle).</summary>
+        public const float InsetFraction = 0.05f;
+
+        /// <summary>Side of the drawn picture for an element of <paramref name="width"/> × <paramref name="height"/>:
+        /// the largest square that fits (contain), minus the inset on both sides.</summary>
+        public static float ArtSize(float width, float height)
+        {
+            if (float.IsNaN(width) || float.IsNaN(height)) return 0f;
+            return Mathf.Max(0f, Mathf.Min(width, height) * (1f - 2f * InsetFraction));
+        }
 
         readonly Label number;
         string kind;
@@ -55,7 +69,17 @@ namespace SatsangSpark.UI
             number.AddToClassList("avatar__number");
             Add(number);
             generateVisualContent += Draw;
+            RegisterCallback<GeometryChangedEvent>(_ => FitArt());
             Set(0);
+        }
+
+        /// <summary>Contain + centre + inset, in pixels from the real size (USS gives the same as a percentage until then).</summary>
+        void FitArt()
+        {
+            float side = ArtSize(resolvedStyle.width, resolvedStyle.height);
+            if (side <= 0f) return;
+            var length = new Length(side, LengthUnit.Pixel);
+            style.backgroundSize = new StyleBackgroundSize(new BackgroundSize(length, length));
         }
 
         public void Set(int avatarId, string avatarKind = null)

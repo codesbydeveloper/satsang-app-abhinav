@@ -38,6 +38,7 @@
     --color-step-upcoming-on-navy: rgba(184, 196, 224, 0.55);   /* later step dots on navy: visible, quieter than the done ones */
     --color-content-bg: #F7F8FC;
     --color-cream: #FFF6E5;                             /* warm cream card behind the avatar grid (client mockup, 3 Nov 2026) */
+    --color-avatar-gold: #E2B04A;                       /* thin gold edge of the avatar name pills (client reference, 16 Nov 2026) */
     --color-navy-border: rgba(184, 196, 224, 0.22);     /* thin lighter border of navy cards */
     --color-navy-selected: rgba(184, 196, 224, 0.20);   /* selected segment of the language toggle */
     --color-navy-pressed: #1D3470;                      /* navy card while pressed */
@@ -1259,13 +1260,15 @@
 /* ---------- Profiles (Part 6; reused by Add child in Part 8) ---------- */
 
 /* Avatar (AvatarImage): the PNG from Resources/Art/avatars/<id>.png (each has its own round gold frame, so nothing is
-   drawn or clipped behind it), or a vector placeholder disc + number when the PNG is missing. */
+   drawn or clipped behind it), or a vector placeholder disc + number when the PNG is missing. The WHOLE picture
+   (16 Nov 2026): scaled to fit, centred, 5% inset on each side (90%), never cropped; AvatarImage keeps it square in
+   pixels from the real size. No overflow: hidden, no border-radius: nothing may clip the ears or heads. */
 .avatar {
     width: 64px;
     height: 64px;
     flex-shrink: 0;
     align-self: center;
-    background-size: contain;
+    background-size: 90% 90%;
     background-repeat: no-repeat;
     background-position: center;
 }
@@ -1319,7 +1322,7 @@
 }
 
 .avatar-tile__ring {
-    padding: 4px;
+    padding: 2px;
     border-radius: var(--radius-circle);          /* no box behind the art; the selected ring and glow hug it */
     border-width: 2px;
     border-color: var(--color-transparent);
@@ -1357,12 +1360,16 @@
     opacity: 1;
 }
 
-/* The avatar's name: a navy pill under the picture (wraps at the space for two-word names, never mid-word). */
+/* The avatar's name: a navy pill with a thin gold edge, tucked over the bottom of the circle like the client's
+   reference (16 Nov 2026); wraps at the space for two-word names, never mid-word. */
 .avatar-tile__name {
-    margin: var(--space-xs) 0 0 0;
+    margin: -10px 0 0 0;
     padding: 2px var(--space-s);
+    min-width: 80%;
     max-width: 100%;
     border-radius: 10px;
+    border-width: 1px;
+    border-color: var(--color-avatar-gold);
     background-color: var(--color-navy);
     color: var(--color-on-navy);
     font-size: 11px;
