@@ -16,8 +16,13 @@ namespace SatsangSpark.Editor
         /// <summary>The 16 avatars (1254 px PNGs from the client) are never shown larger than ~120 px: 512 is plenty.</summary>
         public const int AvatarMaxSize = 512;
 
-        // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512).
-        public override uint GetVersion() => 3;
+        /// <summary>The Mandir behind profile setup (client, 16 Nov 2026) fills the screen width: up to 2048 (5000 px JPEG).</summary>
+        public const string MandirPath = ArtFolder + "client/Mandir.jpeg";
+        public const int MandirMaxSize = 2048;
+
+        // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512;
+        // 4: the Mandir at 2048).
+        public override uint GetVersion() => 4;
 
         void OnPreprocessTexture()
         {
@@ -31,7 +36,7 @@ namespace SatsangSpark.Editor
             importer.alphaIsTransparency = true;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
-            importer.maxTextureSize = assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : 1024;
+            importer.maxTextureSize = assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : assetPath == MandirPath ? MandirMaxSize : 1024;
         }
     }
 }

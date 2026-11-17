@@ -83,6 +83,22 @@ namespace SatsangSpark.UI
         public static readonly Color OnNavySecondary = Hex("#B8C4E0");   // --color-on-navy-secondary
         public static readonly Color ContentBackground = Hex("#F7F8FC"); // --color-content-bg: light form screens
 
+        // ---- Profile setup background (SetupBackground; client reference "REFERENCE FOR BG", 16 Nov 2026) ----
+        // A deep blue → royal → violet night sky, warm towards the Mandir at the bottom, golden glow and rays behind it.
+        public static readonly Color SetupSkyTop = Hex("#0A1240");
+        public static readonly Color SetupSkyHigh = Hex("#13216E");
+        public static readonly Color SetupSkyMid = Hex("#1C2A8C");
+        public static readonly Color SetupSkyLow = Hex("#33298A");
+        public static readonly Color SetupSkyHorizon = Hex("#5A3388");
+        public static readonly Color SetupGlow = Hex("#FFB85C");          // the warm light behind the Mandir
+        public static readonly Color SetupRay = Hex("#FFD27A");           // light rays
+        public static readonly Color SetupArc = Hex("#FFB24A");           // the thin golden arcs across the sky
+        public static readonly Color SetupMandirTint = Hex("#FFE2B8");    // warm sunset light on the top of the Mandir
+        public static readonly Color SetupGround = Hex("#0A1240");        // the dark ground at the very bottom
+        public const int SetupTwinkleMin = 2400, SetupTwinkleMax = 4800; // one twinkle of a star (ms)
+        public const int SetupGlowPulse = 6000;                           // one slow pulse of the glow (ms)
+        public const int SetupTick = 50;                                  // twinkle / pulse update (ms): 20 per second is smooth for slow fades
+
         /// <summary>Orange selection glow on navy (language cards, Sign Up card).</summary>
         public static readonly Color BrandGlow = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, 0.70f);
 

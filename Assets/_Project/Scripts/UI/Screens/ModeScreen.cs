@@ -31,6 +31,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override ScreenLook Look => ScreenLook.Navy;   // a hub, like Explore Home / Language (brand)
 
+        public override bool FestiveBackground => true;   // the night sky with the Mandir (client, 16 Nov 2026)
+
         protected override void OnCreate()
         {
             choices.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));

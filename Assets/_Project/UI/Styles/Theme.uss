@@ -45,6 +45,9 @@
     --color-back-tile-on-navy: rgba(184, 196, 224, 0.16);  /* the back arrow's rounded tile on navy (16 Nov 2026 reference) */
     --color-back-tile-pressed: rgba(184, 196, 224, 0.28);
     --radius-back-tile: 12px;
+    --color-setup-panel: rgba(247, 248, 252, 0.96);       /* profile setup: the light panel on the night sky (16 Nov 2026) */
+    --color-setup-header-tint: rgba(255, 255, 255, 0.84);  /* profile setup: the navy header lets the sky show a little */
+    --color-setup-header-border: rgba(255, 194, 58, 0.35); /* a thin golden edge on the translucent header */
     --radius-brand-card: 24px;
     --brand-max-width: 480px;          /* Welcome / Explore: centred column on tablets and landscape */
     --font-display: 38px;              /* "Satsang Spark" on Splash and Welcome */
@@ -2462,4 +2465,34 @@
     background-color: #8A93A8;
     color: #F2F4F8;
     opacity: 1;
+}
+
+/* ---------- Profile setup: festive night sky with the Mandir (client reference "REFERENCE FOR BG", 16 Nov 2026) ----------
+   SetupBackground.cs draws the sky, glow, rays, Mandir and twinkling Sparks behind the screen (first child). The screen
+   itself is see-through; the navy header cards let the sky show a little (with a thin golden edge); on light screens
+   the content below the header sits on one light panel, so white cards and dark texts keep their contrast. */
+.screen.screen--festive {
+    background-color: var(--color-transparent);
+}
+
+.setup-background,
+.setup-background__layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.screen--festive .brand-header.brand-fill-navy {
+    -unity-background-image-tint-color: var(--color-setup-header-tint);
+    border-width: 1px;
+    border-color: var(--color-setup-header-border);
+}
+
+.screen--festive .setup-panel {
+    margin-top: var(--space-m);
+    padding: var(--space-m) var(--space-s) var(--space-l) var(--space-s);   /* slim sides: the avatar grid keeps its size */
+    border-radius: var(--radius-card);
+    background-color: var(--color-setup-panel);
 }

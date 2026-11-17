@@ -28,8 +28,15 @@ namespace SatsangSpark.UI
         /// </summary>
         protected virtual ScreenLook Look => ScreenLook.Light;
 
-        /// <summary>The look, for the shell's backdrop (no cream flash between navy screens).</summary>
-        public ScreenLook ScreenLook => Look;
+        /// <summary>The look, for the shell's backdrop (no cream flash between navy screens; navy behind the festive sky).</summary>
+        public ScreenLook ScreenLook => FestiveBackground ? ScreenLook.Navy : Look;
+
+        /// <summary>
+        /// Profile setup screens (client, 16 Nov 2026: Sign Up steps after the email code, Path, Explore setup, Add child):
+        /// the festive night sky with the Mandir (<see cref="SetupBackground"/>) instead of the plain background. On a
+        /// light screen the content below the navy header sits on one light panel. Never on Login or Home.
+        /// </summary>
+        public virtual bool FestiveBackground => false;
 
         protected virtual VisualElement CreateRoot()
         {
@@ -48,7 +55,7 @@ namespace SatsangSpark.UI
             Root.AddToClassList("screen");
             var lookClass = Brand.ClassOf(Look);
             if (lookClass != null) Root.AddToClassList(lookClass);
-            if (Look == ScreenLook.Navy)   // the navy gradient behind everything (BrandArt fills it)
+            if (Look == ScreenLook.Navy && !FestiveBackground)   // the navy gradient behind everything (BrandArt fills it)
             {
                 var background = new VisualElement();
                 background.AddToClassList(BrandArt.BackgroundClass);
@@ -57,6 +64,7 @@ namespace SatsangSpark.UI
             Decorations.Apply(Root);   // shadows, art slots, ambient background (design system, by class name)
             loc = new LocBinder(Root);
             OnCreate();
+            if (FestiveBackground) SetupBackground.AttachTo(Root, lightScreen: Look != ScreenLook.Navy);   // after OnCreate: its lookups are done
             if (ShowsBackArrow) BackArrow.AttachTo(Root, GoBack, BackArrowLabelKey);
             return true;
         }
