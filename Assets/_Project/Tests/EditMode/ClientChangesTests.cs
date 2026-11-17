@@ -584,6 +584,8 @@ namespace SatsangSpark.Tests
             var tile = Regex.Match(theme, @"\.unity-button\.avatar-tile,[^{]*\{([^}]*)\}").Groups[1].Value;
             StringAssert.Contains("background-color: var(--color-transparent)", tile, "no box behind the art");
 
+            Loc.Load(Loc.English, Source("Localization/en.json"));   // the name pills read "avatar.<id>" (SetUp loads "{}")
+            Loc.Load(Loc.Gujarati, Source("Localization/gu.json"));
             var grid = new VisualElement();
             var picker = new AvatarPicker(grid);
             picker.SetAvatars(Enumerable.Range(1, AvatarImage.Count).Select(id => new SatsangSpark.Networking.AvatarView { id = id }).ToList());

@@ -274,6 +274,8 @@ namespace SatsangSpark.Tests
         [Test]
         public void AvatarPicker_ShowsAll16_AndSelectsExactlyOne()
         {
+            Loc.Load(Loc.English, File.ReadAllText(Path.Combine(LocDir, "en.json")));   // the name pills read "avatar.<id>"
+            Loc.Load(Loc.Gujarati, File.ReadAllText(Path.Combine(LocDir, "gu.json")));
             var grid = new VisualElement();
             var picker = new AvatarPicker(grid);
             picker.SetAvatars(SixteenAvatars());

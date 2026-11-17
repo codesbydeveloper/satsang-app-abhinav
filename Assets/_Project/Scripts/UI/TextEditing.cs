@@ -218,6 +218,18 @@ namespace SatsangSpark.UI
             Select(field, caret, caret);
         }
 
+        /// <summary>
+        /// Like <see cref="SetText"/> but without a change event: for a control that handles the new text itself (the code
+        /// boxes' Paste, <see cref="CodeInput.Paste"/>). The keyboard's copy follows, so it never writes the old text back.
+        /// </summary>
+        internal static void SetTextWithoutNotify(TextField field, string text, int caret)
+        {
+            field.SetValueWithoutNotify(text);
+            var keyboard = field.touchScreenKeyboard;
+            if (keyboard != null && keyboard.active) keyboard.text = text;
+            Select(field, caret, caret);
+        }
+
         static void PushToKeyboard(TextField field, int start, int end)
         {
             var keyboard = field.touchScreenKeyboard;

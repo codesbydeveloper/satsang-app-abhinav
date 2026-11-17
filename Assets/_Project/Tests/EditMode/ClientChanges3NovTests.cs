@@ -59,6 +59,9 @@ namespace SatsangSpark.Tests
 
         static AvatarPicker Grid(out VisualElement grid)
         {
+            // The name pills read "avatar.<id>": the real strings, as AppBootstrap loads them before any screen.
+            Loc.Load(Loc.English, Source("Localization/en.json"));
+            Loc.Load(Loc.Gujarati, Source("Localization/gu.json"));
             grid = new VisualElement();
             var picker = new AvatarPicker(grid);
             picker.SetAvatars(Enumerable.Range(1, 16).Select(id => new AvatarView { id = id, kind = AvatarImage.KindOf(id) }).ToList());

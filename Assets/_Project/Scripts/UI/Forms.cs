@@ -273,11 +273,22 @@ namespace SatsangSpark.UI
         {
             if (field == null || !field.ClassListContains(FieldClass)) return false;
             var code = AuthValidation.ExtractCode(pasted);
-            if (code.Length == 0) return true;   // nothing to paste: no digits
-            field.value = code;   // change event: boxes, Changed, auto-submit at 6 digits
-            TextEditing.MoveToEnd(field);
+            if (code.Length == 0 || field.isReadOnly) return true;   // no digits, or the code is being checked
+            if (Inputs.TryGetValue(field, out var input))
+            {
+                // Handled directly, not through the change event: a change event is not sent when the value is the same
+                // (the same 6 digits pasted again after a failed check) or when the field is not on a panel, and then
+                // the code would fill the boxes without being sent.
+                TextEditing.SetTextWithoutNotify(field, code, code.Length);
+                input.Apply(code);   // boxes, Changed, auto-submit at 6 digits: exactly like typing the 6th digit
+            }
+            else TextEditing.SetText(field, code, code.Length);
             return true;
         }
+
+        /// <summary>The CodeInput of each code field (for <see cref="Paste"/>; weak, so a closed screen is not kept).</summary>
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextField, CodeInput> Inputs =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<TextField, CodeInput>();
 
         public VisualElement Root { get; }
         readonly TextField field;
@@ -306,13 +317,21 @@ namespace SatsangSpark.UI
                     field.SetValueWithoutNotify(clean);
                     TextEditing.MoveToEnd(field);   // cursor after the last digit, on screen and on the keyboard
                 }
-                Render();
-                Changed?.Invoke();
-                if (clean.Length == AuthValidation.CodeLength) Completed?.Invoke(clean);   // auto-submit
+                Apply(clean);
             });
             field.RegisterCallback<FocusInEvent>(_ => Render());
             field.RegisterCallback<FocusOutEvent>(_ => Render());
+            Inputs.Remove(field);
+            Inputs.Add(field, this);
             Render();
+        }
+
+        /// <summary>The field now holds <paramref name="clean"/>: boxes, Changed, and the auto-submit at 6 digits.</summary>
+        void Apply(string clean)
+        {
+            Render();
+            Changed?.Invoke();
+            if (clean.Length == AuthValidation.CodeLength) Completed?.Invoke(clean);   // auto-submit
         }
 
         public string Value => field.value ?? "";
