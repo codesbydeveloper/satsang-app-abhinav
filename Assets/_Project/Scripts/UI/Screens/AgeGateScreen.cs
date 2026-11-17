@@ -9,6 +9,8 @@ namespace SatsangSpark.UI.Screens
     {
         protected override string UxmlPath => "Screens/AgeGate";
 
+        public override bool AutoBackArrow => false;   // a root / end screen: no back arrow (client, 16 Nov 2026)
+
         protected override void OnCreate() => OnClick("start-button", GoToStart);
 
         void GoToStart() => App.Screens.ResetTo(new WelcomeScreen());

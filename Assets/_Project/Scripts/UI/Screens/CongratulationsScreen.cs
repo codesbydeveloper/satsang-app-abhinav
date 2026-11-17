@@ -35,6 +35,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/Congratulations";
 
+        public override bool AutoBackArrow => false;   // a root / end screen: no back arrow (client, 16 Nov 2026)
+
         protected override ScreenLook Look => ScreenLook.Navy;
 
         protected override void OnCreate()

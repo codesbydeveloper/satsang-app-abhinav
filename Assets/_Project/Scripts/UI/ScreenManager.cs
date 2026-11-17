@@ -166,6 +166,7 @@ namespace SatsangSpark.UI
             }
 
             bool firstTime = to.Create(Context);
+            to.SetCanGoBack(stack.Count > 1 && Current == to);   // inner screens: the back arrow (root screens: never)
             to.Root.pickingMode = PickingMode.Position;
             layer.Add(to.Root);   // always last, so the incoming screen is on top and takes the taps
             int wait = from != null ? AnimationConfig.FadeMs(FadeOutMs) : 0;

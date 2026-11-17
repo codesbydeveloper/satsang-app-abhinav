@@ -118,7 +118,8 @@ namespace SatsangSpark.UI
 
         static Button Create(Action onTap, bool light, string labelKey)
         {
-            var button = new Button { focusable = false, tooltip = Localization.Loc.Get(labelKey) };
+            // The accessible name (never shown on phones): GetIn does not warn when no strings are loaded (EditMode tests).
+            var button = new Button { focusable = false, tooltip = Localization.Loc.GetIn(Localization.Loc.Language, labelKey) };
             button.AddToClassList(ArrowClass);
             if (light) button.AddToClassList(LightClass);
             var icon = new VisualElement { pickingMode = PickingMode.Ignore };

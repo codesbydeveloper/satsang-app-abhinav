@@ -21,6 +21,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/Welcome";
 
+        public override bool AutoBackArrow => false;   // a root / end screen: no back arrow (client, 16 Nov 2026)
+
         protected override ScreenLook Look => ScreenLook.Navy;
 
         /// <summary>Where each card leads (Sign Up / Login: the existing screens for now).</summary>

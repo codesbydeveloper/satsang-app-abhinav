@@ -65,8 +65,29 @@ namespace SatsangSpark.UI
             loc = new LocBinder(Root);
             OnCreate();
             if (FestiveBackground) SetupBackground.AttachTo(Root, lightScreen: Look != ScreenLook.Navy);   // after OnCreate: its lookups are done
-            if (ShowsBackArrow) BackArrow.AttachTo(Root, GoBack, BackArrowLabelKey);
+            if (ShowsBackArrow) AttachBackArrow();
             return true;
+        }
+
+        bool backArrowAttached;
+
+        /// <summary>Whether the back arrow is on this screen (set up once; a screen's place in the stack never changes).</summary>
+        public bool HasBackArrow => backArrowAttached;
+
+        void AttachBackArrow()
+        {
+            if (backArrowAttached) return;
+            backArrowAttached = true;
+            BackArrow.AttachTo(Root, GoBack, BackArrowLabelKey);
+        }
+
+        /// <summary>
+        /// Called by the ScreenManager each time the screen is shown: every inner screen (one with a screen to go back to)
+        /// gets the back arrow automatically (client, 16 Nov 2026: "My referral code" had none), root screens never do.
+        /// </summary>
+        internal void SetCanGoBack(bool canGoBack)
+        {
+            if (canGoBack && AutoBackArrow) AttachBackArrow();
         }
 
         internal void Show() => OnShow();
@@ -97,6 +118,14 @@ namespace SatsangSpark.UI
         /// Android Back does here (<see cref="OnBack"/> first). Not on root screens unless their OnBack has a meaning.
         /// </summary>
         public virtual bool ShowsBackArrow => false;
+
+        /// <summary>
+        /// The back arrow appears automatically whenever this screen was opened on top of another one (client, 16 Nov
+        /// 2026: every inner screen has it; Back = the previous screen, the same as Android Back). False for screens that
+        /// must never offer a way back even when something is below them: Login (a start screen), Congratulations, and
+        /// the root screens (Home, Who is playing?, Welcome, Explore Home, Splash, Farewell, Age gate, Offline, Update).
+        /// </summary>
+        public virtual bool AutoBackArrow => true;
 
         /// <summary>The back arrow's accessible name (profile setup steps: "setup.back").</summary>
         protected virtual string BackArrowLabelKey => "common.back";
