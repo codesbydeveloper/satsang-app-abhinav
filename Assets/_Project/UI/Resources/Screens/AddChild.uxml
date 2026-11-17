@@ -27,7 +27,7 @@
                 <ui:Label text="#add_child.birthday_hint" class="input__hint" />
             </ui:VisualElement>
             <ui:Label name="birthday-error" class="form__error" />
-            <ui:Button name="next-1" text="#common.continue" class="btn btn--arrow" />
+            <ui:Button name="next-1" text="#setup.next" class="btn btn--start btn--arrow" />
             <ui:Button name="cancel" text="#common.cancel" class="btn btn--text" />
         </ui:VisualElement>
 
@@ -101,7 +101,7 @@
                     </ui:VisualElement>
                 </ui:Button>
             </ui:VisualElement>
-            <ui:Button name="next-2" text="#common.continue" class="btn btn--arrow" />
+            <ui:Button name="next-2" text="#setup.next" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
 
         <!-- Step 3 of 3 "Avatar & finish": avatar grid + parental consent → POST /profiles. -->
@@ -139,7 +139,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="create-error" class="form__error" />
-            <ui:Button name="create-button" text="#add_child.create" class="btn" />
+            <ui:Button name="create-button" text="#add_child.create" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
 
         <!-- Later children: "Welcome" with the age group from the server (the first child gets Congratulations). -->

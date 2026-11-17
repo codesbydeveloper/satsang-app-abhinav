@@ -101,7 +101,7 @@
                 <ui:Label text="#country.private_hint" class="input__hint" />
             </ui:VisualElement>
 
-            <ui:Button name="preferences-next" text="#common.continue" class="btn btn--arrow" />
+            <ui:Button name="preferences-next" text="#setup.next" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
 
         <!-- Sign Up step 4 "Avatar & Finish": the avatar (not asked again from Explore), the username only when it is not
@@ -157,7 +157,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Button name="finish-button" text="#signup.finish" class="btn btn--arrow" />
+            <ui:Button name="finish-button" text="#setup.finish" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

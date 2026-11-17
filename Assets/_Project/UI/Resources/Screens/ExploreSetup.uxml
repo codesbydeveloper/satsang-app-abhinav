@@ -17,7 +17,7 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Button name="next-button" text="#common.continue" class="btn" />
+            <ui:Button name="next-button" text="#setup.next" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
 
         <!-- Step 2: avatar (the 16 fixed avatars, no server needed) -->
@@ -34,7 +34,7 @@
                 <ui:VisualElement name="avatar-grid" />
             </ui:VisualElement>
 
-            <ui:Button name="avatar-next" text="#common.continue" class="btn btn--arrow" />
+            <ui:Button name="avatar-next" text="#setup.next" class="btn btn--start btn--arrow" />
             <ui:Button name="change-nickname" text="#explore.change_nickname" class="btn btn--text" />
         </ui:VisualElement>
 
@@ -74,7 +74,7 @@
                 </ui:Button>
             </ui:VisualElement>
 
-            <ui:Button name="start-button" text="#explore.start" class="btn btn--start" />
+            <ui:Button name="start-button" text="#explore.start" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

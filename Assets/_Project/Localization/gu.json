@@ -206,9 +206,6 @@
   "profile_setup.avatars_failed": "અવતાર લોડ થઈ શક્યા નહીં. તમારું ઇન્ટરનેટ કનેક્શન તપાસો.",
   "profile_setup.customize_soon": "અવતાર કસ્ટમાઇઝ કરો – જલ્દી આવી રહ્યું છે",
   "profile_setup.change_username": "યુઝરનેમ બદલો",
-  "profile_setup.leave_title": "લૉગ આઉટ કરીને પછી પાછા આવવું છે?",
-  "profile_setup.leave_message": "તમારી પ્રોફાઇલ હજી બની નથી. પૂરું કરવા ગમે ત્યારે ફરી લૉગ ઇન કરો.",
-  "profile_setup.stay": "રહો",
   "profile_setup.offline": "ઇન્ટરનેટ કનેક્શન નથી. તમારી પસંદગી સચવાયેલી છે – ઓનલાઇન થાઓ ત્યારે ફરી \"આગળ વધો\" દબાવો.",
   "username.error.required": "યુઝરનેમ પસંદ કરો",
   "username.error.spaces": "કૃપા કરીને જગ્યા (space) નહીં",
@@ -753,5 +750,12 @@
   "signup.parent_ready_text": "હવે તમારું પહેલું બાળક ઉમેરો. બાળકોને ઇમેઇલ કે પાસવર્ડની જરૂર નથી.",
   "signup.referral_optional": "રેફરલ કોડ (વૈકલ્પિક)",
   "signup.finish": "પૂર્ણ કરો",
-  "congrats.alone": "અભિનંદન!"
+  "congrats.alone": "અભિનંદન!",
+  "setup.back": "પાછળ",
+  "setup.next": "આગળ",
+  "setup.finish": "પૂર્ણ કરો",
+  "setup.leave_title": "સેટઅપ છોડવું છે?",
+  "setup.leave_message": "આ સ્ક્રીન પરની માહિતી ગુમ થશે.",
+  "setup.leave_cancel": "રદ કરો",
+  "setup.leave_confirm": "છોડો"
 }

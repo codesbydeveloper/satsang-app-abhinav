@@ -84,8 +84,9 @@ namespace SatsangSpark.UI
     }
 
     /// <summary>
-    /// The back arrow of the sign-up and setup steps (client, 30 Oct 2026): top-left, 44 dp tap area, a "&lt;" drawn in
-    /// the text colour (light on navy headers and navy screens). A tap does exactly what Android Back does on that
+    /// The back arrow of the sign-up and setup steps (client, 30 Oct 2026; look from the 16 Nov 2026 reference): top-left,
+    /// a 44 dp rounded tile with a "←" drawn in the text colour (light on a soft lighter-navy tile in navy headers and on
+    /// navy screens). A tap does exactly what Android Back does on that
     /// screen (the screen's OnBack, e.g. "Leave without verifying?"), after closing the keyboard. Inside every navy
     /// header card of the screen (multi-step screens have one per step), otherwise at the screen's top-left.
     /// </summary>
@@ -97,26 +98,27 @@ namespace SatsangSpark.UI
         public const string HeaderClass = "brand-header--has-back";   // the header keeps a top row free for the arrow
         public const int RepeatGuardMs = 450;
 
-        public static void AttachTo(VisualElement root, Action onTap)
+        /// <param name="labelKey">The button's accessible name (profile setup: "setup.back", client 16 Nov 2026).</param>
+        public static void AttachTo(VisualElement root, Action onTap, string labelKey = "common.back")
         {
             if (root == null) return;
             var headers = root.Query(className: "brand-header").ToList();
             if (headers.Count == 0)
             {
                 root.AddToClassList(ScreenClass);
-                root.Add(Create(onTap, light: Brand.IsNavy(root)));
+                root.Add(Create(onTap, light: Brand.IsNavy(root), labelKey));
                 return;
             }
             foreach (var header in headers)
             {
                 header.AddToClassList(HeaderClass);   // its own row: the title never sits under the arrow
-                header.Add(Create(onTap, light: true));
+                header.Add(Create(onTap, light: true, labelKey));
             }
         }
 
-        static Button Create(Action onTap, bool light)
+        static Button Create(Action onTap, bool light, string labelKey)
         {
-            var button = new Button { focusable = false, tooltip = Localization.Loc.Get("common.back") };
+            var button = new Button { focusable = false, tooltip = Localization.Loc.Get(labelKey) };
             button.AddToClassList(ArrowClass);
             if (light) button.AddToClassList(LightClass);
             var icon = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -143,10 +145,15 @@ namespace SatsangSpark.UI
             p.lineWidth = Mathf.Max(2f, r.width * 0.11f);
             p.lineCap = LineCap.Round;
             p.lineJoin = LineJoin.Round;
+            // "←" (client reference "AVATARS REFERNCE", 16 Nov 2026): a head and a stem, both round-capped.
             p.BeginPath();
-            p.MoveTo(new Vector2(r.xMin + r.width * 0.62f, r.yMin + r.height * 0.2f));
-            p.LineTo(new Vector2(r.xMin + r.width * 0.32f, r.yMin + r.height * 0.5f));
-            p.LineTo(new Vector2(r.xMin + r.width * 0.62f, r.yMin + r.height * 0.8f));
+            p.MoveTo(new Vector2(r.xMin + r.width * 0.48f, r.yMin + r.height * 0.22f));
+            p.LineTo(new Vector2(r.xMin + r.width * 0.2f, r.yMin + r.height * 0.5f));
+            p.LineTo(new Vector2(r.xMin + r.width * 0.48f, r.yMin + r.height * 0.78f));
+            p.Stroke();
+            p.BeginPath();
+            p.MoveTo(new Vector2(r.xMin + r.width * 0.2f, r.yMin + r.height * 0.5f));
+            p.LineTo(new Vector2(r.xMin + r.width * 0.82f, r.yMin + r.height * 0.5f));
             p.Stroke();
         }
     }

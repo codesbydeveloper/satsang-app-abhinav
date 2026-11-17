@@ -14,7 +14,8 @@ namespace SatsangSpark.UI.Screens
     /// nickname is shown"); 2. avatar (the 16 fixed avatars, no server needed); 3. path (Sanatan / Satsang, the same
     /// cards as the Path screen; client, 30 Oct) → Start saves the Explore profile with the path on this device
     /// (ExploreStore) and opens Explore Home as the new root. Nothing personal is asked and nothing is sent.
-    /// Back: one step back; step 1 → the previous screen (nothing was saved).
+    /// Back: one step back (everything entered stays); step 1 → "Leave setup?" (Cancel / Leave) → the previous screen
+    /// (nothing was saved).
     /// </summary>
     public class ExploreSetupScreen : AppScreen
     {
@@ -36,6 +37,8 @@ namespace SatsangSpark.UI.Screens
         protected override ScreenLook Look => ScreenLook.Navy;
 
         public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
+        protected override string BackArrowLabelKey => "setup.back";
 
         /// <summary>The 16 fixed avatars (1–10 animal, 11–16 human), as GET /avatars lists them; Explore works offline.</summary>
         public static List<AvatarView> LocalAvatars() =>
@@ -149,9 +152,20 @@ namespace SatsangSpark.UI.Screens
 
         public override bool OnBack()
         {
-            if (Step == 1) return false;
-            ShowStep(Step - 1);
+            if (Step > 1)
+            {
+                ShowStep(Step - 1);   // everything entered stays (same screen, same fields)
+                return true;
+            }
+            AskToLeave();   // step 1: "Leave setup?" → the screen before setup
             return true;
+        }
+
+        async void AskToLeave()
+        {
+            if (!await ConfirmLeaveSetup() || IsDestroyed) return;
+            App.Screens.PopWithoutAsking(this);
+            if (App.Screens.Current == this) App.Screens.ResetTo(new WelcomeScreen());   // opened as the root
         }
     }
 

@@ -57,7 +57,7 @@ namespace SatsangSpark.UI
             Decorations.Apply(Root);   // shadows, art slots, ambient background (design system, by class name)
             loc = new LocBinder(Root);
             OnCreate();
-            if (ShowsBackArrow) BackArrow.AttachTo(Root, GoBack);
+            if (ShowsBackArrow) BackArrow.AttachTo(Root, GoBack, BackArrowLabelKey);
             return true;
         }
 
@@ -89,6 +89,17 @@ namespace SatsangSpark.UI
         /// Android Back does here (<see cref="OnBack"/> first). Not on root screens unless their OnBack has a meaning.
         /// </summary>
         public virtual bool ShowsBackArrow => false;
+
+        /// <summary>The back arrow's accessible name (profile setup steps: "setup.back").</summary>
+        protected virtual string BackArrowLabelKey => "common.back";
+
+        /// <summary>
+        /// Back on the first step of a profile setup flow (Sign Up steps after the email code, Explore setup, Add child;
+        /// client, 16 Nov 2026): "Leave setup? Your progress on this screen will be lost." (Cancel / Leave). True = Leave.
+        /// </summary>
+        protected Task<bool> ConfirmLeaveSetup() =>
+            App.Shell.Confirm(Loc.Get("setup.leave_title"), Loc.Get("setup.leave_message"),
+                Loc.Get("setup.leave_confirm"), Loc.Get("setup.leave_cancel"));
 
         void GoBack()
         {

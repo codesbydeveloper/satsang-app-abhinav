@@ -23,8 +23,8 @@ namespace SatsangSpark.UI.Screens
     ///     Congratulations (+100 Sparks) → Home. A parent: the referral code, Finish → Congratulations → "Add your first
     ///     child" (the parent area).
     /// From Explore (<see cref="IExploreHandover"/>): the Explore path and avatar are used (not asked again), the
-    /// nickname was pre-filled in step 2. Back: step 4 → 3; on step 3 "Log out and come back later?" (a parent: the
-    /// parent area, the account is complete).
+    /// nickname was pre-filled in step 2. Back: step 4 → 3 (every answer kept); on step 3 "Leave setup?" (Cancel /
+    /// Leave) → log out → Welcome (a parent: the parent area, the account is complete); never back to the email code.
     /// </summary>
     public class ProfileSetupScreen : AppScreen
     {
@@ -88,6 +88,8 @@ namespace SatsangSpark.UI.Screens
         protected override string UxmlPath => "Screens/ProfileSetup";
 
         public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
+        protected override string BackArrowLabelKey => "setup.back";
 
         protected override void OnCreate()
         {
@@ -450,16 +452,24 @@ namespace SatsangSpark.UI.Screens
                 ShowStep(previous.Value);
                 return true;
             }
-            if (parent) App.ShowSignedInStart();   // the account is complete: "Who is playing?"
-            else AskToLogOut();
+            AskToLeave();
             return true;   // root screen: never the exit prompt here
         }
 
-        async void AskToLogOut()
+        /// <summary>
+        /// Back on the first step (client, 16 Nov 2026): "Leave setup?" (Cancel / Leave). Leave never goes back to the email
+        /// code (the email is verified): a parent → "Who is playing?" (the account is complete); Just me → log out →
+        /// Welcome (the profile is not created; logging in again finishes it).
+        /// </summary>
+        async void AskToLeave()
         {
             var shell = App.Shell;
-            if (!await shell.Confirm(Loc.Get("profile_setup.leave_title"), Loc.Get("profile_setup.leave_message"),
-                    Loc.Get("home.log_out"), Loc.Get("profile_setup.stay"))) return;
+            if (!await ConfirmLeaveSetup() || IsDestroyed || created) return;
+            if (parent)
+            {
+                App.ShowSignedInStart();
+                return;
+            }
             try
             {
                 using (shell.Loading()) await App.Auth.Logout();

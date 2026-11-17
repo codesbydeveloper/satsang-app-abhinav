@@ -206,9 +206,6 @@
   "profile_setup.avatars_failed": "We couldn't load the avatars. Check your internet connection.",
   "profile_setup.customize_soon": "Customize avatar – Coming soon",
   "profile_setup.change_username": "Change username",
-  "profile_setup.leave_title": "Log out and come back later?",
-  "profile_setup.leave_message": "Your profile isn't created yet. Log in again any time to finish.",
-  "profile_setup.stay": "Stay",
   "profile_setup.offline": "No internet connection. Your choices are kept – tap Continue again when you're online.",
   "username.error.required": "Choose a username",
   "username.error.spaces": "No spaces, please",
@@ -753,5 +750,12 @@
   "signup.parent_ready_text": "Next, add your first child. Children don't need an email or a password.",
   "signup.referral_optional": "Referral code (optional)",
   "signup.finish": "Finish",
-  "congrats.alone": "Congratulations!"
+  "congrats.alone": "Congratulations!",
+  "setup.back": "Back",
+  "setup.next": "Next",
+  "setup.finish": "Finish",
+  "setup.leave_title": "Leave setup?",
+  "setup.leave_message": "Your progress on this screen will be lost.",
+  "setup.leave_cancel": "Cancel",
+  "setup.leave_confirm": "Leave"
 }

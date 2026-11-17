@@ -42,6 +42,9 @@
     --color-navy-border: rgba(184, 196, 224, 0.22);     /* thin lighter border of navy cards */
     --color-navy-selected: rgba(184, 196, 224, 0.20);   /* selected segment of the language toggle */
     --color-navy-pressed: #1D3470;                      /* navy card while pressed */
+    --color-back-tile-on-navy: rgba(184, 196, 224, 0.16);  /* the back arrow's rounded tile on navy (16 Nov 2026 reference) */
+    --color-back-tile-pressed: rgba(184, 196, 224, 0.28);
+    --radius-back-tile: 12px;
     --radius-brand-card: 24px;
     --brand-max-width: 480px;          /* Welcome / Explore: centred column on tablets and landscape */
     --font-display: 38px;              /* "Satsang Spark" on Splash and Welcome */
@@ -2261,12 +2264,12 @@
     margin: 0;
     padding: 0;
     border-width: 0;
-    border-radius: 22px;
+    border-radius: var(--radius-back-tile);
     background-color: var(--color-transparent);
     color: var(--color-text);
     align-items: center;
     justify-content: center;
-    transition-property: scale;
+    transition-property: scale, background-color;
     transition-duration: var(--motion-press);
 }
 
@@ -2276,9 +2279,18 @@
     background-color: var(--color-transparent);
 }
 
+/* On navy (headers and navy screens): a soft lighter-navy rounded tile with a white "←" (client reference
+   "AVATARS REFERNCE", 16 Nov 2026). */
 .unity-button.back-arrow.back-arrow--light,
 .screen--navy .unity-button.back-arrow {
     color: var(--color-on-navy);
+    background-color: var(--color-back-tile-on-navy);
+}
+
+.unity-button.back-arrow.back-arrow--light:active,
+.unity-button.back-arrow.back-arrow--light:hover:active,
+.screen--navy .unity-button.back-arrow:active {
+    background-color: var(--color-back-tile-pressed);
 }
 
 .back-arrow__icon {

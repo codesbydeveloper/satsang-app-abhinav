@@ -18,7 +18,8 @@ namespace SatsangSpark.UI.Screens
     /// Each step's Continue stays disabled until that step's answers are valid.
     /// Children have no email, phone or login. The birthday is kept in memory only until it is sent; it is never shown
     /// again or logged. After the first child the parent sets the Parent PIN straight away.
-    /// Back: one step back; on step 1 back to where Add child was opened.
+    /// Back: one step back (everything entered stays); on step 1 "Leave setup?" (Cancel / Leave) → back to where Add
+    /// child was opened.
     /// From Explore (a parent's "Yes" to "Use your Explore progress for your first child?"): the nickname is pre-filled
     /// as the username (live-checked, editable), the Explore avatar and path are selected; after POST /profiles the
     /// Explore record goes into the new child (POST /me/explore-import) and is deleted from the device only on success.
@@ -61,6 +62,8 @@ namespace SatsangSpark.UI.Screens
         protected override string UxmlPath => "Screens/AddChild";
 
         public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+
+        protected override string BackArrowLabelKey => "setup.back";
 
         protected override void OnCreate()
         {
@@ -284,8 +287,17 @@ namespace SatsangSpark.UI.Screens
         public override bool OnBack()
         {
             if (Step == DoneStep) { Finish(); return true; }   // the child exists now
-            if (Step > AboutStep) { ShowStep(Step - 1); return true; }
-            return false;   // step 1: back to where Add child was opened
+            if (Step > AboutStep) { ShowStep(Step - 1); return true; }   // everything entered stays
+            if (IsSubmitting) return true;
+            AskToLeave();   // step 1: "Leave setup?" → back to where Add child was opened
+            return true;
+        }
+
+        async void AskToLeave()
+        {
+            if (!await ConfirmLeaveSetup() || IsDestroyed || IsSubmitting) return;
+            App.Screens.PopWithoutAsking(this);
+            if (App.Screens.Current == this) App.Screens.ResetTo(new ParentHomeScreen());   // opened as the root
         }
 
         // ---- Create ----
