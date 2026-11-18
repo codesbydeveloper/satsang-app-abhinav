@@ -40,7 +40,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override string BackArrowLabelKey => "setup.back";
 
-        public override bool FestiveBackground => true;   // the night sky with the Mandir (client, 16 Nov 2026)
+        public override bool FestiveBackground => true;   // the client's festive picture with the Mandir (client, 16 / 18 Nov 2026)
 
         /// <summary>The 16 fixed avatars (1–10 animal, 11–16 human), as GET /avatars lists them; Explore works offline.</summary>
         public static List<AvatarView> LocalAvatars() =>

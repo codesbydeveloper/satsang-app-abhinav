@@ -48,6 +48,8 @@
     --color-setup-panel: rgba(247, 248, 252, 0.96);       /* profile setup: the light panel on the night sky (16 Nov 2026) */
     --color-setup-header-tint: rgba(255, 255, 255, 0.84);  /* profile setup: the navy header lets the sky show a little */
     --color-setup-header-border: rgba(255, 194, 58, 0.35); /* a thin golden edge on the translucent header */
+    --color-festive-card: rgba(22, 41, 90, 0.82);          /* navy cards on the festive picture (Home, Who is playing?): translucent */
+    --festive-mandir-clearance: 168px;                     /* end of festive content: the Mandir stays visible below it */
     --radius-brand-card: 24px;
     --brand-max-width: 480px;          /* Welcome / Explore: centred column on tablets and landscape */
     --font-display: 38px;              /* "Satsang Spark" on Splash and Welcome */
@@ -2467,12 +2469,23 @@
     opacity: 1;
 }
 
-/* ---------- Profile setup: festive night sky with the Mandir (client reference "REFERENCE FOR BG", 16 Nov 2026) ----------
-   SetupBackground.cs draws the sky, glow, rays, Mandir and twinkling Sparks behind the screen (first child). The screen
-   itself is see-through; the navy header cards let the sky show a little (with a thin golden edge); on light screens
-   the content below the header sits on one light panel, so white cards and dark texts keep their contrast. */
+/* ---------- Festive background: the client's picture with the Mandir ("REFERENCE FOR BG", 16 / 18 Nov 2026) ----------
+   SetupBackground.cs puts the picture (bottom-anchored, fixed) and a few twinkling Sparks behind the screen (first
+   child): profile setup, Home, Who is playing?, Congratulations. The screen itself is see-through; the navy header
+   cards and navy cards let the sky show a little (with a thin golden edge); on light screens the content below the
+   header sits on one light panel, so white cards and dark texts keep their contrast. The content keeps a clearance at
+   its end, so scrolled to the bottom no card covers the Mandir. */
 .screen.screen--festive {
     background-color: var(--color-transparent);
+}
+
+.screen--festive .screen__content {
+    padding-bottom: var(--festive-mandir-clearance);
+}
+
+.screen--festive.screen--navy .card {
+    background-color: var(--color-festive-card);
+    border-color: var(--color-setup-header-border);
 }
 
 .setup-background,
