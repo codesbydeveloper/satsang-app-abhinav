@@ -96,6 +96,8 @@ namespace SatsangSpark.UI
         public const string LightClass = "back-arrow--light";
         public const string ScreenClass = "screen--has-back";
         public const string HeaderClass = "brand-header--has-back";   // the header keeps a top row free for the arrow
+        public const string RowClass = "back-arrow-row";              // no header, a ScrollView: the arrow's row scrolls with the content
+        public const string ScrollsClass = "screen--back-scrolls";
         public const int RepeatGuardMs = 450;
 
         /// <param name="labelKey">The button's accessible name (profile setup: "setup.back", client 16 Nov 2026).</param>
@@ -105,8 +107,22 @@ namespace SatsangSpark.UI
             var headers = root.Query(className: "brand-header").ToList();
             if (headers.Count == 0)
             {
-                root.AddToClassList(ScreenClass);
-                root.Add(Create(onTap, light: Brand.IsNavy(root), labelKey));
+                var arrow = Create(onTap, light: Brand.IsNavy(root), labelKey);
+                var scroll = root.Q<ScrollView>();
+                if (scroll != null)
+                {
+                    // 18 Nov 2026: its own row at the top of the scrolling content, so it scrolls away with it and never
+                    // floats over the text (Explore info, Explore setup, Path, Language). Steps shown one at a time all
+                    // sit below the same row.
+                    var row = new VisualElement { pickingMode = PickingMode.Ignore };
+                    row.AddToClassList(RowClass);
+                    row.Add(arrow);
+                    scroll.contentContainer.Insert(0, row);
+                    root.AddToClassList(ScrollsClass);
+                    return;
+                }
+                root.AddToClassList(ScreenClass);   // nothing scrolls here: fixed at the top-left, the content below it
+                root.Add(arrow);
                 return;
             }
             foreach (var header in headers)

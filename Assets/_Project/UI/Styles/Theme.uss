@@ -2320,6 +2320,19 @@
     padding-top: 56px;
 }
 
+/* Screens without a navy header that scroll (18 Nov 2026: Explore info, Explore setup, Path, Language): the arrow sits in
+   its own row at the top of the scrolling content (BackArrow.RowClass), so it scrolls away with the content and never
+   floats over text. A 48 dp row (never overlapped: the arrow keeps its whole tap area), and the content's own top
+   padding shrinks to 8, so the content starts where it did (about 56 dp from the top). */
+.back-arrow-row {
+    height: 48px;
+    flex-shrink: 0;
+}
+
+.screen--back-scrolls .screen__content {
+    padding-top: var(--space-s);
+}
+
 /* ---------- Path cards (client references "SANATAN CARD" / "SATSANG CARD", 16 Nov 2026) ----------
    Two large stacked cards, full width, on every screen with a path choice (Path, Sign Up step 3, Explore setup, Add
    child, Edit child): a dark gradient fill (PathArt: orange glow → navy for Sanatan, deep purple for Satsang), a thin
