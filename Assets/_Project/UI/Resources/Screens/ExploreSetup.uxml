@@ -3,11 +3,18 @@
     <!-- Navy brand screen. Explore setup asks for nothing personal: a nickname, an avatar and a path. -->
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView name="scroll" class="screen__scroll">
-        <!-- Step 1: nickname (username format; checked on the device only, never sent) -->
+        <!-- Step 1 (client point 11, 18 Nov 2026: nickname and avatar on one step): the chosen avatar large (shown once one
+             is picked) with the nickname under it, the nickname field (username format; checked on the device only,
+             never sent), then the avatar grid below (scroll down to pick); Next needs a valid nickname and an avatar. -->
         <ui:VisualElement name="step-nickname" class="screen__content screen__content--brand auth__content">
             <ui:Label name="step-label-1" class="small text-center profile-setup__step" />
             <ui:Label text="#explore.nickname_title" class="title text-center" />
             <ui:Label text="#explore.nickname_hint" class="body text-center text-secondary" />
+
+            <ui:VisualElement name="preview" class="profile-setup__preview explore-setup__preview" style="display: none;">
+                <ui:VisualElement name="preview-slot" class="profile-setup__preview-avatar" />
+                <ui:Label name="preview-name" class="heading text-center profile-setup__preview-name" />
+            </ui:VisualElement>
 
             <ui:VisualElement class="card form-card">
                 <ui:TextField name="nickname" label="#explore.nickname_label" placeholder-text="#profile_setup.username_placeholder" class="input" />
@@ -17,30 +24,18 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <ui:Button name="next-button" text="#setup.next" class="btn btn--start btn--arrow" />
-        </ui:VisualElement>
-
-        <!-- Step 2: avatar (the 16 fixed avatars, no server needed) -->
-        <ui:VisualElement name="step-avatar" class="screen__content screen__content--brand auth__content no-stagger is-hidden" style="display: none;">
-            <ui:Label name="step-label-2" class="small text-center profile-setup__step" />
-            <ui:Label text="#profile_setup.avatar_title" class="title text-center" />
-
-            <ui:VisualElement class="profile-setup__preview">
-                <ui:VisualElement name="preview-slot" class="profile-setup__preview-avatar" />
-                <ui:Label name="preview-name" class="heading text-center profile-setup__preview-name" />
-            </ui:VisualElement>
-
+            <ui:Label name="avatar-title" text="#profile_setup.avatar_title" class="heading text-center explore-setup__avatar-title" />
             <ui:VisualElement class="card profile-setup__avatars avatar-card">
                 <ui:VisualElement name="avatar-grid" />
             </ui:VisualElement>
 
-            <ui:Button name="avatar-next" text="#setup.next" class="btn btn--start btn--arrow" />
-            <ui:Button name="change-nickname" text="#explore.change_nickname" class="btn btn--text" />
+            <ui:Button name="next-button" text="#setup.next" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
 
-        <!-- Step 3: path (Sanatan / Satsang, the same cards as the Path screen); Start saves the Explore profile -->
+        <!-- Step 2: path (Sanatan / Satsang, the same cards as the Path screen); Next saves the Explore profile, then the
+             Explore mode info (step 3, ExploreInfoScreen) -->
         <ui:VisualElement name="step-path" class="screen__content screen__content--brand auth__content no-stagger is-hidden" style="display: none;">
-            <ui:Label name="step-label-3" class="small text-center profile-setup__step" />
+            <ui:Label name="step-label-2" class="small text-center profile-setup__step" />
             <ui:Label text="#mode.title" class="title text-center" />
             <ui:Label text="#mode.subtitle" class="body text-center text-secondary" />
 

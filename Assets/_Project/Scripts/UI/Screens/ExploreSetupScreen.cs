@@ -10,26 +10,30 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Explore setup (from Welcome → Explore): 1. nickname (username format, checked on the device only, "Only this
-    /// nickname is shown"); 2. avatar (the 16 fixed avatars, no server needed); 3. path (Sanatan / Satsang, the same
-    /// cards as the Path screen; client, 30 Oct) → Next saves the Explore profile with the path on this device
-    /// (ExploreStore) and opens step 4, the Explore mode info (<see cref="ExploreInfoScreen"/>; the last step since
-    /// 18 Nov 2026): "Continue Exploring" → Explore Home (the new root), "Sign Up &amp; Get 100 Sparks" → Sign Up. Nothing personal is asked and nothing is sent.
+    /// Explore setup (from Welcome → Explore), 3 steps: 1. nickname and avatar on one step (client point 11, 18 Nov 2026):
+    /// the nickname field at the top (username format, checked on the device only, "Only this nickname is shown"), the
+    /// chosen avatar large above it once picked, the 16 fixed avatars below (scroll down; no server needed); Next needs a
+    /// valid nickname and an avatar; 2. path (Sanatan / Satsang, the same cards as the Path screen; client, 30 Oct) → Next
+    /// saves the Explore profile with the path on this device (ExploreStore) and opens step 3, the Explore mode info
+    /// (<see cref="ExploreInfoScreen"/>; the last step since 18 Nov 2026): "Continue Exploring" → Explore Home (the new
+    /// root), "Sign Up &amp; Get 100 Sparks" → Sign Up. Nothing personal is asked and nothing is sent.
     /// Back: one step back (everything entered stays; from the info screen back to the path); step 1 → "Leave setup?"
     /// (Cancel / Leave) → the previous screen, and an Explore profile this setup saved is deleted again.
     /// </summary>
     public class ExploreSetupScreen : AppScreen
     {
-        public const int Steps = 3;
+        /// <summary>The steps on this screen (nickname + avatar, path); the Explore info is the flow's last step.</summary>
+        public const int Steps = 2;
 
         FormField nickname;
         AvatarPicker avatars;
         AvatarImage preview;
+        VisualElement previewBlock;
         VisualElement[] steps;
         readonly ChoiceGroup paths = new ChoiceGroup();
         Label previewName;
         bool savedProfile;   // this setup saved the Explore profile (Next on the path step)
-        Button next, avatarNext, start;
+        Button next, start;
         ScrollView scroll;
 
         public int Step { get; private set; } = 1;
@@ -51,16 +55,21 @@ namespace SatsangSpark.UI.Screens
         protected override void OnCreate()
         {
             scroll = Q<ScrollView>("scroll");
-            steps = new[] { Q<VisualElement>("step-nickname"), Q<VisualElement>("step-avatar"), Q<VisualElement>("step-path") };
+            steps = new[] { Q<VisualElement>("step-nickname"), Q<VisualElement>("step-path") };
             for (int i = 1; i <= Steps; i++) ShowProgress(Q<Label>("step-label-" + i), i, SignupProgress.Count(SignupFlow.ExploreSetup));
 
             nickname = new FormField(Root, "nickname", FieldKind.Text, UsernameRules.Validate);
             nickname.Field.textEdition.autoCorrection = false;   // names are not words
             nickname.Field.textEdition.maxLength = UsernameRules.Max;
-            nickname.Changed += UpdateState;
-            nickname.Submit = GoToAvatar;
-            next = OnClick("next-button", GoToAvatar);
+            nickname.Changed += () =>
+            {
+                ShowPreviewName();
+                UpdateState();
+            };
+            nickname.Submit = AfterNickname;   // the keyboard's "Next"
+            next = OnClick("next-button", GoToPath);
 
+            previewBlock = Q<VisualElement>("preview");
             preview = new AvatarImage();
             preview.AddToClassList("profile-setup__preview-image");
             Q<VisualElement>("preview-slot").Add(preview);
@@ -70,11 +79,11 @@ namespace SatsangSpark.UI.Screens
             avatars.Changed += id =>
             {
                 preview.Set(id, avatars.KindOf(id));
+                previewBlock.style.display = DisplayStyle.Flex;   // the chosen avatar, large, above the field
+                ShowPreviewName();
                 Motion.Bloom(preview);
                 UpdateState();
             };
-            avatarNext = OnClick("avatar-next", GoToPath);
-            OnClick("change-nickname", () => ShowStep(1));
 
             paths.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
             paths.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
@@ -105,28 +114,41 @@ namespace SatsangSpark.UI.Screens
 
         void UpdateState()
         {
-            next.SetEnabled(nickname.IsValid);
-            avatarNext.SetEnabled(nickname.IsValid && avatars.Selected.HasValue);
+            next.SetEnabled(ExploreSetupRules.ProfileDone(nickname.IsValid, avatars.Selected));
             start.SetEnabled(ExploreSetupRules.CanStart(nickname.IsValid, avatars.Selected, paths.Selected));
         }
 
-        void GoToAvatar()
+        /// <summary>The nickname under the large avatar: the user's own text (not a translation), only when it is valid.</summary>
+        void ShowPreviewName() => previewName.text = nickname.IsValid ? Nickname : "";
+
+        /// <summary>
+        /// The keyboard's "Next" on the nickname: on to the path when an avatar is chosen too; otherwise the keyboard
+        /// closes and the view scrolls down to the avatars.
+        /// </summary>
+        void AfterNickname()
         {
             nickname.Touch();
             if (!nickname.IsValid) return;
-            previewName.text = Nickname;   // the user's own text, not a translation
-            ShowStep(2);
+            if (avatars.Selected.HasValue)
+            {
+                GoToPath();
+                return;
+            }
+            SoftKeyboard.Dismiss(Root);
+            var title = Q<Label>("avatar-title");
+            Root.schedule.Execute(() => scroll.ScrollTo(title)).ExecuteLater(AnimationConfig.ScreenIn);   // after the keyboard padding is gone
         }
 
         void GoToPath()
         {
-            if (!nickname.IsValid || !avatars.Selected.HasValue) return;
-            ShowStep(3);
+            nickname.Touch();
+            if (!ExploreSetupRules.ProfileDone(nickname.IsValid, avatars.Selected)) return;
+            ShowStep(2);
         }
 
         /// <summary>
         /// Next on the path step: the Explore profile is saved on this device (so "Sign Up" on the info screen carries
-        /// the nickname, avatar and path over), then step 4, the Explore mode info. Back from it returns here; Next again
+        /// the nickname, avatar and path over), then step 3, the Explore mode info. Back from it returns here; Next again
         /// saves the answers again.
         /// </summary>
         void GoToInfo()
@@ -182,7 +204,10 @@ namespace SatsangSpark.UI.Screens
     /// <summary>Pure Explore setup rules (tests: ExplorePathTests).</summary>
     public static class ExploreSetupRules
     {
-        /// <summary>Start needs a valid nickname, an avatar and a path.</summary>
+        /// <summary>Step 1 (nickname + avatar, 18 Nov 2026): Next needs a valid nickname and an avatar.</summary>
+        public static bool ProfileDone(bool nicknameValid, int? avatarId) => nicknameValid && avatarId.HasValue;
+
+        /// <summary>The path step's Next (saves the profile) needs a valid nickname, an avatar and a path.</summary>
         public static bool CanStart(bool nicknameValid, int? avatarId, string path) =>
             nicknameValid && avatarId.HasValue && UserSettings.IsValidMode(path);
     }

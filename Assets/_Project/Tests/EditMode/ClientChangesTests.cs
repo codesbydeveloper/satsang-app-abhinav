@@ -80,9 +80,9 @@ namespace SatsangSpark.Tests
             Assert.IsNotNull(path);
             Assert.IsNotNull(path.Q<Button>("choice-sanatan"));
             Assert.IsNotNull(path.Q<Button>("choice-satsang"));
-            Assert.IsNotNull(root.Q<Label>("step-label-3"));
-            Assert.AreEqual(4, SignupProgress.Count(SignupFlow.ExploreSetup), "the Explore mode info is step 4 (18 Nov 2026)");
-            CollectionAssert.AreEqual(new[] { SignupStep.Username, SignupStep.Avatar, SignupStep.Path, SignupStep.ExploreInfo }, SignupProgress.Steps(SignupFlow.ExploreSetup));
+            Assert.IsNotNull(root.Q<Label>("step-label-2"), "the path is step 2 (nickname + avatar in one step, 18 Nov 2026)");
+            Assert.AreEqual(3, SignupProgress.Count(SignupFlow.ExploreSetup), "the Explore mode info is step 3 (18 Nov 2026)");
+            CollectionAssert.AreEqual(new[] { SignupStep.Username, SignupStep.Path, SignupStep.ExploreInfo }, SignupProgress.Steps(SignupFlow.ExploreSetup));
         }
 
         [Test]
@@ -342,7 +342,7 @@ namespace SatsangSpark.Tests
         [TestCase(SignupFlow.JustMe, 4)]
         [TestCase(SignupFlow.JustMeFromExplore, 4)]
         [TestCase(SignupFlow.Parent, 4)]
-        [TestCase(SignupFlow.ExploreSetup, 4)]
+        [TestCase(SignupFlow.ExploreSetup, 3)]
         [TestCase(SignupFlow.AddChild, 3)]
         public void StepCount_PerFlow(SignupFlow flow, int count)
         {

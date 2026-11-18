@@ -13,7 +13,7 @@ namespace SatsangSpark.Tests
     /// Client points 9 and 10 (18 Nov 2026). 9: the client's white Spark, made transparent (spark_white_clear.png, 256,
     /// no mipmaps, alpha) on the Explore info list, inside the orange "Sign Up &amp; Get 100 Sparks" button (no dark
     /// circle), on the orange Explore Home banner and the Explore Sparks tile. 10: the Explore mode info is the LAST step
-    /// of Explore setup (4 of 4): "Continue Exploring" → Explore Home, "Sign Up &amp; Get 100 Sparks" → Sign Up.
+    /// of Explore setup (the last step): "Continue Exploring" → Explore Home, "Sign Up &amp; Get 100 Sparks" → Sign Up.
     /// </summary>
     public class ExploreSparkInfo18NovTests
     {
@@ -74,11 +74,11 @@ namespace SatsangSpark.Tests
         // ---- 10) Info screen last ----
 
         [Test]
-        public void ExploreSetup_FourSteps_InfoLast()
+        public void ExploreSetup_InfoIsTheLastStep()
         {
-            CollectionAssert.AreEqual(new[] { SignupStep.Username, SignupStep.Avatar, SignupStep.Path, SignupStep.ExploreInfo },
-                SignupProgress.Steps(SignupFlow.ExploreSetup));
-            Assert.AreEqual(4, SignupProgress.Number(SignupFlow.ExploreSetup, SignupStep.ExploreInfo));
+            CollectionAssert.AreEqual(new[] { SignupStep.Username, SignupStep.Path, SignupStep.ExploreInfo },
+                SignupProgress.Steps(SignupFlow.ExploreSetup), "nickname + avatar in one step since Part 8");
+            Assert.AreEqual(3, SignupProgress.Number(SignupFlow.ExploreSetup, SignupStep.ExploreInfo));
             Assert.IsInstanceOf<ExploreSetupScreen>(WelcomeScreen.ScreenFor(WelcomeChoice.Explore), "Welcome → Explore: setup first");
             Assert.AreEqual("#setup.next", Load("Screens/ExploreSetup").Q<Button>("start-button").text, "the path step goes on to step 4");
         }

@@ -93,3 +93,18 @@
 .profile-setup__referral-done {
     align-self: center;
 }
+
+/* Explore setup step 1 (client point 11, 18 Nov 2026): nickname and avatar on one step. The chosen avatar shows large
+   above the field once picked; the avatar grid follows the field (scroll down to pick). While the keyboard is open the
+   preview steps aside, so the nickname field stays in view (KeyboardAvoider adds .keyboard-open). */
+.explore-setup__preview {
+    margin-top: var(--space-s);
+}
+
+.keyboard-open .explore-setup__preview {
+    display: none;
+}
+
+.explore-setup__avatar-title {
+    margin-top: var(--space-l);
+}
