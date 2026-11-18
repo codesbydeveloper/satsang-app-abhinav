@@ -78,7 +78,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("background-color: var(--color-navy-card)", chip, "never a translucent fill on navy");
             StringAssert.Contains("color: var(--color-festive-gold)", Rule(uss, ".screen--navy .congrats__sparks .chip__text"));
             StringAssert.Contains("color: var(--color-on-navy)", Rule(uss, ".screen--navy .body.congrats__subtitle"));
-            StringAssert.Contains("align-self: stretch", Rule(uss, ".congrats__start"));
+            StringAssert.Contains("width: 66%", Rule(uss, ".congrats__start-row > .unity-button.btn.congrats__start"), "a centred pill (18 Nov 2026)");
             StringAssert.Contains("background-color: var(--color-festive-platform)", Rule(uss, ".congrats__ring"));
 
             var theme = Source("UI/Styles/Theme.uss");
@@ -91,6 +91,7 @@ namespace SatsangSpark.Tests
         {
             var uss = Source("UI/Resources/Screens/Congratulations.uss");
             StringAssert.Contains("justify-content: flex-start", Rule(uss, ".congrats__content"), "high on the screen");
+            StringAssert.Contains("FitAboveMandir", Source("Scripts/UI/Screens/CongratulationsScreen.cs"), "and it shrinks the stage when needed");
             var stage = float.Parse(Regex.Match(Rule(uss, ".congrats__stage"), @"height:\s*(\d+)px").Groups[1].Value);
             Assert.LessOrEqual(stage, 250f, "the stage leaves room above the Mandir on a ~830 dp tall phone");
             // The festive clearance at the end of the content keeps the Mandir free (SetupBackground16NovTests).

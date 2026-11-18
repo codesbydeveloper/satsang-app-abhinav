@@ -75,6 +75,76 @@ namespace SatsangSpark.UI.Screens
             else slot.style.display = DisplayStyle.None;
             motion = new CongratsMotion(Root, new[] { Q<VisualElement>("congrats-glow"), Q<VisualElement>("congrats-stage-art") });
             OnClick("start-button", Start);
+            Root.RegisterCallback<GeometryChangedEvent>(_ => FitAboveMandir());
+        }
+
+        // ---- Everything above the Mandir (client, 18 Nov 2026; 720 x 1280, 1080 x 1920, 1080 x 2400 portrait) ----
+
+        /// <summary>On short phones (compact) the Mandir never takes more than this share of the height here; tall phones
+        /// keep the full-width picture (<see cref="SetupBackground.MandirMaxHeightShare"/>).</summary>
+        public const float CompactMandirShare = 0.24f;
+
+        public static float MandirShareFor(float screenHeight) =>
+            IsCompact(screenHeight) ? CompactMandirShare : SetupBackground.MandirMaxHeightShare;
+        /// <summary>Below this height (dp) the page uses its compact sizes (.congrats--compact).</summary>
+        public const float CompactBelow = 700f;
+        public const string CompactClass = "congrats--compact";
+        /// <summary>The mascot's stage: its USS height (the most) and the least it shrinks to; the mascot is 40 smaller.</summary>
+        public const float StageMax = 244f, StageMin = 110f, MascotInset = 40f;
+        /// <summary>Free space between the button and the top of the Mandir (its glow above the flag).</summary>
+        public const float MandirGap = 8f;
+
+        /// <summary>
+        /// The stage height that puts the content's bottom (<paramref name="contentBottom"/>, at the current stage height)
+        /// <see cref="MandirGap"/> above <paramref name="mandirTop"/>, between <see cref="StageMin"/> and <see cref="StageMax"/>.
+        /// </summary>
+        public static float StageHeight(float currentStage, float contentBottom, float mandirTop) =>
+            Mathf.Clamp(currentStage - (contentBottom - (mandirTop - MandirGap)), StageMin, StageMax);
+
+        public static bool IsCompact(float screenHeight) => screenHeight < CompactBelow;
+
+        static float LayoutTopIn(VisualElement e, VisualElement ancestor)
+        {
+            float y = 0f;
+            for (var v = e; v != null && v != ancestor; v = v.parent) y += v.layout.y;
+            return y;
+        }
+
+        void FitAboveMandir()
+        {
+            var background = Root.Q<SetupBackground>();
+            if (background == null) return;
+            var r = background.contentRect;
+            if (float.IsNaN(r.height) || r.width <= 0f || r.height <= 0f) return;
+            float share = MandirShareFor(r.height);
+            background.MandirMaxShare = share;
+
+            bool compact = IsCompact(r.height);
+            if (Root.ClassListContains(CompactClass) != compact)
+            {
+                Root.EnableInClassList(CompactClass, compact);
+                Root.schedule.Execute(FitAboveMandir).ExecuteLater(16);   // measure again once the new sizes are laid out
+                return;
+            }
+
+            var stage = Q<VisualElement>("congrats-spark");
+            var start = Q<Button>("start-button");
+            float current = stage.resolvedStyle.height;
+            if (float.IsNaN(current) || current <= 0f) return;
+            var mandir = SetupBackground.MandirRect(r.width, r.height, SetupBackground.ImageAspect, share);
+            // Layout positions in the screen (no transforms: the entrance slide, the stagger and scrolling are ignored).
+            float mandirTop = LayoutTopIn(background, Root) + mandir.y;
+            float bottom = LayoutTopIn(start, Root) + start.layout.height;
+            if (float.IsNaN(bottom)) return;
+            float target = StageHeight(current, bottom, mandirTop);
+            if (Mathf.Abs(target - current) <= 1f) return;
+            stage.style.height = target;
+            var mascot = Q<VisualElement>("congrats-mascot");
+            float size = Mathf.Min(StageMax, target) - MascotInset;
+            mascot.style.width = size;
+            mascot.style.height = size;
+            var ring = stage.Q(className: "congrats__ring");
+            if (ring != null) ring.style.width = Mathf.Min(180f, size * 0.88f);
         }
 
         /// <summary>
@@ -116,6 +186,7 @@ namespace SatsangSpark.UI.Screens
         {
             bounce = Motion.Bounce(Q<VisualElement>("congrats-mascot"));
             motion?.Start();
+            Root.schedule.Execute(FitAboveMandir).ExecuteLater(16);   // the background exists now (added after OnCreate)
             if (celebrated) return;
             celebrated = true;
             var spark = Q<VisualElement>("congrats-spark");

@@ -47,6 +47,22 @@ namespace SatsangSpark.UI
         readonly float[] starPhase, starPeriod, starBase;
         long elapsed;
         bool stillApplied;
+        float mandirMaxShare = MandirMaxHeightShare;
+
+        /// <summary>
+        /// This screen's cap on the Mandir part's share of the height (default <see cref="MandirMaxHeightShare"/>).
+        /// Congratulations lowers it so its content fits above the temple on short phones (16:9; 18 Nov 2026).
+        /// </summary>
+        public float MandirMaxShare
+        {
+            get => mandirMaxShare;
+            set
+            {
+                if (Mathf.Approximately(value, mandirMaxShare)) return;
+                mandirMaxShare = value;
+                image.MarkDirtyRepaint();
+            }
+        }
 
         // Stars: x, y as a share of the screen (upper and middle part, between the picture's own stars), size in dp.
         static readonly float[] StarX = { 0.08f, 0.27f, 0.44f, 0.63f, 0.81f, 0.15f, 0.90f, 0.36f, 0.72f, 0.05f };
@@ -166,11 +182,11 @@ namespace SatsangSpark.UI
         /// crops the picture's empty sky at the top. Only when the Mandir part would take more than
         /// <see cref="MandirMaxHeightShare"/> of the height (landscape, tablets) is the picture smaller, centred.
         /// </summary>
-        public static Rect ImageRect(float width, float height, float aspect)
+        public static Rect ImageRect(float width, float height, float aspect, float mandirMaxShare = MandirMaxHeightShare)
         {
             if (width <= 0 || height <= 0 || aspect <= 0) return Rect.zero;
             float w = width, h = width / aspect;
-            float maxH = height * MandirMaxHeightShare / (1f - MandirTopV);
+            float maxH = height * mandirMaxShare / (1f - MandirTopV);
             if (h > maxH)
             {
                 h = maxH;
@@ -180,14 +196,17 @@ namespace SatsangSpark.UI
         }
 
         /// <summary>The Mandir's part of <see cref="ImageRect"/> (from the flag down).</summary>
-        public static Rect MandirRect(float width, float height, float aspect)
+        public static Rect MandirRect(float width, float height, float aspect, float mandirMaxShare = MandirMaxHeightShare)
         {
-            var r = ImageRect(width, height, aspect);
+            var r = ImageRect(width, height, aspect, mandirMaxShare);
             float top = r.y + r.height * MandirTopV;
             return new Rect(r.x, top, r.width, r.yMax - top);
         }
 
-        static float Aspect => ImageTexture != null && ImageTexture.height > 0 ? ImageTexture.width / (float)ImageTexture.height : DefaultAspect;
+        /// <summary>The picture's width / height (from the texture, else <see cref="DefaultAspect"/>).</summary>
+        public static float ImageAspect => Aspect;
+
+        static float Aspect =>ImageTexture != null && ImageTexture.height > 0 ? ImageTexture.width / (float)ImageTexture.height : DefaultAspect;
 
         static Texture2D ImageTexture
         {
@@ -224,7 +243,7 @@ namespace SatsangSpark.UI
             var r = image.contentRect;
             var texture = ImageTexture;
             if (r.width <= 0 || r.height <= 0 || texture == null) return;
-            var m = ImageRect(r.width, r.height, Aspect);
+            var m = ImageRect(r.width, r.height, Aspect, mandirMaxShare);
             bool fadeTop = m.y > 0.5f, fadeSides = m.x > 0.5f;
             float[] us = { 0f, fadeSides ? SideFade : 0f, fadeSides ? 1f - SideFade : 1f, 1f };
             float[] vs = { 0f, fadeTop ? TopFade : 0f, 1f };

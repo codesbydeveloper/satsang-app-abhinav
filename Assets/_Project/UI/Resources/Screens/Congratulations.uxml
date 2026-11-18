@@ -5,7 +5,8 @@
          bubble with a gold border (a small lotus on top, "Congratulations," + the name in big orange with little lines
          on both sides, the tail pointing at the mascot), the waving mascot on a glowing platform with a golden halo
          ring, an orbit swoosh and twinkling sparkles, the gold "+100 Sparks" chip, the subtitle in white, a gold lotus
-         divider and a full-width orange "Let's start →" with a soft glow. Decorations: CongratsArt (Painter2D). -->
+         divider and a centred orange pill "Let's start →" with a gold border and a soft glow (the subtitle, divider and button
+         sit tightly together). Decorations: CongratsArt (Painter2D). -->
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand congrats__content">
             <ui:VisualElement name="congrats-bubble" class="congrats__bubble brand-glow-card">
@@ -38,7 +39,10 @@
             </ui:VisualElement>
             <ui:Label text="#congrats.subtitle" class="body text-center congrats__subtitle" />
             <ui:VisualElement class="congrats__divider" />
-            <ui:Button name="start-button" text="#congrats.start" class="btn btn--arrow congrats__start brand-glow-card" />
+            <!-- A centred pill (not full width on this page, client 18 Nov 2026): orange gradient, thin gold border, glow. -->
+            <ui:VisualElement class="congrats__start-row">
+                <ui:Button name="start-button" text="#congrats.start" class="btn btn--arrow congrats__start brand-fill-orange brand-glow-card" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

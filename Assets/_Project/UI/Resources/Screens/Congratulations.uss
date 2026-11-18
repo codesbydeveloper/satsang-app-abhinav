@@ -168,23 +168,94 @@
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
 }
 
+/* ---- The bottom group (client, 18 Nov 2026, like the reference): subtitle, lotus divider and button tightly
+   together with small even gaps (8 px), the button a centred pill. ---- */
 .screen--navy .body.congrats__subtitle {
-    margin: var(--space-m) 0 0 0;
+    margin: 10px var(--space-s) 0 var(--space-s);
+    font-size: 20px;   /* slightly bigger than body (18), bold, white, centred: two lines on phones */
     color: var(--color-on-navy);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
     white-space: normal;
 }
 
 /* The gold lotus divider under the subtitle (drawn). */
 .congrats__divider {
     align-self: center;
-    width: 260px;
+    width: 240px;
     max-width: 100%;
-    height: 26px;
-    margin: var(--space-s) 0 var(--space-m) 0;
+    height: 22px;
+    margin: 8px 0 0 0;
 }
 
-/* "Let's start →": full width, bright orange, a soft orange glow (.brand-glow-card). */
-.congrats__start {
+/* "Let's start →" on this page only: a centred pill about 62 % of the screen, 52 tall, orange gradient
+   (.brand-fill-orange), thin gold border, soft orange glow (.brand-glow-card). The row centres it; the button has its
+   own width (a filled button is never sized by its text: ButtonWidthTests). Other screens keep full-width buttons. */
+.congrats__start-row {
+    flex-direction: row;
+    justify-content: center;
     align-self: stretch;
+    margin-top: 8px;
+}
+
+.congrats__start-row > .unity-button.btn.congrats__start,
+.congrats__start-row > .unity-button.btn.congrats__start:hover,
+.congrats__start-row > .unity-button.btn.congrats__start:focus,
+.congrats__start-row > .unity-button.btn.congrats__start:hover:focus,
+.congrats__start-row > .unity-button.btn.congrats__start:active,
+.congrats__start-row > .unity-button.btn.congrats__start:hover:active {
+    width: 66%;
+    min-width: 200px;
+    height: 52px;
+    min-height: 52px;
+    margin: 0;
+    border-radius: 26px;
+    border-width: 1.5px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-brand-orange);
+}
+
+/* ---- Short phones (16:9, e.g. 720 x 1280 / 1080 x 1920; CongratulationsScreen adds .congrats--compact): a little
+   tighter everywhere, so the whole page still ends above the Mandir. ---- */
+.congrats--compact .congrats__content {
+    padding-top: var(--space-xs);
+}
+
+.congrats--compact .congrats__bubble {
+    margin-top: 18px;
+    padding: 12px var(--space-m) 10px var(--space-m);
+}
+
+.congrats--compact .congrats__greeting {
+    font-size: 22px;
+}
+
+.congrats--compact .congrats__name {
+    font-size: 34px;
+}
+
+.congrats--compact .congrats__sparks,
+.congrats--compact .congrats__badge {
+    margin-top: var(--space-xs);
+}
+
+.screen--navy.congrats--compact .body.congrats__subtitle {
+    margin-top: 6px;
+    font-size: 18px;
+}
+
+.congrats--compact .congrats__divider {
+    margin-top: 6px;
+}
+
+.congrats--compact .congrats__start-row {
+    margin-top: 6px;
+}
+
+.congrats--compact .congrats__start-row > .unity-button.btn.congrats__start,
+.congrats--compact .congrats__start-row > .unity-button.btn.congrats__start:hover,
+.congrats--compact .congrats__start-row > .unity-button.btn.congrats__start:active {
+    height: 48px;
+    min-height: 48px;
+    border-radius: 24px;
 }
