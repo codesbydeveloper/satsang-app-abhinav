@@ -1,21 +1,34 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Congratulations.uss" />
-    <!-- "Congratulations, {name}!" after a new profile is ready (CongratulationsScreen, navy brand; client mockup,
-         3 Nov 2026): a cream speech bubble with the name in orange, the waving mascot on a soft gold ring, "+100 Sparks",
-         the subtitle and an orange "Let's start →". -->
-    <ui:VisualElement class="ambient-background" />
+    <!-- "Congratulations, {name}!" after a new profile is ready (CongratulationsScreen; client reference "CONGRATS
+         REFERENCE PAGE", 18 Nov 2026), on the festive background (set by the screen, not here). Top → bottom: a cream
+         bubble with a gold border (a small lotus on top, "Congratulations," + the name in big orange with little lines
+         on both sides, the tail pointing at the mascot), the waving mascot on a glowing platform with a golden halo
+         ring, an orbit swoosh and twinkling sparkles, the gold "+100 Sparks" chip, the subtitle in white, a gold lotus
+         divider and a full-width orange "Let's start →" with a soft glow. Decorations: CongratsArt (Painter2D). -->
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand congrats__content">
-            <ui:VisualElement name="congrats-bubble" class="congrats__bubble">
+            <ui:VisualElement name="congrats-bubble" class="congrats__bubble brand-glow-card">
+                <ui:VisualElement class="congrats__lotus" />
                 <ui:Label name="congrats-greeting" text="#congrats.greeting" class="congrats__greeting" />
-                <ui:Label name="congrats-name" class="congrats__name" />
+                <ui:VisualElement class="congrats__name-row">
+                    <ui:VisualElement class="congrats__rays congrats__rays--left" />
+                    <ui:Label name="congrats-name" class="congrats__name text-fit--off" />
+                    <ui:VisualElement class="congrats__rays congrats__rays--right" />
+                </ui:VisualElement>
                 <ui:VisualElement class="congrats__bubble-tail" />
             </ui:VisualElement>
 
             <ui:VisualElement name="congrats-spark" class="congrats__stage">
-                <ui:VisualElement class="brand-glow" />
+                <ui:VisualElement name="congrats-glow" class="brand-glow congrats__glow" />
+                <ui:VisualElement name="congrats-stage-art" class="congrats__stage-art" />
                 <ui:VisualElement class="congrats__ring" />
                 <ui:VisualElement name="congrats-mascot" class="art art--mascot congrats__mascot" />
+                <ui:VisualElement class="congrats__sparkle congrats__sparkle--1" />
+                <ui:VisualElement class="congrats__sparkle congrats__sparkle--2" />
+                <ui:VisualElement class="congrats__sparkle congrats__sparkle--3" />
+                <ui:VisualElement class="congrats__sparkle congrats__sparkle--4" />
+                <ui:VisualElement class="congrats__sparkle congrats__sparkle--5" />
             </ui:VisualElement>
 
             <ui:VisualElement name="congrats-badge-slot" class="congrats__badge" />
@@ -23,8 +36,9 @@
                 <ui:VisualElement class="art art--spark chip__icon" />
                 <ui:Label name="congrats-sparks-text" class="chip__text" />
             </ui:VisualElement>
-            <ui:Label text="#congrats.subtitle" class="body text-center text-secondary congrats__subtitle" />
-            <ui:Button name="start-button" text="#congrats.start" class="btn btn--arrow congrats__start" />
+            <ui:Label text="#congrats.subtitle" class="body text-center congrats__subtitle" />
+            <ui:VisualElement class="congrats__divider" />
+            <ui:Button name="start-button" text="#congrats.start" class="btn btn--arrow congrats__start brand-glow-card" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

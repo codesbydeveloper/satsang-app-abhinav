@@ -1,76 +1,139 @@
-/* "Congratulations, {name}!" (CongratulationsScreen, navy brand; client mockup, 3 Nov 2026). */
+/* "Congratulations, {name}!" (CongratulationsScreen; client reference "CONGRATS REFERENCE PAGE", 18 Nov 2026) on the
+   festive background. Drawn pieces: CongratsArt (Painter2D). The content is centred in the space above the Mandir
+   (the festive clearance at the end of .screen__content keeps the Mandir free on a normal phone). */
 .congrats__content {
-    justify-content: center;
+    justify-content: flex-start;   /* high on the screen: the Mandir below stays free */
     flex-grow: 1;
+    padding-top: var(--space-m);
 }
 
-/* Cream speech bubble with a soft orange outline; its tail points down at the mascot. */
+/* Cream speech bubble with a gold border and a soft glow (.brand-glow-card); its tail points down at the mascot. */
 .congrats__bubble {
     align-self: stretch;
     align-items: center;
-    margin-top: var(--space-l);
-    padding: var(--space-m) var(--space-l);
+    margin-top: 22px;   /* room for the lotus on top */
+    padding: 20px var(--space-m) 18px var(--space-m);
     border-radius: var(--radius-brand-card);
-    border-width: 2px;
-    border-color: var(--color-orange-glow);
+    border-width: 2.5px;
+    border-color: var(--color-festive-gold);
     background-color: var(--color-cream);
 }
 
+/* The small gold lotus sitting on top of the bubble. */
+.congrats__lotus {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    width: 46px;
+    height: 28px;
+    translate: -50% 0;
+}
+
 .congrats__greeting {
-    font-size: var(--font-heading);
+    font-size: 26px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-navy);
     -unity-text-align: middle-center;
     white-space: normal;
 }
 
+/* The name in big orange with three little lines on each side. Long names and Gujarati shrink (CongratulationsScreen
+   fits the name itself, down to 55 %) and may wrap at spaces; never cut. */
+.congrats__name-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+}
+
 .congrats__name {
-    font-size: var(--font-title);
+    flex-shrink: 1;
+    min-width: 0;
+    font-size: 40px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-brand-orange);
     -unity-text-align: middle-center;
     white-space: normal;
 }
 
+.congrats__rays {
+    width: 24px;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+.congrats__rays--left {
+    margin-right: var(--space-s);
+}
+
+.congrats__rays--right {
+    margin-left: var(--space-s);
+}
+
 .congrats__bubble-tail {
     position: absolute;
-    bottom: -12px;
+    bottom: -13px;
     left: 62%;
     width: 22px;
     height: 22px;
     rotate: 45deg;
-    border-right-width: 2px;
-    border-bottom-width: 2px;
-    border-color: var(--color-orange-glow);
+    border-right-width: 2.5px;
+    border-bottom-width: 2.5px;
+    border-color: var(--color-festive-gold);
     background-color: var(--color-cream);
 }
 
-/* The mascot stands on a soft gold ring (an ellipse under its feet). */
+/* The stage: halo ring + orbit swoosh + platform glow (drawn), the gold platform, the mascot, five sparkles. */
 .congrats__stage {
-    width: 220px;
-    height: 220px;
+    width: 300px;
+    max-width: 100%;
+    height: 244px;
     align-self: center;
     align-items: center;
     justify-content: flex-end;
-    margin-top: var(--space-l);
+    margin-top: var(--space-s);
 }
 
+.screen--navy .congrats__glow {
+    width: 100%;
+    height: 100%;
+}
+
+.congrats__stage-art {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* The gold platform under the mascot's feet (an ellipse, glowing from the stage art below it). */
 .congrats__ring {
     position: absolute;
-    bottom: var(--space-xs);
-    width: 168px;
+    bottom: 10px;
+    width: 180px;
     height: 34px;
     border-radius: var(--radius-circle);
     border-width: 2px;
-    border-color: var(--color-orange-glow);
-    background-color: var(--color-orange-soft);
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-festive-platform);
 }
 
 .congrats__mascot {
-    width: 200px;
-    height: 200px;
-    margin-bottom: var(--space-m);
+    width: 204px;
+    height: 204px;
+    margin-bottom: 20px;
 }
+
+.congrats__sparkle {
+    position: absolute;
+}
+
+.congrats__sparkle--1 { left: 6%;  top: 16%; width: 22px; height: 22px; }
+.congrats__sparkle--2 { right: 8%; top: 6%;  width: 28px; height: 28px; }
+.congrats__sparkle--3 { left: 2%;  top: 54%; width: 16px; height: 16px; }
+.congrats__sparkle--4 { right: 3%; top: 48%; width: 20px; height: 20px; }
+.congrats__sparkle--5 { right: 20%; top: 74%; width: 14px; height: 14px; }
 
 /* A child's age group (worked out by the server). */
 .congrats__badge {
@@ -78,15 +141,40 @@
     margin-top: var(--space-s);
 }
 
+/* "+100 Sparks" in gold: navy fill (never a translucent fill on navy), gold outline and text. */
 .congrats__sparks {
     align-self: center;
-    margin-top: var(--space-m);
+    margin-top: var(--space-s);
 }
 
-.congrats__subtitle {
-    margin: var(--space-m) 0 var(--space-l) 0;
+.screen--navy .chip.chip--sparks.congrats__sparks {
+    background-color: var(--color-navy-card);
+    border-width: 1.5px;
+    border-color: var(--color-festive-gold);
 }
 
+.screen--navy .congrats__sparks .chip__text {
+    color: var(--color-festive-gold);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.screen--navy .body.congrats__subtitle {
+    margin: var(--space-m) 0 0 0;
+    color: var(--color-on-navy);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+}
+
+/* The gold lotus divider under the subtitle (drawn). */
+.congrats__divider {
+    align-self: center;
+    width: 260px;
+    max-width: 100%;
+    height: 26px;
+    margin: var(--space-s) 0 var(--space-m) 0;
+}
+
+/* "Let's start →": full width, bright orange, a soft orange glow (.brand-glow-card). */
 .congrats__start {
     align-self: stretch;
 }

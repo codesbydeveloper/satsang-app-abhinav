@@ -87,6 +87,14 @@ namespace SatsangSpark.UI
         public static readonly Color SetupTopFill = Hex("#011246");       // the picture's top navy (sampled): fills the gap above it
         public const float SetupStarMin = 0.3f, SetupStarMax = 0.6f;      // the twinkling Sparks stay subtle (peak opacity)
         public const int SetupTwinkleMin = 2400, SetupTwinkleMax = 4800; // one twinkle of a star (ms)
+        // ---- Congratulations page (CongratsArt / CongratsMotion; client reference "CONGRATS REFERENCE PAGE", 18 Nov 2026) ----
+        public static readonly Color CongratsGold = Hex("#FFC23A");       // = --color-festive-gold: ring, sparkles, lotus, chip
+        public static readonly Color CongratsGoldLight = Hex("#FFE7A3");  // orbit swoosh, lotus edges
+        public static readonly Color CongratsGlow = Hex("#FFB85C");       // halo and platform glow
+        public static readonly Color CongratsRays = Hex("#F47B20");       // the little lines beside the name (brand orange)
+        public const int CongratsTwinkleMin = 1800, CongratsTwinkleMax = 3600;   // one twinkle of a sparkle (ms)
+        public const int CongratsGlowPulse = 4000;                        // one slow pulse of the glow behind the mascot (ms)
+        public const int CongratsTick = 50;                               // 20 updates a second: smooth for slow fades
         public const int SetupTick = 50;                                  // twinkle / pulse update (ms): 20 per second is smooth for slow fades
 
         /// <summary>Orange selection glow on navy (language cards, Sign Up card).</summary>
