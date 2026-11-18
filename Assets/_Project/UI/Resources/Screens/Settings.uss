@@ -8,14 +8,28 @@
     margin-top: var(--space-s);
 }
 
-/* "Open Parent area": the orange text button (.btn--text), left under the note, 44 dp tap height. */
+/* "Open Parent area": the orange text button (.btn--text), left under the note, 44 dp tap height. Full brand orange
+   at full opacity in every state, like "Forgot password?" (Unity test video, 18 Nov 2026: it looked faded/disabled);
+   a press only darkens the orange. */
 .settings__note > .unity-button.btn.settings__link,
 .settings__note > .unity-button.btn.settings__link:hover,
-.settings__note > .unity-button.btn.settings__link:active {
+.settings__note > .unity-button.btn.settings__link:focus,
+.settings__note > .unity-button.btn.settings__link:hover:focus,
+.settings__note > .unity-button.btn.settings__link:active,
+.settings__note > .unity-button.btn.settings__link:hover:active {
     align-self: flex-start;
+    min-height: 44px;
     margin-top: var(--space-xs);
     padding: 0 var(--space-xs);
+    opacity: 1;
+    color: var(--color-primary);
+    background-color: var(--color-transparent);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.settings__note > .unity-button.btn.settings__link:active,
+.settings__note > .unity-button.btn.settings__link:hover:active {
+    color: var(--color-primary-pressed);
 }
 
 /* Explore Settings: the short note above "Create account". */

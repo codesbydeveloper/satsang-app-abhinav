@@ -90,6 +90,8 @@ namespace SatsangSpark.UI
     public static class TextFit
     {
         public const float MinScale = 0.72f;
+        /// <summary>Elements with this class fit their text themselves (e.g. the path cards' line 3, <see cref="PathLine3"/>).</summary>
+        public const string OptOutClass = "text-fit--off";
         const float FitTolerance = 1.5f;   // px of measuring/rounding slack
         static readonly char[] Separators = { ' ', '\n', '\t', '​' };
 
@@ -108,6 +110,7 @@ namespace SatsangSpark.UI
 
         public static void Attach(TextElement t)
         {
+            if (t.ClassListContains(OptOutClass)) return;
             if (States.TryGetValue(t, out _)) return;
             var state = States.GetOrCreateValue(t);
             t.RegisterCallback<GeometryChangedEvent>(_ => Fit(t, state));

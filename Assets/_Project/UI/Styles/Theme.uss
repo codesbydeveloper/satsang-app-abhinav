@@ -2340,7 +2340,8 @@
     justify-content: flex-start;
     min-height: 140px;
     margin: 0 0 var(--space-m) 0;
-    padding: var(--space-m) 40px var(--space-m) var(--space-s);
+    /* bottom 30 >= PathCardWaves.BandHeight 26: the glowing lines stay below the text; left 14: the lotus halo has room */
+    padding: var(--space-m) 40px 30px 14px;
     border-radius: var(--radius-card);
     border-width: 1.5px;
     border-color: rgba(255, 194, 58, 0.55);
@@ -2417,7 +2418,7 @@
 
 .path-list .path-card__line3 {
     margin-top: var(--space-xs);
-    font-size: var(--font-small);
+    font-size: 13px;   /* slightly smaller: one line on phones (PathLine3 shrinks it a little more or wraps at "•") */
     color: #FFD98C;
     -unity-text-align: middle-left;
     white-space: normal;
