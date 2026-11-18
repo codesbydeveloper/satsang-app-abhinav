@@ -33,7 +33,7 @@ namespace SatsangSpark.Tests
             new object[] { "ProfileSetup", "finish-button", "#setup.finish" },
             new object[] { "ExploreSetup", "next-button", "#setup.next" },
             new object[] { "ExploreSetup", "avatar-next", "#setup.next" },
-            new object[] { "ExploreSetup", "start-button", "#explore.start" },
+            new object[] { "ExploreSetup", "start-button", "#setup.next" },   // step 4 (Explore info) follows, 18 Nov 2026
             new object[] { "AddChild", "next-1", "#setup.next" },
             new object[] { "AddChild", "next-2", "#setup.next" },
             new object[] { "AddChild", "create-button", "#add_child.create" },

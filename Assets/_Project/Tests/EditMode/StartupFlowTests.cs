@@ -66,7 +66,7 @@ namespace SatsangSpark.Tests
         [Test]
         public void Welcome_CardsLeadToExplore_SignUp_Login()
         {
-            Assert.IsInstanceOf<ExploreInfoScreen>(WelcomeScreen.ScreenFor(WelcomeChoice.Explore));
+            Assert.IsInstanceOf<ExploreSetupScreen>(WelcomeScreen.ScreenFor(WelcomeChoice.Explore), "setup first; the Explore info is its last step (18 Nov 2026)");
             Assert.IsInstanceOf<AboutYouScreen>(WelcomeScreen.ScreenFor(WelcomeChoice.SignUp), "Sign Up step 1, About You: account type first (Just me / Parent)");
             Assert.IsInstanceOf<LoginScreen>(WelcomeScreen.ScreenFor(WelcomeChoice.Login));
         }

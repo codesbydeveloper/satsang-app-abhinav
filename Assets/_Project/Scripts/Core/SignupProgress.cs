@@ -5,7 +5,7 @@ namespace SatsangSpark.Core
     /// <summary>The flows that show "Step X of N" with dots (client, 30 Oct 2026; Sign Up in 4 steps since 3 Nov 2026).</summary>
     public enum SignupFlow { JustMe, JustMeFromExplore, Parent, ExploreSetup, AddChild }
 
-    public enum SignupStep { AboutYou, Account, Preferences, Finish, Username, Birthday, Country, Avatar, Language, Path }
+    public enum SignupStep { AboutYou, Account, Preferences, Finish, Username, Birthday, Country, Avatar, Language, Path, ExploreInfo }
 
     /// <summary>
     /// Which steps each flow has, so every sign-up / setup screen shows the same "Step X of N" (N per flow).
@@ -15,7 +15,8 @@ namespace SatsangSpark.Core
     ///   3 Your Preferences (path, content language, country; a parent: the app language),
     ///   4 Avatar &amp; Finish (avatar — not for a parent — and an optional referral code).
     /// From Explore the known answers (nickname, avatar, path) are filled in or skipped inside the steps.
-    ///   Explore setup: Nickname (Username) → Avatar → Path (3);
+    ///   Explore setup: Nickname (Username) → Avatar → Path → Explore mode info (4; the info screen is the last step since
+    ///   18 Nov 2026: "Sign Up &amp; Get 100 Sparks" or "Continue Exploring" → Explore Home);
     ///   Add child (3 Nov 2026, like Sign Up): About your child (username + birthday) → Preferences (country, content language, path) → Avatar &amp; finish (avatar + consent) (3).
     /// </summary>
     public static class SignupProgress
@@ -27,7 +28,7 @@ namespace SatsangSpark.Core
             [SignupFlow.JustMe] = SignUp,
             [SignupFlow.JustMeFromExplore] = SignUp,
             [SignupFlow.Parent] = SignUp,
-            [SignupFlow.ExploreSetup] = new[] { SignupStep.Username, SignupStep.Avatar, SignupStep.Path },
+            [SignupFlow.ExploreSetup] = new[] { SignupStep.Username, SignupStep.Avatar, SignupStep.Path, SignupStep.ExploreInfo },
             [SignupFlow.AddChild] = new[]
             {
                 SignupStep.AboutYou, SignupStep.Preferences, SignupStep.Finish,

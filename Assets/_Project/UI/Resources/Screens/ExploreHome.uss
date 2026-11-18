@@ -24,6 +24,9 @@
 }
 
 .explore-banner__icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
     margin-right: var(--space-m);
 }
 

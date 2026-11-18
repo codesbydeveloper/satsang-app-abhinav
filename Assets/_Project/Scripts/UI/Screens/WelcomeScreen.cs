@@ -30,7 +30,7 @@ namespace SatsangSpark.UI.Screens
         {
             switch (choice)
             {
-                case WelcomeChoice.Explore: return new ExploreInfoScreen();
+                case WelcomeChoice.Explore: return new ExploreSetupScreen();   // the info screen is its last step (18 Nov 2026)
                 case WelcomeChoice.SignUp: return new AboutYouScreen();
                 default: return new LoginScreen();
             }

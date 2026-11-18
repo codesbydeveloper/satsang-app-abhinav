@@ -20,9 +20,13 @@ namespace SatsangSpark.Editor
         public const string FestiveBackgroundPath = ArtFolder + "client/bg_festive.png";
         public const int FestiveBackgroundMaxSize = 2048;
 
+        /// <summary>The client's white Spark, transparent copy (18 Nov 2026): shown at 20–40 dp, so 256 is plenty.</summary>
+        public const string SparkWhitePath = ArtFolder + "client/spark_white_clear.png";
+        public const int SparkWhiteMaxSize = 256;
+
         // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512;
-        // 4: the Mandir at 2048; 5: the festive background picture at 2048).
-        public override uint GetVersion() => 5;
+        // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256).
+        public override uint GetVersion() => 6;
 
         void OnPreprocessTexture()
         {
@@ -36,7 +40,8 @@ namespace SatsangSpark.Editor
             importer.alphaIsTransparency = true;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
-            importer.maxTextureSize = assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : assetPath == FestiveBackgroundPath ? FestiveBackgroundMaxSize : 1024;
+            importer.maxTextureSize = assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : assetPath == FestiveBackgroundPath ? FestiveBackgroundMaxSize
+                : assetPath == SparkWhitePath ? SparkWhiteMaxSize : 1024;
         }
     }
 }

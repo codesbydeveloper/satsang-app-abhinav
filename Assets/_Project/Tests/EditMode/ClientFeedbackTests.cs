@@ -112,9 +112,9 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("art--spark chip__icon", home, "the reserved-Sparks chip");
             StringAssert.Contains("chip--sparks", home);
             var info = Source("UI/Resources/Screens/ExploreInfo.uxml");
-            StringAssert.Contains("art--spark explore-benefit__glyph", info, "Explore info list icon");
+            StringAssert.Contains("art--spark-white explore-benefit__glyph", info, "Explore info list icon: the client's white Spark (18 Nov 2026)");
             StringAssert.Contains("explore-info__signup-spark", info, "the Sign Up button's Spark");
-            StringAssert.Contains("art--spark spark-badge__art", Source("UI/Resources/Screens/ExploreHome.uxml"), "the banner icon");
+            StringAssert.Contains("art--spark-white explore-banner__icon", Source("UI/Resources/Screens/ExploreHome.uxml"), "the banner icon: white Spark on the orange, no circle");
             StringAssert.Contains("new ArtElement(\"spark\", 0)", Source("Scripts/UI/Art/AmbientBackground.cs"), "loading");
             StringAssert.Contains("new ArtElement(\"spark\", 0)", Source("Scripts/UI/Forms.cs"), "busy buttons");
             StringAssert.Contains("SmallSuffix", Source("Scripts/UI/Art/ArtLibrary.cs"));

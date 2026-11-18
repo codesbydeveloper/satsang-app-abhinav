@@ -202,11 +202,12 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void SparkOnOrange_SitsInANavyCircle_28dp()
+        public void SparkOnOrange_TheWhiteSpark_NoCircle_BusyBadge28dp()
         {
-            var badge = Load("Screens/ExploreHome").Q<Button>("signup-banner").Q(className: "spark-badge");
-            Assert.IsNotNull(badge);
-            Assert.IsNotNull(badge.Q(className: "art--spark"));
+            // 18 Nov 2026 (client): the white Spark straight on the orange banner; busy buttons keep the navy badge.
+            var banner = Load("Screens/ExploreHome").Q<Button>("signup-banner");
+            Assert.IsNull(banner.Q(className: "spark-badge"));
+            Assert.IsNotNull(banner.Q(className: "art--spark-white"));
             var rule = Regex.Match(Theme, @"\.spark-badge__art \{([^}]*)\}").Groups[1].Value;
             StringAssert.Contains("width: 28px;", rule);
         }

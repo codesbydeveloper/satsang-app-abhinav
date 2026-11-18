@@ -25,10 +25,8 @@
 
             <!-- Gentle invitation: create a free account (the existing sign-up flow). -->
             <ui:Button name="signup-banner" class="explore-banner brand-fill-orange">
-                <!-- The Spark in a navy circle: orange on the orange banner would hide all but its centre. -->
-                <ui:VisualElement class="spark-badge explore-banner__icon">
-                    <ui:VisualElement class="art art--spark spark-badge__art" />
-                </ui:VisualElement>
+                <!-- The client's white Spark straight on the orange (no dark circle; 18 Nov 2026). -->
+                <ui:VisualElement class="art art--spark-white explore-banner__icon" />
                 <ui:Label text="#explore.banner" class="explore-banner__text" />
                 <ui:VisualElement class="art art--chevron explore-banner__chevron" />
             </ui:Button>
@@ -36,7 +34,7 @@
             <!-- Built in Milestone 2: tapping says so. -->
             <ui:VisualElement class="explore-tiles">
                 <ui:Button name="sparks-tile" class="explore-tile">
-                    <ui:VisualElement class="art art--spark explore-tile__icon" />
+                    <ui:VisualElement class="art art--spark-white explore-tile__icon" />
                     <ui:Label text="#explore.sparks" class="explore-tile__title" />
                     <ui:Label text="#explore.coming_m2_short" class="explore-tile__hint" />
                 </ui:Button>

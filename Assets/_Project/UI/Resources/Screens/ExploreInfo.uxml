@@ -21,7 +21,7 @@
                 </ui:VisualElement>
                 <ui:VisualElement class="explore-benefit">
                     <ui:VisualElement class="explore-benefit__icon">
-                        <ui:VisualElement class="art art--spark explore-benefit__glyph" />
+                        <ui:VisualElement class="art art--spark-white explore-benefit__glyph" />
                     </ui:VisualElement>
                     <ui:Label text="#explore.benefit_sparks" class="explore-benefit__text" />
                 </ui:VisualElement>
@@ -48,9 +48,8 @@
 
             <ui:Button name="signup-button" class="btn explore-info__signup">
                 <ui:Label text="#explore.signup_button" class="explore-info__signup-text" />
-                <ui:VisualElement class="spark-badge spark-badge--small explore-info__signup-spark">
-                    <ui:VisualElement class="art art--spark spark-badge__art" />
-                </ui:VisualElement>
+                <!-- The client's white Spark straight on the orange (no dark circle; 18 Nov 2026). -->
+                <ui:VisualElement class="art art--spark-white explore-info__signup-spark" />
             </ui:Button>
             <ui:Button name="continue-button" text="#explore.continue" class="btn btn--secondary" />
         </ui:VisualElement>

@@ -27,6 +27,8 @@ namespace SatsangSpark.UI
             "ember", "compass", "signup", "login", "chevron", "cloud", "phone", "trophy", "restore",
             // Client, 3 Nov 2026: the arrow of "Continue →" buttons (white on orange) and the Congratulations mascot.
             "arrow", "mascot",
+            // Client, 18 Nov 2026: the white Spark (Art/client/spark_white_clear.png) for white icon spots on navy / orange.
+            "spark-white",
         };
 
         public static string KeyOf(VisualElement el) =>
@@ -41,7 +43,7 @@ namespace SatsangSpark.UI
             el.pickingMode = PickingMode.Ignore;
 
             if (key == SparkKey) key = LogoKey;   // the layered logo in every Spark slot
-            var texture = Resources.Load<Texture2D>(ResourcesFolder + "/" + key);
+            var texture = Resources.Load<Texture2D>(ResourcesFolder + "/" + (key == SparkWhiteKey ? SparkWhiteResource : key));
             if (texture != null)
             {
                 el.style.backgroundImage = new StyleBackground(texture);
@@ -76,6 +78,13 @@ namespace SatsangSpark.UI
 
         /// <summary><c>spark</c> is a slot name only: it shows the <c>logo</c> image (there is no spark.png any more).</summary>
         public const string SparkKey = "spark", LogoKey = "logo";
+
+        /// <summary>
+        /// The client's white Spark (18 Nov 2026), made transparent from spark_white.png (black removed, soft edges kept):
+        /// white icon spots only (Explore info list, the orange Sign Up button and banner, the Explore Sparks tile). Chips,
+        /// loaders and big marks keep the layered logo.
+        /// </summary>
+        public const string SparkWhiteKey = "spark-white", SparkWhiteResource = "client/spark_white_clear";
 
         /// <summary>
         /// Sharp downscaled copies of logo.png ("logo-48.png" … "logo-256.png", made with good-quality resampling).

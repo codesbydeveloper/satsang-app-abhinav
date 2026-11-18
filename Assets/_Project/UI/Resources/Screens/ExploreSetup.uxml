@@ -74,7 +74,7 @@
                 </ui:Button>
             </ui:VisualElement>
 
-            <ui:Button name="start-button" text="#explore.start" class="btn btn--start btn--arrow" />
+            <ui:Button name="start-button" text="#setup.next" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

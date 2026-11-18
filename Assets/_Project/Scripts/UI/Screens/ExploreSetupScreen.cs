@@ -10,12 +10,13 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Explore setup (from "Continue Exploring"): 1. nickname (username format, checked on the device only, "Only this
+    /// Explore setup (from Welcome → Explore): 1. nickname (username format, checked on the device only, "Only this
     /// nickname is shown"); 2. avatar (the 16 fixed avatars, no server needed); 3. path (Sanatan / Satsang, the same
-    /// cards as the Path screen; client, 30 Oct) → Start saves the Explore profile with the path on this device
-    /// (ExploreStore) and opens Explore Home as the new root. Nothing personal is asked and nothing is sent.
-    /// Back: one step back (everything entered stays); step 1 → "Leave setup?" (Cancel / Leave) → the previous screen
-    /// (nothing was saved).
+    /// cards as the Path screen; client, 30 Oct) → Next saves the Explore profile with the path on this device
+    /// (ExploreStore) and opens step 4, the Explore mode info (<see cref="ExploreInfoScreen"/>; the last step since
+    /// 18 Nov 2026): "Continue Exploring" → Explore Home (the new root), "Sign Up &amp; Get 100 Sparks" → Sign Up. Nothing personal is asked and nothing is sent.
+    /// Back: one step back (everything entered stays; from the info screen back to the path); step 1 → "Leave setup?"
+    /// (Cancel / Leave) → the previous screen, and an Explore profile this setup saved is deleted again.
     /// </summary>
     public class ExploreSetupScreen : AppScreen
     {
@@ -27,6 +28,7 @@ namespace SatsangSpark.UI.Screens
         VisualElement[] steps;
         readonly ChoiceGroup paths = new ChoiceGroup();
         Label previewName;
+        bool savedProfile;   // this setup saved the Explore profile (Next on the path step)
         Button next, avatarNext, start;
         ScrollView scroll;
 
@@ -77,7 +79,7 @@ namespace SatsangSpark.UI.Screens
             paths.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
             paths.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
             paths.Changed += _ => UpdateState();
-            start = OnClick("start-button", Start);
+            start = OnClick("start-button", GoToInfo);
 
             KeyboardAvoider.Attach(scroll);
             Loc.LanguageChanged += OnLanguageChanged;   // the texts were rebuilt: the buttons keep their state
@@ -122,12 +124,17 @@ namespace SatsangSpark.UI.Screens
             ShowStep(3);
         }
 
-        void Start()
+        /// <summary>
+        /// Next on the path step: the Explore profile is saved on this device (so "Sign Up" on the info screen carries
+        /// the nickname, avatar and path over), then step 4, the Explore mode info. Back from it returns here; Next again
+        /// saves the answers again.
+        /// </summary>
+        void GoToInfo()
         {
             if (!ExploreSetupRules.CanStart(nickname.IsValid, avatars.Selected, paths.Selected)) return;
             App.Explore.Create(Nickname, avatars.Selected.Value, Loc.Language, DateTime.UtcNow, paths.Selected);
-            Motion.Celebrate(Q<Button>(paths.Selected == UserSettings.Satsang ? "choice-satsang" : "choice-sanatan"));
-            App.Screens.ResetTo(new ExploreHomeScreen());
+            savedProfile = true;
+            App.Screens.Push(new ExploreInfoScreen());
         }
 
         /// <summary>Soft step change, as in Profile setup.</summary>
@@ -166,6 +173,7 @@ namespace SatsangSpark.UI.Screens
         async void AskToLeave()
         {
             if (!await ConfirmLeaveSetup() || IsDestroyed) return;
+            if (savedProfile) App.Explore.Clear();   // left before entering Explore: nothing stays on the device
             App.Screens.PopWithoutAsking(this);
             if (App.Screens.Current == this) App.Screens.ResetTo(new WelcomeScreen());   // opened as the root
         }

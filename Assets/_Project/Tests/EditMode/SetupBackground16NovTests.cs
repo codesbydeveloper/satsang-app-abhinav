@@ -20,7 +20,7 @@ namespace SatsangSpark.Tests
         static string Project => Path.Combine(Application.dataPath, "_Project");
         static string Source(string relative) => File.ReadAllText(Path.Combine(Project, relative));
 
-        static readonly string[] Festive = { "ProfileSetup", "Mode", "ExploreSetup", "AddChild", "Congratulations" };
+        static readonly string[] Festive = { "ProfileSetup", "Mode", "ExploreSetup", "ExploreInfo", "AddChild", "Congratulations" };
         static readonly string[] NotFestive = { "Login", "Home", "ParentHome", "ExploreHome", "Register", "VerifyEmail" };
 
         const float Aspect = 941f / 1672f;   // the client's picture
