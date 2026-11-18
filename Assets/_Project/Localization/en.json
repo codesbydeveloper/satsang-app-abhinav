@@ -287,8 +287,6 @@
   "add_child.path_title": "Choose a path",
   "add_child.consent": "I am this child's parent or legal guardian and I agree to the Privacy Policy for this profile.",
   "add_child.create": "Add child",
-  "add_child.done_title": "Welcome, {0}!",
-  "add_child.done_hint": "The age group was set from the birthday.",
   "add_child.parent_area_needed": "Open the parent area to add a child.",
   "edit_child.title": "Edit child",
   "edit_child.avatar": "Avatar",

@@ -135,10 +135,20 @@
 .congrats__sparkle--4 { right: 3%; top: 48%; width: 20px; height: 20px; }
 .congrats__sparkle--5 { right: 20%; top: 74%; width: 14px; height: 14px; }
 
-/* A child's age group (worked out by the server). */
+/* A child's age group (worked out by the server; e.g. "Shishu", "Bals/Balikas A"): a small gold chip like "+100 Sparks"
+   (navy fill, gold outline and text; a child gets no sign-up Sparks, so it stands alone). */
 .congrats__badge {
     align-self: center;
+    align-items: center;
     margin-top: var(--space-s);
+}
+
+.screen--navy .congrats__badge > .age-badge {
+    align-self: center;
+    background-color: var(--color-navy-card);
+    border-width: 1.5px;
+    border-color: var(--color-festive-gold);
+    color: var(--color-festive-gold);
 }
 
 /* "+100 Sparks" in gold: navy fill (never a translucent fill on navy), gold outline and text. */

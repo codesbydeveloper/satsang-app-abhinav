@@ -14,7 +14,8 @@ namespace SatsangSpark.UI.Screens
     /// 2 Preferences — country / region (pre-selected from the device region, searchable list, private), the child's
     /// Content Language (questions, games, PDFs, learning content; pre-selected from the parent's app language; the
     /// parent's app does not switch) and the path; 3 Avatar &amp; finish — avatar + parental consent → POST /profiles →
-    /// Congratulations (first child) or "Welcome" with the age group the server worked out (later children).
+    /// the festive Congratulations page for every new child (client, 18 Nov 2026): the child's username and the age
+    /// group the server worked out; "Let's start" → Set Parent PIN after the first child, else back to the parent area.
     /// Each step's Continue stays disabled until that step's answers are valid.
     /// Children have no email, phone or login. The birthday is kept in memory only until it is sent; it is never shown
     /// again or logged. After the first child the parent sets the Parent PIN straight away.
@@ -27,7 +28,6 @@ namespace SatsangSpark.UI.Screens
     public class AddChildScreen : AppScreen, IParentAreaScreen
     {
         public const int Steps = 3;
-        const int DoneStep = 4;
         const int AboutStep = 1, PreferencesStep = 2, FinishStep = 3;
 
         UsernameField username;
@@ -70,10 +70,10 @@ namespace SatsangSpark.UI.Screens
         protected override void OnCreate()
         {
             scroll = Q<ScrollView>("scroll");
-            for (int i = 1; i <= DoneStep; i++)
+            for (int i = 1; i <= Steps; i++)
             {
                 steps[i] = Q<VisualElement>("step-" + i);
-                if (i <= Steps) ShowProgress(Q<Label>("step-label-" + i), i, SignupProgress.Count(SignupFlow.AddChild));
+                ShowProgress(Q<Label>("step-label-" + i), i, SignupProgress.Count(SignupFlow.AddChild));
             }
             firstChild = ParentService.Children(App.Auth.Current).Count == 0;
 
@@ -133,7 +133,6 @@ namespace SatsangSpark.UI.Screens
             OnClick("privacy-link", () => { if (!AppLinks.Open(AppLinks.PrivacyPolicy)) App.Shell.Toast(Loc.Get("legal.unavailable")); });
             createError = Q<Label>("create-error");
             create = OnClick("create-button", Create);
-            OnClick("done-button", Finish);
 
             KeyboardAvoider.Attach(scroll);
             var suggested = ExploreHandoverFlow.SuggestedUsername(Handover);
@@ -280,7 +279,6 @@ namespace SatsangSpark.UI.Screens
                 to.pickingMode = PickingMode.Position;
                 UiFade.In(to, AnimationConfig.ScreenIn, from: new Vector2(0, forward ? slide : -slide / 2f));
                 if (step == AboutStep) username.Focus();
-                if (step == DoneStep) Motion.Celebrate(Q<VisualElement>("done-slot"));
                 UpdateState();   // again once the step is on screen (an answer may have arrived meanwhile)
             }, to: new Vector2(0, forward ? -slide / 2f : slide));
             UpdateState();
@@ -288,7 +286,6 @@ namespace SatsangSpark.UI.Screens
 
         public override bool OnBack()
         {
-            if (Step == DoneStep) { Finish(); return true; }   // the child exists now
             if (Step > AboutStep) { ShowStep(Step - 1); return true; }   // everything entered stays
             if (IsSubmitting) return true;
             AskToLeave();   // step 1: "Leave setup?" → back to where Add child was opened
@@ -328,27 +325,36 @@ namespace SatsangSpark.UI.Screens
                     try { await App.ImportExplore(created.id); }
                     catch (Exception ex) { Debug.LogException(ex); }
                 }
-                if (Congratulations.ForChild(firstChild) && created != null && App.Congratulations.TryClaim(created.id))
+                if (created != null && App.Congratulations.TryClaim(created.id))
                 {
-                    // The first child: "Congratulations, {child}!" with the age group, then Set Parent PIN as before.
-                    var app = App;
-                    App.Screens.Replace(new CongratulationsScreen(created.username ?? request.username, () => AfterFirstChild(app), created.ageGroup));
+                    // Every new child (client, 18 Nov 2026): "Congratulations, {child}!" with the age group (no Sparks:
+                    // the sign-up bonus belongs to the account, not to a child profile).
+                    ShowCongratulations(created.username ?? request.username, created.ageGroup);
                     return;
                 }
-                ShowDone();
+                Finish();
             }, OnCreateFailed);
         }
 
-        void ShowDone()
+        /// <summary>
+        /// The festive Congratulations page replaces Add child. "Let's start": after the first child the Parent PIN (as
+        /// before), later children back to where Add child was opened (the parent area, the new child in the list).
+        /// </summary>
+        void ShowCongratulations(string childName, string ageGroup)
         {
-            var image = new AvatarImage();
-            image.Set(created?.avatarId ?? avatars.Selected ?? 0);
-            Q<VisualElement>("done-slot").Add(image);
-            SetText(Q<Label>("done-title"), "add_child.done_title", created?.username ?? username.Value);
-            var badge = new AgeGroupBadge();
-            badge.SetGroup(created?.ageGroup);   // worked out by the server from the birthday
-            Q<VisualElement>("done-badge-slot").Add(badge);
-            ShowStep(DoneStep);
+            var app = App;
+            bool first = firstChild;
+            CongratulationsScreen congrats = null;
+            congrats = new CongratulationsScreen(childName, () =>
+            {
+                if (first) AfterFirstChild(app);
+                else
+                {
+                    app.Screens.PopWithoutAsking(congrats);
+                    if (app.Screens.Current == congrats) app.Screens.ResetTo(new ParentHomeScreen());   // Add child was the root
+                }
+            }, ageGroup);
+            App.Screens.Replace(congrats);
         }
 
         void OnCreateFailed(ApiException e)

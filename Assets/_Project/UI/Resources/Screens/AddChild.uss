@@ -1,12 +1,2 @@
-.add-child__done {
-    margin-top: var(--space-xl);
-}
-
-.add-child__badge {
-    align-items: center;
-    margin: var(--space-xs) 0 var(--space-m) 0;
-}
-
-.add-child__badge > .age-badge {
-    align-self: center;
-}
+/* Add child: no screen-specific styles (the shared setup / form styles in Theme.uss). The old "Welcome" step left
+   on 18 Nov 2026: every new child ends on the festive Congratulations page. */

@@ -141,16 +141,5 @@
             <ui:Label name="create-error" class="form__error" />
             <ui:Button name="create-button" text="#add_child.create" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
-
-        <!-- Later children: "Welcome" with the age group from the server (the first child gets Congratulations). -->
-        <ui:VisualElement name="step-4" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
-            <ui:VisualElement class="profile-setup__preview add-child__done">
-                <ui:VisualElement name="done-slot" class="profile-setup__preview-avatar" />
-                <ui:Label name="done-title" class="title text-center" />
-                <ui:VisualElement name="done-badge-slot" class="add-child__badge" />
-                <ui:Label text="#add_child.done_hint" class="body text-center text-secondary" />
-            </ui:VisualElement>
-            <ui:Button name="done-button" text="#common.continue" class="btn" />
-        </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

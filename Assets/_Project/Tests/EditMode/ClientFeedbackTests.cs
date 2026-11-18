@@ -149,8 +149,6 @@ namespace SatsangSpark.Tests
             Assert.IsFalse(c.TryClaim(42), "never twice for the same profile");
             Assert.IsTrue(c.TryClaim(43), "another new profile (a parent's first child)");
             Assert.IsFalse(c.TryClaim(0), "no profile id: no screen");
-            Assert.IsTrue(Congratulations.ForChild(firstChild: true));
-            Assert.IsFalse(Congratulations.ForChild(firstChild: false), "later children: Add child's Welcome step");
         }
 
         [TestCase("Meera", "lotus_star", "Meera")]
@@ -170,7 +168,7 @@ namespace SatsangSpark.Tests
             StringAssert.DoesNotContain("Congratulations", failed, "409 PROFILE_EXISTS: the profile already existed");
 
             var child = Source("Scripts/UI/Screens/AddChildScreen.cs");
-            StringAssert.Contains("Congratulations.ForChild(firstChild)", child);
+            StringAssert.Contains("ShowCongratulations(created.username ?? request.username, created.ageGroup)", child, "every new child (18 Nov 2026)");
             StringAssert.Contains("App.Congratulations.TryClaim(created.id)", child);
             StringAssert.Contains("created.username", child, "the child's username");
 

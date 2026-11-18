@@ -62,7 +62,8 @@ namespace SatsangSpark.Tests
             var finish = StepOf(uxml, 3);
             foreach (var part in new[] { "name=\"step-label-3\"", "#add_child.finish_title", "name=\"avatar-grid\"", "name=\"consent\"", "name=\"create-button\"" })
                 StringAssert.Contains(part, finish, "step 3: " + part);
-            StringAssert.Contains("name=\"done-slot\"", StepOf(uxml, 4), "later children: Welcome");
+            StringAssert.DoesNotContain("name=\"step-4\"", uxml, "no Welcome step: every child ends on Congratulations (18 Nov 2026)");
+            StringAssert.DoesNotContain("done-slot", uxml);
             for (int i = 4; i <= 7; i++) StringAssert.DoesNotContain($"step-label-{i}", uxml);
 
             Assert.AreEqual("Please don't use your child's real name.", LocFile("en")["add_child.rule_no_real_name"]);
@@ -86,7 +87,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("if (Step > AboutStep) { ShowStep(Step - 1); return true; }", code, "Back: the previous step");
             StringAssert.Contains("SoftKeyboard.Dismiss(Root);", code.Substring(code.IndexOf("void ShowStep(")), "the keyboard closes between steps");
             StringAssert.Contains("dob = null;   // sent; not kept", code);
-            StringAssert.Contains("Congratulations.ForChild(firstChild)", code, "first child: Congratulations");
+            StringAssert.Contains("App.Congratulations.TryClaim(created.id)", code, "every new child: Congratulations");
         }
 
         [Test]
