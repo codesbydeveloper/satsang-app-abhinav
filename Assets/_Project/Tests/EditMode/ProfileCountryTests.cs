@@ -358,7 +358,15 @@ namespace SatsangSpark.Tests
                 .Select(s => uxml.IndexOf(s)).ToArray();
             Assert.IsTrue(order.All(p => p >= 0));
             CollectionAssert.IsOrdered(order, "Username + Birthday → Country + Content language + Path → Avatar + consent (3 steps, 3 Nov 2026)");
-            for (int i = 1; i <= 4; i++) StringAssert.Contains($"name=\"step-{i}\"", uxml);
+            for (int i = 1; i <= AddChildScreen.Steps; i++) StringAssert.Contains($"name=\"step-{i}\"", uxml);
+            StringAssert.DoesNotContain("name=\"step-4\"", uxml, "no Welcome step since 18 Nov 2026: every child ends on Congratulations");
+            // Country and the child's Content Language are asked on step 2 (Preferences), before the avatar step.
+            int step2 = uxml.IndexOf("name=\"step-2\""), step3 = uxml.IndexOf("name=\"step-3\"");
+            foreach (var part in new[] { "name=\"country-field\"", "name=\"choice-en\"", "name=\"choice-gu\"" })
+            {
+                int at = uxml.IndexOf(part);
+                Assert.IsTrue(at > step2 && at < step3, part + " on step 2 (Preferences)");
+            }
             var code = Source("Scripts/UI/Screens/AddChildScreen.cs");
             StringAssert.Contains("country = country.Value", code, "sent with POST /profiles");
             StringAssert.Contains("contentLanguage = childLanguage", code, "3 Nov 2026: the child's Content Language");

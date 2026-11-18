@@ -281,7 +281,10 @@ namespace SatsangSpark.Tests
             var en = JObject.Parse(File.ReadAllText(Path.Combine(dir, "en.json")));
             var gu = JObject.Parse(File.ReadAllText(Path.Combine(dir, "gu.json")));
             var keys = en.Properties().Select(p => p.Name).Where(k => k.StartsWith("explore.") || k.StartsWith("brand.") || k.StartsWith("welcome.")).ToList();
-            Assert.Greater(keys.Count, 40);
+            // 40 since 18 Nov 2026: explore.start (Part 7) and explore.change_nickname (Part 8) were removed on purpose.
+            Assert.GreaterOrEqual(keys.Count, 40);
+            foreach (var removed in new[] { "explore.start", "explore.change_nickname" })
+                Assert.IsTrue(en[removed] == null && gu[removed] == null, removed + ": removed from both languages");
             // Noto Sans has no emoji: they would show as empty boxes, so icons are drawn instead.
             var emoji = new Regex(@"[\uD83C-􏰀-\uDFFF☀-➿]");
             foreach (var key in keys)
