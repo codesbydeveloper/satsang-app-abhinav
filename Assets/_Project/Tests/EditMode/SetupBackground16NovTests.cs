@@ -12,15 +12,16 @@ namespace SatsangSpark.Tests
     /// Festive background, client change of 16 Nov 2026 (reference "REFERENCE FOR BG"); Part 5b (18 Nov 2026): the
     /// client's picture itself (covers the width, bottom-anchored so the Mandir is whole, the gap above it in the picture's
     /// own navy, fixed while the content scrolls, a few subtle twinkling Sparks) on Sign Up steps after the email code,
-    /// Path, Explore setup, Add child, Home, Who is playing? and Congratulations; never on Login.
+    /// Path, Explore setup, Add child and Congratulations (the end of setup). Client decision (18 Nov 2026): never on
+    /// Home, Who is playing? or Login (their plain navy look, cards and spacing are unchanged).
     /// </summary>
     public class SetupBackground16NovTests
     {
         static string Project => Path.Combine(Application.dataPath, "_Project");
         static string Source(string relative) => File.ReadAllText(Path.Combine(Project, relative));
 
-        static readonly string[] Festive = { "ProfileSetup", "Mode", "ExploreSetup", "AddChild", "Home", "ParentHome", "Congratulations" };
-        static readonly string[] NotFestive = { "Login", "ExploreHome", "Register", "VerifyEmail" };
+        static readonly string[] Festive = { "ProfileSetup", "Mode", "ExploreSetup", "AddChild", "Congratulations" };
+        static readonly string[] NotFestive = { "Login", "Home", "ParentHome", "ExploreHome", "Register", "VerifyEmail" };
 
         const float Aspect = 941f / 1672f;   // the client's picture
 
@@ -29,7 +30,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("public override bool FestiveBackground => true;", Source($"Scripts/UI/Screens/{screen}Screen.cs"));
 
         [TestCaseSource(nameof(NotFestive))]
-        public void LoginAndOthers_Unchanged(string screen) =>
+        public void LoginHomeAndWhoIsPlaying_Unchanged(string screen) =>
             StringAssert.DoesNotContain("FestiveBackground", Source($"Scripts/UI/Screens/{screen}Screen.cs"));
 
         [Test]
@@ -159,7 +160,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("background-color: var(--color-transparent)", Rule(theme, ".screen.screen--festive"));
             StringAssert.Contains("-unity-background-image-tint-color: var(--color-setup-header-tint)", Rule(theme, ".screen--festive .brand-header.brand-fill-navy"));
             StringAssert.Contains("background-color: var(--color-setup-panel)", Rule(theme, ".screen--festive .setup-panel"));
-            StringAssert.Contains("background-color: var(--color-festive-card)", Rule(theme, ".screen--festive.screen--navy .card"), "Home cards: translucent navy");
+            StringAssert.Contains("background-color: var(--color-festive-card)", Rule(theme, ".screen--festive.screen--navy .card"), "navy cards on festive screens: translucent navy");
         }
 
         static string Rule(string uss, string selector) =>

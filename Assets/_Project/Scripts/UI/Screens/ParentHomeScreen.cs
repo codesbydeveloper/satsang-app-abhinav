@@ -33,7 +33,6 @@ namespace SatsangSpark.UI.Screens
         protected override string UxmlPath => "Screens/ParentHome";
 
         public override bool AutoBackArrow => false;   // a root / end screen: no back arrow (client, 16 Nov 2026)
-        public override bool FestiveBackground => true;   // the client's festive picture with the Mandir (Part 5b, 18 Nov 2026)
 
         protected override ScreenLook Look => ScreenLook.Navy;   // a hub, like Explore Home / Language (brand)
 

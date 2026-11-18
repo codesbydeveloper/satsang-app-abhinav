@@ -33,8 +33,8 @@ namespace SatsangSpark.UI
 
         /// <summary>
         /// Profile setup screens (client, 16 Nov 2026: Sign Up steps after the email code, Path, Explore setup, Add child)
-        /// and, since 18 Nov 2026, Home, "Who is playing?" and Congratulations: the client's festive picture with the
-        /// Mandir (<see cref="SetupBackground"/>) instead of the plain background, fixed while the content scrolls. On a
+        /// and Congratulations (the end of setup; client, 18 Nov 2026: never Home or "Who is playing?"): the client's
+        /// festive picture with the Mandir (<see cref="SetupBackground"/>) instead of the plain background, fixed while the content scrolls. On a
         /// light screen the content below the navy header sits on one light panel. Never on Login.
         /// </summary>
         public virtual bool FestiveBackground => false;
