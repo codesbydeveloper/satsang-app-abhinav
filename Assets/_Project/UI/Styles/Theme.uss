@@ -2525,3 +2525,12 @@
     border-radius: var(--radius-card);
     background-color: var(--color-setup-panel);
 }
+
+/* The avatar picker looks the same on every screen (18 Nov 2026, Explore setup; reference "AVATARS REFERNCE"): the
+   cream panel with rounded corners and a soft shadow, also on navy / festive screens, whose card rules would otherwise
+   make it a (translucent) navy card. Same AvatarPicker, same tiles, name pills and selection everywhere. */
+.screen--navy .card.avatar-card,
+.screen--festive.screen--navy .card.avatar-card {
+    background-color: var(--color-cream);
+    border-width: 0;
+}

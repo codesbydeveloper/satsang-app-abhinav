@@ -21,9 +21,16 @@ namespace SatsangSpark.UI
     /// </summary>
     public static class Decorations
     {
+        /// <summary>The cream panel of the avatar picker (UXML: class="card ... avatar-card").</summary>
+        public const string AvatarCardClass = "avatar-card";
+
         public static void Apply(VisualElement root)
         {
-            root.Query(className: "card").ForEach(e => { if (!Brand.IsNavy(e)) ShadowLayer.Attach(e); });
+            root.Query(className: "card").ForEach(e =>
+            {
+                // Cards on navy have no warm shadow, except the cream avatar panel (the same on every screen, 18 Nov 2026).
+                if (!Brand.IsNavy(e) || e.ClassListContains(AvatarCardClass)) ShadowLayer.Attach(e);
+            });
             root.Query(className: "toast").ForEach(e => ShadowLayer.Attach(e));
             root.Query(className: "choice-card").ForEach(e =>
             {
