@@ -29,6 +29,7 @@ namespace SatsangSpark.UI.Screens
         public override bool AutoBackArrow => false;   // a root / end screen: no back arrow (client, 16 Nov 2026)
 
         protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form (startup brand)
+        public override bool FestiveBackground => true;   // startup screens: the client's festive picture with the Mandir (client, 19 Nov 2026)
 
         protected override void OnCreate()
         {

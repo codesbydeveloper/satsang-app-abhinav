@@ -2487,7 +2487,7 @@
 
 /* ---------- Festive background: the client's picture with the Mandir ("REFERENCE FOR BG", 16 / 18 Nov 2026) ----------
    SetupBackground.cs puts the picture (bottom-anchored, fixed) and a few twinkling Sparks behind the screen (first
-   child): profile setup and Congratulations (never Home or Who is playing?). The screen itself is see-through; the navy header
+   child): the startup screens, profile setup and Congratulations (never Home, Who is playing? or Settings). The screen itself is see-through; the navy header
    cards and navy cards let the sky show a little (with a thin golden edge); on light screens the content below the
    header sits on one light panel, so white cards and dark texts keep their contrast. The content keeps a clearance at
    its end, so scrolled to the bottom no card covers the Mandir. */
@@ -2533,4 +2533,50 @@
 .screen--festive.screen--navy .card.avatar-card {
     background-color: var(--color-cream);
     border-width: 0;
+}
+
+/* Startup screens on the festive picture (client, 19 Nov 2026: Language on first launch, Welcome, Login, Forgot
+   password, Sign Up steps 1–2, Verify email). Light screens: the white form cards stay solid on the light panel
+   (SetupBackground.WrapInPanels). Navy screens: the Language cards and Welcome's Explore / Log In cards are translucent
+   navy with the thin golden edge; the ticked language keeps its orange edge and Sign Up stays orange. Scoped to those
+   two screens, so Path and Explore setup keep their cards. */
+.screen--festive .language__content .unity-button.choice-card,
+.screen--festive .language__content .unity-button.choice-card:hover,
+.screen--festive .language__content .unity-button.choice-card:focus,
+.screen--festive .language__content .unity-button.choice-card:hover:focus,
+.screen--festive .language__content .unity-button.choice-card:active,
+.screen--festive .language__content .unity-button.choice-card:hover:active {
+    background-color: var(--color-festive-card);
+    border-color: var(--color-setup-header-border);
+}
+
+.screen--festive .language__content .unity-button.choice-card.choice-card--selected,
+.screen--festive .language__content .unity-button.choice-card.choice-card--selected:hover,
+.screen--festive .language__content .unity-button.choice-card.choice-card--selected:focus,
+.screen--festive .language__content .unity-button.choice-card.choice-card--selected:active,
+.screen--festive .language__content .unity-button.choice-card.choice-card--selected:hover:active {
+    border-color: var(--color-brand-orange);
+}
+
+.screen--festive .unity-button.welcome-card,
+.screen--festive .unity-button.welcome-card:hover,
+.screen--festive .unity-button.welcome-card:focus,
+.screen--festive .unity-button.welcome-card:hover:focus {
+    background-color: var(--color-festive-card);
+    border-color: var(--color-setup-header-border);
+}
+
+.screen--festive .unity-button.welcome-card:active,
+.screen--festive .unity-button.welcome-card:hover:active {
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-orange-glow);
+}
+
+.screen--festive .unity-button.welcome-card.welcome-card--primary,
+.screen--festive .unity-button.welcome-card.welcome-card--primary:hover,
+.screen--festive .unity-button.welcome-card.welcome-card--primary:focus,
+.screen--festive .unity-button.welcome-card.welcome-card--primary:hover:focus,
+.screen--festive .unity-button.welcome-card.welcome-card--primary:active,
+.screen--festive .unity-button.welcome-card.welcome-card--primary:hover:active {
+    background-color: var(--color-brand-orange);
 }

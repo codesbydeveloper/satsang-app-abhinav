@@ -24,6 +24,7 @@ namespace SatsangSpark.UI.Screens
         protected override string UxmlPath => "Screens/Language";
 
         protected override ScreenLook Look => ScreenLook.Navy;
+        public override bool FestiveBackground => firstLaunch;   // first launch only: a startup screen (never from Settings; client, 19 Nov 2026)
 
         protected override void OnCreate()
         {

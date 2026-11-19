@@ -23,6 +23,7 @@ namespace SatsangSpark.UI.Screens
         protected override string UxmlPath => "Screens/ForgotPassword";
 
         public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
+        public override bool FestiveBackground => true;   // startup screens: the client's festive picture with the Mandir (client, 19 Nov 2026)
 
         protected override void OnCreate()
         {

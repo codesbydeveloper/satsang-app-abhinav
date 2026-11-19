@@ -32,10 +32,12 @@ namespace SatsangSpark.UI
         public ScreenLook ScreenLook => FestiveBackground ? ScreenLook.Navy : Look;
 
         /// <summary>
-        /// Profile setup screens (client, 16 Nov 2026: Sign Up steps after the email code, Path, Explore setup, Add child)
-        /// and Congratulations (the end of setup; client, 18 Nov 2026: never Home or "Who is playing?"): the client's
-        /// festive picture with the Mandir (<see cref="SetupBackground"/>) instead of the plain background, fixed while the content scrolls. On a
-        /// light screen the content below the navy header sits on one light panel. Never on Login.
+        /// The startup screens (client, 19 Nov 2026: Language on first launch, Welcome, Login, Forgot password, Sign Up
+        /// steps 1–2, Verify email), the profile setup screens (16 Nov 2026: Sign Up steps after the email code, Path,
+        /// Explore setup, Add child) and Congratulations: the client's festive picture with the Mandir
+        /// (<see cref="SetupBackground"/>) instead of the plain background, fixed while the content scrolls or the keyboard
+        /// opens. On a light screen the content below the navy header sits on one light panel. Never on Home, "Who is
+        /// playing?", Settings or other inner screens.
         /// </summary>
         public virtual bool FestiveBackground => false;
 

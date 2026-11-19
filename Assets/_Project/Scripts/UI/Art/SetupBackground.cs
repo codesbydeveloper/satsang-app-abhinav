@@ -6,9 +6,10 @@ namespace SatsangSpark.UI
 {
     /// <summary>
     /// The festive background (client reference "REFERENCE FOR BG", 16 Nov 2026; Part 5b, 18 Nov 2026: the client's own
-    /// picture instead of a drawn sky + Mandir cut-out): profile setup (Sign Up steps after the email code, Path, Explore
-    /// setup, Add child) and Congratulations, the end of setup (<see cref="AppScreen.FestiveBackground"/>). Never on
-    /// Home, "Who is playing?" or Login (client, 18 Nov 2026). Back to front:
+    /// picture instead of a drawn sky + Mandir cut-out): the startup screens (19 Nov 2026: Language on first launch,
+    /// Welcome, Login, Forgot password, Sign Up steps 1–2, Verify email), profile setup (Sign Up steps after the email
+    /// code, Path, Explore setup, Add child) and Congratulations (<see cref="AppScreen.FestiveBackground"/>). Never on
+    /// Home, "Who is playing?", Settings or other inner screens. Back to front:
     ///   fill   — the picture's own top navy (<see cref="AnimationConfig.SetupTopFill"/>, sampled from its top row), so the
     ///            gap above the picture on tall phones blends in;
     ///   image  — Art/client/bg_festive (941 × 1672, no text; the only texture) scaled to cover the screen width, never

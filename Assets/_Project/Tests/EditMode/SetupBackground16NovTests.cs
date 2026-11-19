@@ -12,8 +12,9 @@ namespace SatsangSpark.Tests
     /// Festive background, client change of 16 Nov 2026 (reference "REFERENCE FOR BG"); Part 5b (18 Nov 2026): the
     /// client's picture itself (covers the width, bottom-anchored so the Mandir is whole, the gap above it in the picture's
     /// own navy, fixed while the content scrolls, a few subtle twinkling Sparks) on Sign Up steps after the email code,
-    /// Path, Explore setup, Add child and Congratulations (the end of setup). Client decision (18 Nov 2026): never on
-    /// Home, Who is playing? or Login (their plain navy look, cards and spacing are unchanged).
+    /// Path, Explore setup, Add child and Congratulations (the end of setup). Client, 19 Nov 2026: also on the startup
+    /// screens (Language on first launch, Welcome, Login, Forgot password, Sign Up steps 1–2, Verify email); never on
+    /// Home, Who is playing?, Settings or other inner screens (their plain look, cards and spacing are unchanged).
     /// </summary>
     public class SetupBackground16NovTests
     {
@@ -21,7 +22,15 @@ namespace SatsangSpark.Tests
         static string Source(string relative) => File.ReadAllText(Path.Combine(Project, relative));
 
         static readonly string[] Festive = { "ProfileSetup", "Mode", "ExploreSetup", "ExploreInfo", "AddChild", "Congratulations" };
-        static readonly string[] NotFestive = { "Login", "Home", "ParentHome", "ExploreHome", "Register", "VerifyEmail" };
+
+        /// <summary>Startup screens (client, 19 Nov 2026). Language: first launch only (see its own test).</summary>
+        static readonly string[] Startup = { "Welcome", "Login", "ForgotPassword", "AboutYou", "Register", "VerifyEmail" };
+
+        /// <summary>Light startup screens: navy header card, then white form cards (on the light panel).</summary>
+        static readonly string[] LightStartup = { "Login", "ForgotPassword", "AboutYou", "Register", "VerifyEmail" };
+
+        static readonly string[] NotFestive = { "Home", "ParentHome", "ExploreHome", "Settings", "ParentArea", "ExploreSettings",
+            "ContentLanguage", "CountryPicker", "EditChild", "ChangePassword", "DeleteAccount", "MyReferral", "OpenSource" };
 
         const float Aspect = 941f / 1672f;   // the client's picture
 
@@ -30,8 +39,87 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("public override bool FestiveBackground => true;", Source($"Scripts/UI/Screens/{screen}Screen.cs"));
 
         [TestCaseSource(nameof(NotFestive))]
-        public void LoginHomeAndWhoIsPlaying_Unchanged(string screen) =>
+        public void HomeWhoIsPlayingSettingsAndInnerScreens_Unchanged(string screen) =>
             StringAssert.DoesNotContain("FestiveBackground", Source($"Scripts/UI/Screens/{screen}Screen.cs"));
+
+        // ---- Startup screens (client, 19 Nov 2026) ----
+
+        [TestCaseSource(nameof(Startup))]
+        public void StartupScreens_UseTheBackground(string screen) =>
+            StringAssert.Contains("public override bool FestiveBackground => true;", Source($"Scripts/UI/Screens/{screen}Screen.cs"));
+
+        [Test]
+        public void Language_FestiveOnFirstLaunchOnly_NeverFromSettings()
+        {
+            StringAssert.Contains("public override bool FestiveBackground => firstLaunch;", Source("Scripts/UI/Screens/LanguageScreen.cs"));
+            StringAssert.Contains("new LanguageScreen(firstLaunch: true)", Source("Scripts/Core/AppServices.cs"), "the first-launch start screen");
+            foreach (var settings in new[] { "SettingsScreen", "ExploreSettingsScreen" })
+            {
+                var code = Source($"Scripts/UI/Screens/{settings}.cs");
+                StringAssert.Contains("new LanguageScreen(firstLaunch: false)", code, settings + ": the plain look");
+                StringAssert.DoesNotContain("new LanguageScreen(firstLaunch: true)", code);
+            }
+        }
+
+        [TestCaseSource(nameof(LightStartup))]
+        public void LightStartupScreens_NavyHeader_WhiteCardsStaySolid(string screen)
+        {
+            StringAssert.Contains("ScreenLook.Light", Source($"Scripts/UI/Screens/{screen}Screen.cs"), "light screen: content goes on the light panel");
+            var uxml = Source($"UI/Resources/Screens/{screen}.uxml");
+            StringAssert.Contains("brand-header brand-fill-navy", uxml, "the navy header stays on the picture (translucent, gold edge)");
+            var theme = Source("UI/Styles/Theme.uss");
+            Assert.IsEmpty(Rule(theme, ".screen--festive .card").Trim(), "white form cards are never made translucent");
+            Assert.IsEmpty(Rule(theme, ".screen--festive.screen--light .card").Trim());
+        }
+
+        [TestCaseSource(nameof(StartupWithLanguage))]
+        public void StartupScreens_EveryButtonScrolls_ClearanceKeepsTheMandirFree(string screen)
+        {
+            var uxml = Source($"UI/Resources/Screens/{screen}.uxml");
+            int scrollEnd = uxml.LastIndexOf("</ui:ScrollView>");
+            Assert.Greater(scrollEnd, 0, "a ScrollView: long screens scroll, the background (its sibling) stays fixed");
+            StringAssert.Contains("screen__content", uxml, "the festive clearance applies");
+            foreach (Match m in Regex.Matches(uxml, "<ui:Button "))
+                Assert.Less(m.Index, scrollEnd, "no fixed footer button over the Mandir on short screens");
+            var own = Source($"UI/Resources/Screens/{screen}.uss");
+            foreach (Match rule in Regex.Matches(own, @"\.[\w-]*__content[^{]*\{([^}]*)\}"))
+                StringAssert.DoesNotMatch(@"padding(-bottom)?\s*:", rule.Groups[1].Value, "never undoes the clearance");
+        }
+
+        static readonly string[] StartupWithLanguage = Startup.Concat(new[] { "Language" }).ToArray();
+
+        [Test]
+        public void NavyStartupCards_TranslucentNavy_GoldEdge_SelectionAndSignUpKept()
+        {
+            var theme = Source("UI/Styles/Theme.uss");
+            foreach (var selector in new[] { ".screen--festive .language__content .unity-button.choice-card", ".screen--festive .unity-button.welcome-card" })
+            {
+                var rule = Rule(theme, selector);
+                StringAssert.Contains("background-color: var(--color-festive-card)", rule, selector);
+                StringAssert.Contains("border-color: var(--color-setup-header-border)", rule, selector + ": the thin golden edge");
+            }
+            StringAssert.Contains("border-color: var(--color-brand-orange)",
+                Rule(theme, ".screen--festive .language__content .unity-button.choice-card.choice-card--selected"), "the ticked language keeps its orange edge");
+            StringAssert.Contains("background-color: var(--color-brand-orange)",
+                Rule(theme, ".screen--festive .unity-button.welcome-card.welcome-card--primary"), "Sign Up stays orange");
+            StringAssert.Contains("background-color: var(--color-navy-pressed)", Rule(theme, ".screen--festive .unity-button.welcome-card:active"));
+            Assert.IsEmpty(Rule(theme, ".screen--festive.screen--navy .unity-button.choice-card").Trim(),
+                "scoped to Language: Path and Explore setup keep their cards");
+        }
+
+        [Test]
+        public void KeyboardOpen_BackgroundStaysFixed()
+        {
+            var forms = Source("Scripts/UI/Forms.cs");
+            var avoider = forms.Substring(forms.IndexOf("public static class KeyboardAvoider"));
+            StringAssert.Contains("content.style.paddingBottom = covered;", avoider, "only the scrolled content makes room");
+            foreach (var moves in new[] { "screenRoot", "SetupBackground", ".style.height", ".style.top", ".style.bottom", "translate" })
+                StringAssert.DoesNotContain(moves, avoider, "the keyboard never resizes or moves the screen (or its background)");
+            var safeArea = Source("Scripts/UI/SafeArea.cs");
+            var bars = Regex.Match(safeArea, @"int bars = ([^;]*);").Groups[1].Value;
+            StringAssert.Contains("systemBars", bars);
+            StringAssert.DoesNotContain("ime", bars, "the safe area never includes the keyboard: the screen keeps its height");
+        }
 
         [Test]
         public void AppScreen_AddsItOnce_BehindEverything_NavyBackdrop()
