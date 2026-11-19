@@ -84,7 +84,7 @@
     margin-left: var(--space-s);
 }
 
-/* The stage: halo ring + orbit swoosh + platform glow (drawn), the gold platform, the mascot, five sparkles. These
+/* The stage: halo ring + platform glow (drawn; no orbit swoosh), the gold platform, the mascot, five sparkles. These
    are the reference sizes (mascot 204 in a 300 × 230 stage, CongratsArt.*Ref); CongratulationsScreen scales the whole
    stage so the mascot is about 62 % of the screen width wherever the button still ends above the Mandir. */
 .congrats__stage {
@@ -184,7 +184,8 @@
     white-space: normal;
 }
 
-/* The gold lotus divider under the subtitle (drawn): the lotus with one short, equal gold line on each side. */
+/* The gold lotus divider under the subtitle (drawn): the lotus with one short, equal gold line on each side, mirrored and
+   centred on the screen (CongratsArt.CentreOnScreen), not on the text. */
 .congrats__divider {
     align-self: center;
     width: 140px;

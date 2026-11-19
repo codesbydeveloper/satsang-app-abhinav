@@ -77,12 +77,6 @@ namespace SatsangSpark.Tests
             {
                 if (CongratsArt.RingDrawn(d))
                     Assert.IsFalse(InFeetZone(CongratsArt.OnEllipse(s.MascotCentre, s.RingRadius, s.RingRadius, d)), $"halo ring at {d}°");
-                if (CongratsArt.SwooshDrawn(d))
-                {
-                    var p = CongratsArt.OnEllipse(s.SwooshCentre, s.SwooshRx, s.SwooshRy, d);
-                    Assert.IsFalse(InFeetZone(p), $"swoosh at {d}°");
-                    Assert.LessOrEqual(p.y, s.SwooshCentre.y + 0.01f, "the swoosh passes behind (its back half only)");
-                }
             }
             Assert.IsFalse(CongratsArt.RingDrawn(90f), "the ring is open straight below the mascot");
             Assert.LessOrEqual(CongratsArt.PlatformGlowMaxRy, 1f, "the platform glow never rises above the platform's top edge");

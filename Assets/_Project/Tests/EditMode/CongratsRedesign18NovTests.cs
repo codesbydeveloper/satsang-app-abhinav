@@ -12,8 +12,8 @@ namespace SatsangSpark.Tests
     /// <summary>
     /// Congratulations page, festive redesign (client reference "CONGRATS REFERENCE PAGE", 18 Nov 2026): built in UI
     /// Toolkit on the festive background (never the reference image): cream bubble with a gold border, lotus on top,
-    /// the name in big orange between little lines; the mascot bigger on a glowing platform with a halo ring, orbit
-    /// swoosh and twinkling sparkles; gold "+100 Sparks"; white subtitle; gold lotus divider; full-width glowing
+    /// the name in big orange between little lines; the mascot bigger on a glowing platform with a halo ring and
+    /// twinkling sparkles (no orbit swoosh since 19 Nov 2026); gold "+100 Sparks"; white subtitle; gold lotus divider; full-width glowing
     /// "Let's start →". Light motion only, still with reduce motion; existing texts only.
     /// </summary>
     public class CongratsRedesign18NovTests

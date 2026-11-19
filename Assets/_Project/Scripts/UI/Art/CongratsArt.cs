@@ -10,12 +10,14 @@ namespace SatsangSpark.UI
     /// (<see cref="CongratsMotion"/>).
     ///   .congrats__bubble-art  → the speech bubble: a plump oval (superellipse) in cream with a gold border and a soft
     ///                            glow, its small curved tail pointing down at the mascot, one outline (no seam)
-    ///   .congrats__stage-art   → golden halo ring (open at the bottom), an orbit swoosh behind the mascot (back half only)
-    ///                            and the platform glow (never above the platform's top edge): nothing between the feet
+    ///   .congrats__stage-art   → golden halo ring (open at the bottom) and the platform glow (never above the platform's top
+    ///                            edge): nothing between the feet. No orbit swoosh (removed 19 Nov 2026): it showed
+    ///                            through the gaps around the mascot's arms and waist
     ///   .congrats__sparkle     → a four-point gold sparkle (twinkles)
     ///   .congrats__rays--left / --right → three short orange lines on each side of the name
     ///   .congrats__lotus       → the small gold lotus on top of the bubble
-    ///   .congrats__divider     → the lotus divider under the subtitle: one short gold line on each side, mirrored
+    ///   .congrats__divider     → the lotus divider under the subtitle: one short gold line on each side, mirrored,
+    ///                            centred on the screen, not on the text above it (<see cref="CentreOnScreen"/>)
     /// </summary>
     public static class CongratsArt
     {
@@ -36,6 +38,7 @@ namespace SatsangSpark.UI
             Hook(root, RaysRightClass, (mgc, r) => DrawRays(mgc, r, left: false));
             Hook(root, LotusClass, DrawLotusMark);
             Hook(root, DividerClass, DrawDivider);
+            root.Query(className: DividerClass).ForEach(e => e.RegisterCallback<GeometryChangedEvent>(_ => CentreOnScreen(e)));
         }
 
         static void Hook(VisualElement root, string className, System.Action<MeshGenerationContext, Rect> draw)
@@ -230,7 +233,7 @@ namespace SatsangSpark.UI
         /// <summary>
         /// The stage at its reference size: a 204 mascot in a 300 × 230 stage, its feet 18 above the bottom, on a 180 × 34
         /// platform 8 above the bottom, sparkles 22 / 28 / 16 / 20 / 14. Everything scales with the stage height
-        /// (<see cref="StageLayout.Scale"/> = height / <see cref="StageRef"/>), so the halo ring, swoosh, platform and
+        /// (<see cref="StageLayout.Scale"/> = height / <see cref="StageRef"/>), so the halo ring, platform and
         /// sparkles grow with the mascot.
         /// </summary>
         public const float MascotRef = 204f, StageRef = 230f, StageWidthRef = 300f, MascotBottomRef = 18f,
@@ -239,15 +242,13 @@ namespace SatsangSpark.UI
 
         /// <summary>The halo ring is open at the bottom between these angles (0° = right, 90° = straight down): never at the feet.</summary>
         public const float RingGapFrom = 30f, RingGapTo = 150f;
-        /// <summary>The orbit swoosh: only its back half (the upper side of the ellipse), so it passes behind the mascot.</summary>
-        public const float SwooshFrom = 180f, SwooshTo = 360f;
         /// <summary>The platform glow's height never exceeds this share of the platform's: it never rises above the platform's top edge.</summary>
         public const float PlatformGlowMaxRy = 0.95f;
 
         public struct StageLayout
         {
-            public float Scale, Mascot, MascotBottom, RingRadius, SwooshRx, SwooshRy, PlatformRx, PlatformRy;
-            public Vector2 MascotCentre, SwooshCentre, PlatformCentre;
+            public float Scale, Mascot, MascotBottom, RingRadius, PlatformRx, PlatformRy;
+            public Vector2 MascotCentre, PlatformCentre;
         }
 
         /// <summary>Where the stage's pieces are in a stage <paramref name="r"/> (the mascot's box, not its picture).</summary>
@@ -258,9 +259,6 @@ namespace SatsangSpark.UI
             s.MascotBottom = r.yMax - MascotBottomRef * k;
             s.MascotCentre = new Vector2(r.center.x, s.MascotBottom - s.Mascot / 2f);
             s.RingRadius = s.Mascot * 0.54f;
-            s.SwooshCentre = s.MascotCentre + new Vector2(0f, s.Mascot * 0.12f);
-            s.SwooshRx = s.Mascot * 0.68f;
-            s.SwooshRy = s.Mascot * 0.11f;
             s.PlatformRx = PlatformWidthRef * k / 2f;
             s.PlatformRy = PlatformHeightRef * k / 2f;
             s.PlatformCentre = new Vector2(r.center.x, r.yMax - PlatformBottomRef * k - s.PlatformRy);
@@ -273,12 +271,6 @@ namespace SatsangSpark.UI
             return d < RingGapFrom || d > RingGapTo;
         }
 
-        public static bool SwooshDrawn(float degrees)
-        {
-            float d = Mathf.Repeat(degrees, 360f);
-            return d >= SwooshFrom || d <= 0.001f;
-        }
-
         static void DrawStage(MeshGenerationContext mgc, Rect r)
         {
             var p = mgc.painter2D;
@@ -289,8 +281,8 @@ namespace SatsangSpark.UI
             Arc(p, s.MascotCentre, s.RingRadius, s.RingRadius, RingGapTo, 360f + RingGapFrom, A(AnimationConfig.CongratsGlow, 0.10f), 12f * k);
             Arc(p, s.MascotCentre, s.RingRadius, s.RingRadius, RingGapTo, 360f + RingGapFrom, A(AnimationConfig.CongratsGold, 0.45f), 1.5f * k);
 
-            // The orbit swoosh: the back half of a flat ellipse around the waist, behind the mascot, its ends fading at the sides.
-            Arc(p, s.SwooshCentre, s.SwooshRx, s.SwooshRy, SwooshFrom, SwooshTo, A(AnimationConfig.CongratsGoldLight, 0.85f), 2.6f * k);
+            // No orbit swoosh (removed 19 Nov 2026): even behind the mascot it showed through the transparent gaps
+            // around its arms and waist, so it could not be hidden cleanly.
 
             // The platform glow: soft ellipses wider than the platform but never taller (the opaque platform is drawn on top).
             for (int i = 0; i < 6; i++)
@@ -355,10 +347,30 @@ namespace SatsangSpark.UI
         /// <summary>How far the divider reaches from its centre on each side (line + diamond).</summary>
         public static float DividerHalfExtent(float height) => DividerGap(height) + DividerLine + 3f + 2f * DividerDiamond;
 
+        /// <summary>
+        /// How far (dp, whole pixels) an element must move sideways so its centre sits on the screen's centre: its own
+        /// centre without any translate is <paramref name="elementCentreX"/>, the screen's is <paramref name="screenCentreX"/>.
+        /// </summary>
+        public static float ScreenCentreOffset(float elementCentreX, float screenCentreX) => Mathf.Round(screenCentreX - elementCentreX);
+
+        /// <summary>
+        /// Centres the divider on the screen (client, 19 Nov 2026: "centred on the screen, not on the text"): the column
+        /// it sits in may not be centred exactly (safe-area or scroll padding), so it is moved sideways by the difference.
+        /// Measured from the parent's position plus its own layout, so its own translate never feeds back.
+        /// </summary>
+        public static void CentreOnScreen(VisualElement e)
+        {
+            var screen = e.panel?.visualTree;
+            if (screen == null || e.parent == null || float.IsNaN(e.layout.width)) return;
+            float own = e.parent.worldBound.x + e.layout.center.x;
+            float dx = ScreenCentreOffset(own, screen.worldBound.center.x);
+            if (Mathf.Abs(dx - e.style.translate.value.x.value) > 0.25f) e.style.translate = new Translate(dx, 0f);
+        }
+
         static void DrawDivider(MeshGenerationContext mgc, Rect r)
         {
             var p = mgc.painter2D;
-            float y = r.center.y + r.height * 0.15f, cx = r.center.x;
+            float y = r.center.y + r.height * 0.15f, cx = Mathf.Round(r.center.x);   // whole pixels: both sides anti-alias alike
             var gold = A(AnimationConfig.CongratsGold, 0.9f);
             // Strokes, not thin filled wedges (a hair-thin wedge can draw a long anti-aliasing spike on one side).
             for (int side = -1; side <= 1; side += 2)
