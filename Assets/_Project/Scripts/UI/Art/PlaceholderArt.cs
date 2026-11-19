@@ -377,7 +377,7 @@ namespace SatsangSpark.UI
             p.MoveTo(b);
             p.BezierCurveTo(P(width * 0.62f, length * 0.25f), P(width * 0.45f, length * 0.8f), P(0, length));
             p.BezierCurveTo(P(-width * 0.45f, length * 0.8f), P(-width * 0.62f, length * 0.25f), b);
-            p.ClosePath();
+            // Already back at the base b: Fill() fills it as it is (no zero-length closing edge, no stray spike).
             p.Fill();
         }
 

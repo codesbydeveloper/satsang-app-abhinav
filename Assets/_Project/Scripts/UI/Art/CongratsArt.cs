@@ -197,7 +197,7 @@ namespace SatsangSpark.UI
             p.QuadraticCurveTo(c + new Vector2(k, k), c + new Vector2(0f, r));
             p.QuadraticCurveTo(c + new Vector2(-k, k), c + new Vector2(-r, 0f));
             p.QuadraticCurveTo(c + new Vector2(-k, -k), c + new Vector2(0f, -r));
-            // No ClosePath(): the last curve already ends on the start point (a zero-length closing edge can make a spike).
+            // Not closed again: the last curve already ends on the start point (a zero-length closing edge can make a spike).
             p.Fill();
         }
 
@@ -223,7 +223,7 @@ namespace SatsangSpark.UI
                 p.BeginPath();
                 p.MoveTo(b);
                 p.QuadraticCurveTo(b + dir * len * 0.5f + side * w, tip);
-                p.QuadraticCurveTo(b + dir * len * 0.5f - side * w, b);   // back at the base: Fill closes it, no ClosePath()
+                p.QuadraticCurveTo(b + dir * len * 0.5f - side * w, b);   // back at the base: Fill() fills it as it is, no extra closing edge
                 p.fillColor = i == angles.Length - 1 ? fill : A(fill, 0.85f);
                 p.Fill();
                 if (edge.a <= 0f) continue;
