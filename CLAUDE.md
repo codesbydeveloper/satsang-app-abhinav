@@ -178,12 +178,12 @@ Style: calm, graceful, peaceful, warm, "a temple at sunrise". Premium and modern
 | `chevron` | ">" on the Welcome / Explore cards 20 | 80 × 80, light blue-grey #B8C4E0 |
 | `cloud`, `phone`, `trophy`, `restore` | Explore info list icons (white, in a very soft 28 halo) 20 | 80 × 80 each, white on transparent |
 | `glow` | Soft radial gold glow behind celebrations / loader 96–220 | 512 × 512 (soft alpha edge) |
-| `offline`, `update`, `comingsoon` | Illustrations on those screens 104 | 416 × 416 |
+| `offline`, `update`, `comingsoon` | Illustrations on those screens 104 (until `comingsoon.png` exists: the official logo image on a soft circle, `PlaceholderArt.ShowsLogo`) | 416 × 416 |
 | `mail` | Verify email / Forgot password illustration 104 | 416 × 416 |
 | `eye`, `eye-off` | Password eye 24 (in a 44 tap area): `eye` while hidden (tap to show), `eye-off` (eye with a slash) while shown | 104 × 104 each, navy-grey line icon (on navy fields the placeholder is drawn light) |
 | `lock` | Parent area / PIN padlock: buttons 22, PIN screen 56, Forgot PIN 72 | 288 × 288 |
 | `settings` | Settings gear on Home 26 (in a 48 tap target) | 112 × 112 (calm line icon, deep brown / secondary) |
-| `farewell` | Farewell screen after account deletion 104 | 416 × 416 (gentle, not sad) |
+| `farewell` | Farewell screen after account deletion 104 (until `farewell.png` exists: the official logo image centred on a soft circle, `ArtLibrary.AddLogo` + `.art__logo`; never a drawn star, client 19 Nov 2026, `OfficialSpark19NovTests`) | 416 × 416 (gentle, not sad) |
 | `avatars/1` … `avatars/16` | The 16 fixed avatars (`Art/avatars/<avatarId>.png`, ids from GET /avatars; 512 px, each with its own round gold ring: the app draws no circle, box or shadow behind them and does not clip them). Client set (3 Nov 2026, backend migration 010): 1 Shadow, 2 Frosty, 3 Waddles, 4 Turbo, 5 Blaze, 6 Zippy, 7 Bamboo, 8 Ace, 9 Mango, 10 Coco (animals), 11 Young Boy, 12 Young Man, 13 Gentleman, 14 Young Girl, 15 Young Woman, 16 Lady (people); names in en + gu (`avatar.<id>`, `AvatarImage.NameKey`). Grid (`AvatarPicker`, client mockup): 4 per row on phones (6 when wide) on a cream card (`.avatar-card`; the same cream panel with its soft shadow on navy / festive screens too, e.g. Explore setup: 18 Nov 2026, `ExploreAvatarPanel18NovTests`), a navy name pill under each, selected = orange ring + glow + check; Sign Up step 4, Explore setup, Add child, Edit child. Grid tile ~70–85, Home 72, preview 120 | 512 × 512 each, circular composition, no text |
 | `mascot` | Congratulations mascot (`Art/mascot.png`, client 3 Nov 2026) 200 | 1024 × 1024 (transparent) |
 | `arrow` | The arrow of "Continue →" buttons (white on orange) 20 | 80 × 80, white on transparent |

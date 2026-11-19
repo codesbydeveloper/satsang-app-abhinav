@@ -828,6 +828,19 @@
     background-position: center;
 }
 
+/* The official Spark logo on a placeholder circle (ArtLibrary.AddLogo: "Your account has been deleted", Coming soon):
+   centred, aspect kept (contain), a little padding inside the circle. Never a drawn star (client, 19 Nov 2026). */
+.art > .art.art__logo {
+    position: absolute;
+    left: 17%;
+    top: 17%;
+    right: 17%;
+    bottom: 17%;
+    width: auto;
+    height: auto;
+    margin: 0;
+}
+
 .art--hero {
     width: 112px;
     height: 112px;

@@ -59,6 +59,22 @@ namespace SatsangSpark.UI
             }
             el.AddToClassList("art--placeholder");
             el.generateVisualContent += mgc => PlaceholderArt.Draw(key, mgc.painter2D, el.contentRect, Brand.IsNavy(el));
+            if (PlaceholderArt.ShowsLogo(key)) AddLogo(el);
+        }
+
+        /// <summary>The class of the official logo laid on a placeholder circle (Theme.uss: centred, aspect kept, padding).</summary>
+        public const string LogoInCircleClass = "art__logo";
+
+        /// <summary>
+        /// The official Spark logo image (logo.png, a sharp copy for the size) centred on a placeholder circle such as the
+        /// "Your account has been deleted" mark (client, 19 Nov 2026): never the drawn star. On a navy card the circle is
+        /// light, so the coloured logo is used (the white Spark is only for marks straight on navy / orange).
+        /// </summary>
+        static void AddLogo(VisualElement el)
+        {
+            var logo = new ArtElement(LogoKey, 0) { pickingMode = PickingMode.Ignore };
+            logo.AddToClassList(LogoInCircleClass);
+            el.Add(logo);
         }
 
         /// <summary>

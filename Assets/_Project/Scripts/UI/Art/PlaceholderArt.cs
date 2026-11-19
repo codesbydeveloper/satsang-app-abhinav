@@ -9,6 +9,20 @@ namespace SatsangSpark.UI
     /// </summary>
     public static class PlaceholderArt
     {
+        /// <summary>
+        /// Slots with their own drawing. Every other slot without a PNG (<c>farewell</c>, <c>comingsoon</c>, any new key) is
+        /// a soft circle with the official Spark logo image on it (<see cref="ShowsLogo"/>), never a drawn star.
+        /// </summary>
+        public static readonly string[] OwnDrawing =
+        {
+            "logo", "lotus", "diya", "petal", "ember", "compass", "signup", "login", "chevron", "arrow", "mascot", "cloud",
+            "phone", "trophy", "restore", "glow", "check", "sanatan", "satsang", "offline", "update", "mail", "eye", "eye-off",
+            "lock", "settings",
+        };
+
+        /// <summary>True when the placeholder for <paramref name="key"/> is the circle with the official logo image on it.</summary>
+        public static bool ShowsLogo(string key) => System.Array.IndexOf(OwnDrawing, key) < 0;
+
         /// <param name="onNavy">Inside a navy brand screen: line icons (the gear) are drawn light.</param>
         public static void Draw(string key, Painter2D p, Rect r, bool onNavy = false)
         {
@@ -17,7 +31,7 @@ namespace SatsangSpark.UI
             var c = r.center;
             switch (key)
             {
-                case "logo":   // stand-in only if logo.png is missing; the file is the layered Spark
+                case "logo":   // stand-in only if logo.png is missing; the file is the layered Spark (never shown: logo.png is in the project)
                     Spark(p, c, s * 0.5f);
                     break;
                 case "lotus":
@@ -85,7 +99,7 @@ namespace SatsangSpark.UI
                     p.LineTo(c + new Vector2(s * 0.04f, s * 0.27f));
                     p.Stroke();
                     break;
-                case "mascot":   // stand-in only if mascot.png is missing: the Spark
+                case "mascot":   // stand-in only if mascot.png is missing: the Spark (never shown: mascot.png is in the project)
                     Spark(p, c, s * 0.45f);
                     break;
                 case "cloud":   // Explore info: protect your progress
@@ -206,10 +220,11 @@ namespace SatsangSpark.UI
                 case "settings":   // gear: 8 rounded teeth around a ring
                     Gear(p, c, s * 0.5f, onNavy ? AnimationConfig.OnNavySecondary : AnimationConfig.TextSecondary, onNavy ? AnimationConfig.NavyCard : AnimationConfig.Background);
                     break;
-                case "farewell":   // the Spark on a soft circle: account deleted (gentle, not sad)
-                default:           // "comingsoon" and any new slot without art yet: the brand Spark
+                case "farewell":   // account deleted (gentle, not sad): the soft circle; the official logo sits on it
+                default:           // "comingsoon" and any new slot without art yet: the same
+                    // Only the circle: ArtLibrary lays the official logo image on top (ShowsLogo; client, 19 Nov 2026:
+                    // "the spark symbol is not the official one"). Never a drawn star here.
                     Circle(p, c, s * 0.5f, AnimationConfig.Peach);
-                    Spark(p, c, s * 0.4f);
                     break;
             }
         }
