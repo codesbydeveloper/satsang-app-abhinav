@@ -197,11 +197,16 @@ namespace SatsangSpark.UI
             p.QuadraticCurveTo(c + new Vector2(k, k), c + new Vector2(0f, r));
             p.QuadraticCurveTo(c + new Vector2(-k, k), c + new Vector2(-r, 0f));
             p.QuadraticCurveTo(c + new Vector2(-k, -k), c + new Vector2(0f, -r));
-            p.ClosePath();
+            // No ClosePath(): the last curve already ends on the start point (a zero-length closing edge can make a spike).
             p.Fill();
         }
 
-        /// <summary>A lotus of five petals fanning up from <paramref name="b"/> (bottom centre), <paramref name="s"/> tall.</summary>
+        /// <summary>
+        /// A lotus of five petals fanning up from <paramref name="b"/> (bottom centre), <paramref name="s"/> tall, mirrored
+        /// around its centre line. Each petal returns to <paramref name="b"/> and is NOT closed again with ClosePath(): that
+        /// added a zero-length edge at the base, and Painter2D drew a long thin spike from it (the slanted line on the left
+        /// of the divider, 19 Nov 2026). Round joins; <paramref name="edge"/> with alpha 0 = fill only, no outline.
+        /// </summary>
         public static void Lotus(Painter2D p, Vector2 b, float s, Color fill, Color edge)
         {
             // Back petals first: outer, then inner, then the middle one in front.
@@ -218,11 +223,13 @@ namespace SatsangSpark.UI
                 p.BeginPath();
                 p.MoveTo(b);
                 p.QuadraticCurveTo(b + dir * len * 0.5f + side * w, tip);
-                p.QuadraticCurveTo(b + dir * len * 0.5f - side * w, b);
-                p.ClosePath();
+                p.QuadraticCurveTo(b + dir * len * 0.5f - side * w, b);   // back at the base: Fill closes it, no ClosePath()
                 p.fillColor = i == angles.Length - 1 ? fill : A(fill, 0.85f);
                 p.Fill();
+                if (edge.a <= 0f) continue;
                 p.strokeColor = edge;
+                p.lineJoin = LineJoin.Round;
+                p.lineCap = LineCap.Round;
                 p.lineWidth = Mathf.Max(0.8f, s * 0.04f);
                 p.Stroke();
             }
@@ -328,10 +335,13 @@ namespace SatsangSpark.UI
             Lotus(p, b, r.height * 0.95f, AnimationConfig.CongratsGold, A(AnimationConfig.CongratsGoldLight, 0.9f));
         }
 
-        // ---- The lotus divider (client, 19 Nov 2026: symmetric, short equal lines, no stray line) ----
+        // ---- The lotus divider (client, 19 Nov 2026: ONLY the small gold lotus, centred, with one short straight horizontal
+        //      line on each side: equal length, equal gap, same y, drawn by one mirrored function; no diamonds) ----
 
-        /// <summary>Each side: one short line (<see cref="DividerLine"/> long) and a small diamond at its outer end.</summary>
-        public const float DividerLine = 30f, DividerDiamond = 3.5f;
+        /// <summary>Each side's line is exactly this long (dp).</summary>
+        public const float DividerLine = 24f;
+        /// <summary>The line's stroke width (dp; round caps add half of it at each end).</summary>
+        public const float DividerStroke = 1.6f;
 
         /// <summary>The gap between the lotus's centre and each line (the lotus is 0.9 of the divider's height).</summary>
         public static float DividerGap(float height) => height * 0.9f * 0.75f;
@@ -344,8 +354,19 @@ namespace SatsangSpark.UI
             outer = cx + side * (gap + DividerLine);
         }
 
-        /// <summary>How far the divider reaches from its centre on each side (line + diamond).</summary>
-        public static float DividerHalfExtent(float height) => DividerGap(height) + DividerLine + 3f + 2f * DividerDiamond;
+        /// <summary>
+        /// One side's straight horizontal line (both ends on <paramref name="y"/>): the left (−1) is the right (+1)
+        /// mirrored around <paramref name="cx"/>. The ONLY lines the divider draws.
+        /// </summary>
+        public static void DividerSegment(float cx, float y, float height, int side, out Vector2 inner, out Vector2 outer)
+        {
+            DividerLineX(cx, height, side, out float x0, out float x1);
+            inner = new Vector2(x0, y);
+            outer = new Vector2(x1, y);
+        }
+
+        /// <summary>How far the divider reaches from its centre on each side (line + round cap).</summary>
+        public static float DividerHalfExtent(float height) => DividerGap(height) + DividerLine + DividerStroke / 2f;
 
         /// <summary>
         /// How far (dp, whole pixels) an element must move sideways so its centre sits on the screen's centre: its own
@@ -370,29 +391,24 @@ namespace SatsangSpark.UI
         static void DrawDivider(MeshGenerationContext mgc, Rect r)
         {
             var p = mgc.painter2D;
-            float y = r.center.y + r.height * 0.15f, cx = Mathf.Round(r.center.x);   // whole pixels: both sides anti-alias alike
+            // Whole pixels: both sides anti-alias alike.
+            float cx = Mathf.Round(r.center.x), y = Mathf.Round(r.center.y + r.height * 0.15f);
             var gold = A(AnimationConfig.CongratsGold, 0.9f);
-            // Strokes, not thin filled wedges (a hair-thin wedge can draw a long anti-aliasing spike on one side).
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            p.lineWidth = DividerStroke;
+            p.strokeColor = gold;
             for (int side = -1; side <= 1; side += 2)
             {
-                DividerLineX(cx, r.height, side, out float inner, out float outer);
-                p.lineCap = LineCap.Round;
-                p.lineWidth = 1.6f;
-                p.strokeColor = gold;
+                DividerSegment(cx, y, r.height, side, out Vector2 inner, out Vector2 outer);
                 p.BeginPath();
-                p.MoveTo(new Vector2(inner, y));
-                p.LineTo(new Vector2(outer, y));
+                p.MoveTo(inner);
+                p.LineTo(outer);
                 p.Stroke();
-                float d = outer + side * (3f + DividerDiamond);   // a small diamond just past the line's end
-                p.fillColor = gold;
-                p.BeginPath();
-                p.MoveTo(new Vector2(d - DividerDiamond, y)); p.LineTo(new Vector2(d, y - DividerDiamond * 0.8f));
-                p.LineTo(new Vector2(d + DividerDiamond, y)); p.LineTo(new Vector2(d, y + DividerDiamond * 0.8f));
-                p.ClosePath();
-                p.Fill();
             }
+            // The small gold lotus in the middle: filled petals only (no outline, no closing edge, nothing slanted beside it).
             float lotus = r.height * 0.9f;
-            Lotus(p, new Vector2(cx, y + lotus * 0.3f), lotus, AnimationConfig.CongratsGold, A(AnimationConfig.CongratsGoldLight, 0.9f));
+            Lotus(p, new Vector2(cx, y + lotus * 0.3f), lotus, AnimationConfig.CongratsGold, Color.clear);
         }
     }
 

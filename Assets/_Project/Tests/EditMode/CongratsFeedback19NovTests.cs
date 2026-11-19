@@ -54,7 +54,7 @@ namespace SatsangSpark.Tests
             Assert.LessOrEqual(CongratsArt.DividerHalfExtent(height), width / 2f, "nothing reaches past the divider's box");
             var code = Source("Scripts/UI/Art/CongratsArt.cs");
             var body = Regex.Match(code, @"static void DrawDivider\(MeshGenerationContext mgc, Rect r\)\s*\{([\s\S]*?)\n        \}").Groups[1].Value;
-            StringAssert.Contains("DividerLineX(cx, r.height, side,", body, "both sides from the same mirrored function");
+            StringAssert.Contains("DividerSegment(cx, y, r.height, side,", body, "both sides from the same mirrored function");
             StringAssert.Contains("p.Stroke();", body, "the line is a stroke");
             StringAssert.DoesNotContain("r.width", body, "the line length never depends on the box width (no long line)");
         }
