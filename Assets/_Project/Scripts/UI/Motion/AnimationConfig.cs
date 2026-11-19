@@ -92,6 +92,7 @@ namespace SatsangSpark.UI
         public static readonly Color CongratsGoldLight = Hex("#FFE7A3");  // orbit swoosh, lotus edges
         public static readonly Color CongratsGlow = Hex("#FFB85C");       // halo and platform glow
         public static readonly Color CongratsRays = Hex("#F47B20");       // the little lines beside the name (brand orange)
+        public static readonly Color CongratsBubble = Hex("#FFF6E5");     // = --color-cream: the drawn speech bubble's fill (19 Nov 2026)
         public const int CongratsTwinkleMin = 1800, CongratsTwinkleMax = 3600;   // one twinkle of a sparkle (ms)
         public const int CongratsGlowPulse = 4000;                        // one slow pulse of the glow behind the mascot (ms)
         public const int CongratsTick = 50;                               // 20 updates a second: smooth for slow fades

@@ -59,8 +59,9 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(8f, Px(Rule(uss, ".congrats__start-row"), "margin-top"), "the same small gap before the button");
         }
 
-        // Estimated heights of everything but the stage (dp), from the USS: normal and compact.
-        const float RestNormal = 368f, RestCompact = 293f;
+        // Estimated heights of everything but the stage (dp), from the USS (19 Nov 2026: oval bubble in Baloo Bhai 2, tighter
+        // gaps, the chip tucked under the platform): normal and compact. The screen measures the real layout at run time.
+        internal const float RestNormal = 330f, RestCompact = 295f;
 
         [TestCase(360f, 568f)]   // 720 x 1280 (xhdpi), status + navigation bar
         [TestCase(412f, 660f)]   // 1080 x 1920 (420 dpi), status + navigation bar
@@ -69,7 +70,9 @@ namespace SatsangSpark.Tests
         {
             var mandir = SetupBackground.MandirRect(w, h, SetupBackground.DefaultAspect, CongratulationsScreen.MandirShareFor(h));
             float rest = CongratulationsScreen.IsCompact(h) ? RestCompact : RestNormal;
-            float stage = CongratulationsScreen.StageHeight(CongratulationsScreen.StageMax, rest + CongratulationsScreen.StageMax, mandir.y);
+            float desired = CongratulationsScreen.DesiredStage(w);
+            float stage = CongratulationsScreen.StageHeight(desired, rest + desired, mandir.y, desired);
+            Assert.LessOrEqual(stage, desired, "never bigger than the screen width asks for");
             Assert.Greater(stage, CongratulationsScreen.StageMin, "the stage shrinks only as far as needed");
             Assert.LessOrEqual(rest + stage, mandir.y - CongratulationsScreen.MandirGap + 0.01f, "the button ends above the Mandir");
             Assert.GreaterOrEqual(mandir.y, 0f);

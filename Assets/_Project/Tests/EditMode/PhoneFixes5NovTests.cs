@@ -175,7 +175,7 @@ namespace SatsangSpark.Tests
         // ---- Part 4: every character of every text has a glyph; "Open Parent area" is an orange text button ----
 
         /// <summary>The code points a TrueType font maps to a glyph (cmap formats 4 and 12).</summary>
-        static HashSet<int> FontCharacters(string file)
+        internal static HashSet<int> FontCharacters(string file)
         {
             var b = File.ReadAllBytes(Path.Combine(Project, "Fonts", file));
             int U16(int o) => (b[o] << 8) | b[o + 1];

@@ -32,8 +32,8 @@ namespace SatsangSpark.Tests
             var uxml = Source("UI/Resources/Screens/Congratulations.uxml");
             var order = new[]
             {
-                "congrats__bubble", "congrats__lotus", "#congrats.greeting", "congrats__rays--left", "name=\"congrats-name\"",
-                "congrats__rays--right", "congrats__bubble-tail", "congrats__stage-art", "congrats__ring", "art--mascot",
+                "congrats__bubble", "congrats__bubble-art", "congrats__lotus", "#congrats.greeting", "congrats__rays--left", "name=\"congrats-name\"",
+                "congrats__rays--right", "congrats__stage-art", "congrats__ring", "art--mascot",
                 "congrats__sparkle--1", "name=\"congrats-sparks\"", "#congrats.subtitle", "congrats__divider", "congrats__start",
             }.Select(s => uxml.IndexOf(s)).ToArray();
             Assert.IsTrue(order.All(i => i >= 0), string.Join(",", order));
@@ -41,7 +41,8 @@ namespace SatsangSpark.Tests
 
             var root = Load();
             Assert.GreaterOrEqual(root.Query(className: CongratsArt.SparkleClass).ToList().Count, 4, "a few sparkles");
-            Assert.IsTrue(root.Q("congrats-bubble").ClassListContains("brand-glow-card"), "the bubble glows softly");
+            Assert.IsFalse(root.Q("congrats-bubble").ClassListContains("brand-glow-card"), "the oval draws its own soft glow (a card glow would be a rectangle; 19 Nov 2026)");
+            Assert.IsNotNull(root.Q("congrats-bubble").Q(className: CongratsArt.BubbleClass), "the drawn oval with its tail");
             var start = root.Q<Button>("start-button");
             Assert.IsTrue(start.ClassListContains("btn--arrow") && start.ClassListContains("brand-glow-card"), "orange, arrow, soft glow");
             Assert.IsFalse(root.Q<Label>(className: "congrats__subtitle").ClassListContains("text-secondary"), "the subtitle is white");
@@ -69,9 +70,11 @@ namespace SatsangSpark.Tests
         {
             var uss = Source("UI/Resources/Screens/Congratulations.uss");
             var bubble = Rule(uss, ".congrats__bubble");
-            StringAssert.Contains("background-color: var(--color-cream)", bubble);
-            StringAssert.Contains("border-color: var(--color-festive-gold)", bubble);
-            StringAssert.Contains("border-color: var(--color-festive-gold)", Rule(uss, ".congrats__bubble-tail"));
+            StringAssert.DoesNotContain("border-width", bubble, "no box: the oval is drawn (19 Nov 2026)");
+            StringAssert.DoesNotContain("background-color", bubble);
+            var cream = Regex.Match(Source("UI/Styles/Theme.uss"), @"--color-cream:\s*#([0-9A-Fa-f]{6})").Groups[1].Value.ToUpperInvariant();
+            Assert.AreEqual(ColorUtility.ToHtmlStringRGB(AnimationConfig.CongratsBubble), cream, "the drawn bubble is the Theme cream");
+            StringAssert.Contains("p.strokeColor = AnimationConfig.CongratsGold;", Source("Scripts/UI/Art/CongratsArt.cs"), "gold border");
             StringAssert.Contains("color: var(--color-brand-orange)", Rule(uss, ".congrats__name"));
             var chip = Rule(uss, ".screen--navy .chip.chip--sparks.congrats__sparks");
             StringAssert.Contains("border-color: var(--color-festive-gold)", chip);

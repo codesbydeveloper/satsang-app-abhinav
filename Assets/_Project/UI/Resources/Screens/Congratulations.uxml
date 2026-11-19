@@ -2,14 +2,15 @@
     <Style src="Congratulations.uss" />
     <!-- "Congratulations, {name}!" after a new profile is ready (CongratulationsScreen; client reference "CONGRATS
          REFERENCE PAGE", 18 Nov 2026), on the festive background (set by the screen, not here). Top → bottom: a cream
-         bubble with a gold border (a small lotus on top, "Congratulations," + the name in big orange with little lines
-         on both sides, the tail pointing at the mascot), the waving mascot on a glowing platform with a golden halo
+         oval bubble with a gold border, glow and tail (drawn by CongratsArt; a small lotus on top, "Congratulations," + the name in big orange with little lines
+         on both sides in the Baloo Bhai 2 font, the tail pointing at the mascot), the waving mascot on a glowing platform with a golden halo
          ring, an orbit swoosh and twinkling sparkles, the gold "+100 Sparks" chip, the subtitle in white, a gold lotus
          divider and a centred orange pill "Let's start →" with a gold border and a soft glow (the subtitle, divider and button
          sit tightly together). Decorations: CongratsArt (Painter2D). -->
     <ui:ScrollView class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand congrats__content">
-            <ui:VisualElement name="congrats-bubble" class="congrats__bubble brand-glow-card">
+            <ui:VisualElement name="congrats-bubble" class="congrats__bubble">
+                <ui:VisualElement class="congrats__bubble-art" />
                 <ui:VisualElement class="congrats__lotus" />
                 <ui:Label name="congrats-greeting" text="#congrats.greeting" class="congrats__greeting" />
                 <ui:VisualElement class="congrats__name-row">
@@ -17,7 +18,6 @@
                     <ui:Label name="congrats-name" class="congrats__name text-fit--off" />
                     <ui:VisualElement class="congrats__rays congrats__rays--right" />
                 </ui:VisualElement>
-                <ui:VisualElement class="congrats__bubble-tail" />
             </ui:VisualElement>
 
             <ui:VisualElement name="congrats-spark" class="congrats__stage">

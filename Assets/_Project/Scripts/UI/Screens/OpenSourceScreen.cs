@@ -19,6 +19,7 @@ namespace SatsangSpark.UI.Screens
         {
             new Notice { Name = "Noto Sans", License = "SIL Open Font License 1.1", TextResource = "Licenses/NotoSans-OFL" },
             new Notice { Name = "Noto Sans Gujarati", License = "SIL Open Font License 1.1", TextResource = "Licenses/NotoSansGujarati-OFL" },
+            new Notice { Name = "Baloo Bhai 2", License = "SIL Open Font License 1.1", TextResource = "Licenses/BalooBhai2-OFL" },
             new Notice { Name = "Newtonsoft.Json (Json.NET)", License = "MIT License", TextResource = "Licenses/Newtonsoft-MIT" },
             new Notice { Name = "Unity Input System", License = "Unity Companion License", Url = "https://unity3d.com/legal/licenses/unity_companion_license" },
         };

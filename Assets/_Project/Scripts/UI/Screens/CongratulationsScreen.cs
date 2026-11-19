@@ -8,12 +8,13 @@ namespace SatsangSpark.UI.Screens
 {
     /// <summary>
     /// "Congratulations, {name}!" once a new profile is ready (<see cref="Congratulations"/>; client reference
-    /// "CONGRATS REFERENCE PAGE", 18 Nov 2026), on the festive background: a cream bubble with a gold border (a small
-    /// lotus on top, the name in big orange between little lines), the mascot hopping and waving gently on a glowing
+    /// "CONGRATS REFERENCE PAGE", 18 Nov 2026), on the festive background: a cream oval speech bubble with a gold border, glow and a tail at the mascot (a small
+    /// lotus on top, "Congratulations," and the name in Baloo Bhai 2, the name in big orange between little lines), the
+    /// mascot (about 62 % of the screen width where it fits; client, 19 Nov 2026) hopping and waving gently on a glowing
     /// platform with a golden halo ring, an orbit swoosh and twinkling sparkles (<see cref="CongratsArt"/>), a calm petal
     /// burst (twice, softly; reduce motion: no hop, no second burst, no twinkle or pulse), "+100 Sparks" in gold when a
-    /// sign-up bonus is shown, "Your profile is ready. Let's begin your journey." in white, a gold lotus divider and a
-    /// full-width "Let's start →" with a soft glow. The root screen (Back = Let's start).
+    /// sign-up bonus is shown, "Your profile is ready. Let's begin your journey." in white, a symmetric gold lotus divider and a
+    /// centred "Let's start →" pill with a soft glow. The root screen (Back = Let's start).
     /// </summary>
     public class CongratulationsScreen : AppScreen
     {
@@ -76,6 +77,7 @@ namespace SatsangSpark.UI.Screens
             motion = new CongratsMotion(Root, new[] { Q<VisualElement>("congrats-glow"), Q<VisualElement>("congrats-stage-art") });
             OnClick("start-button", Start);
             Root.RegisterCallback<GeometryChangedEvent>(_ => FitAboveMandir());
+            Q<VisualElement>("congrats-bubble").RegisterCallback<GeometryChangedEvent>(_ => FitBubble());
         }
 
         // ---- Everything above the Mandir (client, 18 Nov 2026; 720 x 1280, 1080 x 1920, 1080 x 2400 portrait) ----
@@ -89,17 +91,37 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Below this height (dp) the page uses its compact sizes (.congrats--compact).</summary>
         public const float CompactBelow = 700f;
         public const string CompactClass = "congrats--compact";
-        /// <summary>The mascot's stage: its USS height (the most) and the least it shrinks to; the mascot is 40 smaller.</summary>
-        public const float StageMax = 244f, StageMin = 110f, MascotInset = 40f;
+
+        // The mascot (client, 19 Nov 2026: "a LOT bigger, about 60–65 % of the screen width"). The whole stage (halo ring,
+        // swoosh, platform, sparkles) scales with it from the reference sizes in CongratsArt; it shrinks only as far as
+        // needed for the button to end above the Mandir.
+
+        /// <summary>The mascot's width as a share of the screen width, where it fits.</summary>
+        public const float MascotShare = 0.62f;
+        /// <summary>The largest mascot (tablets, landscape) and the stage heights: the most (that mascot) and the least.</summary>
+        public const float MascotMax = 300f, StageMax = 338f, StageMin = 110f;
         /// <summary>Free space between the button and the top of the Mandir (its glow above the flag).</summary>
         public const float MandirGap = 8f;
+        /// <summary>The little lines on both sides of the name (24 wide + 8 gap each).</summary>
+        public const float RaysExtent = 64f;
+
+        /// <summary>The stage height for a mascot <paramref name="mascot"/> wide.</summary>
+        public static float StageFor(float mascot) => mascot * CongratsArt.StageRef / CongratsArt.MascotRef;
+
+        /// <summary>The mascot's width in a stage <paramref name="stage"/> tall.</summary>
+        public static float MascotFor(float stage) => stage * CongratsArt.MascotRef / CongratsArt.StageRef;
+
+        /// <summary>The stage a <paramref name="screenWidth"/> wide screen asks for (mascot = <see cref="MascotShare"/> of it).</summary>
+        public static float DesiredStage(float screenWidth) =>
+            Mathf.Clamp(StageFor(screenWidth * MascotShare), StageMin, StageMax);
 
         /// <summary>
         /// The stage height that puts the content's bottom (<paramref name="contentBottom"/>, at the current stage height)
-        /// <see cref="MandirGap"/> above <paramref name="mandirTop"/>, between <see cref="StageMin"/> and <see cref="StageMax"/>.
+        /// <see cref="MandirGap"/> above <paramref name="mandirTop"/>, between <see cref="StageMin"/> and <paramref name="max"/>
+        /// (the stage the screen width asks for): it grows into free space and shrinks only as far as needed.
         /// </summary>
-        public static float StageHeight(float currentStage, float contentBottom, float mandirTop) =>
-            Mathf.Clamp(currentStage - (contentBottom - (mandirTop - MandirGap)), StageMin, StageMax);
+        public static float StageHeight(float currentStage, float contentBottom, float mandirTop, float max = StageMax) =>
+            Mathf.Clamp(currentStage - (contentBottom - (mandirTop - MandirGap)), StageMin, Mathf.Max(StageMin, max));
 
         public static bool IsCompact(float screenHeight) => screenHeight < CompactBelow;
 
@@ -136,15 +158,55 @@ namespace SatsangSpark.UI.Screens
             float mandirTop = LayoutTopIn(background, Root) + mandir.y;
             float bottom = LayoutTopIn(start, Root) + start.layout.height;
             if (float.IsNaN(bottom)) return;
-            float target = StageHeight(current, bottom, mandirTop);
+            float target = StageHeight(current, bottom, mandirTop, DesiredStage(r.width));
             if (Mathf.Abs(target - current) <= 1f) return;
-            stage.style.height = target;
+            ApplyStage(stage, target);
+        }
+
+        /// <summary>The whole stage at one scale (height / <see cref="CongratsArt.StageRef"/>): mascot, platform, sparkles.</summary>
+        void ApplyStage(VisualElement stage, float height)
+        {
+            float k = height / CongratsArt.StageRef;
+            stage.style.height = height;
+            stage.style.width = CongratsArt.StageWidthRef * k;   // max-width 100 % (USS): never wider than the column
             var mascot = Q<VisualElement>("congrats-mascot");
-            float size = Mathf.Min(StageMax, target) - MascotInset;
-            mascot.style.width = size;
-            mascot.style.height = size;
+            mascot.style.width = CongratsArt.MascotRef * k;
+            mascot.style.height = CongratsArt.MascotRef * k;
+            mascot.style.marginBottom = CongratsArt.MascotBottomRef * k;
             var ring = stage.Q(className: "congrats__ring");
-            if (ring != null) ring.style.width = Mathf.Min(180f, size * 0.88f);
+            if (ring != null)
+            {
+                ring.style.width = CongratsArt.PlatformWidthRef * k;
+                ring.style.height = CongratsArt.PlatformHeightRef * k;
+                ring.style.bottom = CongratsArt.PlatformBottomRef * k;
+            }
+            var sparkles = stage.Query(className: CongratsArt.SparkleClass).ToList();
+            for (int i = 0; i < sparkles.Count && i < CongratsArt.SparkleRef.Length; i++)
+            {
+                sparkles[i].style.width = CongratsArt.SparkleRef[i] * k;
+                sparkles[i].style.height = CongratsArt.SparkleRef[i] * k;
+            }
+        }
+
+        /// <summary>
+        /// The oval bubble (client, 19 Nov 2026): padding above and below the text so the text's corners stay inside the
+        /// drawn oval (<see cref="CongratsArt.BubblePadY"/>), from the real line widths ("Congratulations," and the name
+        /// with its little lines). Long names and Gujarati get a taller oval; the page then fits above the Mandir again.
+        /// </summary>
+        void FitBubble()
+        {
+            var bubble = Q<VisualElement>("congrats-bubble");
+            float width = bubble.layout.width, textHeight = bubble.contentRect.height;
+            if (float.IsNaN(width) || float.IsNaN(textHeight) || width <= 0f || textHeight <= 0f) return;
+            var nameLine = Q<Label>("congrats-name");
+            float extent = Q<Label>("congrats-greeting").layout.width;
+            if (nameLine.parent.resolvedStyle.display != DisplayStyle.None) extent = Mathf.Max(extent, nameLine.layout.width + RaysExtent);
+            if (float.IsNaN(extent)) return;
+            float pad = CongratsArt.BubblePadY(width, extent / 2f, textHeight / 2f);
+            if (Mathf.Abs(bubble.resolvedStyle.paddingTop - pad) <= 0.5f) return;
+            bubble.style.paddingTop = pad;
+            bubble.style.paddingBottom = pad;
+            Root.schedule.Execute(FitAboveMandir).ExecuteLater(16);   // the content below moved
         }
 
         /// <summary>

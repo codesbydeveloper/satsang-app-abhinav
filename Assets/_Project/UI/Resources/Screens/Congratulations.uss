@@ -4,37 +4,49 @@
 .congrats__content {
     justify-content: flex-start;   /* high on the screen: the Mandir below stays free */
     flex-grow: 1;
-    padding-top: var(--space-m);
+    padding-top: var(--space-xs);
 }
 
-/* Cream speech bubble with a gold border and a soft glow (.brand-glow-card); its tail points down at the mascot. */
+/* The speech bubble (client, 19 Nov 2026): a plump cream oval with a gold border, a soft glow and a small curved tail
+   pointing down at the mascot, all drawn by CongratsArt on .congrats__bubble-art (one outline, no seam). The element
+   itself has no box: CongratulationsScreen sets the padding above and below the text so its corners stay inside the
+   oval (CongratsArt.BubblePadY: a short name gets a compact oval, a long or Gujarati one a taller one). */
 .congrats__bubble {
     align-self: stretch;
     align-items: center;
-    margin-top: 22px;   /* room for the lotus on top */
-    padding: 20px var(--space-m) 18px var(--space-m);
-    border-radius: var(--radius-brand-card);
-    border-width: 2.5px;
-    border-color: var(--color-festive-gold);
-    background-color: var(--color-cream);
+    margin-top: 18px;   /* room for the lotus on top */
+    padding: 12px 26px 12px 26px;   /* sides: the text stays within 94 % of the oval's half width */
+    overflow: visible;
+}
+
+.congrats__bubble-art {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
 }
 
 /* The small gold lotus sitting on top of the bubble. */
 .congrats__lotus {
     position: absolute;
-    top: -22px;
+    top: -18px;
     left: 50%;
-    width: 46px;
-    height: 28px;
+    width: 40px;
+    height: 24px;
     translate: -50% 0;
 }
 
+/* "Congratulations," and the name: the stylish Baloo Bhai 2 ExtraBold (Latin + Gujarati; client, 19 Nov 2026), only
+   here. Its lines are tall (1.62 em), so the two lines sit a little closer. Already extra bold: no synthetic bold. */
 .congrats__greeting {
     font-size: 26px;
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    -unity-font-style: normal;
     color: var(--color-navy);
     -unity-text-align: middle-center;
     white-space: normal;
+    margin-bottom: -12px;
 }
 
 /* The name in big orange with three little lines on each side. Long names and Gujarati shrink (CongratulationsScreen
@@ -50,10 +62,12 @@
     flex-shrink: 1;
     min-width: 0;
     font-size: 40px;
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    -unity-font-style: normal;
     color: var(--color-brand-orange);
     -unity-text-align: middle-center;
     white-space: normal;
+    margin-top: -4px;
 }
 
 .congrats__rays {
@@ -70,33 +84,24 @@
     margin-left: var(--space-s);
 }
 
-.congrats__bubble-tail {
-    position: absolute;
-    bottom: -13px;
-    left: 62%;
-    width: 22px;
-    height: 22px;
-    rotate: 45deg;
-    border-right-width: 2.5px;
-    border-bottom-width: 2.5px;
-    border-color: var(--color-festive-gold);
-    background-color: var(--color-cream);
-}
-
-/* The stage: halo ring + orbit swoosh + platform glow (drawn), the gold platform, the mascot, five sparkles. */
+/* The stage: halo ring + orbit swoosh + platform glow (drawn), the gold platform, the mascot, five sparkles. These
+   are the reference sizes (mascot 204 in a 300 × 230 stage, CongratsArt.*Ref); CongratulationsScreen scales the whole
+   stage so the mascot is about 62 % of the screen width wherever the button still ends above the Mandir. */
 .congrats__stage {
     width: 300px;
     max-width: 100%;
-    height: 244px;
+    height: 230px;
     align-self: center;
     align-items: center;
     justify-content: flex-end;
-    margin-top: var(--space-s);
+    margin-top: 14px;   /* the bubble's tail (16) ends just above the stage */
 }
 
+/* The glow behind the mascot covers its upper part only: its soft edge ends above the feet. */
 .screen--navy .congrats__glow {
     width: 100%;
-    height: 100%;
+    height: 80%;
+    top: 40%;
 }
 
 .congrats__stage-art {
@@ -110,7 +115,7 @@
 /* The gold platform under the mascot's feet (an ellipse, glowing from the stage art below it). */
 .congrats__ring {
     position: absolute;
-    bottom: 10px;
+    bottom: 8px;
     width: 180px;
     height: 34px;
     border-radius: var(--radius-circle);
@@ -122,7 +127,7 @@
 .congrats__mascot {
     width: 204px;
     height: 204px;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
 }
 
 .congrats__sparkle {
@@ -140,7 +145,7 @@
 .congrats__badge {
     align-self: center;
     align-items: center;
-    margin-top: var(--space-s);
+    margin-top: -8px;   /* tucked into the free space below the platform: more room for the mascot */
 }
 
 .screen--navy .congrats__badge > .age-badge {
@@ -154,7 +159,7 @@
 /* "+100 Sparks" in gold: navy fill (never a translucent fill on navy), gold outline and text. */
 .congrats__sparks {
     align-self: center;
-    margin-top: var(--space-s);
+    margin-top: -8px;   /* tucked into the free space below the platform: more room for the mascot */
 }
 
 .screen--navy .chip.chip--sparks.congrats__sparks {
@@ -171,7 +176,7 @@
 /* ---- The bottom group (client, 18 Nov 2026, like the reference): subtitle, lotus divider and button tightly
    together with small even gaps (8 px), the button a centred pill. ---- */
 .screen--navy .body.congrats__subtitle {
-    margin: 10px var(--space-s) 0 var(--space-s);
+    margin: 6px var(--space-s) 0 var(--space-s);
     font-size: 20px;   /* slightly bigger than body (18), bold, white, centred: two lines on phones */
     color: var(--color-on-navy);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
@@ -179,12 +184,12 @@
     white-space: normal;
 }
 
-/* The gold lotus divider under the subtitle (drawn). */
+/* The gold lotus divider under the subtitle (drawn): the lotus with one short, equal gold line on each side. */
 .congrats__divider {
     align-self: center;
-    width: 240px;
+    width: 140px;
     max-width: 100%;
-    height: 22px;
+    height: 20px;
     margin: 8px 0 0 0;
 }
 
@@ -222,21 +227,20 @@
 }
 
 .congrats--compact .congrats__bubble {
-    margin-top: 18px;
-    padding: 12px var(--space-m) 10px var(--space-m);
+    margin-top: 16px;
 }
 
 .congrats--compact .congrats__greeting {
     font-size: 22px;
+    margin-bottom: -10px;
 }
 
 .congrats--compact .congrats__name {
     font-size: 34px;
 }
 
-.congrats--compact .congrats__sparks,
-.congrats--compact .congrats__badge {
-    margin-top: var(--space-xs);
+.congrats--compact .congrats__stage {
+    margin-top: 12px;
 }
 
 .screen--navy.congrats--compact .body.congrats__subtitle {

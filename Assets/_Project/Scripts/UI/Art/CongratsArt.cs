@@ -4,17 +4,22 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI
 {
     /// <summary>
-    /// The drawn decorations of the Congratulations page (client reference "CONGRATS REFERENCE PAGE", 18 Nov 2026), all in
-    /// UI Toolkit (Painter2D), never the reference image. Each one is drawn on an element from the UXML by class
-    /// (<see cref="Apply"/>) and only when its size changes; the screen animates opacity only (<see cref="CongratsMotion"/>).
-    ///   .congrats__stage-art   → golden halo ring, an orbit swoosh around the mascot, the glowing platform under its feet
+    /// The drawn decorations of the Congratulations page (client reference "CONGRATS REFERENCE PAGE", 18 Nov 2026; client
+    /// feedback 19 Nov 2026), all in UI Toolkit (Painter2D), never the reference image. Each one is drawn on an element from
+    /// the UXML by class (<see cref="Apply"/>) and only when its size changes; the screen animates opacity only
+    /// (<see cref="CongratsMotion"/>).
+    ///   .congrats__bubble-art  → the speech bubble: a plump oval (superellipse) in cream with a gold border and a soft
+    ///                            glow, its small curved tail pointing down at the mascot, one outline (no seam)
+    ///   .congrats__stage-art   → golden halo ring (open at the bottom), an orbit swoosh behind the mascot (back half only)
+    ///                            and the platform glow (never above the platform's top edge): nothing between the feet
     ///   .congrats__sparkle     → a four-point gold sparkle (twinkles)
     ///   .congrats__rays--left / --right → three short orange lines on each side of the name
     ///   .congrats__lotus       → the small gold lotus on top of the bubble
-    ///   .congrats__divider     → the lotus divider under the subtitle (tapered gold lines + lotus)
+    ///   .congrats__divider     → the lotus divider under the subtitle: one short gold line on each side, mirrored
     /// </summary>
     public static class CongratsArt
     {
+        public const string BubbleClass = "congrats__bubble-art";
         public const string StageClass = "congrats__stage-art";
         public const string SparkleClass = "congrats__sparkle";
         public const string RaysLeftClass = "congrats__rays--left";
@@ -24,6 +29,7 @@ namespace SatsangSpark.UI
 
         public static void Apply(VisualElement root)
         {
+            Hook(root, BubbleClass, DrawBubble);
             Hook(root, StageClass, DrawStage);
             Hook(root, SparkleClass, DrawSparkle);
             Hook(root, RaysLeftClass, (mgc, r) => DrawRays(mgc, r, left: true));
@@ -46,6 +52,94 @@ namespace SatsangSpark.UI
             });
         }
 
+        // ---- The speech bubble (client, 19 Nov 2026: "a rounded oval, like a cartoon speech bubble") ----
+
+        /// <summary>The bubble's shape: |x/a|^n + |y/b|^n = 1. 2 = an ellipse; 2.6 = a plump oval with room for the text.</summary>
+        public const float BubbleExponent = 2.6f;
+        /// <summary>The outline sits this far inside the element (half the gold border).</summary>
+        public const float BubbleInset = 2f;
+        /// <summary>The least padding above and below the text, and the free space kept around the text's corners.</summary>
+        public const float BubbleMinPad = 12f, BubbleTextMargin = 4f;
+        /// <summary>The text never reaches further than this share of the half width (the horizontal padding sees to it).</summary>
+        public const float BubbleMaxReach = 0.94f;
+        /// <summary>The tail: its length below the bubble and where it starts / ends / points (share of the half width, right of centre).</summary>
+        public const float TailLength = 16f, TailNearX = 0.06f, TailFarX = 0.24f, TailTipX = -0.02f;
+
+        /// <summary>A point on the bubble's outline (centre <paramref name="c"/>, half axes a, b; 0° = right, 90° = bottom).</summary>
+        public static Vector2 OnBubble(Vector2 c, float a, float b, float degrees)
+        {
+            float t = degrees * Mathf.Deg2Rad, cos = Mathf.Cos(t), sin = Mathf.Sin(t), e = 2f / BubbleExponent;
+            return new Vector2(c.x + a * Mathf.Sign(cos) * Mathf.Pow(Mathf.Abs(cos), e),
+                               c.y + b * Mathf.Sign(sin) * Mathf.Pow(Mathf.Abs(sin), e));
+        }
+
+        /// <summary>Whether (x, y), measured from the centre, is inside the bubble with half axes a, b.</summary>
+        public static bool InsideBubble(float x, float y, float a, float b) =>
+            a > 0f && b > 0f && Mathf.Pow(Mathf.Abs(x) / a, BubbleExponent) + Mathf.Pow(Mathf.Abs(y) / b, BubbleExponent) <= 1.0001f;
+
+        /// <summary>
+        /// The padding above and below the text so the oval of a bubble <paramref name="width"/> wide holds the text block
+        /// (<paramref name="textHalfWidth"/> × <paramref name="textHalfHeight"/>, from the centre) with its corners inside:
+        /// a short name gets a compact oval, a long or Gujarati name a taller one. Never below <see cref="BubbleMinPad"/>.
+        /// </summary>
+        public static float BubblePadY(float width, float textHalfWidth, float textHalfHeight)
+        {
+            float a = width / 2f - BubbleInset;
+            if (a <= 1f || textHalfHeight <= 0f) return BubbleMinPad;
+            float reach = Mathf.Clamp(textHalfWidth + BubbleTextMargin, 0f, a * BubbleMaxReach) / a;
+            float q = Mathf.Pow(1f - Mathf.Pow(reach, BubbleExponent), 1f / BubbleExponent);
+            float b = (textHalfHeight + BubbleTextMargin) / q;   // the half height that keeps the text's corners inside
+            return Mathf.Max(BubbleMinPad, b + BubbleInset - textHalfHeight);
+        }
+
+        /// <summary>The angle (between 0° and 90°) of the bottom outline point <paramref name="share"/> of the half width right of centre.</summary>
+        static float BottomAngle(float share) => Mathf.Acos(Mathf.Pow(Mathf.Clamp01(share), BubbleExponent / 2f)) * Mathf.Rad2Deg;
+
+        /// <summary>The tail's tip below a bubble drawn in <paramref name="r"/>.</summary>
+        public static Vector2 TailTip(Rect r) =>
+            new Vector2(r.center.x + (r.width / 2f - BubbleInset) * TailTipX, r.yMax - BubbleInset + TailLength);
+
+        static void BubblePath(Painter2D p, Rect r)
+        {
+            var c = r.center;
+            float a = r.width / 2f - BubbleInset, b = r.height / 2f - BubbleInset;
+            float near = BottomAngle(TailNearX), far = BottomAngle(TailFarX);   // near the centre ≈ 88°, further right ≈ 80°
+            var start = OnBubble(c, a, b, near);
+            var end = OnBubble(c, a, b, far);
+            var tip = TailTip(r);
+            p.BeginPath();
+            p.MoveTo(start);
+            for (float t = near + 4f; t < 360f + far; t += 4f) p.LineTo(OnBubble(c, a, b, t));   // all the way round
+            p.LineTo(end);
+            // The tail: a small curved point down towards the mascot, part of the same outline.
+            p.QuadraticCurveTo(new Vector2(end.x - a * 0.03f, end.y + TailLength * 0.6f), tip);
+            p.QuadraticCurveTo(new Vector2(start.x + a * 0.02f, start.y + TailLength * 0.35f), start);
+            p.ClosePath();
+        }
+
+        static void DrawBubble(MeshGenerationContext mgc, Rect r)
+        {
+            var p = mgc.painter2D;
+            p.lineJoin = LineJoin.Round;
+            p.lineCap = LineCap.Round;
+            // A soft glow around the outline (wide, faint strokes), then the cream fill, then the gold border.
+            float[] glowWidth = { 16f, 10f, 5f };
+            float[] glowAlpha = { 0.07f, 0.10f, 0.16f };
+            for (int i = 0; i < glowWidth.Length; i++)
+            {
+                BubblePath(p, r);
+                p.strokeColor = A(AnimationConfig.CongratsGlow, glowAlpha[i]);
+                p.lineWidth = glowWidth[i];
+                p.Stroke();
+            }
+            BubblePath(p, r);
+            p.fillColor = AnimationConfig.CongratsBubble;
+            p.Fill();
+            p.strokeColor = AnimationConfig.CongratsGold;
+            p.lineWidth = 2.5f;
+            p.Stroke();
+        }
+
         // ---- Shapes ----
 
         static Color A(Color c, float a) => new Color(c.r, c.g, c.b, c.a * a);
@@ -64,6 +158,29 @@ namespace SatsangSpark.UI
             for (int i = 1; i < segments; i++) p.LineTo(OnEllipse(c, rx, ry, i * 360f / segments));
             p.ClosePath();
             p.Fill();
+        }
+
+        /// <summary>
+        /// An elliptical arc from <paramref name="from"/> to <paramref name="to"/> degrees in short segments, fading in and
+        /// out at both ends (no hard end). Butt caps: the translucent segments never overlap into brighter dots.
+        /// </summary>
+        static void Arc(Painter2D p, Vector2 c, float rx, float ry, float from, float to, Color color, float width)
+        {
+            const float step = 6f, fade = 28f;
+            p.lineCap = LineCap.Butt;
+            p.lineWidth = width;
+            for (float t = from; t < to - 0.01f; t += step)
+            {
+                float t2 = Mathf.Min(t + step, to), mid = (t + t2) / 2f;
+                float k = Mathf.Clamp01(Mathf.Min(mid - from, to - mid) / fade);
+                k = k * k * (3f - 2f * k);
+                if (k <= 0.01f) continue;
+                p.strokeColor = A(color, k);
+                p.BeginPath();
+                p.MoveTo(OnEllipse(c, rx, ry, t));
+                p.LineTo(OnEllipse(c, rx, ry, t2));
+                p.Stroke();
+            }
         }
 
         /// <summary>A four-point sparkle centred on <paramref name="c"/> with tips at <paramref name="r"/>.</summary>
@@ -108,46 +225,78 @@ namespace SatsangSpark.UI
             }
         }
 
-        // ---- The pieces ----
+        // ---- The stage (client, 19 Nov 2026: a much bigger mascot, nothing between its feet) ----
+
+        /// <summary>
+        /// The stage at its reference size: a 204 mascot in a 300 × 230 stage, its feet 18 above the bottom, on a 180 × 34
+        /// platform 8 above the bottom, sparkles 22 / 28 / 16 / 20 / 14. Everything scales with the stage height
+        /// (<see cref="StageLayout.Scale"/> = height / <see cref="StageRef"/>), so the halo ring, swoosh, platform and
+        /// sparkles grow with the mascot.
+        /// </summary>
+        public const float MascotRef = 204f, StageRef = 230f, StageWidthRef = 300f, MascotBottomRef = 18f,
+            PlatformWidthRef = 180f, PlatformHeightRef = 34f, PlatformBottomRef = 8f;
+        public static readonly float[] SparkleRef = { 22f, 28f, 16f, 20f, 14f };
+
+        /// <summary>The halo ring is open at the bottom between these angles (0° = right, 90° = straight down): never at the feet.</summary>
+        public const float RingGapFrom = 30f, RingGapTo = 150f;
+        /// <summary>The orbit swoosh: only its back half (the upper side of the ellipse), so it passes behind the mascot.</summary>
+        public const float SwooshFrom = 180f, SwooshTo = 360f;
+        /// <summary>The platform glow's height never exceeds this share of the platform's: it never rises above the platform's top edge.</summary>
+        public const float PlatformGlowMaxRy = 0.95f;
+
+        public struct StageLayout
+        {
+            public float Scale, Mascot, MascotBottom, RingRadius, SwooshRx, SwooshRy, PlatformRx, PlatformRy;
+            public Vector2 MascotCentre, SwooshCentre, PlatformCentre;
+        }
+
+        /// <summary>Where the stage's pieces are in a stage <paramref name="r"/> (the mascot's box, not its picture).</summary>
+        public static StageLayout Stage(Rect r)
+        {
+            float k = r.height / StageRef;
+            var s = new StageLayout { Scale = k, Mascot = MascotRef * k };
+            s.MascotBottom = r.yMax - MascotBottomRef * k;
+            s.MascotCentre = new Vector2(r.center.x, s.MascotBottom - s.Mascot / 2f);
+            s.RingRadius = s.Mascot * 0.54f;
+            s.SwooshCentre = s.MascotCentre + new Vector2(0f, s.Mascot * 0.12f);
+            s.SwooshRx = s.Mascot * 0.68f;
+            s.SwooshRy = s.Mascot * 0.11f;
+            s.PlatformRx = PlatformWidthRef * k / 2f;
+            s.PlatformRy = PlatformHeightRef * k / 2f;
+            s.PlatformCentre = new Vector2(r.center.x, r.yMax - PlatformBottomRef * k - s.PlatformRy);
+            return s;
+        }
+
+        public static bool RingDrawn(float degrees)
+        {
+            float d = Mathf.Repeat(degrees, 360f);
+            return d < RingGapFrom || d > RingGapTo;
+        }
+
+        public static bool SwooshDrawn(float degrees)
+        {
+            float d = Mathf.Repeat(degrees, 360f);
+            return d >= SwooshFrom || d <= 0.001f;
+        }
 
         static void DrawStage(MeshGenerationContext mgc, Rect r)
         {
             var p = mgc.painter2D;
-            float w = r.width, h = r.height;
-            var gold = AnimationConfig.CongratsGold;
+            var s = Stage(r);
+            float k = s.Scale;
 
-            // The golden halo ring behind the mascot: a soft wide stroke under a thin bright one.
-            var c = new Vector2(r.center.x, r.yMin + h * 0.46f);
-            float radius = Mathf.Min(w, h) * 0.45f;
-            p.lineCap = LineCap.Round;
-            p.BeginPath(); p.Arc(c, radius, Angle.Degrees(0f), Angle.Degrees(360f));
-            p.strokeColor = A(AnimationConfig.CongratsGlow, 0.10f); p.lineWidth = 12f; p.Stroke();
-            p.BeginPath(); p.Arc(c, radius, Angle.Degrees(0f), Angle.Degrees(360f));
-            p.strokeColor = A(gold, 0.45f); p.lineWidth = 1.5f; p.Stroke();
+            // The golden halo ring around the mascot (a soft wide stroke under a thin bright one), open at the bottom.
+            Arc(p, s.MascotCentre, s.RingRadius, s.RingRadius, RingGapTo, 360f + RingGapFrom, A(AnimationConfig.CongratsGlow, 0.10f), 12f * k);
+            Arc(p, s.MascotCentre, s.RingRadius, s.RingRadius, RingGapTo, 360f + RingGapFrom, A(AnimationConfig.CongratsGold, 0.45f), 1.5f * k);
 
-            // The orbit swoosh around the mascot's waist: a flat ellipse, its tail fading, brightest at the front right.
-            var oc = new Vector2(r.center.x, r.yMin + h * 0.64f);
-            float rx = w * 0.45f, ry = h * 0.10f;
-            const int segments = 40;
-            const float from = 150f, sweep = 270f;
-            for (int i = 0; i < segments; i++)
-            {
-                float t = (i + 0.5f) / segments;
-                float k = t * t * (3f - 2f * t);   // fades in from the tail
-                p.BeginPath();
-                p.MoveTo(OnEllipse(oc, rx, ry, from + sweep * i / segments));
-                p.LineTo(OnEllipse(oc, rx, ry, from + sweep * (i + 1) / segments));
-                p.strokeColor = A(AnimationConfig.CongratsGoldLight, 0.85f * k);
-                p.lineWidth = 0.8f + 2.4f * k;
-                p.Stroke();
-            }
+            // The orbit swoosh: the back half of a flat ellipse around the waist, behind the mascot, its ends fading at the sides.
+            Arc(p, s.SwooshCentre, s.SwooshRx, s.SwooshRy, SwooshFrom, SwooshTo, A(AnimationConfig.CongratsGoldLight, 0.85f), 2.6f * k);
 
-            // The glowing platform under the feet: stacked soft ellipses (never a hard disc).
-            var pc = new Vector2(r.center.x, r.yMax - h * 0.075f);
+            // The platform glow: soft ellipses wider than the platform but never taller (the opaque platform is drawn on top).
             for (int i = 0; i < 6; i++)
             {
-                float s = 1f - i * 0.13f;
-                FillEllipse(p, pc, w * 0.44f * s, h * 0.085f * s, A(AnimationConfig.CongratsGlow, 0.09f));
+                float f = 1f - i * 0.08f;
+                FillEllipse(p, s.PlatformCentre, s.PlatformRx * 1.5f * f, s.PlatformRy * PlatformGlowMaxRy * f, A(AnimationConfig.CongratsGlow, 0.09f));
             }
         }
 
@@ -187,32 +336,54 @@ namespace SatsangSpark.UI
             Lotus(p, b, r.height * 0.95f, AnimationConfig.CongratsGold, A(AnimationConfig.CongratsGoldLight, 0.9f));
         }
 
+        // ---- The lotus divider (client, 19 Nov 2026: symmetric, short equal lines, no stray line) ----
+
+        /// <summary>Each side: one short line (<see cref="DividerLine"/> long) and a small diamond at its outer end.</summary>
+        public const float DividerLine = 30f, DividerDiamond = 3.5f;
+
+        /// <summary>The gap between the lotus's centre and each line (the lotus is 0.9 of the divider's height).</summary>
+        public static float DividerGap(float height) => height * 0.9f * 0.75f;
+
+        /// <summary>One side's line: from <paramref name="inner"/> to <paramref name="outer"/> (x); side −1 = left, +1 = right.</summary>
+        public static void DividerLineX(float cx, float height, int side, out float inner, out float outer)
+        {
+            float gap = DividerGap(height);
+            inner = cx + side * gap;
+            outer = cx + side * (gap + DividerLine);
+        }
+
+        /// <summary>How far the divider reaches from its centre on each side (line + diamond).</summary>
+        public static float DividerHalfExtent(float height) => DividerGap(height) + DividerLine + 3f + 2f * DividerDiamond;
+
         static void DrawDivider(MeshGenerationContext mgc, Rect r)
         {
             var p = mgc.painter2D;
             float y = r.center.y + r.height * 0.15f, cx = r.center.x;
-            float lotus = r.height * 0.9f, gap = lotus * 0.8f;
-            // Tapered lines: thin at the outer ends, thicker towards the lotus, each with a small diamond.
+            var gold = A(AnimationConfig.CongratsGold, 0.9f);
+            // Strokes, not thin filled wedges (a hair-thin wedge can draw a long anti-aliasing spike on one side).
             for (int side = -1; side <= 1; side += 2)
             {
-                float outer = cx + side * (r.width / 2f - 2f), inner = cx + side * gap;
-                p.fillColor = A(AnimationConfig.CongratsGold, 0.9f);
+                DividerLineX(cx, r.height, side, out float inner, out float outer);
+                p.lineCap = LineCap.Round;
+                p.lineWidth = 1.6f;
+                p.strokeColor = gold;
                 p.BeginPath();
-                p.MoveTo(new Vector2(outer, y));
-                p.LineTo(new Vector2(inner, y - 1.2f));
-                p.LineTo(new Vector2(inner, y + 1.2f));
-                p.ClosePath();
-                p.Fill();
-                float d = inner + side * 10f;   // a small diamond on the line, just outside the lotus
+                p.MoveTo(new Vector2(inner, y));
+                p.LineTo(new Vector2(outer, y));
+                p.Stroke();
+                float d = outer + side * (3f + DividerDiamond);   // a small diamond just past the line's end
+                p.fillColor = gold;
                 p.BeginPath();
-                p.MoveTo(new Vector2(d - 4f, y)); p.LineTo(new Vector2(d, y - 3f));
-                p.LineTo(new Vector2(d + 4f, y)); p.LineTo(new Vector2(d, y + 3f));
+                p.MoveTo(new Vector2(d - DividerDiamond, y)); p.LineTo(new Vector2(d, y - DividerDiamond * 0.8f));
+                p.LineTo(new Vector2(d + DividerDiamond, y)); p.LineTo(new Vector2(d, y + DividerDiamond * 0.8f));
                 p.ClosePath();
                 p.Fill();
             }
+            float lotus = r.height * 0.9f;
             Lotus(p, new Vector2(cx, y + lotus * 0.3f), lotus, AnimationConfig.CongratsGold, A(AnimationConfig.CongratsGoldLight, 0.9f));
         }
     }
+
 
     /// <summary>
     /// Light motion on the Congratulations page: the stage's glow pulses slowly and the sparkles twinkle (opacity only,

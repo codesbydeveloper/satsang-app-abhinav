@@ -281,9 +281,9 @@ namespace SatsangSpark.Tests
             CollectionAssert.IsOrdered(order, "bubble (name) → mascot on its ring → +100 Sparks → subtitle → Let's start →");
 
             var uss = Source("UI/Resources/Screens/Congratulations.uss");
-            StringAssert.Contains("background-color: var(--color-cream)", Rule(uss, ".congrats__bubble"), "cream bubble");
+            StringAssert.Contains("p.fillColor = AnimationConfig.CongratsBubble;", Source("Scripts/UI/Art/CongratsArt.cs"), "cream bubble, drawn (19 Nov 2026)");
             StringAssert.Contains("color: var(--color-brand-orange)", Rule(uss, ".congrats__name"), "the name in orange");
-            StringAssert.Contains("rotate: 45deg", Rule(uss, ".congrats__bubble-tail"));
+            StringAssert.Contains("congrats__bubble-art", uxml, "the tail is part of the drawn oval (19 Nov 2026)");
             StringAssert.Contains("border-radius: var(--radius-circle)", Rule(uss, ".congrats__ring"), "a soft ellipse under its feet");
 
             var code = Source("Scripts/UI/Screens/CongratulationsScreen.cs");
