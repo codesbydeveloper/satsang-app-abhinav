@@ -120,12 +120,13 @@ namespace SatsangSpark.Core
         bool Prune(DateTime utcNow)
         {
             int before = queue.Count;
-            queue.RemoveAll(b => !DateTime.TryParse(b.at, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at)
-                                 || utcNow - at > MaxAge);
+            queue.RemoveAll(b => !ApiTime.TryParseUtc(b.at, out var at) || utcNow.ToUniversalTime() - at > MaxAge);
             return queue.Count != before;
         }
 
         static string Iso(DateTime utc) => utc.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+
+        static readonly JsonSerializerSettings NoDates = new JsonSerializerSettings { DateParseHandling = DateParseHandling.None };
 
         void Save()
         {
@@ -135,7 +136,7 @@ namespace SatsangSpark.Core
 
         static List<QueuedBeat> Load(IKeyValueStore store)
         {
-            try { return JsonConvert.DeserializeObject<List<QueuedBeat>>(store.Get(StoreKey) ?? "[]") ?? new List<QueuedBeat>(); }
+            try { return JsonConvert.DeserializeObject<List<QueuedBeat>>(store.Get(StoreKey) ?? "[]", NoDates) ?? new List<QueuedBeat>(); }
             catch (JsonException) { return new List<QueuedBeat>(); }
         }
     }

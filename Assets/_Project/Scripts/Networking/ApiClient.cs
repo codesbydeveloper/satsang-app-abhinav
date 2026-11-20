@@ -50,7 +50,14 @@ namespace SatsangSpark.Networking
         {
             NullValueHandling = NullValueHandling.Ignore,
             MissingMemberHandling = MissingMemberHandling.Ignore,
+            // Timestamps stay the exact strings the server sent ("…T…Z" or "… …"); read them with ApiTime. Without this,
+            // Newtonsoft turns ISO strings into DateTime wherever the target is not a string field (and could rewrite them
+            // in the device's culture format).
+            DateParseHandling = DateParseHandling.None,
         };
+
+        /// <summary>The settings every API response is read with (tests check timestamps survive unchanged).</summary>
+        public static T Deserialize<T>(string json) => JsonConvert.DeserializeObject<T>(json, Json);
 
         public ITokenStore Tokens { get; }
         public event Action SessionExpired;           // refresh failed: show the login screen

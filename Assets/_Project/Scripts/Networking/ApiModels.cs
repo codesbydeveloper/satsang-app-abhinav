@@ -242,4 +242,50 @@ namespace SatsangSpark.Networking
 
     public class AvatarList { public List<AvatarView> avatars; }
     public class UsernameCheck { public bool available; public string reason; }
+
+    /// <summary>
+    /// Server timestamps (backend 19 Nov 2026: ISO 8601 UTC with "Z", e.g. "2026-11-19T12:02:37.000Z"; older servers:
+    /// "2026-11-19 12:02:37", also UTC). The models keep them as strings; read them only through here, so both forms
+    /// give the same UTC instant. Show them with <see cref="ToLocal"/> (the device's time zone). Calendar dates (dob,
+    /// activity days, game day: "YYYY-MM-DD") are not instants: <see cref="TryParseDate"/>, never converted.
+    /// </summary>
+    public static class ApiTime
+    {
+        static readonly string[] Formats =
+        {
+            "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK",
+            "yyyy-MM-dd'T'HH:mm:ssK",
+            "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF",
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd HH:mm:ss.FFFFFFF",
+            "yyyy-MM-dd HH:mm:ss",
+        };
+
+        /// <summary>A server timestamp → UTC (<see cref="DateTimeKind.Utc"/>). No zone given = UTC; an offset is honoured.</summary>
+        public static bool TryParseUtc(string value, out DateTime utc)
+        {
+            utc = default;
+            if (string.IsNullOrWhiteSpace(value)) return false;
+            if (!DateTime.TryParseExact(value.Trim(), Formats, System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out utc))
+                return false;
+            utc = DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+            return true;
+        }
+
+        public static DateTime? ParseUtc(string value) => TryParseUtc(value, out var utc) ? utc : (DateTime?)null;
+
+        /// <summary>A server timestamp in the device's local time (for display only), or null.</summary>
+        public static DateTime? ToLocal(string value) => TryParseUtc(value, out var utc) ? utc.ToLocalTime() : (DateTime?)null;
+
+        /// <summary>The app's own form for timestamps it sends or queues: "yyyy-MM-ddTHH:mm:ssZ".</summary>
+        public static string Format(DateTime time) =>
+            (time.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(time, DateTimeKind.Utc) : time.ToUniversalTime())
+                .ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>A calendar date "YYYY-MM-DD" (no time, no zone; never shifted to local time).</summary>
+        public static bool TryParseDate(string value, out DateTime date) =>
+            DateTime.TryParseExact(value ?? "", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, out date);
+    }
 }
