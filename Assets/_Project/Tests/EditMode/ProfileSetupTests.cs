@@ -228,7 +228,7 @@ namespace SatsangSpark.Tests
             AuthService.ApplyNewProfile(session, new CreateProfileResponse
             {
                 accessToken = "new", activeProfileId = 42,
-                profile = new ProfileView { id = 42, username = "lotus_star", avatarId = 3, ageGroup = "Yuvak/Yuvatis A", mode = "sanatan" },
+                profile = new ProfileView { id = 42, username = "lotus_star", avatarId = 3, ageGroup = "Yuvaks/Yuvatis A", mode = "sanatan" },
             });
             Assert.AreEqual("new", session.accessToken);
             Assert.AreEqual("r", session.refreshToken, "the refresh token stays");
@@ -343,13 +343,21 @@ namespace SatsangSpark.Tests
                 "Yuvak/Yuvatis A", "Yuvaks/Yuvatis B", "Vadil",
             };
             CollectionAssert.AreEqual(english, AgeGroups.ServerKeys, "same keys as backend src/utils/ageGroup.js");
-            var gujarati = new HashSet<string>();
-            foreach (var group in AgeGroups.ServerKeys)
+            // What English shows (en.json): the server key "Yuvak/Yuvatis A" is labelled "Yuvaks/Yuvatis A" on purpose,
+            // like "Yuvaks/Yuvatis B", "Bals", "Kishors".
+            var englishLabels = new[]
             {
+                "Shishu", "Bals/Balikas A", "Bals/Balikas B", "Bals/Balikas C", "Kishors/Kishoris A", "Kishors/Kishoris B",
+                "Yuvaks/Yuvatis A", "Yuvaks/Yuvatis B", "Vadil",
+            };
+            var gujarati = new HashSet<string>();
+            for (int i = 0; i < AgeGroups.ServerKeys.Length; i++)
+            {
+                var group = AgeGroups.ServerKeys[i];
                 var key = AgeGroups.LocKey(group);
                 Assert.IsNotNull(key, group);
                 Loc.SetLanguage(Loc.English);
-                Assert.AreEqual(group, Loc.Get(key), "English shows the contract name");
+                Assert.AreEqual(englishLabels[i], Loc.Get(key), "English shows the contract name");
                 Loc.SetLanguage(Loc.Gujarati);
                 var gu = Loc.Get(key);
                 Assert.IsTrue(gu.Any(ch => ch >= '઀' && ch <= '૿'), $"{key} has Gujarati text");
