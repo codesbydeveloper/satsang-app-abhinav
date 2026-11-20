@@ -2475,6 +2475,42 @@
     height: 22px;
 }
 
+/* The client's card pictures (PathCardImage, 20 Nov 2026): the picture is the whole card (its height comes from the
+   picture's aspect ratio, set in code), rounded like before; one border width selected or not, so the picture never
+   moves: transparent when not selected, orange when selected (+ the glow and the tick, unchanged). The drawn content
+   stays in the tree (texts for screen readers) but is hidden: the picture already shows it. */
+.path-list > .unity-button.choice-card.path-card.path-card--image,
+.path-list > .unity-button.choice-card.path-card.path-card--image:hover,
+.path-list > .unity-button.choice-card.path-card.path-card--image:focus,
+.path-list > .unity-button.choice-card.path-card.path-card--image:hover:focus,
+.path-list > .unity-button.choice-card.path-card.path-card--image:active,
+.path-list > .unity-button.choice-card.path-card.path-card--image:hover:active {
+    min-height: 0;
+    padding: 0;
+    border-radius: var(--radius-card);
+    border-width: 3px;
+    border-color: rgba(0, 0, 0, 0);
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-image-tint-color: #FFFFFF;
+}
+
+.path-list > .unity-button.choice-card.path-card.path-card--image.choice-card--selected,
+.path-list > .unity-button.choice-card.path-card.path-card--image.choice-card--selected:hover,
+.path-list > .unity-button.choice-card.path-card.path-card--image.choice-card--selected:focus,
+.path-list > .unity-button.choice-card.path-card.path-card--image.choice-card--selected:hover:focus,
+.path-list > .unity-button.choice-card.path-card.path-card--image.choice-card--selected:active,
+.path-list > .unity-button.choice-card.path-card.path-card--image.choice-card--selected:hover:active {
+    border-width: 3px;
+    border-color: var(--color-brand-orange);
+}
+
+.path-list .path-card--image > .path-card__waves,
+.path-list .path-card--image > .path-card__icon,
+.path-list .path-card--image > .path-card__divider,
+.path-list .path-card--image > .path-card__text {
+    display: none;
+}
+
 /* Om (OmIcon): the glyph ૐ in Noto Sans Gujarati Bold, gold with an orange glow; size set from the icon (OmIcon). */
 .om-icon {
     align-items: center;

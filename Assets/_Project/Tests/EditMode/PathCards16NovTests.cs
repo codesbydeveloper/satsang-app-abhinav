@@ -55,6 +55,15 @@ namespace SatsangSpark.Tests
         [Test]
         public void Decorations_DrawTheIcons_OmAndTilakChandlo()
         {
+            // The drawn card is the fallback when the client's picture is missing (20 Nov 2026: PathCardImage).
+            var load = PathCardImage.Load;
+            PathCardImage.Load = _ => null;
+            try { DrawnFallback(); }
+            finally { PathCardImage.Load = load; }
+        }
+
+        static void DrawnFallback()
+        {
             var root = Resources.Load<VisualTreeAsset>("Screens/Mode").Instantiate();
             PathArt.Apply(root);
             var sanatan = root.Q<Button>("choice-sanatan");
@@ -67,6 +76,7 @@ namespace SatsangSpark.Tests
             Assert.AreSame(PathArt.SanatanFill, sanatan.style.backgroundImage.value.texture, "gradient fill, not a picture");
             Assert.AreSame(PathArt.SatsangFill, satsang.style.backgroundImage.value.texture);
             Assert.IsNotNull(sanatan.Q<PathCardWaves>());
+            Assert.IsFalse(sanatan.ClassListContains(PathCardImage.ImageClass), "no picture: the drawn content shows");
 
             PathArt.Apply(root);   // applied twice (screen re-decorated): still one icon each
             Assert.AreEqual(1, sanatan.Query<PathIcon>().ToList().Count);

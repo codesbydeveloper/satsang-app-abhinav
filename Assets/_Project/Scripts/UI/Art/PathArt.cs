@@ -66,7 +66,7 @@ namespace SatsangSpark.UI
             root.Query(className: CardClass).ForEach(card =>
             {
                 var path = PathOf(card, CardClass);
-                if (path != null) card.style.backgroundImage = new StyleBackground(FillFor(path));
+                if (path != null) PathCardImage.Attach(card, path);   // the client's picture, else the drawn gradient
             });
             root.Query(className: IconSlotClass).ForEach(slot =>
             {
@@ -85,6 +85,113 @@ namespace SatsangSpark.UI
                 e.Add(new PathCardWaves(path ?? UserSettings.Sanatan) { style = { position = Position.Absolute, left = 0f, top = 0f, right = 0f, bottom = 0f } });
             });
             root.Query<Label>(className: PathLine3.ClassName).ForEach(PathLine3.Attach);   // before TextFit (Decorations)
+        }
+    }
+
+    /// <summary>
+    /// The client's path card pictures (20 Nov 2026: "Is it possible to use the image I provided for the path cards?"):
+    /// Art/client/path_sanatan.png / path_satsang.png (1774 × 887, the text is in the picture), optional Gujarati
+    /// copies path_sanatan_gu.png / path_satsang_gu.png used while the app language is Gujarati. When a picture exists
+    /// the whole card is the picture: full width, height from its aspect ratio (never stretched or cropped), rounded
+    /// corners, and the drawn content (icon, halo, divider, texts, waves) hidden by <see cref="ImageClass"/> (Theme.uss);
+    /// the selection (orange border + glow + tick) stays on top. Without a picture the drawn card is the fallback.
+    /// The card's texts stay in the tree and are also its <see cref="VisualElement.tooltip"/> (screen readers, tests).
+    /// </summary>
+    public static class PathCardImage
+    {
+        public const string ImageClass = "path-card--image";
+        public const string ResourceFolder = "Art/client/";
+        public const string GujaratiSuffix = "_gu";
+
+        /// <summary>Loads a picture from Resources (tests replace it; null = no such picture).</summary>
+        public static Func<string, Texture2D> Load = resource => Resources.Load<Texture2D>(resource);
+
+        public static string Resource(string path, string language) =>
+            ResourceFolder + "path_" + path + (language == Loc.Gujarati ? GujaratiSuffix : "");
+
+        /// <summary>The picture for a path in a language: the Gujarati one if it exists, else the English one, else null.</summary>
+        public static Texture2D For(string path, string language)
+        {
+            if (language == Loc.Gujarati)
+            {
+                var gu = Load(Resource(path, Loc.Gujarati));
+                if (gu != null) return gu;
+            }
+            return Load(Resource(path, Loc.English));
+        }
+
+        /// <summary>The card's text for screen readers and tests: "Sanatan, Hinduism, Games • Puzzles • Quizzes &amp; More".</summary>
+        public static string AccessibleText(string path) =>
+            Loc.Get(PathTexts.TitleKey(path)) + ", " + Loc.Get(PathTexts.Line2Key(path)) + ", " + Loc.Get(PathTexts.Line3Key(path));
+
+        /// <summary>
+        /// The card's height for its width: the picture's aspect ratio inside the border (the border has one width,
+        /// selected or not, so the picture never changes size when the card is picked).
+        /// </summary>
+        public static float Height(float width, float border, int imageWidth, int imageHeight) =>
+            imageWidth <= 0 || width <= 2f * border ? 0f : Mathf.Round((width - 2f * border) * imageHeight / imageWidth + 2f * border);
+
+        sealed class State
+        {
+            public string Path;
+            public Texture2D Image;
+            public Action OnLanguage;
+        }
+
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, State> States =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, State>();
+
+        /// <summary>The picture shown on a card (null: the drawn fallback).</summary>
+        public static Texture2D ShownOn(VisualElement card) => States.TryGetValue(card, out var s) ? s.Image : null;
+
+        public static void Attach(VisualElement card, string path)
+        {
+            if (States.TryGetValue(card, out var existing)) { Refresh(card, existing); return; }
+            var state = new State { Path = path };
+            States.Add(card, state);
+            state.OnLanguage = () => Refresh(card, state);
+            card.RegisterCallback<AttachToPanelEvent>(_ => { Loc.LanguageChanged -= state.OnLanguage; Loc.LanguageChanged += state.OnLanguage; });
+            card.RegisterCallback<DetachFromPanelEvent>(_ => Loc.LanguageChanged -= state.OnLanguage);
+            if (card.panel != null) Loc.LanguageChanged += state.OnLanguage;
+            card.RegisterCallback<GeometryChangedEvent>(_ => FitHeight(card, state));
+            Refresh(card, state);
+        }
+
+        static void Refresh(VisualElement card, State state)
+        {
+            state.Image = For(state.Path, Loc.Language);
+            card.tooltip = AccessibleText(state.Path);
+            if (state.Image != null)
+            {
+                card.AddToClassList(ImageClass);
+                card.style.backgroundImage = new StyleBackground(state.Image);
+                // Cover + centred: with the height from the aspect ratio it fills exactly; never stretched.
+                card.style.backgroundSize = new StyleBackgroundSize(new BackgroundSize(BackgroundSizeType.Cover));
+                card.style.backgroundPositionX = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Center));
+                card.style.backgroundPositionY = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Center));
+                FitHeight(card, state);
+            }
+            else
+            {
+                card.RemoveFromClassList(ImageClass);
+                card.style.backgroundImage = new StyleBackground(PathArt.FillFor(state.Path));
+                card.style.backgroundSize = StyleKeyword.Null;
+                card.style.backgroundPositionX = StyleKeyword.Null;
+                card.style.backgroundPositionY = StyleKeyword.Null;
+                card.style.height = StyleKeyword.Null;   // the drawn card grows with its texts (min-height in USS)
+            }
+        }
+
+        static void FitHeight(VisualElement card, State state)
+        {
+            if (state.Image == null) return;
+            float width = card.resolvedStyle.width;
+            if (float.IsNaN(width) || width <= 0f) return;
+            float h = Height(width, card.resolvedStyle.borderLeftWidth, state.Image.width, state.Image.height);
+            if (h <= 0f) return;
+            var current = card.style.height;
+            if (current.keyword == StyleKeyword.Undefined && Mathf.Abs(current.value.value - h) < 0.5f) return;
+            card.style.height = h;   // the width comes from the list, not from the height: no layout loop
         }
     }
 

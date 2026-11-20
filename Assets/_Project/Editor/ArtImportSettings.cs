@@ -24,9 +24,13 @@ namespace SatsangSpark.Editor
         public const string SparkWhitePath = ArtFolder + "client/spark_white_clear.png";
         public const int SparkWhiteMaxSize = 256;
 
+        /// <summary>The client's path card pictures (20 Nov 2026; optional _gu copies): full card width, so up to 1024.</summary>
+        public const string PathCardPrefix = ArtFolder + "client/path_";
+        public const int PathCardMaxSize = 1024;
+
         // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512;
-        // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256).
-        public override uint GetVersion() => 6;
+        // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256; 7: path cards).
+        public override uint GetVersion() => 7;
 
         void OnPreprocessTexture()
         {
@@ -41,7 +45,7 @@ namespace SatsangSpark.Editor
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
             importer.maxTextureSize = assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : assetPath == FestiveBackgroundPath ? FestiveBackgroundMaxSize
-                : assetPath == SparkWhitePath ? SparkWhiteMaxSize : 1024;
+                : assetPath == SparkWhitePath ? SparkWhiteMaxSize : assetPath.StartsWith(PathCardPrefix) ? PathCardMaxSize : 1024;
         }
     }
 }
