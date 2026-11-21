@@ -71,19 +71,32 @@ namespace SatsangSpark.Tests
         {
             foreach (var path in Paths)
             {
-                var resource = PathCardImage.Resource(path, Loc.English);
-                Assert.AreEqual("Art/client/path_" + path, resource);
-                var tex = Resources.Load<Texture2D>(resource);
-                Assert.IsNotNull(tex, resource + ": loads as a Texture2D (not a Cubemap / sprite)");
-                Assert.AreEqual(2f, (float)tex.width / tex.height, 0.02f, "the client's 1774 × 887 card");
-                Assert.LessOrEqual(Mathf.Max(tex.width, tex.height), 1024, "import max 1024");
-                Assert.AreEqual(1, tex.mipmapCount, "no mipmaps");
+                // 21 Nov 2026: the Gujarati pictures too, with the same import settings and the same size as the English one
+                // (the card never changes height when the language switches).
+                Texture2D english = null;
+                foreach (var language in new[] { Loc.English, Loc.Gujarati })
+                {
+                    var resource = PathCardImage.Resource(path, language);
+                    var file = "path_" + path + (language == Loc.Gujarati ? PathCardImage.GujaratiSuffix : "");
+                    Assert.AreEqual("Art/client/" + file, resource);
+                    var tex = Resources.Load<Texture2D>(resource);
+                    Assert.IsNotNull(tex, resource + ": loads as a Texture2D (not a Cubemap / sprite)");
+                    Assert.AreEqual(2f, (float)tex.width / tex.height, 0.02f, "the client's 1774 × 887 card");
+                    Assert.LessOrEqual(Mathf.Max(tex.width, tex.height), 1024, "import max 1024");
+                    Assert.AreEqual(1, tex.mipmapCount, "no mipmaps");
+                    if (english == null) english = tex;
+                    else
+                    {
+                        Assert.AreEqual(english.width, tex.width, file + ": same size as the English picture");
+                        Assert.AreEqual(english.height, tex.height, file + ": same size as the English picture");
+                    }
 
-                var meta = Source("UI/Resources/Art/client/path_" + path + ".png.meta");
-                StringAssert.Contains("textureShape: 1", meta);
-                StringAssert.Contains("enableMipMap: 0", meta);
-                StringAssert.Contains("alphaIsTransparency: 1", meta);
-                StringAssert.Contains("maxTextureSize: 1024", meta);
+                    var meta = Source("UI/Resources/Art/client/" + file + ".png.meta");
+                    StringAssert.Contains("textureShape: 1", meta);
+                    StringAssert.Contains("enableMipMap: 0", meta);
+                    StringAssert.Contains("alphaIsTransparency: 1", meta);
+                    StringAssert.Contains("maxTextureSize: 1024", meta);
+                }
             }
             StringAssert.Contains("*.png filter=lfs", File.ReadAllText(Path.Combine(Application.dataPath, "..", ".gitattributes")));
             var import = Source("Editor/ArtImportSettings.cs");
@@ -104,7 +117,10 @@ namespace SatsangSpark.Tests
                 Assert.IsTrue(card.ClassListContains(PathCardImage.ImageClass), $"{screen}: {path} shows the picture");
                 Assert.AreSame(picture, PathCardImage.ShownOn(card));
                 Assert.AreSame(picture, card.style.backgroundImage.value.texture, "the picture is the card's background");
-                Assert.AreEqual(BackgroundSizeType.Cover, card.style.backgroundSize.value.sizeType, "never stretched");
+                var size = card.style.backgroundSize.value;   // 21 Nov 2026: the frame fills the card, the transparent margin outside
+                Assert.AreEqual(BackgroundSizeType.Length, size.sizeType);
+                Assert.AreEqual(PathCardImage.SizePercentX, size.x.value, 0.001f);
+                Assert.AreEqual(PathCardImage.SizePercentY, size.y.value, 0.001f);
 
                 // Still in the tree (fallback, screen readers), hidden by USS; the tick is still the last child.
                 Assert.IsNotNull(card.Q(className: "path-card__text"));
@@ -169,9 +185,10 @@ namespace SatsangSpark.Tests
             Assert.AreSame(pictures[gu], card.style.backgroundImage.value.texture);
         }
 
-        [TestCase(412f, 3f, 1774, 887, 209f)]   // phone: (412 − 6) / 2 + 6
-        [TestCase(520f, 3f, 1774, 887, 263f)]   // content max width
-        [TestCase(300f, 0f, 1000, 500, 150f)]
+        // 21 Nov 2026: the frame inside the transparent margin, 1774 × 0.974 / (887 × 0.8805) ≈ 2.212 : 1.
+        [TestCase(412f, 3f, 1774, 887, 190f)]   // phone: (412 − 6) / 2.212 + 6
+        [TestCase(520f, 3f, 1774, 887, 238f)]   // content max width
+        [TestCase(300f, 0f, 1000, 500, 136f)]
         public void Height_KeepsTheAspectRatio(float width, float border, int w, int h, float expected)
         {
             Assert.AreEqual(expected, PathCardImage.Height(width, border, w, h), 0.51f);

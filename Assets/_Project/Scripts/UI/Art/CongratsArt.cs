@@ -247,6 +247,22 @@ namespace SatsangSpark.UI
             PlatformWidthRef = 180f, PlatformHeightRef = 34f, PlatformBottomRef = 8f;
         public static readonly float[] SparkleRef = { 22f, 28f, 16f, 20f, 14f };
 
+        /// <summary>
+        /// The mascot picture's transparent padding (client's mascot.png of 21 Nov 2026, 1254 × 1254, measured at alpha &gt; 16):
+        /// the figure (raised hand to soles) is <see cref="MascotFigureShare"/> of the picture's height and its soles are
+        /// <see cref="MascotFeetShare"/> of it above the picture's bottom edge. The picture element is enlarged and lowered
+        /// by these (<see cref="MascotPictureSize"/>, <see cref="MascotPictureBottom"/>), so the figure itself is the
+        /// <see cref="MascotRef"/> box with its soles <see cref="MascotBottomRef"/> above the stage bottom, on the
+        /// platform, whatever the padding. Re-measure both when mascot.png changes.
+        /// </summary>
+        public const float MascotFigureShare = 0.956f, MascotFeetShare = 0.028f;
+
+        /// <summary>The picture's side for a figure <paramref name="figure"/> tall.</summary>
+        public static float MascotPictureSize(float figure) => figure / MascotFigureShare;
+
+        /// <summary>The picture's bottom margin (above the stage bottom) that puts the soles <paramref name="feet"/> above it.</summary>
+        public static float MascotPictureBottom(float figure, float feet) => feet - MascotFeetShare * MascotPictureSize(figure);
+
         /// <summary>The halo ring is open at the bottom between these angles (0° = right, 90° = straight down): never at the feet.</summary>
         public const float RingGapFrom = 30f, RingGapTo = 150f;
         /// <summary>The platform glow's height never exceeds this share of the platform's: it never rises above the platform's top edge.</summary>

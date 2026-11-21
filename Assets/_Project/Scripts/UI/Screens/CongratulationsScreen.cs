@@ -170,9 +170,12 @@ namespace SatsangSpark.UI.Screens
             stage.style.height = height;
             stage.style.width = CongratsArt.StageWidthRef * k;   // max-width 100 % (USS): never wider than the column
             var mascot = Q<VisualElement>("congrats-mascot");
-            mascot.style.width = CongratsArt.MascotRef * k;
-            mascot.style.height = CongratsArt.MascotRef * k;
-            mascot.style.marginBottom = CongratsArt.MascotBottomRef * k;
+            // The figure is the MascotRef box, its soles MascotBottomRef up (on the platform); the picture around it is a
+            // little larger and lower by its transparent padding (CongratsArt.MascotFigureShare / MascotFeetShare).
+            float picture = CongratsArt.MascotPictureSize(CongratsArt.MascotRef * k);
+            mascot.style.width = picture;
+            mascot.style.height = picture;
+            mascot.style.marginBottom = CongratsArt.MascotPictureBottom(CongratsArt.MascotRef * k, CongratsArt.MascotBottomRef * k);
             var ring = stage.Q(className: "congrats__ring");
             if (ring != null)
             {

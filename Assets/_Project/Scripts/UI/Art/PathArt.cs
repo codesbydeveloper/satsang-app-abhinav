@@ -92,7 +92,8 @@ namespace SatsangSpark.UI
     /// The client's path card pictures (20 Nov 2026: "Is it possible to use the image I provided for the path cards?"):
     /// Art/client/path_sanatan.png / path_satsang.png (1774 × 887, the text is in the picture), optional Gujarati
     /// copies path_sanatan_gu.png / path_satsang_gu.png used while the app language is Gujarati. When a picture exists
-    /// the whole card is the picture: full width, height from its aspect ratio (never stretched or cropped), rounded
+    /// the whole card is the picture's frame (21 Nov 2026: the transparent margin around it is left out, <see cref="MarginX"/>):
+    /// full width, height from the frame's aspect ratio (never stretched, no artwork cropped), rounded
     /// corners, and the drawn content (icon, halo, divider, texts, waves) hidden by <see cref="ImageClass"/> (Theme.uss);
     /// the selection (orange border + glow + tick) stays on top. Without a picture the drawn card is the fallback.
     /// The card's texts stay in the tree and are also its <see cref="VisualElement.tooltip"/> (screen readers, tests).
@@ -125,11 +126,32 @@ namespace SatsangSpark.UI
             Loc.Get(PathTexts.TitleKey(path)) + ", " + Loc.Get(PathTexts.Line2Key(path)) + ", " + Loc.Get(PathTexts.Line3Key(path));
 
         /// <summary>
-        /// The card's height for its width: the picture's aspect ratio inside the border (the border has one width,
-        /// selected or not, so the picture never changes size when the card is picked).
+        /// The client's pictures (21 Nov 2026, all four 1774 × 887, en + gu) draw their own rounded gold frame inside a
+        /// fully transparent margin (no glow in it). These are the smallest margins measured over the four pictures
+        /// (left 1.30 %, right 1.47 %, top 5.75 %, bottom 6.20 % of the picture), so no frame is ever cut; one set for every
+        /// picture, so English and Gujarati cards have exactly the same size. The card shows the frame only: its border
+        /// (transparent / orange when selected) hugs the picture's frame instead of a transparent band around it.
+        /// Re-measure when the client sends new pictures.
         /// </summary>
-        public static float Height(float width, float border, int imageWidth, int imageHeight) =>
-            imageWidth <= 0 || width <= 2f * border ? 0f : Mathf.Round((width - 2f * border) * imageHeight / imageWidth + 2f * border);
+        public const float MarginX = 0.013f, MarginTop = 0.0575f, MarginBottom = 0.062f;
+
+        /// <summary>The picture's size as a share of the card's (above 100 %: only the transparent margin falls outside).</summary>
+        public static float SizePercentX => 100f / (1f - 2f * MarginX);
+        public static float SizePercentY => 100f / (1f - MarginTop - MarginBottom);
+
+        /// <summary>The aspect ratio (width / height) of the frame inside a <paramref name="imageWidth"/> × <paramref name="imageHeight"/> picture.</summary>
+        public static float FrameAspect(int imageWidth, int imageHeight) =>
+            imageWidth <= 0 || imageHeight <= 0 ? 0f : imageWidth * (1f - 2f * MarginX) / (imageHeight * (1f - MarginTop - MarginBottom));
+
+        /// <summary>
+        /// The card's height for its width: the aspect ratio of the picture's frame inside the border (the border has
+        /// one width, selected or not, so the picture never changes size when the card is picked). Never stretched.
+        /// </summary>
+        public static float Height(float width, float border, int imageWidth, int imageHeight)
+        {
+            float aspect = FrameAspect(imageWidth, imageHeight);
+            return aspect <= 0f || width <= 2f * border ? 0f : Mathf.Round((width - 2f * border) / aspect + 2f * border);
+        }
 
         sealed class State
         {
@@ -165,8 +187,9 @@ namespace SatsangSpark.UI
             {
                 card.AddToClassList(ImageClass);
                 card.style.backgroundImage = new StyleBackground(state.Image);
-                // Cover + centred: with the height from the aspect ratio it fills exactly; never stretched.
-                card.style.backgroundSize = new StyleBackgroundSize(new BackgroundSize(BackgroundSizeType.Cover));
+                // Centred, one scale on both axes (the height comes from the frame's aspect ratio): the frame fills the
+                // card exactly, only the transparent margin falls outside; never stretched.
+                card.style.backgroundSize = new StyleBackgroundSize(new BackgroundSize(Length.Percent(SizePercentX), Length.Percent(SizePercentY)));
                 card.style.backgroundPositionX = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Center));
                 card.style.backgroundPositionY = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Center));
                 FitHeight(card, state);

@@ -124,10 +124,12 @@
     background-color: var(--color-festive-platform);
 }
 
+/* The picture at the reference size: a 204 figure with its soles 18 up, plus the picture's transparent padding
+   (CongratsArt.MascotPictureSize / MascotPictureBottom: 204 / 0.956 ≈ 213, 18 − 0.028 × 213 ≈ 12). */
 .congrats__mascot {
-    width: 204px;
-    height: 204px;
-    margin-bottom: 18px;
+    width: 213px;
+    height: 213px;
+    margin-bottom: 12px;
 }
 
 .congrats__sparkle {
