@@ -248,12 +248,12 @@ namespace SatsangSpark.UI
         public static readonly float[] SparkleRef = { 22f, 28f, 16f, 20f, 14f };
 
         /// <summary>
-        /// The mascot picture's transparent padding (client's mascot.png of 21 Nov 2026, 1254 × 1254, measured at alpha &gt; 16):
+        /// The mascot picture's transparent padding (the client's "Art/mascot" picture of 21 Nov 2026, 1254 × 1254, measured at alpha &gt; 16):
         /// the figure (raised hand to soles) is <see cref="MascotFigureShare"/> of the picture's height and its soles are
         /// <see cref="MascotFeetShare"/> of it above the picture's bottom edge. The picture element is enlarged and lowered
         /// by these (<see cref="MascotPictureSize"/>, <see cref="MascotPictureBottom"/>), so the figure itself is the
         /// <see cref="MascotRef"/> box with its soles <see cref="MascotBottomRef"/> above the stage bottom, on the
-        /// platform, whatever the padding. Re-measure both when mascot.png changes.
+        /// platform, whatever the padding. Re-measure both when the "Art/mascot" picture changes.
         /// </summary>
         public const float MascotFigureShare = 0.956f, MascotFeetShare = 0.028f;
 
