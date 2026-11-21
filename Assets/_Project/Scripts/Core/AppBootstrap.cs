@@ -123,6 +123,9 @@ namespace SatsangSpark.Core
             var secure = SecureStorage.ForThisDevice();
             SecureStorage.ResetIfNewInstall(secure, prefs);
             var api = new ApiClient(new SecureTokenStore(secure, prefs));
+            // "Remember me" off at the last sign-in: no session survives the restart (before Boot resumes anything).
+            var loginMemory = new LoginMemory(prefs, new SecureKeyValueStore(secure));
+            loginMemory.ApplyAtStart(api.Tokens);
             var auth = new AuthService(api);
             var settings = new UserSettings(prefs, auth);
             settings.ApplySavedLanguage();
@@ -137,6 +140,7 @@ namespace SatsangSpark.Core
 
             Context = new AppServices(api, auth, shell, settings, Boot, storeUrl);
             Context.Explore = new ExploreStore(prefs);   // Explore mode: device only, no personal data
+            Context.LoginMemory = loginMemory;
             settings.LanguageSaved += Context.Explore.SetLanguage;
             SecureStorage.MoveFromPlain(secure, prefs, ActivityTracker.StoreKey);
             Context.Activity = new ActivityTracker(new SecureKeyValueStore(secure), Context.Parent.SendBeats);
@@ -232,7 +236,7 @@ namespace SatsangSpark.Core
                 // Explore Home only without an account session on this device (an account always wins).
                 bool explore = Context.Explore.Exists && string.IsNullOrEmpty(Context.Api.Tokens.RefreshToken);
                 var start = StartRoute.For(result.Outcome, settings.HasChosenLanguage, settings.NeedsProfileSetup, settings.NeedsMode,
-                    settings.IsInParentArea, explore);
+                    settings.IsInParentArea, explore, Context.LoginMemory != null && Context.LoginMemory.OpensLoginAtStart);
                 BootLog.Step($"Boot outcome: {result.Outcome} → {start} (explore: {explore}, language chosen: {settings.HasChosenLanguage}, " +
                              $"mode: {settings.Mode ?? "none"})");
                 Context.ShowStart(start, result);

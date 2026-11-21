@@ -8,13 +8,14 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// Log in with email + password. Wrong login → one message that never says which part was wrong (401).
     /// Email not verified (403) → a fresh code is sent and Verify email opens. Success → Profile setup / Mode / Home.
-    /// "Remember me" (themed switch, on by default): on keeps the session after a restart; off keeps it only while the
-    /// app runs (the refresh token is never written to storage), so the next start opens Welcome. Never the password.
+    /// "Remember me" (themed switch, on by default, its state remembered: <see cref="LoginMemory"/>): on keeps the
+    /// session after a restart and pre-fills the email next time; off keeps it only while the app runs (the refresh
+    /// token is never written to storage), so the next start opens Login with an empty email. Never the password.
     /// </summary>
     public class LoginScreen : AppScreen
     {
         /// <summary>Remember me starts on (client, Oct 2026).</summary>
-        public const bool RememberByDefault = true;
+        public const bool RememberByDefault = LoginMemory.RememberByDefault;
 
         readonly string initialEmail;
         FormField email, password;
@@ -37,8 +38,11 @@ namespace SatsangSpark.UI.Screens
             password = new FormField(Root, "password", FieldKind.Password, p => string.IsNullOrEmpty(p) ? "validation.password_required" : null);
             email.Next = password;
             password.Submit = LogIn;
-            email.SetValue(initialEmail);
-            remember = new SwitchControl(Root, "remember-me", RememberByDefault);
+            // "Remember me" as the user last left it (default on); on: the last remembered email is pre-filled.
+            var memory = App.LoginMemory;
+            email.SetValue(string.IsNullOrEmpty(initialEmail) ? memory?.Email : initialEmail);
+            remember = new SwitchControl(Root, "remember-me", memory?.RememberMe ?? RememberByDefault);
+            remember.Changed += on => App.LoginMemory?.SetRememberMe(on);   // saved at once (off forgets the email)
 
             formError = Q<Label>("form-error");
             submit = OnClick("login-button", LogIn);

@@ -116,6 +116,9 @@ namespace SatsangSpark.Core
         /// <summary>Daily time of the active child profile (beats queued on the device, sent by AppBootstrap).</summary>
         public ActivityTracker Activity { get; internal set; }
 
+        /// <summary>Login "Remember me": the switch, the remembered email and "open Login at the next start".</summary>
+        public LoginMemory LoginMemory { get; internal set; }
+
         public AppServices(ApiClient api, AuthService auth, AppShell shell, UserSettings settings, Action restart, string storeUrl)
         {
             Api = api;
@@ -135,8 +138,11 @@ namespace SatsangSpark.Core
             auth.PasswordSignIn += () => PendingExploreHandover = ExploreHandoverFlow.AfterSignIn(Explore,
                 Auth.Current?.account?.id, Auth.Current?.account?.accountType == "adult", Settings.NeedsProfileSetup,
                 ParentService.Children(Auth.Current).Count == 0);
+            // "Remember me" of this sign-in is the token store's Persist (set before PasswordSignIn is raised).
+            auth.PasswordSignIn += () => LoginMemory?.SignedIn(Auth.Current?.account?.email, Api.Tokens.Persist);
             auth.SessionForgotten += () =>
             {
+                LoginMemory?.SignedOut();   // log out: the next start opens Welcome (tokens are cleared by ForgetSession)
                 PendingUsername = null;   // log out / deleted: a sign-up's username never moves to another account
                 Activity?.Clear();   // log out / deleted: no queued daily time stays behind
                 PendingExploreHandover = null;   // a kept Explore record stays (import retried at the next sign-in)
@@ -171,6 +177,7 @@ namespace SatsangSpark.Core
             if (ExploreImporter.IsPendingFor(Explore?.Current, Auth.Current?.account?.id)) Explore.Clear();   // it was this account's
             Settings.ForgetAccount();          // needs the profile list: before the session is forgotten
             Activity?.Clear();
+            LoginMemory?.ForgetAccount();      // the remembered email of a deleted account
             Auth.ForgetSession();
             ParentLock.Lock();
         }
@@ -184,6 +191,10 @@ namespace SatsangSpark.Core
                 case StartScreen.UpdateRequired: screen = new UpdateRequiredScreen(UnityEngine.Application.version, boot.Config?.minAppVersion); break;
                 case StartScreen.Language: screen = new LanguageScreen(firstLaunch: true); break;
                 case StartScreen.Welcome: screen = new WelcomeScreen(); break;
+                case StartScreen.Login:   // the last sign-in had "Remember me" off: Login, with Welcome behind it (Back)
+                    Screens.ResetTo(new WelcomeScreen());
+                    Screens.Push(new LoginScreen());
+                    return;
                 case StartScreen.ProfileSetup: screen = new ProfileSetupScreen(); break;
                 case StartScreen.ParentHome: screen = new ParentHomeScreen(); break;
                 case StartScreen.Mode: screen = new ModeScreen(onboarding: true); break;

@@ -27,7 +27,7 @@ namespace SatsangSpark.Core
         public const string InstallMarkerKey = "ss_secure_ready";
 
         /// <summary>Every key kept in secure storage (the desktop fallback cannot list its own values).</summary>
-        public static readonly string[] Keys = { Networking.SecureTokenStore.RefreshKey, ActivityTracker.StoreKey, InstallId.Key };
+        public static readonly string[] Keys = { Networking.SecureTokenStore.RefreshKey, ActivityTracker.StoreKey, InstallId.Key, LoginMemory.EmailKey };
 
         /// <summary>The secure store of this platform.</summary>
         public static ISecureStore ForThisDevice()

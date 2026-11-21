@@ -6,7 +6,7 @@ namespace SatsangSpark.Core
 {
     public enum BootOutcome { UpdateRequired, LoggedIn, LoggedOut, Offline }
 
-    public enum StartScreen { UpdateRequired, Offline, Language, Welcome, ProfileSetup, ParentHome, Mode, Home, ExploreHome }
+    public enum StartScreen { UpdateRequired, Offline, Language, Welcome, ProfileSetup, ParentHome, Mode, Home, ExploreHome, Login }
 
     /// <summary>
     /// Which screen follows the splash, login or email verification. First launch: Language → Welcome.
@@ -20,14 +20,16 @@ namespace SatsangSpark.Core
     public static class StartRoute
     {
         public static StartScreen For(BootOutcome outcome, bool hasChosenLanguage, bool needsProfileSetup, bool needsMode,
-            bool isParentArea = false, bool hasExploreProfile = false)
+            bool isParentArea = false, bool hasExploreProfile = false, bool loginAtStart = false)
         {
             switch (outcome)
             {
                 case BootOutcome.UpdateRequired: return StartScreen.UpdateRequired;
                 case BootOutcome.Offline: return hasExploreProfile ? StartScreen.ExploreHome : StartScreen.Offline;
                 case BootOutcome.LoggedIn: return SignedIn(needsProfileSetup, needsMode, isParentArea);
-                default: return hasExploreProfile ? StartScreen.ExploreHome : hasChosenLanguage ? StartScreen.Welcome : StartScreen.Language;
+                // loginAtStart: the last sign-in had "Remember me" off (LoginMemory), so the session ended with the app: Login.
+                default: return hasExploreProfile ? StartScreen.ExploreHome : !hasChosenLanguage ? StartScreen.Language
+                    : loginAtStart ? StartScreen.Login : StartScreen.Welcome;
             }
         }
 

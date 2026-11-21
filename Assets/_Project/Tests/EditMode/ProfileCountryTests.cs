@@ -472,7 +472,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("#login.remember_me", uxml);
             StringAssert.DoesNotContain("<ui:Toggle", uxml);
             var login = Source("Scripts/UI/Screens/LoginScreen.cs");
-            StringAssert.Contains("new SwitchControl(Root, \"remember-me\", RememberByDefault)", login);
+            StringAssert.Contains("new SwitchControl(Root, \"remember-me\", memory?.RememberMe ?? RememberByDefault)", login);   // 21 Nov 2026: remembered
             StringAssert.Contains("App.Auth.Login(address, password.Value, keep)", login);
             var auth = Source("Scripts/Networking/AuthService.cs");
             StringAssert.Contains("api.Tokens.Persist = remember;", auth);
