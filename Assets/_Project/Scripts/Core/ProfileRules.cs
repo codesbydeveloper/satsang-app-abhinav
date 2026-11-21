@@ -216,8 +216,12 @@ namespace SatsangSpark.Core
         }
     }
 
-    /// <summary>Sign Up steps 3 and 4 (client, 3 Nov 2026), on Profile setup after the email is verified.</summary>
-    public enum SetupStep { Preferences = 3, Finish = 4 }
+    /// <summary>
+    /// Sign Up steps after the email is verified, on Profile setup (client, 3 Nov 2026): 3 Preferences, 4 Loyadham Online
+    /// Classes (21 Nov 2026; Just me only, a parent skips it), 5 Avatar &amp; Finish. The value is the step number in the
+    /// Just me flow (the UXML label "step-label-N").
+    /// </summary>
+    public enum SetupStep { Preferences = 3, Student = 4, Finish = 5 }
 
     /// <summary>
     /// Sign Up steps 3–4 (client, 3 Nov 2026; steps 1–2 are About You and Create Your Account):
@@ -230,18 +234,41 @@ namespace SatsangSpark.Core
     /// </summary>
     public static class ProfileSetupFlow
     {
-        public static readonly IReadOnlyList<SetupStep> Order = new[] { SetupStep.Preferences, SetupStep.Finish };
+        /// <summary>Every step of the screen (Just me); a parent has no Loyadham Online Classes step (<see cref="StepsFor"/>).</summary>
+        public static readonly IReadOnlyList<SetupStep> Order = new[] { SetupStep.Preferences, SetupStep.Student, SetupStep.Finish };
+
+        static readonly IReadOnlyList<SetupStep> ParentOrder = new[] { SetupStep.Preferences, SetupStep.Finish };
 
         public static int Count => Order.Count;
 
+        /// <summary>The steps shown: Just me 3 (Preferences, Online Classes, Finish); a parent 2 (no profile of their own).</summary>
+        public static IReadOnlyList<SetupStep> StepsFor(bool parent) => parent ? ParentOrder : Order;
+
         /// <summary>The next step, or null after the last one (Finish).</summary>
-        public static SetupStep? Next(SetupStep step) => step == SetupStep.Preferences ? SetupStep.Finish : (SetupStep?)null;
+        public static SetupStep? Next(SetupStep step, bool parent = false)
+        {
+            var steps = StepsFor(parent);
+            int i = IndexOf(steps, step);
+            return i >= 0 && i + 1 < steps.Count ? steps[i + 1] : (SetupStep?)null;
+        }
 
         /// <summary>The step before, or null on the first one (Back then asks to log out; a parent goes to the parent area).</summary>
-        public static SetupStep? Previous(SetupStep step) => step == SetupStep.Finish ? SetupStep.Preferences : (SetupStep?)null;
+        public static SetupStep? Previous(SetupStep step, bool parent = false)
+        {
+            var steps = StepsFor(parent);
+            int i = IndexOf(steps, step);
+            return i > 0 ? steps[i - 1] : (SetupStep?)null;
+        }
 
-        /// <summary>The step's number in the 4-step Sign Up ("Step 3 of 4").</summary>
-        public static SignupStep ToSignupStep(SetupStep step) => step == SetupStep.Preferences ? SignupStep.Preferences : SignupStep.Finish;
+        static int IndexOf(IReadOnlyList<SetupStep> steps, SetupStep step)
+        {
+            for (int i = 0; i < steps.Count; i++) if (steps[i] == step) return i;
+            return -1;
+        }
+
+        /// <summary>The step in the Sign Up flow ("Step 4 of 5"; a parent: "Step 4 of 4" for Finish).</summary>
+        public static SignupStep ToSignupStep(SetupStep step) =>
+            step == SetupStep.Preferences ? SignupStep.Preferences : step == SetupStep.Student ? SignupStep.Student : SignupStep.Finish;
 
         /// <summary>
         /// Step 3 is complete: a parent always (the app language is always set); Just me: content language, country and
@@ -276,6 +303,9 @@ namespace SatsangSpark.Core
         /// <summary>The Content Language (questions, games, PDFs, learning content).</summary>
         public string Language { get; private set; }
         public string Mode { get; private set; }
+
+        /// <summary>The Loyadham Online Classes answer (Just me; saved after the profile is created).</summary>
+        public StudentAnswer Student { get; } = new StudentAnswer();
 
         /// <summary>Signed up from Explore: the Explore path and avatar are the answers (not asked again).</summary>
         public bool FromExplore { get; set; }
@@ -319,6 +349,7 @@ namespace SatsangSpark.Core
         {
             if (Parent) return true;
             if (!PreferencesDone) return false;
+            if (step == SetupStep.Student) return Student.IsComplete;   // Yes, or No + the follow-up
             return step == SetupStep.Preferences || (AvatarId.HasValue && (Username != null || usernameLiveOk));
         }
 

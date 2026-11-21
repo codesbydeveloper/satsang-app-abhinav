@@ -1,0 +1,80 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ProfileSetup.uss" />
+    <!-- "Loyadham Online Classes" answered later / changed (client, 21 Nov 2026): Settings (own profile) and Parent area >
+         Edit child. The same question markup as Sign Up step 4 and Add child step 3 (StudentQuestionView). -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="student-title" class="title text-center" />
+                <ui:Label name="student-subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="card form-card student-status__current">
+                <ui:Label name="student-for" class="small text-secondary" style="display: none;" />
+                <ui:VisualElement class="student-status__row">
+                    <ui:Label text="#student.current_status" class="body student-status__label" />
+                    <ui:Label name="student-status-chip" class="chip" />
+                </ui:VisualElement>
+                <ui:Label name="student-locked" text="#student.locked_note" class="small text-secondary student-status__locked" style="display: none;" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="student-question" class="student-question no-stagger">
+                <ui:VisualElement class="choice-list">
+                    <ui:Button name="student-yes" class="choice-card choice-card--orange">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label name="student-yes-text" class="choice-card__title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                    <ui:Button name="student-no" class="choice-card choice-card--orange">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#student.no" class="choice-card__title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement name="student-verify-note" class="card form-card student-question__note" style="display: none;">
+                    <ui:VisualElement class="chip chip--sparks student-question__badge">
+                        <ui:VisualElement class="art art--spark chip__icon" />
+                        <ui:Label name="student-verify-sparks" class="chip__text" />
+                    </ui:VisualElement>
+                    <ui:Label name="student-verify-text" class="body" />
+                </ui:VisualElement>
+                <ui:VisualElement name="student-follow-up" class="student-question__follow-up" style="display: none;">
+                    <ui:VisualElement class="student-question__follow-up-header">
+                        <ui:Label name="student-follow-up-text" class="section-label student-question__follow-up-text" />
+                        <ui:VisualElement class="chip chip--sparks student-question__badge">
+                            <ui:VisualElement class="art art--spark chip__icon" />
+                            <ui:Label name="student-interest-sparks" class="chip__text" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-list">
+                        <ui:Button name="student-interested" class="choice-card choice-card--orange">
+                            <ui:VisualElement class="choice-card__text">
+                                <ui:Label text="#student.interested" class="choice-card__title" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="choice-card__radio">
+                                <ui:VisualElement class="art art--check choice-card__check" />
+                            </ui:VisualElement>
+                        </ui:Button>
+                        <ui:Button name="student-not-now" class="choice-card choice-card--orange">
+                            <ui:VisualElement class="choice-card__text">
+                                <ui:Label text="#student.not_now" class="choice-card__title" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="choice-card__radio">
+                                <ui:VisualElement class="art art--check choice-card__check" />
+                            </ui:VisualElement>
+                        </ui:Button>
+                    </ui:VisualElement>
+                    <ui:Button name="student-form" text="#student.open_form" class="btn btn--secondary student-question__form" style="display: none;" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:Button name="student-save" text="#student.save" class="btn" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

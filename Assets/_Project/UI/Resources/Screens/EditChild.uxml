@@ -104,6 +104,16 @@
                 </ui:Button>
             </ui:VisualElement>
 
+            <!-- Loyadham Online Classes for this child (client, 21 Nov 2026): the status chip; tap → StudentStatusScreen (saved
+                 at once, separately from "Save changes"); verified / confirmed: read-only. -->
+            <ui:Label text="#student.row_title" class="heading edit-child__group" />
+            <ui:VisualElement class="card settings-group">
+                <ui:Button name="student-row" class="settings-row settings-row--last">
+                    <ui:Label text="#student.current_status" class="settings-row__title" />
+                    <ui:Label name="student-chip" class="chip" />
+                    <ui:VisualElement name="student-chevron" class="settings-row__chevron" />
+                </ui:Button>
+            </ui:VisualElement>
             <ui:Label text="#edit_child.avatar" class="heading edit-child__group" />
             <ui:VisualElement class="card profile-setup__avatars avatar-card">
                 <ui:VisualElement name="avatar-grid" />

@@ -43,6 +43,8 @@ namespace SatsangSpark.UI.Screens
 
         bool IsParent => AccountType == "parent";
 
+        Label progress;
+
         /// <summary>The year wheel covers the last 100 years and starts in the middle: no hint of any age limit.</summary>
         public static DatePickerOptions BirthdayOptions(DateTime today, DateTime? value) => new DatePickerOptions
         {
@@ -63,7 +65,10 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
-            AddProgress(SignupFlowFor(null), SignupStep.AboutYou);   // step 1 of 4 in every sign-up flow
+            // Step 1 of 5 (Just me, with the Online Classes question since 21 Nov 2026) or of 4 (Parent): the total follows
+            // the account type as soon as it is picked.
+            progress = AddProgress(SignupFlowFor(null), SignupStep.AboutYou);
+            type.Changed += t => ShowProgress(progress, 1, SignupProgress.Count(SignupFlowFor(t)));
             birthdaySection = Q<VisualElement>("birthday-section");
             detailsSection = Q<VisualElement>("details-section");
 

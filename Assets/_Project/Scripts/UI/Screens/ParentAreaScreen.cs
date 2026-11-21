@@ -94,6 +94,7 @@ namespace SatsangSpark.UI.Screens
             // "App: English" (when known) and "Content: ગુજરાતી" (client, 3 Nov 2026; falls back to the app language).
             if (Loc.HasLanguage(child.language)) badges.Add(LanguageChip("parent_area.app_chip", child.language));
             badges.Add(LanguageChip("parent_area.content_chip", UserSettings.ContentLanguageOf(child)));
+            badges.Add(StudentChip.Create(SetText, child.studentStatus));   // Loyadham Online Classes (21 Nov 2026)
             text.Add(name);
             text.Add(badges);
             header.Add(avatar);

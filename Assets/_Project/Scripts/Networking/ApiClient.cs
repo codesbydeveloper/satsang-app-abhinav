@@ -70,6 +70,7 @@ namespace SatsangSpark.Networking
         public Task<T> Get<T>(string path, bool auth = true) => Send<T>("GET", path, null, auth);
         public Task<T> Post<T>(string path, object body = null, bool auth = true) => Send<T>("POST", path, body, auth);
         public Task<T> Patch<T>(string path, object body, bool auth = true) => Send<T>("PATCH", path, body, auth);
+        public Task<T> Put<T>(string path, object body, bool auth = true) => Send<T>("PUT", path, body, auth);
         public Task<T> Delete<T>(string path, object body = null, bool auth = true) => Send<T>("DELETE", path, body, auth);
 
         async Task<T> Send<T>(string method, string path, object body, bool auth)

@@ -325,14 +325,17 @@ namespace SatsangSpark.Tests
 
         // ---- (e) Sign Up in 4 steps ----
 
-        [TestCase(SignupFlow.JustMe)]
-        [TestCase(SignupFlow.JustMeFromExplore)]
-        [TestCase(SignupFlow.Parent)]
-        public void SignUp_FourSteps_InEveryFlow(SignupFlow flow)
+        // 21 Nov 2026: Just me (also from Explore) has 5 steps: "Loyadham Online Classes" before Avatar & Finish; a parent keeps 4.
+        [TestCase(SignupFlow.JustMe, true)]
+        [TestCase(SignupFlow.JustMeFromExplore, true)]
+        [TestCase(SignupFlow.Parent, false)]
+        public void SignUp_StepsInEveryFlow(SignupFlow flow, bool withStudent)
         {
-            CollectionAssert.AreEqual(new[] { SignupStep.AboutYou, SignupStep.Account, SignupStep.Preferences, SignupStep.Finish },
-                SignupProgress.Steps(flow));
-            Assert.AreEqual(4, SignupProgress.Count(flow));
+            var expected = withStudent
+                ? new[] { SignupStep.AboutYou, SignupStep.Account, SignupStep.Preferences, SignupStep.Student, SignupStep.Finish }
+                : new[] { SignupStep.AboutYou, SignupStep.Account, SignupStep.Preferences, SignupStep.Finish };
+            CollectionAssert.AreEqual(expected, SignupProgress.Steps(flow));
+            Assert.AreEqual(withStudent ? 5 : 4, SignupProgress.Count(flow));
         }
 
         [Test]

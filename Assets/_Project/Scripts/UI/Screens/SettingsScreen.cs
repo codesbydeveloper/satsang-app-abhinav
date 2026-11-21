@@ -19,7 +19,7 @@ namespace SatsangSpark.UI.Screens
     /// </summary>
     public class SettingsScreen : AppScreen, IParentAreaScreen
     {
-        Label languageValue, contentLanguageValue, pathValue, countryValue;
+        Label languageValue, contentLanguageValue, pathValue, countryValue, studentChip;
         Button myReferral, enterReferral;
         bool isParent;
         readonly long? playingChildId;   // a parent: the child who was playing when Settings was opened (PIN), or null
@@ -89,6 +89,10 @@ namespace SatsangSpark.UI.Screens
                 OnClick("child-language-link", OpenParentArea);
             }
             if (!SettingsAccess.ShowsCountry(isParent)) country.style.display = DisplayStyle.None;
+            // Loyadham Online Classes (21 Nov 2026): the own profile's status; verified / confirmed is read-only.
+            studentChip = Q<Label>("student-chip");
+            OnClick("student-row", OpenStudentStatus);
+            if (!SettingsAccess.ShowsStudentStatus(isParent)) Q<VisualElement>("student-group").style.display = DisplayStyle.None;
             OnClick("password-row", () => App.Screens.Push(new ChangePasswordScreen()));
             OnClick("privacy-row", () => App.Screens.Push(new ParentalGateScreen(() => OpenLink(AppLinks.PrivacyPolicy))));
             OnClick("terms-row", () => App.Screens.Push(new ParentalGateScreen(() => OpenLink(AppLinks.Terms))));
@@ -140,6 +144,25 @@ namespace SatsangSpark.UI.Screens
             SetText(pathValue, mode == null ? "settings.path_none" : HomeScreen.ModeNameKey(mode));
             var country = App.Settings.Country;
             SetText(countryValue, country == null ? "settings.country_none" : Countries.NameKey(country));
+            var status = OwnStudentStatus;
+            StudentChip.Apply(studentChip, SetText, status);
+            Q<VisualElement>("student-chevron").style.display = StudentStatus.IsLocked(status) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        /// <summary>The own profile's Loyadham Online Classes status (independent accounts).</summary>
+        string OwnStudentStatus => StudentStatus.Normalize(App.Settings.ActiveProfile?.studentStatus);
+
+        /// <summary>The question again (not answered / change the answer); verified / confirmed: read-only, nothing opens.</summary>
+        void OpenStudentStatus()
+        {
+            var own = App.Settings.ActiveProfile;
+            if (own == null) return;
+            if (StudentStatus.IsLocked(own.studentStatus))
+            {
+                App.Shell.Toast(Loc.Get("student.locked_note"));
+                return;
+            }
+            App.Screens.Push(new StudentStatusScreen(own.id, StudentAudience.Self));
         }
 
         /// <summary>The note's link: the parent area (Settings runs in it, so it is unlocked); Back from it → "Who is playing?".</summary>

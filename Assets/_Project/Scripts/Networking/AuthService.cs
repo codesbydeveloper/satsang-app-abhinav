@@ -118,6 +118,33 @@ namespace SatsangSpark.Networking
             return updated;
         }
 
+        /// <summary>
+        /// PUT /profiles/{id}/student-status (Loyadham Online Classes, 21 Nov 2026): the profile's answer → its new
+        /// status. Keeps <see cref="Current"/> in step. 409 STUDENT_STATUS_LOCKED once verified / confirmed.
+        /// </summary>
+        public async Task<ProfileView> SetStudentStatus(long profileId, StudentStatusRequest request)
+        {
+            var updated = (await api.Put<ProfileResponse>($"/profiles/{profileId}/student-status", request))?.profile;
+            Replace(updated);
+            return updated;
+        }
+
+        /// <summary>GET /me again (e.g. after 409 STUDENT_STATUS_LOCKED): the cached profiles take the server's values.</summary>
+        public async Task<MeResponse> RefreshProfiles()
+        {
+            var me = await GetMe();
+            if (me?.profiles != null) foreach (var p in me.profiles) Replace(p);
+            return me;
+        }
+
+        void Replace(ProfileView updated)
+        {
+            var list = Current?.profiles;
+            if (updated == null || list == null) return;
+            int i = list.FindIndex(p => p.id == updated.id);
+            if (i >= 0) list[i] = updated;
+        }
+
         /// <summary>PATCH /me (account language). Keeps <see cref="Current"/> in step with the server.</summary>
         public async Task<AccountView> UpdateAccount(AccountPatch patch)
         {

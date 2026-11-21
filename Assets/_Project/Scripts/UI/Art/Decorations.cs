@@ -24,6 +24,9 @@ namespace SatsangSpark.UI
         /// <summary>The cream panel of the avatar picker (UXML: class="card ... avatar-card").</summary>
         public const string AvatarCardClass = "avatar-card";
 
+        /// <summary>Option cards selected like the path cards: orange border, orange glow, orange tick (Theme.uss).</summary>
+        public const string OrangeChoiceClass = "choice-card--orange";
+
         public static void Apply(VisualElement root)
         {
             root.Query(className: "card").ForEach(e =>
@@ -36,7 +39,9 @@ namespace SatsangSpark.UI
             {
                 bool navy = Brand.IsNavy(e);
                 if (!navy) ShadowLayer.Attach(e);
-                ShadowLayer.Attach(e, navy ? ShadowLayer.Kind.BrandGlow : ShadowLayer.Kind.Glow);
+                // Orange option cards (Loyadham Online Classes, 21 Nov 2026) glow orange like the path cards, on any background.
+                bool orange = navy || e.ClassListContains(OrangeChoiceClass);
+                ShadowLayer.Attach(e, orange ? ShadowLayer.Kind.BrandGlow : ShadowLayer.Kind.Glow);
             });
             root.Query(className: "brand-glow-card").ForEach(e => ShadowLayer.Attach(e, ShadowLayer.Kind.BrandGlow));
             BrandArt.Apply(root);

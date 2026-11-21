@@ -2629,3 +2629,95 @@
 .screen--festive .unity-button.welcome-card.welcome-card--primary:hover:active {
     background-color: var(--color-brand-orange);
 }
+
+/* ---------- Loyadham Online Classes (client, 21 Nov 2026): Sign Up step 4, Add child step 3, StudentStatus ---------- */
+
+/* Option cards (.choice-card--orange): selected like the path cards: orange border, orange glow (Decorations gives
+   them the orange BrandGlow) and an orange tick. */
+.unity-button.choice-card.choice-card--orange.choice-card--selected,
+.unity-button.choice-card.choice-card--orange.choice-card--selected:hover,
+.unity-button.choice-card.choice-card--orange.choice-card--selected:focus,
+.unity-button.choice-card.choice-card--orange.choice-card--selected:active,
+.unity-button.choice-card.choice-card--orange.choice-card--selected:hover:active {
+    border-color: var(--color-brand-orange);
+}
+
+.choice-card--orange.choice-card--selected .choice-card__radio {
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-brand-orange);
+}
+
+/* "An admin will verify you…" after Yes: the +10 Sparks badge (the Spark icon) above the text. */
+.student-question__note {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-bottom: var(--space-m);
+}
+
+.student-question__badge {
+    margin-bottom: var(--space-s);
+}
+
+/* The follow-up after No: the question and its +5 Sparks badge, then the two cards and the form button. */
+.student-question__follow-up-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.student-question__follow-up-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+    margin-right: var(--space-s);
+}
+
+.student-question__form {
+    margin-bottom: var(--space-m);
+}
+
+/* Status chip (Settings, Edit child, parent-area child cards, StudentStatus). */
+.chip.student-chip {
+    flex-shrink: 0;
+    border-width: 1px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.chip.student-chip--neutral {
+    background-color: var(--color-bg);
+    border-color: var(--color-peach);
+    color: var(--color-text-secondary);
+}
+
+.chip.student-chip--waiting {
+    background-color: var(--color-orange-soft);
+    border-color: var(--color-brand-orange);
+    color: var(--color-primary-pressed);
+}
+
+.chip.student-chip--done {
+    background-color: var(--color-bg);
+    border-color: var(--color-success);
+    color: var(--color-success);
+}
+
+.settings-row > .chip.student-chip {
+    align-self: center;
+    margin-left: var(--space-s);
+}
+
+.student-status__row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.student-status__label {
+    margin-right: var(--space-s);
+}
+
+.student-status__locked {
+    margin-top: var(--space-s);
+}

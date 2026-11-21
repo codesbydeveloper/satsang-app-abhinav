@@ -104,11 +104,77 @@
             <ui:Button name="preferences-next" text="#setup.next" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
 
+        <!-- Sign Up step 4 "Loyadham Online Classes" (client, 21 Nov 2026; Just me only). The same markup on every screen
+             with the question (Add child, StudentStatus): StudentQuestionView fills the texts for the user or a child. -->
+        <ui:VisualElement name="step-student" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="step-label-4" class="small text-center profile-setup__step" />
+                <ui:Label name="student-title" class="title text-center" />
+                <ui:Label name="student-subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
+            <ui:VisualElement name="student-question" class="student-question no-stagger">
+                <ui:VisualElement class="choice-list">
+                    <ui:Button name="student-yes" class="choice-card choice-card--orange">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label name="student-yes-text" class="choice-card__title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                    <ui:Button name="student-no" class="choice-card choice-card--orange">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#student.no" class="choice-card__title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement name="student-verify-note" class="card form-card student-question__note" style="display: none;">
+                    <ui:VisualElement class="chip chip--sparks student-question__badge">
+                        <ui:VisualElement class="art art--spark chip__icon" />
+                        <ui:Label name="student-verify-sparks" class="chip__text" />
+                    </ui:VisualElement>
+                    <ui:Label name="student-verify-text" class="body" />
+                </ui:VisualElement>
+                <ui:VisualElement name="student-follow-up" class="student-question__follow-up" style="display: none;">
+                    <ui:VisualElement class="student-question__follow-up-header">
+                        <ui:Label name="student-follow-up-text" class="section-label student-question__follow-up-text" />
+                        <ui:VisualElement class="chip chip--sparks student-question__badge">
+                            <ui:VisualElement class="art art--spark chip__icon" />
+                            <ui:Label name="student-interest-sparks" class="chip__text" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-list">
+                        <ui:Button name="student-interested" class="choice-card choice-card--orange">
+                            <ui:VisualElement class="choice-card__text">
+                                <ui:Label text="#student.interested" class="choice-card__title" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="choice-card__radio">
+                                <ui:VisualElement class="art art--check choice-card__check" />
+                            </ui:VisualElement>
+                        </ui:Button>
+                        <ui:Button name="student-not-now" class="choice-card choice-card--orange">
+                            <ui:VisualElement class="choice-card__text">
+                                <ui:Label text="#student.not_now" class="choice-card__title" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="choice-card__radio">
+                                <ui:VisualElement class="art art--check choice-card__check" />
+                            </ui:VisualElement>
+                        </ui:Button>
+                    </ui:VisualElement>
+                    <ui:Button name="student-form" text="#student.open_form" class="btn btn--secondary student-question__form" style="display: none;" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Button name="student-next" text="#setup.next" class="btn btn--start btn--arrow" />
+        </ui:VisualElement>
+
         <!-- Sign Up step 4 "Avatar & Finish": the avatar (not asked again from Explore), the username only when it is not
              known yet or the server refused it, an optional referral code (Apply / Skip), Finish. A parent: the code. -->
         <ui:VisualElement name="step-finish" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
             <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:Label name="step-label-4" class="small text-center profile-setup__step" />
+                <ui:Label name="step-label-5" class="small text-center profile-setup__step" />
                 <ui:Label name="finish-title" class="title text-center" />
             </ui:VisualElement>
 

@@ -42,15 +42,24 @@ namespace SatsangSpark.Tests
         [Test]
         public void ProfileSetup_Order_PreferencesThenFinish()
         {
-            CollectionAssert.AreEqual(new[] { SetupStep.Preferences, SetupStep.Finish }, ProfileSetupFlow.Order);
-            Assert.AreEqual(SetupStep.Finish, ProfileSetupFlow.Next(SetupStep.Preferences));
+            // 21 Nov 2026: Just me answers "Loyadham Online Classes" between Preferences and Finish; a parent skips it.
+            CollectionAssert.AreEqual(new[] { SetupStep.Preferences, SetupStep.Student, SetupStep.Finish }, ProfileSetupFlow.Order);
+            CollectionAssert.AreEqual(new[] { SetupStep.Preferences, SetupStep.Finish }, ProfileSetupFlow.StepsFor(parent: true));
+            Assert.AreEqual(SetupStep.Student, ProfileSetupFlow.Next(SetupStep.Preferences));
+            Assert.AreEqual(SetupStep.Finish, ProfileSetupFlow.Next(SetupStep.Student));
+            Assert.AreEqual(SetupStep.Finish, ProfileSetupFlow.Next(SetupStep.Preferences, parent: true));
             Assert.IsNull(ProfileSetupFlow.Next(SetupStep.Finish), "Finish creates the profile → Congratulations → Home");
             Assert.IsNull(ProfileSetupFlow.Previous(SetupStep.Preferences), "Back on step 3 asks to log out");
-            Assert.AreEqual(SetupStep.Preferences, ProfileSetupFlow.Previous(SetupStep.Finish));
+            Assert.AreEqual(SetupStep.Student, ProfileSetupFlow.Previous(SetupStep.Finish));
+            Assert.AreEqual(SetupStep.Preferences, ProfileSetupFlow.Previous(SetupStep.Student));
+            Assert.AreEqual(SetupStep.Preferences, ProfileSetupFlow.Previous(SetupStep.Finish, parent: true));
             Assert.AreEqual(SignupStep.Preferences, ProfileSetupFlow.ToSignupStep(SetupStep.Preferences));
             Assert.AreEqual(3, SignupProgress.Number(SignupFlow.JustMe, ProfileSetupFlow.ToSignupStep(SetupStep.Preferences)));
-            Assert.AreEqual(4, SignupProgress.Number(SignupFlow.JustMe, ProfileSetupFlow.ToSignupStep(SetupStep.Finish)));
-            Assert.AreEqual(2, ProfileSetupScreen.Steps);
+            Assert.AreEqual(4, SignupProgress.Number(SignupFlow.JustMe, ProfileSetupFlow.ToSignupStep(SetupStep.Student)));
+            Assert.AreEqual(5, SignupProgress.Number(SignupFlow.JustMe, ProfileSetupFlow.ToSignupStep(SetupStep.Finish)));
+            Assert.AreEqual(4, SignupProgress.Number(SignupFlow.Parent, ProfileSetupFlow.ToSignupStep(SetupStep.Finish)));
+            Assert.AreEqual(0, SignupProgress.Number(SignupFlow.Parent, ProfileSetupFlow.ToSignupStep(SetupStep.Student)), "never shown to a parent");
+            Assert.AreEqual(3, ProfileSetupScreen.Steps);
         }
 
         [Test]
@@ -352,14 +361,14 @@ namespace SatsangSpark.Tests
         [Test]
         public void AddChild_HasCountryAndLanguageSteps_TheParentsAppDoesNotSwitch()
         {
-            Assert.AreEqual(3, AddChildScreen.Steps);
+            Assert.AreEqual(4, AddChildScreen.Steps);   // + Loyadham Online Classes (21 Nov 2026)
             var uxml = Source("UI/Resources/Screens/AddChild.uxml");
-            var order = new[] { "name=\"username\"", "name=\"birthday-field\"", "name=\"country-field\"", "name=\"choice-en\"", "name=\"choice-sanatan\"", "name=\"avatar-grid\"", "name=\"consent\"" }
+            var order = new[] { "name=\"username\"", "name=\"birthday-field\"", "name=\"country-field\"", "name=\"choice-en\"", "name=\"choice-sanatan\"", "name=\"student-yes\"", "name=\"avatar-grid\"", "name=\"consent\"" }
                 .Select(s => uxml.IndexOf(s)).ToArray();
             Assert.IsTrue(order.All(p => p >= 0));
-            CollectionAssert.IsOrdered(order, "Username + Birthday → Country + Content language + Path → Avatar + consent (3 steps, 3 Nov 2026)");
+            CollectionAssert.IsOrdered(order, "Username + Birthday → Country + Content language + Path → Online Classes → Avatar + consent");
             for (int i = 1; i <= AddChildScreen.Steps; i++) StringAssert.Contains($"name=\"step-{i}\"", uxml);
-            StringAssert.DoesNotContain("name=\"step-4\"", uxml, "no Welcome step since 18 Nov 2026: every child ends on Congratulations");
+            StringAssert.DoesNotContain("name=\"step-5\"", uxml, "no Welcome step since 18 Nov 2026: every child ends on Congratulations");
             // Country and the child's Content Language are asked on step 2 (Preferences), before the avatar step.
             int step2 = uxml.IndexOf("name=\"step-2\""), step3 = uxml.IndexOf("name=\"step-3\"");
             foreach (var part in new[] { "name=\"country-field\"", "name=\"choice-en\"", "name=\"choice-gu\"" })

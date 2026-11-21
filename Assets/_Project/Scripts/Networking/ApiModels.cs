@@ -69,6 +69,9 @@ namespace SatsangSpark.Networking
         // Country / region (ISO 3166-1 alpha-2, null for older profiles). Private: the server sends it only to the
         // owning account; the app shows it only in Settings / Edit child and never logs it.
         public string country;
+        // Loyadham Online Classes (21 Nov 2026): not_asked | pending_verification | verified | interested |
+        // interest_confirmed | not_enrolled (StudentStatus). Older servers: null (= not asked).
+        public string studentStatus;
         // The server also sends "dob" to the owning account. It is deliberately not read: the app never keeps, shows
         // or logs a date of birth (the age group comes from the server).
     }
@@ -229,6 +232,10 @@ namespace SatsangSpark.Networking
         public string gameDay;
         public string gameTimeZone;
         public string serverTimeUtc;
+        // Loyadham Online Classes (21 Nov 2026): the interest form (empty: the app hides its button) and the Sparks the
+        // badges show (verified 10, interest confirmed 5). Older servers: null.
+        public string studentInterestFormUrl;
+        public StudentSparks studentSparks;
     }
 
     public class AvatarView
@@ -238,6 +245,25 @@ namespace SatsangSpark.Networking
         public string kind;               // "animal" | "human"
         public string label;
         public string assetUrl;
+    }
+
+    /// <summary>/meta/config studentSparks: the Sparks a verified student / a confirmed interest receives.</summary>
+    public class StudentSparks
+    {
+        public int verified;
+        public int interestConfirmed;
+    }
+
+    /// <summary>
+    /// PUT /profiles/{id}/student-status (21 Nov 2026). "interested" only after enrolled = false (null is not sent). The
+    /// PIN only when a parent answers for a child from a child's session (the app answers from the parent area: none).
+    /// </summary>
+    public class StudentStatusRequest
+    {
+        public bool enrolled;
+        public bool? interested;
+        public string pin;
+        public override string ToString() => "StudentStatusRequest";   // never the PIN
     }
 
     public class AvatarList { public List<AvatarView> avatars; }

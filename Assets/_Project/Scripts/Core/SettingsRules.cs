@@ -25,6 +25,12 @@ namespace SatsangSpark.Core
         public static bool ShowsCountry(bool isParent) => !isParent;
 
         /// <summary>
+        /// "Loyadham Online Classes" (21 Nov 2026): independent accounts only (their own profile); a parent answers for
+        /// each child in Parent area → Edit child.
+        /// </summary>
+        public static bool ShowsStudentStatus(bool isParent) => !isParent;
+
+        /// <summary>
         /// The Content language row (client, 3 Nov 2026): an independent account's own; for a parent only when Settings was
         /// opened while a child was playing (after the PIN), and then it is that child's (PATCH /profiles/{id}).
         /// </summary>

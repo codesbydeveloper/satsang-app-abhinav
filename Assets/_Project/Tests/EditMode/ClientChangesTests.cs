@@ -256,7 +256,7 @@ namespace SatsangSpark.Tests
         public void SignUpFromExplore_SkipsAvatarAndPath()
         {
             // 3 Nov 2026: the same 4 steps; inside them the Explore path and avatar are used, not asked again.
-            Assert.AreEqual(4, SignupProgress.Count(SignupFlow.JustMeFromExplore));
+            Assert.AreEqual(5, SignupProgress.Count(SignupFlow.JustMeFromExplore));   // + Loyadham Online Classes (21 Nov 2026)
             var setup = Source("Scripts/UI/Screens/ProfileSetupScreen.cs");
             StringAssert.Contains("Show(Q<VisualElement>(\"path-section\"), !parent && !FromExplore);", setup);
             StringAssert.Contains("Show(Q<VisualElement>(\"avatar-section\"), !parent && !FromExplore);", setup);
@@ -339,11 +339,11 @@ namespace SatsangSpark.Tests
 
         // ---- Chunk 9: "Step X of N" and back arrows ----
 
-        [TestCase(SignupFlow.JustMe, 4)]
-        [TestCase(SignupFlow.JustMeFromExplore, 4)]
+        [TestCase(SignupFlow.JustMe, 5)]              // + Loyadham Online Classes (21 Nov 2026)
+        [TestCase(SignupFlow.JustMeFromExplore, 5)]
         [TestCase(SignupFlow.Parent, 4)]
         [TestCase(SignupFlow.ExploreSetup, 3)]
-        [TestCase(SignupFlow.AddChild, 3)]
+        [TestCase(SignupFlow.AddChild, 4)]
         public void StepCount_PerFlow(SignupFlow flow, int count)
         {
             Assert.AreEqual(count, SignupProgress.Count(flow));
@@ -356,9 +356,10 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(1, SignupProgress.Number(SignupFlow.JustMe, SignupStep.AboutYou));
             Assert.AreEqual(2, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Account), "email code: still step 2");
             Assert.AreEqual(3, SignupProgress.Number(SignupFlow.Parent, SignupStep.Preferences));
-            Assert.AreEqual(4, SignupProgress.Number(SignupFlow.JustMeFromExplore, SignupStep.Finish));
+            Assert.AreEqual(5, SignupProgress.Number(SignupFlow.JustMeFromExplore, SignupStep.Finish));
+            Assert.AreEqual(4, SignupProgress.Number(SignupFlow.Parent, SignupStep.Finish), "a parent: no Online Classes step");
             Assert.AreEqual(0, SignupProgress.Number(SignupFlow.JustMe, SignupStep.Birthday), "the birthday is part of step 1");
-            Assert.AreEqual(2, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Preferences), "Add child in 3 steps (3 Nov 2026)");
+            Assert.AreEqual(2, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Preferences), "Add child: About, Preferences, Online Classes, Finish");
             Assert.AreEqual(SignupFlow.Parent, SignupProgress.ForAccount("parent", exploreOnDevice: true));
             Assert.AreEqual(SignupFlow.JustMeFromExplore, SignupProgress.ForAccount("adult", exploreOnDevice: true));
             Assert.AreEqual(SignupFlow.JustMe, SignupProgress.ForAccount(null, exploreOnDevice: false));

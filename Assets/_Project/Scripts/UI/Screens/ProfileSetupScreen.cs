@@ -10,8 +10,10 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Sign Up steps 3 and 4 of 4 (client, 3 Nov 2026), after the email is verified, on one screen with a soft
-    /// transition (<see cref="ProfileSetupFlow"/>):
+    /// Sign Up steps 3 to 5 of 5 (Just me; a parent: 3 and 4 of 4), after the email is verified, on one screen with a soft
+    /// transition (<see cref="ProfileSetupFlow"/>). Step 4 "Loyadham Online Classes" (client, 21 Nov 2026; Just me only):
+    ///   <see cref="StudentQuestionView"/>; Next needs a complete answer; it is saved for the new profile right after
+    ///   POST /me/profile (PUT /profiles/{id}/student-status, <see cref="StudentStatusSaver"/>: retry on errors).
     ///   3 "Your Preferences" — Just me: the path (Sanatan / Satsang), the Content Language (questions, games, PDFs,
     ///     learning content; never the menus) and the country / region (pre-selected from the device region, private).
     ///     A parent (<see cref="ForParent"/>): the app language (a tap switches the app and saves it to the account).
@@ -52,7 +54,8 @@ namespace SatsangSpark.UI.Screens
         readonly ChoiceGroup contentLanguage = new ChoiceGroup();
         readonly ChoiceGroup appLanguage = new ChoiceGroup();
         readonly Dictionary<SetupStep, VisualElement> steps = new Dictionary<SetupStep, VisualElement>();
-        Button preferencesNext, finish;
+        Button preferencesNext, studentNext, finish;
+        StudentQuestionView student;
         bool referralOffered, referralApplied;
         VisualElement avatarLoading, avatarError, usernameSection, referralSection, referralEntry, referralDone;
         Label previewName;
@@ -97,6 +100,7 @@ namespace SatsangSpark.UI.Screens
         {
             scroll = Q<ScrollView>("scroll");
             steps[SetupStep.Preferences] = Q<VisualElement>("step-preferences");
+            steps[SetupStep.Student] = Q<VisualElement>("step-student");
             steps[SetupStep.Finish] = Q<VisualElement>("step-finish");
             Answers.Parent = parent;
             if (!parent)
@@ -160,6 +164,12 @@ namespace SatsangSpark.UI.Screens
                 UpdateState();
             };
             preferencesNext = OnClick("preferences-next", Next);
+
+            // ---- Step 4: Loyadham Online Classes (Just me; the answer lives in Answers.Student) ----
+            student = new StudentQuestionView(steps[SetupStep.Student], StudentAudience.Self, StudentRewards.From(App.Config),
+                () => StudentStatus.FormUrl(App.Config), SetText, Answers.Student);
+            student.Changed += UpdateState;
+            studentNext = OnClick("student-next", Next);
 
             // ---- Step 4: Avatar & Finish ----
             preview = new AvatarImage();
@@ -234,12 +244,14 @@ namespace SatsangSpark.UI.Screens
             if (Answers.Mode != null) path.Select(Answers.Mode, notify: false);
             if (Answers.Language != null) contentLanguage.Select(Answers.Language, notify: false);
             appLanguage.Select(Loc.Language, notify: false);
+            student?.Refresh();
         }
 
         /// <summary>Continue (step 3) and Finish (step 4), from the stored answers; Finish also by the username field's live check.</summary>
         void UpdateState()
         {
             ApplyButtons(preferencesNext, finish, Answers, needsUsername && username.CanContinue, created);
+            studentNext?.SetEnabled(!created && Answers.CanContinue(SetupStep.Student));   // Yes, or No + the follow-up
             previewName.text = needsUsername ? username.Value : Answers.Username;   // the user's own text, not a translation
         }
 
@@ -321,11 +333,12 @@ namespace SatsangSpark.UI.Screens
 
         // ---- Steps ----
 
-        /// <summary>Continue on step 3 → step 4.</summary>
+        /// <summary>Next on step 3 → 4 (a parent: → Finish) and on step 4 → 5, once the step is complete.</summary>
         void Next()
         {
-            if (created || Step != SetupStep.Preferences || !Answers.CanContinue(SetupStep.Preferences)) return;
-            ShowStep(SetupStep.Finish);
+            var next = ProfileSetupFlow.Next(Step, parent);
+            if (created || next == null || !Answers.CanContinue(Step)) return;
+            ShowStep(next.Value);
         }
 
         /// <summary>Finish: Just me creates the profile; a parent goes to Congratulations.</summary>
@@ -370,6 +383,8 @@ namespace SatsangSpark.UI.Screens
                 created = true;
                 App.PendingUsername = null;
                 finish.SetEnabled(false);
+                // Step 4's answer for the new profile (offline / server error: Try again / Later; never blocks the profile).
+                if (profile != null) await StudentStatusSaver.Save(App, profile.id, Answers.Student);
                 Motion.Celebrate(finish);
                 creator.Congratulate(profile);
             }, e =>
@@ -448,7 +463,7 @@ namespace SatsangSpark.UI.Screens
         public override bool OnBack()
         {
             if (created || IsSubmitting) return true;   // the profile is being opened
-            var previous = ProfileSetupFlow.Previous(Step);
+            var previous = ProfileSetupFlow.Previous(Step, parent);
             if (previous != null)
             {
                 ShowStep(previous.Value);

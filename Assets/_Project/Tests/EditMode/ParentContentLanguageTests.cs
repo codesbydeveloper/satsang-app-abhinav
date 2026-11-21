@@ -28,17 +28,19 @@ namespace SatsangSpark.Tests
         // ---- (1) Add child in 3 steps: About your child → Preferences → Avatar & finish ----
 
         [Test]
-        public void AddChild_ThreeSteps_LikeSignUp()
+        public void AddChild_FourSteps_LikeSignUp()
         {
-            Assert.AreEqual(3, AddChildScreen.Steps);
-            Assert.AreEqual(3, SignupProgress.Count(SignupFlow.AddChild), "Step X of 3");
+            // 21 Nov 2026: step 3 "Loyadham Online Classes" for each child; Avatar & finish is step 4.
+            Assert.AreEqual(4, AddChildScreen.Steps);
+            Assert.AreEqual(4, SignupProgress.Count(SignupFlow.AddChild), "Step X of 4");
             Assert.AreEqual(1, SignupProgress.Number(SignupFlow.AddChild, SignupStep.AboutYou));
             Assert.AreEqual(2, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Preferences));
-            Assert.AreEqual(3, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Finish));
+            Assert.AreEqual(3, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Student));
+            Assert.AreEqual(4, SignupProgress.Number(SignupFlow.AddChild, SignupStep.Finish));
 
             var code = Source("Scripts/UI/Screens/AddChildScreen.cs");
-            StringAssert.Contains("const int AboutStep = 1, PreferencesStep = 2, FinishStep = 3;", code,
-                "the step numbers of the screen are the ones \"Step X of 3\" shows");
+            StringAssert.Contains("const int AboutStep = 1, PreferencesStep = 2, StudentStep = 3, FinishStep = 4;", code,
+                "the step numbers of the screen are the ones \"Step X of 4\" shows");
             StringAssert.Contains("childLanguage = App.Settings.Language;", code, "pre-selected from the parent's app language");
         }
 
@@ -59,12 +61,15 @@ namespace SatsangSpark.Tests
             var prefs = StepOf(uxml, 2);
             foreach (var part in new[] { "name=\"step-label-2\"", "#add_child.preferences_title", "name=\"country-field\"", "#add_child.language_title", "name=\"choice-en\"", "name=\"choice-gu\"", "name=\"choice-sanatan\"", "name=\"choice-satsang\"", "name=\"next-2\"" })
                 StringAssert.Contains(part, prefs, "step 2: " + part);
-            var finish = StepOf(uxml, 3);
-            foreach (var part in new[] { "name=\"step-label-3\"", "#add_child.finish_title", "name=\"avatar-grid\"", "name=\"consent\"", "name=\"create-button\"" })
-                StringAssert.Contains(part, finish, "step 3: " + part);
-            StringAssert.DoesNotContain("name=\"step-4\"", uxml, "no Welcome step: every child ends on Congratulations (18 Nov 2026)");
+            var student = StepOf(uxml, 3);
+            foreach (var part in new[] { "name=\"step-label-3\"", "name=\"student-title\"", "name=\"student-yes\"", "name=\"student-no\"", "name=\"student-follow-up\"", "name=\"next-3\"" })
+                StringAssert.Contains(part, student, "step 3: " + part);
+            var finish = StepOf(uxml, 4);
+            foreach (var part in new[] { "name=\"step-label-4\"", "#add_child.finish_title", "name=\"avatar-grid\"", "name=\"consent\"", "name=\"create-button\"" })
+                StringAssert.Contains(part, finish, "step 4: " + part);
+            StringAssert.DoesNotContain("name=\"step-5\"", uxml, "no Welcome step: every child ends on Congratulations (18 Nov 2026)");
             StringAssert.DoesNotContain("done-slot", uxml);
-            for (int i = 4; i <= 7; i++) StringAssert.DoesNotContain($"step-label-{i}", uxml);
+            for (int i = 5; i <= 7; i++) StringAssert.DoesNotContain($"step-label-{i}", uxml);
 
             Assert.AreEqual("Please don't use your child's real name.", LocFile("en")["add_child.rule_no_real_name"]);
             foreach (var key in new[] { "add_child.about_title", "add_child.preferences_title", "add_child.preferences_hint", "add_child.finish_title" })

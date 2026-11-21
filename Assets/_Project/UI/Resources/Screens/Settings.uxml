@@ -42,6 +42,16 @@
                 <ui:Button name="child-language-link" text="#settings.child_language_link" class="btn btn--text settings__link" />
             </ui:VisualElement>
 
+            <!-- Loyadham Online Classes (client, 21 Nov 2026): independent accounts (their own profile) with the status chip;
+                 tap → StudentStatusScreen unless verified / confirmed (read-only). A parent: Parent area > Edit child. -->
+            <ui:VisualElement name="student-group" class="card settings-group">
+                <ui:Button name="student-row" class="settings-row settings-row--last">
+                    <ui:Label text="#student.row_title" class="settings-row__title" />
+                    <ui:Label name="student-chip" class="chip" />
+                    <ui:VisualElement name="student-chevron" class="settings-row__chevron" />
+                </ui:Button>
+            </ui:VisualElement>
+
             <ui:Label text="#settings.account" class="section-label" />
             <ui:VisualElement class="card settings-group">
                 <ui:Button name="password-row" class="settings-row settings-row--last">

@@ -5,7 +5,7 @@ namespace SatsangSpark.Core
     /// <summary>The flows that show "Step X of N" with dots (client, 30 Oct 2026; Sign Up in 4 steps since 3 Nov 2026).</summary>
     public enum SignupFlow { JustMe, JustMeFromExplore, Parent, ExploreSetup, AddChild }
 
-    public enum SignupStep { AboutYou, Account, Preferences, Finish, Username, Birthday, Country, Avatar, Language, Path, ExploreInfo }
+    public enum SignupStep { AboutYou, Account, Preferences, Finish, Username, Birthday, Country, Avatar, Language, Path, ExploreInfo, Student }
 
     /// <summary>
     /// Which steps each flow has, so every sign-up / setup screen shows the same "Step X of N" (N per flow).
@@ -14,6 +14,8 @@ namespace SatsangSpark.Core
     ///   2 Create Your Account (email, password, username — not for a parent — and the email code on the same step),
     ///   3 Your Preferences (path, content language, country; a parent: the app language),
     ///   4 Avatar &amp; Finish (avatar — not for a parent — and an optional referral code).
+    /// Since 21 Nov 2026 Just me (and from Explore) has 5: "Loyadham Online Classes" (Student) between Your Preferences and
+    /// Avatar &amp; Finish; a parent keeps 4 (no profile of their own: each child answers in Add child, 4 steps).
     /// From Explore the known answers (nickname, avatar, path) are filled in or skipped inside the steps.
     ///   Explore setup: Nickname + avatar (Username; one step since 18 Nov 2026) → Path → Explore mode info (3; the info
     ///   screen is the last step since 18 Nov 2026: "Sign Up &amp; Get 100 Sparks" or "Continue Exploring" → Explore Home);
@@ -21,17 +23,19 @@ namespace SatsangSpark.Core
     /// </summary>
     public static class SignupProgress
     {
-        static readonly SignupStep[] SignUp = { SignupStep.AboutYou, SignupStep.Account, SignupStep.Preferences, SignupStep.Finish };
+        static readonly SignupStep[] SignUp = { SignupStep.AboutYou, SignupStep.Account, SignupStep.Preferences, SignupStep.Student, SignupStep.Finish };
+
+        static readonly SignupStep[] ParentSignUp = { SignupStep.AboutYou, SignupStep.Account, SignupStep.Preferences, SignupStep.Finish };
 
         static readonly Dictionary<SignupFlow, SignupStep[]> Flows = new Dictionary<SignupFlow, SignupStep[]>
         {
             [SignupFlow.JustMe] = SignUp,
             [SignupFlow.JustMeFromExplore] = SignUp,
-            [SignupFlow.Parent] = SignUp,
+            [SignupFlow.Parent] = ParentSignUp,
             [SignupFlow.ExploreSetup] = new[] { SignupStep.Username, SignupStep.Path, SignupStep.ExploreInfo },
             [SignupFlow.AddChild] = new[]
             {
-                SignupStep.AboutYou, SignupStep.Preferences, SignupStep.Finish,
+                SignupStep.AboutYou, SignupStep.Preferences, SignupStep.Student, SignupStep.Finish,
             },
         };
 

@@ -9,7 +9,9 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Add child (parent accounts), one screen in 3 steps with a soft transition, like the 4-step Sign Up (client,
+    /// Add child (parent accounts), one screen in 4 steps (3 until 21 Nov 2026, when step 3 "Loyadham Online Classes"
+    /// was added for each child: <see cref="StudentQuestionView"/> with the child wording, saved for the new child right
+    /// after POST /profiles with <see cref="StudentStatusSaver"/>; step 4 is Avatar &amp; finish) with a soft transition, like the 4-step Sign Up (client,
     /// 3 Nov 2026): 1 About your child — username (live check) + birthday (date picker, neutral wording);
     /// 2 Preferences — country / region (pre-selected from the device region, searchable list, private), the child's
     /// Content Language (questions, games, PDFs, learning content; pre-selected from the parent's app language; the
@@ -27,8 +29,8 @@ namespace SatsangSpark.UI.Screens
     /// </summary>
     public class AddChildScreen : AppScreen, IParentAreaScreen
     {
-        public const int Steps = 3;
-        const int AboutStep = 1, PreferencesStep = 2, FinishStep = 3;
+        public const int Steps = 4;
+        const int AboutStep = 1, PreferencesStep = 2, StudentStep = 3, FinishStep = 4;
 
         UsernameField username;
         AvatarPicker avatars;
@@ -38,7 +40,8 @@ namespace SatsangSpark.UI.Screens
         CountryField country;
         SwitchControl consent;
         readonly Dictionary<int, VisualElement> steps = new Dictionary<int, VisualElement>();
-        Button next1, next2, create;
+        Button next1, next2, next3, create;
+        StudentQuestionView student;
         Label birthdayValue, birthdayError, createError, previewName;
         Button birthdayField;
         VisualElement avatarLoading, avatarError;
@@ -126,7 +129,13 @@ namespace SatsangSpark.UI.Screens
             path.Add(UserSettings.Sanatan, Q<Button>("choice-sanatan"));
             path.Add(UserSettings.Satsang, Q<Button>("choice-satsang"));
             path.Changed += _ => UpdateState();
-            next2 = OnClick("next-2", () => Go(FinishStep));
+            next2 = OnClick("next-2", () => Go(StudentStep));
+
+            // Step 3: Loyadham Online Classes for this child (stored on every tap; saved after the child is created).
+            student = new StudentQuestionView(steps[StudentStep], StudentAudience.Child, StudentRewards.From(App.Config),
+                () => StudentStatus.FormUrl(App.Config), SetText);
+            student.Changed += UpdateState;
+            next3 = OnClick("next-3", () => Go(FinishStep));
 
             consent = new SwitchControl(Root, "consent");
             consent.Changed += _ => UpdateState();
@@ -173,12 +182,16 @@ namespace SatsangSpark.UI.Screens
 
         bool PreferencesDone => Countries.IsValid(country.Value) && childLanguage != null && path.Selected != null;
 
+        /// <summary>Step 3: Yes, or No + the follow-up.</summary>
+        bool StudentDone => student != null && student.Answer.IsComplete;
+
         /// <summary>Every step's button, from the answers as they are now (pre-selected values count).</summary>
         void UpdateState()
         {
             next1.SetEnabled(AboutDone);
             next2.SetEnabled(PreferencesDone);   // pre-selected country and language count; a ticked card always means Continue
-            create.SetEnabled(AboutDone && PreferencesDone && avatars.Selected.HasValue && consent.Value);
+            next3?.SetEnabled(StudentDone);
+            create.SetEnabled(AboutDone && PreferencesDone && StudentDone && avatars.Selected.HasValue && consent.Value);
         }
 
         // ---- Birthday ----
@@ -256,7 +269,8 @@ namespace SatsangSpark.UI.Screens
                 case PreferencesStep when AgeGate.AgeOn(dob.Value, AgeGate.Today()) > 18:
                     ShowBirthdayError("add_child.too_old");
                     return;
-                case FinishStep when !AboutDone || !PreferencesDone: return;
+                case StudentStep when !AboutDone || !PreferencesDone: return;
+                case FinishStep when !AboutDone || !PreferencesDone || !StudentDone: return;
             }
             if (step == PreferencesStep && Step == AboutStep) acceptedUsername = username.Value;
             if (step == FinishStep) previewName.text = username.Value;   // the child's own name
@@ -319,6 +333,8 @@ namespace SatsangSpark.UI.Screens
             {
                 created = await App.Parent.AddChild(request);
                 dob = null;   // sent; not kept
+                // Step 3's answer for this child only (offline / server error: Try again / Later; the child exists either way).
+                if (created != null) await StudentStatusSaver.Save(App, created.id, student.Answer);
                 if (Handover != null && created != null)
                 {
                     // Into this child; deleted from the device only on success (else retried at the next launch).

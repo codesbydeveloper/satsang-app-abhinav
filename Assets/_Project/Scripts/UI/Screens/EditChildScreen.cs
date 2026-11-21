@@ -27,7 +27,7 @@ namespace SatsangSpark.UI.Screens
         readonly ChoiceGroup contentLanguage = new ChoiceGroup();
         CountryField country;
         Button save;
-        Label saveError;
+        Label saveError, studentChip;
         bool asking;
 
         public EditChildScreen(long profileId) { this.profileId = profileId; }
@@ -78,6 +78,9 @@ namespace SatsangSpark.UI.Screens
             {
                 if (child != null && !IsSubmitting) DeleteChildScreen.Start(App, child);   // unsaved edits are simply not kept
             });
+            // Loyadham Online Classes (21 Nov 2026): this child's status; tap → the question (saved on its own screen).
+            studentChip = Q<Label>("student-chip");
+            OnClick("student-row", OpenStudentStatus);
             KeyboardAvoider.Attach(Q<ScrollView>("scroll"));
             LoadAvatars();
             Run(() => username.Checker.Update(child?.username));   // shows "Current name"
@@ -105,6 +108,29 @@ namespace SatsangSpark.UI.Screens
         }
 
         protected override void OnDestroy() => country?.Dispose();
+
+        protected override void OnShow() => RefreshStudent();   // back from StudentStatusScreen: the new chip
+
+        string StudentStatusNow => StudentStatusSaver.StatusOf(App.Auth.Current, profileId);
+
+        void RefreshStudent()
+        {
+            var status = StudentStatusNow;
+            StudentChip.Apply(studentChip, SetText, status);
+            Q<VisualElement>("student-chevron").style.display = StudentStatus.IsLocked(status) ? DisplayStyle.None : DisplayStyle.Flex;
+        }
+
+        /// <summary>Not answered / change the answer; verified / confirmed: read-only (nothing opens). Unsaved edits stay.</summary>
+        void OpenStudentStatus()
+        {
+            if (child == null || IsSubmitting) return;
+            if (StudentStatus.IsLocked(StudentStatusNow))
+            {
+                App.Shell.Toast(Loc.Get("student.locked_note"));
+                return;
+            }
+            App.Screens.Push(new StudentStatusScreen(profileId, StudentAudience.Child));
+        }
 
         EditChildRequest Changes() => child == null ? null : ChildEdits.Diff(child,
             username.Value, avatars.Selected, path.Selected, language.Selected, country.Value, contentLanguage.Selected);

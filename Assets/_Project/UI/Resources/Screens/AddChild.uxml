@@ -3,7 +3,7 @@
     <Style src="AddChild.uss" />
     <ui:VisualElement class="ambient-background" />
     <ui:ScrollView name="scroll" class="screen__scroll">
-        <!-- Step 1 of 3 "About your child": username (live check) + birthday (neutral wording; never shown again). -->
+        <!-- Step 1 of 4 "About your child": username (live check) + birthday (neutral wording; never shown again). -->
         <ui:VisualElement name="step-1" class="screen__content auth__content">
             <!-- Brand header (navy card, like Login). -->
             <ui:VisualElement class="brand-header brand-fill-navy">
@@ -31,7 +31,7 @@
             <ui:Button name="cancel" text="#common.cancel" class="btn btn--text" />
         </ui:VisualElement>
 
-        <!-- Step 2 of 3 "Preferences": country / region (private; the list opens CountryPickerScreen), the child's
+        <!-- Step 2 of 4 "Preferences": country / region (private; the list opens CountryPickerScreen), the child's
              Content Language (the parent's app stays in its own language) and the path, on one scrollable step. -->
         <ui:VisualElement name="step-2" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
             <ui:VisualElement class="brand-header brand-fill-navy">
@@ -104,11 +104,77 @@
             <ui:Button name="next-2" text="#setup.next" class="btn btn--start btn--arrow" />
         </ui:VisualElement>
 
-        <!-- Step 3 of 3 "Avatar & finish": avatar grid + parental consent → POST /profiles. -->
+        <!-- Step 3 of 4 "Loyadham Online Classes" for this child (client, 21 Nov 2026): the same markup as Sign Up step 4
+             (StudentQuestionView, child wording). Saved for the new child right after POST /profiles. -->
         <ui:VisualElement name="step-3" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
-            <!-- Brand header (navy card, like Login). -->
             <ui:VisualElement class="brand-header brand-fill-navy">
                 <ui:Label name="step-label-3" class="small text-center profile-setup__step" />
+                <ui:Label name="student-title" class="title text-center" />
+                <ui:Label name="student-subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
+            <ui:VisualElement name="student-question" class="student-question no-stagger">
+                <ui:VisualElement class="choice-list">
+                    <ui:Button name="student-yes" class="choice-card choice-card--orange">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label name="student-yes-text" class="choice-card__title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                    <ui:Button name="student-no" class="choice-card choice-card--orange">
+                        <ui:VisualElement class="choice-card__text">
+                            <ui:Label text="#student.no" class="choice-card__title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="choice-card__radio">
+                            <ui:VisualElement class="art art--check choice-card__check" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                </ui:VisualElement>
+                <ui:VisualElement name="student-verify-note" class="card form-card student-question__note" style="display: none;">
+                    <ui:VisualElement class="chip chip--sparks student-question__badge">
+                        <ui:VisualElement class="art art--spark chip__icon" />
+                        <ui:Label name="student-verify-sparks" class="chip__text" />
+                    </ui:VisualElement>
+                    <ui:Label name="student-verify-text" class="body" />
+                </ui:VisualElement>
+                <ui:VisualElement name="student-follow-up" class="student-question__follow-up" style="display: none;">
+                    <ui:VisualElement class="student-question__follow-up-header">
+                        <ui:Label name="student-follow-up-text" class="section-label student-question__follow-up-text" />
+                        <ui:VisualElement class="chip chip--sparks student-question__badge">
+                            <ui:VisualElement class="art art--spark chip__icon" />
+                            <ui:Label name="student-interest-sparks" class="chip__text" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="choice-list">
+                        <ui:Button name="student-interested" class="choice-card choice-card--orange">
+                            <ui:VisualElement class="choice-card__text">
+                                <ui:Label text="#student.interested" class="choice-card__title" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="choice-card__radio">
+                                <ui:VisualElement class="art art--check choice-card__check" />
+                            </ui:VisualElement>
+                        </ui:Button>
+                        <ui:Button name="student-not-now" class="choice-card choice-card--orange">
+                            <ui:VisualElement class="choice-card__text">
+                                <ui:Label text="#student.not_now" class="choice-card__title" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="choice-card__radio">
+                                <ui:VisualElement class="art art--check choice-card__check" />
+                            </ui:VisualElement>
+                        </ui:Button>
+                    </ui:VisualElement>
+                    <ui:Button name="student-form" text="#student.open_form" class="btn btn--secondary student-question__form" style="display: none;" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Button name="next-3" text="#setup.next" class="btn btn--start btn--arrow" />
+        </ui:VisualElement>
+
+        <!-- Step 4 of 4 "Avatar & finish": avatar grid + parental consent → POST /profiles, then the step 3 answer. -->
+        <ui:VisualElement name="step-4" class="screen__content auth__content no-stagger is-hidden" style="display: none;">
+            <!-- Brand header (navy card, like Login). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="step-label-4" class="small text-center profile-setup__step" />
                 <ui:Label text="#add_child.finish_title" class="title text-center" />
             </ui:VisualElement>
             <ui:VisualElement class="profile-setup__preview">
