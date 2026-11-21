@@ -44,8 +44,12 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("if (first) AfterFirstChild(app);", show, "first child: Set Parent PIN as before");
             StringAssert.Contains("app.Screens.PopWithoutAsking(congrats);", show, "later children: where Add child was opened");
             StringAssert.Contains("app.Screens.ResetTo(new ParentHomeScreen())", show, "Add child was the root: Who is playing?");
-            StringAssert.Contains("protected override void OnShow() => Build();", Source("Scripts/UI/Screens/ParentAreaScreen.cs"),
+            // The parent area rebuilds its list every time it is shown (Build() first, unconditionally: the new child is
+            // there at once), then refreshes from the server (21 Nov 2026) and rebuilds again when something changed.
+            var area = Source("Scripts/UI/Screens/ParentAreaScreen.cs");
+            StringAssert.IsMatch(@"protected override void OnShow\(\)\s*\{\s*Build\(\);\s*_ = App\.RefreshProfiles\(\);", area,
                 "the parent area rebuilds its list when shown again: the new child is there");
+            StringAssert.IsMatch(@"!= shown\) Build\(\);", area, "after the refresh: rebuilt when the list changed");
         }
 
         [Test]

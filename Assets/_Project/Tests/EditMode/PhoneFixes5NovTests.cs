@@ -168,7 +168,11 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("result == SaveResult.NoProfile", code);
             StringAssert.Contains("\"content_language.not_saved\"", code);
             StringAssert.Contains("new ContentLanguageScreen(PlayingChild.id)", Source("Scripts/UI/Screens/SettingsScreen.cs"));
-            StringAssert.Contains("protected override void OnShow() => Build();", Source("Scripts/UI/Screens/ParentAreaScreen.cs"), "cards rebuild on show");
+            // Cards rebuild on every show (Build() first, unconditionally: the new content language at once), then the
+            // server refresh (21 Nov 2026) rebuilds them again when a child changed.
+            var area = Source("Scripts/UI/Screens/ParentAreaScreen.cs");
+            StringAssert.IsMatch(@"protected override void OnShow\(\)\s*\{\s*Build\(\);\s*_ = App\.RefreshProfiles\(\);", area, "cards rebuild on show");
+            StringAssert.IsMatch(@"!= shown\) Build\(\);", area, "and again after the refresh when a child changed");
             foreach (var lang in new[] { "en", "gu" }) Assert.IsTrue(LocFile(lang).ContainsKey("content_language.not_saved"), lang);
         }
 
