@@ -141,6 +141,7 @@ namespace SatsangSpark.Core
             Context = new AppServices(api, auth, shell, settings, Boot, storeUrl);
             Context.Explore = new ExploreStore(prefs);   // Explore mode: device only, no personal data
             Context.LoginMemory = loginMemory;
+            Context.StudentCelebration = new StudentCelebration(prefs);   // "seen" flags only (profile id + status)
             settings.LanguageSaved += Context.Explore.SetLanguage;
             SecureStorage.MoveFromPlain(secure, prefs, ActivityTracker.StoreKey);
             Context.Activity = new ActivityTracker(new SecureKeyValueStore(secure), Context.Parent.SendBeats);
@@ -297,7 +298,14 @@ namespace SatsangSpark.Core
 
         void OnApplicationPause(bool paused)
         {
-            if (!paused || Context == null) return;
+            if (Context == null) return;
+            if (!paused)
+            {
+                // Back in the foreground: fresh profile data (an admin may have verified a student meanwhile); the
+                // screens showing it update on AppServices.ProfilesRefreshed.
+                _ = Context.RefreshProfiles();
+                return;
+            }
             Context.Activity?.Pause();   // time in the background does not count
             Context.ParentLock.Lock();    // the parent area locks when the app leaves the screen
         }

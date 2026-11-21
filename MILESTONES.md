@@ -213,6 +213,7 @@
 - [x] Login "Remember me" works across restarts: switch remembered (default on), email pre-filled when on, off → next start opens Login with no session; log out clears tokens (`RememberMe21NovTests`)
 - [x] Loyadham Online Classes: Sign Up step 4 of 5 (Just me), Add child step 3 of 4 (child wording), follow-up only after "No" (+5 Sparks badge, interest form button only with a URL), saved after the profile exists (PUT /profiles/{id}/student-status, retry on errors, 409 → refreshed); status chip + change in Settings (independent) and Edit child, chip on the parent-area child cards; verified / confirmed read-only (`StudentStatus21NovTests`)
 - [ ] Unity Test Runner green; phone test (en + gu) of the new step, the Settings / Edit child rows and Remember me
+- [x] The admin's result shows in the app: profile data refreshed on Home, Who is playing?, Parent area, Settings, Edit child and on resume; "110 Sparks reserved" on Home (sign-up + student), "+5 Sparks reserved" on child cards, chips update, one-time "verified student" / "interest confirmed" card on Home; backend `studentSparksReserved` per profile and in the parent report; row title never cut (`StudentResult21NovTests`)
 - [ ] Gujarati review by the client of the new `student.*` texts (written by us)
 
 ### Features

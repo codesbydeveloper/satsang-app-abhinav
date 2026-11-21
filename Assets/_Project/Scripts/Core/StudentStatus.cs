@@ -64,6 +64,24 @@ namespace SatsangSpark.Core
         }
     }
 
+    /// <summary>
+    /// What the profile lists show (name, avatar, age group, path, languages, student status and Sparks) as one string:
+    /// a refresh rebuilds a list only when this changed (no flicker or second entrance animation for nothing).
+    /// </summary>
+    public static class ProfileListSignature
+    {
+        public static string Of(System.Collections.Generic.IEnumerable<ProfileView> profiles)
+        {
+            var sb = new System.Text.StringBuilder();
+            if (profiles != null)
+                foreach (var p in profiles)
+                    sb.Append(p.id).Append('|').Append(p.username).Append('|').Append(p.avatarId).Append('|').Append(p.ageGroup)
+                      .Append('|').Append(p.mode).Append('|').Append(p.language).Append('|').Append(p.contentLanguage)
+                      .Append('|').Append(StudentStatus.Normalize(p.studentStatus)).Append('|').Append(p.studentSparksReserved).Append(';');
+            return sb.ToString();
+        }
+    }
+
     /// <summary>The Sparks shown on the badges (/meta/config studentSparks; the backend defaults until the config is known).</summary>
     public readonly struct StudentRewards
     {
@@ -164,6 +182,59 @@ namespace SatsangSpark.Core
 
         /// <summary>The same answer as a saved status (nothing to send again).</summary>
         public bool Matches(string status) => IsComplete && ResultStatus == StudentStatus.Normalize(status);
+    }
+
+    /// <summary>
+    /// The Sparks shown as reserved (client, 21 Nov 2026; credited in Milestone 2): Home = the account's pending sign-up
+    /// bonus (only for the account owner, not while a child plays: <see cref="SignupBonus.ShowReservedChip"/>) + the
+    /// profile's own student Sparks (e.g. 100 + 10 = "110 Sparks reserved"); a parent-area child card = that child's
+    /// student Sparks ("+5 Sparks reserved").
+    /// </summary>
+    public static class ReservedSparks
+    {
+        public static int Student(ProfileView profile) => profile == null ? 0 : Math.Max(0, profile.studentSparksReserved);
+
+        public static int Home(SignupBonusView bonus, ProfileView profile)
+        {
+            bool childPlaying = profile != null && profile.isChild;
+            int signup = SignupBonus.ShowReservedChip(bonus, childPlaying) ? bonus.sparks : 0;
+            return signup + Student(profile);
+        }
+    }
+
+    /// <summary>
+    /// The one-time card on Home when the playing profile became Verified student / Interested – confirmed (client,
+    /// 21 Nov 2026): shown until OK, remembered per profile and per status on this device (plain device storage: a
+    /// profile id and a status only, nothing personal). A later different result (e.g. after an admin reset) shows again.
+    /// </summary>
+    public sealed class StudentCelebration
+    {
+        public const string KeyPrefix = "ss_student_celebrated_";
+
+        readonly IKeyValueStore store;
+
+        public StudentCelebration(IKeyValueStore store) { this.store = store; }
+
+        /// <summary>The results worth celebrating: confirmed by Loyadham.</summary>
+        public static bool Celebrates(string status) => StudentStatus.IsLocked(status);
+
+        public static string Key(long profileId) => KeyPrefix + profileId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        public bool ShouldShow(ProfileView profile) =>
+            profile != null && Celebrates(profile.studentStatus) && store?.Get(Key(profile.id)) != StudentStatus.Normalize(profile.studentStatus);
+
+        /// <summary>OK: never shown again for this profile and this result.</summary>
+        public void Dismiss(ProfileView profile)
+        {
+            if (profile != null) store?.Set(Key(profile.id), StudentStatus.Normalize(profile.studentStatus));
+        }
+
+        public static string TitleKey(string status) =>
+            StudentStatus.Normalize(status) == StudentStatus.Verified ? "student.celebrate_verified" : "student.celebrate_interest";
+
+        /// <summary>The Sparks on the card: the reward of this result (config amounts).</summary>
+        public static int SparksFor(string status, StudentRewards rewards) =>
+            StudentStatus.Normalize(status) == StudentStatus.Verified ? rewards.Verified : rewards.InterestConfirmed;
     }
 
     /// <summary>The question's texts for the user or for a child (Loc keys; en + gu).</summary>

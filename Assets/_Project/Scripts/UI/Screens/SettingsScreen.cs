@@ -104,6 +104,7 @@ namespace SatsangSpark.UI.Screens
             Loc.LanguageChanged += Refresh;
             App.Settings.ModeChanged += Refresh;
             App.Settings.ContentLanguageChanged += Refresh;
+            App.ProfilesRefreshed += OnProfilesRefreshed;
         }
 
         protected override void OnDestroy()
@@ -111,12 +112,19 @@ namespace SatsangSpark.UI.Screens
             Loc.LanguageChanged -= Refresh;
             App.Settings.ModeChanged -= Refresh;
             App.Settings.ContentLanguageChanged -= Refresh;
+            App.ProfilesRefreshed -= OnProfilesRefreshed;
         }
 
         protected override void OnShow()
         {
             Refresh();
             RefreshReferral();
+            _ = App.RefreshProfiles();   // the student status may have been confirmed meanwhile (21 Nov 2026)
+        }
+
+        void OnProfilesRefreshed()
+        {
+            if (!IsDestroyed && Root?.panel != null) Refresh();
         }
 
         /// <summary>"Enter referral code" only while the account may still apply one (GET /me/referral; hidden offline).</summary>

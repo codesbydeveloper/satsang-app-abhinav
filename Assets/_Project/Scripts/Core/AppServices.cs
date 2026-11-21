@@ -119,6 +119,51 @@ namespace SatsangSpark.Core
         /// <summary>Login "Remember me": the switch, the remembered email and "open Login at the next start".</summary>
         public LoginMemory LoginMemory { get; internal set; }
 
+        /// <summary>The one-time "verified student / interest confirmed" card on Home (per profile, this device).</summary>
+        public StudentCelebration StudentCelebration { get; internal set; }
+
+        // ---- Fresh profile data (client, 21 Nov 2026: an admin's student result must never look stale) ----
+
+        /// <summary>Raised after GET /me refreshed the cached profiles (student status, reserved Sparks …).</summary>
+        public event Action ProfilesRefreshed;
+
+        /// <summary>The last GET /me answer (account incl. the sign-up bonus); null until the first refresh.</summary>
+        public MeResponse LastMe { get; private set; }
+
+        System.Threading.Tasks.Task<MeResponse> refreshing;
+
+        /// <summary>
+        /// GET /me → the cached profiles take the server's values, then <see cref="ProfilesRefreshed"/>. Called when Home,
+        /// Who is playing?, the parent area, Settings and Edit child are shown, and when the app returns to the foreground.
+        /// Calls made while one runs share it. Offline / errors: null, the cached values stay (nothing is thrown).
+        /// </summary>
+        public System.Threading.Tasks.Task<MeResponse> RefreshProfiles()
+        {
+            if (Auth?.Current == null) return System.Threading.Tasks.Task.FromResult<MeResponse>(null);
+            if (refreshing != null) return refreshing;
+            var run = DoRefreshProfiles();
+            if (!run.IsCompleted) refreshing = run;   // a run that finished at once is never kept as "running"
+            return run;
+        }
+
+        async System.Threading.Tasks.Task<MeResponse> DoRefreshProfiles()
+        {
+            try
+            {
+                var me = await Auth.RefreshProfiles();
+                LastMe = me ?? LastMe;
+                ProfilesRefreshed?.Invoke();
+                return me;
+            }
+            catch (ApiException) { return null; }   // offline / expired: the cached values stay
+            catch (Exception e)
+            {
+                UnityEngine.Debug.LogException(e);
+                return null;
+            }
+            finally { refreshing = null; }
+        }
+
         public AppServices(ApiClient api, AuthService auth, AppShell shell, UserSettings settings, Action restart, string storeUrl)
         {
             Api = api;
@@ -143,6 +188,7 @@ namespace SatsangSpark.Core
             auth.SessionForgotten += () =>
             {
                 LoginMemory?.SignedOut();   // log out: the next start opens Welcome (tokens are cleared by ForgetSession)
+                LastMe = null;              // the old account's GET /me never shows for the next one
                 PendingUsername = null;   // log out / deleted: a sign-up's username never moves to another account
                 Activity?.Clear();   // log out / deleted: no queued daily time stays behind
                 PendingExploreHandover = null;   // a kept Explore record stays (import retried at the next sign-in)

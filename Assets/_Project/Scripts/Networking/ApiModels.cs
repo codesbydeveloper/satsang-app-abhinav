@@ -72,6 +72,9 @@ namespace SatsangSpark.Networking
         // Loyadham Online Classes (21 Nov 2026): not_asked | pending_verification | verified | interested |
         // interest_confirmed | not_enrolled (StudentStatus). Older servers: null (= not asked).
         public string studentStatus;
+        // Sparks this profile received for its student status (verified 10 / interest confirmed 5), reserved until the
+        // Milestone 2 Sparks ledger credits them (backend 21 Nov 2026). Older servers: 0.
+        public int studentSparksReserved;
         // The server also sends "dob" to the owning account. It is deliberately not read: the app never keeps, shows
         // or logs a date of birth (the age group comes from the server).
     }

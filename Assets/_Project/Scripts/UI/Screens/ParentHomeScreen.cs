@@ -50,9 +50,25 @@ namespace SatsangSpark.UI.Screens
             OnClick("set-pin", SetPin);
             parentArea = OnClick("parent-area", OpenParentArea);
             OnClick("logout", LogOut);   // asks for the PIN while a child profile is active (LogOutRules)
+            App.ProfilesRefreshed += OnProfilesRefreshed;
         }
 
-        protected override void OnShow() => Refresh();
+        protected override void OnDestroy() => App.ProfilesRefreshed -= OnProfilesRefreshed;
+
+        string shown;   // ProfileListSignature of the cards on screen
+
+        protected override void OnShow()
+        {
+            Refresh();
+            _ = App.RefreshProfiles();   // fresh profile data from the server (21 Nov 2026)
+        }
+
+        /// <summary>After GET /me: rebuilt only when a card would look different.</summary>
+        void OnProfilesRefreshed()
+        {
+            if (IsDestroyed || Root?.panel == null) return;
+            if (ProfileListSignature.Of(ParentService.Children(App.Auth.Current)) != shown) Refresh();
+        }
 
         long? Active => App.Auth.Current?.activeProfileId;
 
@@ -73,6 +89,7 @@ namespace SatsangSpark.UI.Screens
                 ParentHomeState.NeedsPin => "parent_home.needs_pin_subtitle",
                 _ => "parent_home.who_subtitle",
             });
+            shown = ProfileListSignature.Of(children);
             BuildCards(choose ? children : new List<ProfileView>());
         }
 

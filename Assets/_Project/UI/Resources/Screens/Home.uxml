@@ -21,10 +21,23 @@
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:Label name="parent-mode" text="#home.parent_mode" class="body text-secondary home__line" />
-            <!-- "100 Sparks reserved" (GET /me signupBonus, pending until Sparks launch in Milestone 2). Hidden until known. -->
+            <!-- "110 Sparks reserved": the pending sign-up bonus (GET /me signupBonus; not while a child plays) + this
+                 profile's student Sparks (studentSparksReserved). Credited in Milestone 2. Hidden when 0. -->
             <ui:VisualElement name="sparks-reserved" class="chip chip--sparks home__sparks">
                 <ui:VisualElement class="art art--spark chip__icon" />
                 <ui:Label name="sparks-reserved-text" class="chip__text" />
+            </ui:VisualElement>
+
+            <!-- One-time card (client, 21 Nov 2026): the playing profile became Verified student / Interested – confirmed.
+                 OK hides it for good on this device (StudentCelebration, per profile and result). -->
+            <ui:VisualElement name="student-celebration" class="card home__celebration" style="display: none;">
+                <ui:VisualElement class="art art--logo home__celebration-art" />
+                <ui:Label name="student-celebration-title" class="heading text-center home__celebration-title" />
+                <ui:VisualElement class="chip chip--sparks home__celebration-sparks">
+                    <ui:VisualElement class="art art--spark chip__icon" />
+                    <ui:Label name="student-celebration-sparks" class="chip__text" />
+                </ui:VisualElement>
+                <ui:Button name="student-celebration-ok" text="#common.ok" class="btn" />
             </ui:VisualElement>
 
             <ui:VisualElement class="card home__card">

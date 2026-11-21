@@ -784,5 +784,8 @@
   "student.save_failed_title": "Couldn't save your answer",
   "student.save_failed_offline": "No internet connection. Your answer is kept - try again when you're online.",
   "student.save_failed_server": "Something went wrong on our side. Your answer is kept - please try again.",
-  "student.later": "Later"
+  "student.later": "Later",
+  "student.celebrate_verified": "You're a verified Loyadham student!",
+  "student.celebrate_interest": "Your interest in Loyadham Online Classes is confirmed!",
+  "student.sparks_reserved_plus": "+{0} Sparks reserved"
 }

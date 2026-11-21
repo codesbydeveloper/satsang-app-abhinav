@@ -2702,9 +2702,17 @@
     color: var(--color-success);
 }
 
-.settings-row > .chip.student-chip {
-    align-self: center;
-    margin-left: var(--space-s);
+/* Settings / Edit child row "Loyadham Online Classes" (21 Nov 2026): the title may wrap to 2 lines in English and
+   Gujarati (never "Loyadham Online…"), the status chip sits on its own line below it, the chevron stays at the right. */
+.settings-row__text > .settings-row__title.student-row__title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.settings-row__text > .chip.student-chip {
+    align-self: flex-start;
+    margin-top: var(--space-xs);
 }
 
 .student-status__row {

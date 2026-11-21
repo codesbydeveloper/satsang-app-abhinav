@@ -64,3 +64,26 @@
     align-self: center;
     margin-top: var(--space-s);
 }
+
+/* One-time "verified student / interest confirmed" card (client, 21 Nov 2026): the logo, the title, the reserved
+   Sparks and OK (full width, like every filled button). */
+.home__celebration {
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.home__celebration-art {
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--space-s);
+}
+
+.home__celebration-title {
+    white-space: normal;
+    margin-bottom: var(--space-s);
+}
+
+.chip.home__celebration-sparks {
+    align-self: center;
+    margin-bottom: var(--space-m);
+}

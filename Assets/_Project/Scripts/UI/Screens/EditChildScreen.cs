@@ -81,6 +81,7 @@ namespace SatsangSpark.UI.Screens
             // Loyadham Online Classes (21 Nov 2026): this child's status; tap → the question (saved on its own screen).
             studentChip = Q<Label>("student-chip");
             OnClick("student-row", OpenStudentStatus);
+            App.ProfilesRefreshed += OnProfilesRefreshed;
             KeyboardAvoider.Attach(Q<ScrollView>("scroll"));
             LoadAvatars();
             Run(() => username.Checker.Update(child?.username));   // shows "Current name"
@@ -107,9 +108,22 @@ namespace SatsangSpark.UI.Screens
             }
         }
 
-        protected override void OnDestroy() => country?.Dispose();
+        protected override void OnDestroy()
+        {
+            country?.Dispose();
+            App.ProfilesRefreshed -= OnProfilesRefreshed;
+        }
 
-        protected override void OnShow() => RefreshStudent();   // back from StudentStatusScreen: the new chip
+        protected override void OnShow()
+        {
+            RefreshStudent();               // the cached status at once (also back from StudentStatusScreen)
+            _ = App.RefreshProfiles();      // then the server's: an admin may have verified the child meanwhile
+        }
+
+        void OnProfilesRefreshed()
+        {
+            if (!IsDestroyed && Root?.panel != null) RefreshStudent();
+        }
 
         string StudentStatusNow => StudentStatusSaver.StatusOf(App.Auth.Current, profileId);
 

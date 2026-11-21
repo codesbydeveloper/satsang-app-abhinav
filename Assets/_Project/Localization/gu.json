@@ -784,5 +784,8 @@
   "student.save_failed_title": "તમારો જવાબ સાચવી શકાયો નહીં",
   "student.save_failed_offline": "ઇન્ટરનેટ કનેક્શન નથી. તમારો જવાબ સચવાયેલો છે - ઓનલાઇન થાઓ ત્યારે ફરી પ્રયાસ કરો.",
   "student.save_failed_server": "અમારી બાજુએ કંઈક ખોટું થયું. તમારો જવાબ સચવાયેલો છે - કૃપા કરીને ફરી પ્રયાસ કરો.",
-  "student.later": "પછી"
+  "student.later": "પછી",
+  "student.celebrate_verified": "તમે લોયાધામના ચકાસાયેલ વિદ્યાર્થી છો!",
+  "student.celebrate_interest": "લોયાધામ ઓનલાઇન ક્લાસમાં તમારા રસની પુષ્ટિ થઈ ગઈ છે!",
+  "student.sparks_reserved_plus": "+{0} સ્પાર્ક્સ અનામત"
 }

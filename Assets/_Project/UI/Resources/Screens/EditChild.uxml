@@ -108,9 +108,12 @@
                  at once, separately from "Save changes"); verified / confirmed: read-only. -->
             <ui:Label text="#student.row_title" class="heading edit-child__group" />
             <ui:VisualElement class="card settings-group">
-                <ui:Button name="student-row" class="settings-row settings-row--last">
-                    <ui:Label text="#student.current_status" class="settings-row__title" />
-                    <ui:Label name="student-chip" class="chip" />
+                <!-- The title wraps (never cut), the status chip on its own line below it. -->
+                <ui:Button name="student-row" class="settings-row settings-row--last student-row">
+                    <ui:VisualElement class="settings-row__text">
+                        <ui:Label text="#student.current_status" class="settings-row__title student-row__title" />
+                        <ui:Label name="student-chip" class="chip" />
+                    </ui:VisualElement>
                     <ui:VisualElement name="student-chevron" class="settings-row__chevron" />
                 </ui:Button>
             </ui:VisualElement>

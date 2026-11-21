@@ -29,9 +29,25 @@ namespace SatsangSpark.UI.Screens
             OnClick("settings", () => SettingsScreen.Open(App));
             OnClick("who", Leave);
             OnClick("logout", LogOut);
+            App.ProfilesRefreshed += OnProfilesRefreshed;
         }
 
-        protected override void OnShow() => Build();
+        protected override void OnDestroy() => App.ProfilesRefreshed -= OnProfilesRefreshed;
+
+        string shown;   // ProfileListSignature of the cards on screen
+
+        protected override void OnShow()
+        {
+            Build();
+            _ = App.RefreshProfiles();   // an admin may have verified a child meanwhile (21 Nov 2026)
+        }
+
+        /// <summary>After GET /me: the cards are rebuilt only when one would look different (status chip, Sparks …).</summary>
+        void OnProfilesRefreshed()
+        {
+            if (IsDestroyed || Root?.panel == null) return;
+            if (ProfileListSignature.Of(ParentService.Children(App.Auth.Current)) != shown) Build();
+        }
 
         /// <summary>Back: lock and return to "Who is playing?" (the lock guard in AppBootstrap opens it).</summary>
         public override bool OnBack()
@@ -49,7 +65,9 @@ namespace SatsangSpark.UI.Screens
         void Build()
         {
             list.Clear();
-            foreach (var child in ParentService.Children(App.Auth.Current)) list.Add(ChildCard(child));
+            var children = ParentService.Children(App.Auth.Current);
+            shown = ProfileListSignature.Of(children);
+            foreach (var child in children) list.Add(ChildCard(child));
         }
 
         public static string LanguageNameKey(string language) => language == Loc.Gujarati ? "language.name_gu" : "language.name_en";
@@ -60,6 +78,25 @@ namespace SatsangSpark.UI.Screens
             chip.AddToClassList("chip");
             chip.AddToClassList("chip--mode");
             SetText(chip, key, Loc.Get(LanguageNameKey(language)));
+            return chip;
+        }
+
+        /// <summary>"+5 Sparks reserved" with the Spark icon (Theme.uss .chip--sparks); the art slot is filled here (made in C#).</summary>
+        VisualElement SparksChip(int sparks)
+        {
+            var chip = new VisualElement { pickingMode = PickingMode.Ignore };
+            chip.AddToClassList("chip");
+            chip.AddToClassList("chip--sparks");
+            var icon = new VisualElement();
+            icon.AddToClassList("art");
+            icon.AddToClassList("art--spark");
+            icon.AddToClassList("chip__icon");
+            var text = new Label();
+            text.AddToClassList("chip__text");
+            SetText(text, "student.sparks_reserved_plus", sparks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            chip.Add(icon);
+            chip.Add(text);
+            Decorations.Apply(chip);   // the Spark picture in the .art slot
             return chip;
         }
 
@@ -95,6 +132,8 @@ namespace SatsangSpark.UI.Screens
             if (Loc.HasLanguage(child.language)) badges.Add(LanguageChip("parent_area.app_chip", child.language));
             badges.Add(LanguageChip("parent_area.content_chip", UserSettings.ContentLanguageOf(child)));
             badges.Add(StudentChip.Create(SetText, child.studentStatus));   // Loyadham Online Classes (21 Nov 2026)
+            int sparks = ReservedSparks.Student(child);
+            if (sparks > 0) badges.Add(SparksChip(sparks));   // "+10 Sparks reserved" for this child (credited in M2)
             text.Add(name);
             text.Add(badges);
             header.Add(avatar);

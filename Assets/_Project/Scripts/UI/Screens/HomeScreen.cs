@@ -16,11 +16,12 @@ namespace SatsangSpark.UI.Screens
         VisualElement profileCard;
         AvatarImage avatar;
         AgeGroupBadge ageBadge;
-        Label username, modePill, parentMode, sparksText;
-        VisualElement sparksChip;
-        SatsangSpark.Networking.SignupBonusView bonus;   // GET /me, once per Home; null until known (offline: hidden)
-        bool bonusLoading;
+        Label username, modePill, parentMode, sparksText, celebrationTitle, celebrationSparks;
+        VisualElement sparksChip, celebration;
         Button switchButton;
+
+        /// <summary>The account's sign-up bonus from the last GET /me (null until known: offline, only student Sparks count).</summary>
+        SatsangSpark.Networking.SignupBonusView Bonus => App.LastMe?.account?.signupBonus;
 
         protected override string UxmlPath => "Screens/Home";
 
@@ -37,6 +38,10 @@ namespace SatsangSpark.UI.Screens
             sparksChip = Q<VisualElement>("sparks-reserved");
             sparksText = Q<Label>("sparks-reserved-text");
             sparksChip.style.display = DisplayStyle.None;
+            celebration = Q<VisualElement>("student-celebration");
+            celebrationTitle = Q<Label>("student-celebration-title");
+            celebrationSparks = Q<Label>("student-celebration-sparks");
+            OnClick("student-celebration-ok", DismissCelebration);
             avatar = new AvatarImage();
             Q<VisualElement>("avatar-slot").Add(avatar);
             ageBadge = new AgeGroupBadge();
@@ -48,29 +53,25 @@ namespace SatsangSpark.UI.Screens
 
             Loc.LanguageChanged += Refresh;          // the mode name is an argument: re-translate it
             App.Settings.ModeChanged += Refresh;
+            App.ProfilesRefreshed += OnProfilesRefreshed;   // also after the app returns to the foreground
         }
 
         protected override void OnDestroy()
         {
             Loc.LanguageChanged -= Refresh;
             App.Settings.ModeChanged -= Refresh;
+            App.ProfilesRefreshed -= OnProfilesRefreshed;
         }
 
         protected override void OnShow()
         {
-            Refresh();
-            LoadBonus();
+            Refresh();                      // the cached values at once
+            _ = App.RefreshProfiles();      // then the server's (student status, reserved Sparks, sign-up bonus)
         }
 
-        /// <summary>The reserved sign-up bonus from GET /me (once; a failure, e.g. offline, just keeps the chip hidden).</summary>
-        async void LoadBonus()
+        void OnProfilesRefreshed()
         {
-            if (bonus != null || bonusLoading) return;
-            bonusLoading = true;
-            try { bonus = (await App.Auth.GetMe())?.account?.signupBonus; }
-            catch (System.Exception) { bonus = null; }
-            finally { bonusLoading = false; }
-            if (Root?.panel != null) Refresh();
+            if (!IsDestroyed && Root?.panel != null) Refresh();
         }
 
         void Refresh()
@@ -81,9 +82,11 @@ namespace SatsangSpark.UI.Screens
             profileCard.style.display = hasProfile ? DisplayStyle.Flex : DisplayStyle.None;
             parentMode.style.display = hasProfile ? DisplayStyle.None : DisplayStyle.Flex;
             switchButton.style.display = buttons.Switch ? DisplayStyle.Flex : DisplayStyle.None;
-            bool showBonus = SignupBonus.ShowReservedChip(bonus, profile != null && profile.isChild);
-            sparksChip.style.display = showBonus ? DisplayStyle.Flex : DisplayStyle.None;
-            if (showBonus) SetText(sparksText, "home.sparks_reserved", bonus.sparks.ToString());
+            // Sign-up bonus (account owner) + this profile's student Sparks: "110 Sparks reserved" (client, 21 Nov 2026).
+            int reserved = ReservedSparks.Home(Bonus, profile);
+            sparksChip.style.display = reserved > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (reserved > 0) SetText(sparksText, "home.sparks_reserved", reserved.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            ShowCelebration(profile);
             if (!hasProfile) return;
 
             username.text = profile.username;   // the user's own text, not a translation
@@ -95,6 +98,28 @@ namespace SatsangSpark.UI.Screens
         }
 
         internal static string ModeNameKey(string mode) => mode == UserSettings.Satsang ? "mode.satsang" : "mode.sanatan";
+
+        /// <summary>
+        /// The one-time card when the playing profile became Verified student / Interested – confirmed: "You're a
+        /// verified Loyadham student!" + "+10 Sparks reserved", until OK (remembered per profile and result).
+        /// </summary>
+        void ShowCelebration(SatsangSpark.Networking.ProfileView profile)
+        {
+            bool show = App.StudentCelebration != null && App.StudentCelebration.ShouldShow(profile);
+            bool wasShown = celebration.style.display == DisplayStyle.Flex;
+            celebration.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!show) return;
+            SetText(celebrationTitle, StudentCelebration.TitleKey(profile.studentStatus));
+            int sparks = StudentCelebration.SparksFor(profile.studentStatus, StudentRewards.From(App.Config));
+            SetText(celebrationSparks, "student.sparks_reserved_plus", sparks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (!wasShown) Motion.Celebrate(celebration);   // glow + petals once, when it appears
+        }
+
+        void DismissCelebration()
+        {
+            App.StudentCelebration?.Dismiss(App.Settings.ActiveProfile);
+            celebration.style.display = DisplayStyle.None;
+        }
 
     }
 }
