@@ -55,8 +55,12 @@ namespace SatsangSpark.Tests
             foreach (var gone in new[] { "DoneStep", "ShowDone", "done-slot", "done-title", "done-badge-slot", "done-button" })
                 StringAssert.DoesNotContain(gone, code);
             var uxml = Source("UI/Resources/Screens/AddChild.uxml");
-            StringAssert.DoesNotContain("step-4", uxml);
+            // The old Welcome card is gone (its elements and texts). "step-4" is the real Avatar & finish step since
+            // 21 Nov 2026 (Loyadham Online Classes became step 3), so the step number itself is not checked.
+            foreach (var gone in new[] { "done-slot", "done-title", "done-badge-slot", "done-button", "add-child__badge" })
+                StringAssert.DoesNotContain(gone, uxml);
             StringAssert.DoesNotContain("add_child.done", uxml);
+            StringAssert.DoesNotContain("name=\"step-5\"", uxml, "no step after Avatar & finish: every child ends on Congratulations");
             StringAssert.DoesNotContain("add-child__badge", Source("UI/Resources/Screens/AddChild.uss"));
             foreach (var lang in new[] { "en", "gu" })
             {

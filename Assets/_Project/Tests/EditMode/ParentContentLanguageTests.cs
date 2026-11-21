@@ -85,9 +85,13 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("bool PreferencesDone => Countries.IsValid(country.Value) && childLanguage != null && path.Selected != null;", code);
             StringAssert.Contains("next1.SetEnabled(AboutDone)", code);
             StringAssert.Contains("next2.SetEnabled(PreferencesDone)", code);
-            StringAssert.Contains("create.SetEnabled(AboutDone && PreferencesDone && avatars.Selected.HasValue && consent.Value)", code, "consent is required");
+            // 21 Nov 2026: step 3 (Loyadham Online Classes) needs a complete answer too; consent is still required.
+            StringAssert.Contains("bool StudentDone => student != null && student.Answer.IsComplete;", code);
+            StringAssert.Contains("next3?.SetEnabled(StudentDone)", code);
+            StringAssert.Contains("create.SetEnabled(AboutDone && PreferencesDone && StudentDone && avatars.Selected.HasValue && consent.Value)", code, "consent is required");
+            StringAssert.Contains("case StudentStep when !AboutDone || !PreferencesDone: return;", code);
             StringAssert.Contains("case PreferencesStep when AgeGate.AgeOn(dob.Value, AgeGate.Today()) > 18:", code, "over 18: stays on step 1");
-            StringAssert.Contains("case FinishStep when !AboutDone || !PreferencesDone: return;", code);
+            StringAssert.Contains("case FinishStep when !AboutDone || !PreferencesDone || !StudentDone: return;", code);
             StringAssert.Contains("case \"CHILD_TOO_OLD\":\n                    ShowStep(AboutStep);", code.Replace("\r\n", "\n"), "the server's refusal goes back to the birthday");
             StringAssert.Contains("if (Step > AboutStep) { ShowStep(Step - 1); return true; }", code, "Back: the previous step");
             StringAssert.Contains("SoftKeyboard.Dismiss(Root);", code.Substring(code.IndexOf("void ShowStep(")), "the keyboard closes between steps");
@@ -127,11 +131,13 @@ namespace SatsangSpark.Tests
         {
             var uxml = Source("UI/Resources/Screens/EditChild.uxml");
             var order = new[] { "#add_child.about_title", "name=\"username\"", "#add_child.rule_no_real_name", "#add_child.preferences_title",
-                    "name=\"country-field\"", "name=\"choice-en\"", "name=\"content-en\"", "name=\"choice-sanatan\"", "#edit_child.avatar", "name=\"avatar-grid\"", "name=\"delete-profile\"" }
+                    "name=\"country-field\"", "name=\"choice-en\"", "name=\"content-en\"", "name=\"choice-sanatan\"",
+                    "#student.row_title", "name=\"student-row\"", "#edit_child.avatar", "name=\"avatar-grid\"", "name=\"delete-profile\"" }
                 .Select(s => uxml.IndexOf(s)).ToArray();
             Assert.IsTrue(order.All(p => p >= 0), string.Join(",", order));
-            CollectionAssert.IsOrdered(order, "About your child → Preferences (country, app + content language, path) → Avatar → Delete");
-            Assert.AreEqual(3, Regex.Matches(uxml, "class=\"heading edit-child__group\"").Count);
+            CollectionAssert.IsOrdered(order, "About your child → Preferences (country, app + content language, path) → Loyadham Online Classes → Avatar → Delete");
+            // The same 4 groups as Add child's 4 steps (21 Nov 2026): About, Preferences, Loyadham Online Classes, Avatar.
+            Assert.AreEqual(4, Regex.Matches(uxml, "class=\"heading edit-child__group\"").Count);
             StringAssert.Contains(".edit-child__group", Source("UI/Resources/Screens/ProfileSetup.uss"));
             StringAssert.DoesNotContain("name=\"birthday", uxml, "the birthday is never shown or edited");
             StringAssert.DoesNotContain("#birthday.", uxml);
