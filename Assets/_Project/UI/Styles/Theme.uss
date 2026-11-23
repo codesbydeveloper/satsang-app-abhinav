@@ -69,6 +69,7 @@
     /* ---- Type (Noto Sans + Noto Sans Gujarati; bold for titles and buttons) ---- */
     --font-title: 32px;
     --font-heading: 24px;
+    --font-subheading: 17px;           /* a second question inside a step (student follow-up) */
     --font-body: 18px;
     --font-small: 14px;
 
@@ -2664,13 +2665,18 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    margin-top: var(--space-l);
 }
 
-.student-question__follow-up-text {
+/* A clear sub-heading (17, bold, navy), so it reads as the second question; two classes beat .screen--light .section-label. */
+.section-label.student-question__follow-up-text {
     flex-grow: 1;
     flex-shrink: 1;
     white-space: normal;
-    margin-right: var(--space-s);
+    font-size: var(--font-subheading);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-navy);
+    margin: 0 var(--space-s) var(--space-s) 0;
 }
 
 .student-question__form {
