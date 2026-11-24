@@ -204,36 +204,40 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("Yes, I'm a current student", en["student.self.yes"]);
             Assert.AreEqual("Yes, my child is a current student", en["student.child.yes"]);
             Assert.AreEqual("No", en["student.no"]);
-            Assert.AreEqual("An admin will verify you. Once verified you'll get +{0} Sparks.", en["student.self.verify_note"]);
+            Assert.AreEqual("+{0} Sparks once verified.", en["student.self.verify_note"]);   // client, 24 Nov 2026
             Assert.AreEqual("Interested in joining our online Satsang classes?", en["student.self.follow_up"]);
             Assert.AreEqual("Would you be interested in enrolling your child in our online Satsang classes?", en["student.child.follow_up"]);
             Assert.AreEqual("Yes, I'm interested", en["student.interested"]);
             Assert.AreEqual("Not right now", en["student.not_now"]);
         }
 
-        /// <summary>Client, 23 Nov 2026: "Loyadham Online Satsang Classes" everywhere (en), "લોયધામ ઓનલાઇન સત્સંગ વર્ગો" (gu,
-        /// needs the client's review); the old "Loyadham Online Classes" is gone.</summary>
+        /// <summary>Client, 23 Nov 2026: "Loyadham Online Satsang Classes" everywhere (en). Gujarati (client review, 24 Nov 2026):
+        /// "લોયાધામ ઓનલાઇન સત્સંગ સભા" (always "લોયાધામ"); no "ઓનલાઇન ક્લાસ" / "ઓનલાઇન સત્સંગ વર્ગો" is left.</summary>
         [Test]
         public void Name_IsLoyadhamOnlineSatsangClasses_EnAndGu()
         {
             var en = LocFile("en");
             var gu = LocFile("gu");
             Assert.AreEqual("Loyadham Online Satsang Classes", en["student.row_title"]);
-            Assert.AreEqual("લોયધામ ઓનલાઇન સત્સંગ વર્ગો", gu["student.row_title"]);
+            Assert.AreEqual("લોયાધામ ઓનલાઇન સત્સંગ સભા", gu["student.row_title"]);
             foreach (var key in new[] { "student.self.title", "student.child.title", "student.celebrate_interest" })
             {
                 StringAssert.Contains("Loyadham Online Satsang Classes", en[key], key);
-                StringAssert.Contains("લોયધામ ઓનલાઇન સત્સંગ વર્ગો", gu[key], "gu: " + key);
+                StringAssert.Contains("લોયાધામ ઓનલાઇન સત્સંગ સભા", gu[key], "gu: " + key);
             }
             foreach (var key in new[] { "student.self.follow_up", "student.child.follow_up" })
             {
                 StringAssert.Contains("online Satsang classes", en[key], key);
-                StringAssert.Contains("ઓનલાઇન સત્સંગ વર્ગો", gu[key], "gu: " + key);
+                StringAssert.Contains("ઓનલાઇન સત્સંગ સભા", gu[key], "gu: " + key);
             }
             foreach (var pair in en)
                 StringAssert.DoesNotContain("Online Classes", pair.Value, pair.Key);
             foreach (var pair in gu)
+            {
                 StringAssert.DoesNotContain("ઓનલાઇન ક્લાસ", pair.Value, pair.Key);
+                StringAssert.DoesNotContain("સત્સંગ વર્ગો", pair.Value, pair.Key);
+                StringAssert.DoesNotContain("લોયધામ", pair.Value, pair.Key);
+            }
         }
 
         [Test]

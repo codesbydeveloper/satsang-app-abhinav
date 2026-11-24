@@ -16,7 +16,7 @@ namespace SatsangSpark.UI
     /// <item>student-title (header), student-subtitle;</item>
     /// <item>student-yes / student-no option cards (<c>choice-card choice-card--orange</c>: orange border, glow and tick
     ///   like the path cards); student-yes-text;</item>
-    /// <item>student-verify-note (after Yes): "An admin will verify you…", badge student-verify-sparks;</item>
+    /// <item>student-verify-note (after Yes): "+10 Sparks once verified.", badge student-verify-sparks;</item>
     /// <item>student-follow-up (after No only): student-follow-up-text, badge student-interest-sparks,
     ///   student-interested / student-not-now cards, student-form (only after "Yes, I'm interested" and only when the
     ///   config has a form address; opens it in the browser).</item>

@@ -209,7 +209,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("{0}", gu["congrats.title"]);
             Assert.AreEqual("Your profile is ready. Let's begin your journey.", en["congrats.subtitle"]);
             Assert.AreEqual("Let's start", en["congrats.start"]);
-            Assert.AreEqual("Use 3 to 20 letters or numbers. You can also use _ or . — no spaces.", en["username.hint"]);
+            Assert.AreEqual("Use 3 to 20 letters or numbers. You can also use \"_\" or \".\" — no spaces.", en["username.hint"]);   // client, 24 Nov 2026
             StringAssert.Contains("3", gu["username.hint"]);
             StringAssert.Contains("20", gu["username.hint"]);
 

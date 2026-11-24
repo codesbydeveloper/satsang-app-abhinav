@@ -138,7 +138,7 @@ namespace SatsangSpark.Core
         /// <summary>The follow-up shows only after "No".</summary>
         public bool ShowsFollowUp => Enrolled == false;
 
-        /// <summary>The note "An admin will verify you…" shows only after "Yes".</summary>
+        /// <summary>The note "+10 Sparks once verified." shows only after "Yes".</summary>
         public bool ShowsVerifyNote => Enrolled == true;
 
         /// <summary>The interest form button: after "No" + "Yes, I'm interested", and only when there is a form address.</summary>

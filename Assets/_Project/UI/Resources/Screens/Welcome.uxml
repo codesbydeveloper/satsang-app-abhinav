@@ -18,11 +18,14 @@
             </ui:VisualElement>
 
             <ui:VisualElement class="welcome__heading">
-                <ui:Label text="#welcome.welcome_to" class="heading text-center welcome__welcome-to" />
+                <!-- "Welcome to" above the brand (en); Gujarati "સત્સંગ સ્પાર્કમાં / આપણું સ્વાગત છે" below it
+                     (client, 24 Nov 2026). WelcomeScreen.ApplyTitleOrder shows one of the two lines. -->
+                <ui:Label name="welcome-to-before" text="#welcome.welcome_to" class="heading text-center welcome__welcome-to" />
                 <ui:VisualElement class="brand-title">
                     <ui:Label text="#brand.word_satsang" class="brand-title__word" />
-                    <ui:Label text="#brand.word_spark" class="brand-title__word brand-title__word--accent" />
+                    <ui:Label text="#welcome.brand_spark" class="brand-title__word brand-title__word--accent" />
                 </ui:VisualElement>
+                <ui:Label name="welcome-to-after" text="#welcome.welcome_to" class="heading text-center welcome__welcome-to welcome__welcome-to--after" style="display: none;" />
                 <ui:Label text="#welcome.subtitle" class="body text-center text-secondary welcome__subtitle" />
             </ui:VisualElement>
 

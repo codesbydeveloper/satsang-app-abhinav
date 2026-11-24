@@ -19,3 +19,7 @@
 .welcome__subtitle {
     margin-top: var(--space-s);
 }
+
+.welcome__welcome-to--after {
+    margin-top: 0;
+}

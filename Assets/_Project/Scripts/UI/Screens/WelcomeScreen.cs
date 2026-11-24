@@ -69,6 +69,17 @@ namespace SatsangSpark.UI.Screens
         {
             langEn.EnableInClassList(SelectedClass, Loc.Language == Loc.English);
             langGu.EnableInClassList(SelectedClass, Loc.Language == Loc.Gujarati);
+            ApplyTitleOrder();
+        }
+
+        /// <summary>English "Welcome to / Satsang Spark"; Gujarati "સત્સંગ સ્પાર્કમાં / આપણું સ્વાગત છે" (client, 24 Nov 2026).</summary>
+        public static bool BrandFirst(string language) => language == Loc.Gujarati;
+
+        void ApplyTitleOrder()
+        {
+            bool brandFirst = BrandFirst(Loc.Language);
+            Q<Label>("welcome-to-before").style.display = brandFirst ? DisplayStyle.None : DisplayStyle.Flex;
+            Q<Label>("welcome-to-after").style.display = brandFirst ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         public const string SelectedClass = "lang-toggle__option--selected";
