@@ -14,7 +14,8 @@ namespace SatsangSpark.Networking
     }
 
     /// <summary>Milestone 1 account calls. Screens call this, never ApiClient directly.</summary>
-    public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi, SatsangSpark.Core.IReferralApi
+    public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi, SatsangSpark.Core.IReferralApi,
+        SatsangSpark.Core.ISparksApi
     {
         readonly ApiClient api;
         public AuthResponse Current { get; private set; }
@@ -104,6 +105,14 @@ namespace SatsangSpark.Networking
         /// <summary>POST /me/referral/apply. The code is sent, never logged; deviceId is the random install id.</summary>
         public Task<SatsangSpark.Core.ReferralApplyResponse> ApplyReferral(string code, string deviceId) =>
             api.Post<SatsangSpark.Core.ReferralApplyResponse>("/me/referral/apply", new { code, deviceId });
+
+        /// <summary>GET /profiles/{id}/sparks: balance, lifetime earned / spent, pending (Milestone 2).</summary>
+        public Task<SatsangSpark.Core.SparksBalance> GetSparks(long profileId) =>
+            api.Get<SatsangSpark.Core.SparksBalance>($"/profiles/{profileId}/sparks");
+
+        /// <summary>GET /profiles/{id}/sparks/history, newest first (paged).</summary>
+        public Task<SatsangSpark.Core.SparksHistoryPage> GetSparksHistory(long profileId, int page, int pageSize) =>
+            api.Get<SatsangSpark.Core.SparksHistoryPage>($"/profiles/{profileId}/sparks/history?page={page}&pageSize={pageSize}");
 
         /// <summary>PATCH /profiles/{id} (avatar, language, mode). Keeps <see cref="Current"/> in step with the server.</summary>
         public async Task<ProfileView> UpdateProfile(long profileId, ProfilePatch patch)

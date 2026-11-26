@@ -25,5 +25,12 @@ namespace SatsangSpark.Core
         /// <summary>"+N Sparks" under the mascot (client, 3 Nov 2026): the reserved sign-up bonus, else 0 (hidden).</summary>
         public static int SparksFor(SatsangSpark.Networking.SignupBonusView bonus) =>
             bonus != null && bonus.status == "pending" && bonus.sparks > 0 ? bonus.sparks : 0;
+
+        /// <summary>
+        /// An independent account's own (only) profile was just created: since Milestone 2 the server credits the bonus
+        /// to it at once (status "credited"), so "+100 Sparks" shows for pending and credited alike.
+        /// </summary>
+        public static int SparksForOwnProfile(SatsangSpark.Networking.SignupBonusView bonus) =>
+            bonus != null && (bonus.status == "pending" || bonus.status == "credited") && bonus.sparks > 0 ? bonus.sparks : 0;
     }
 }

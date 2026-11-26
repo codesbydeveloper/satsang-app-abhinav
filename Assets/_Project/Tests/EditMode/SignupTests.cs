@@ -259,18 +259,20 @@ namespace SatsangSpark.Tests
                 "verification goes on with step 3");
             var emoji = new Regex(@"[✨⭐]|[\uD83C-\uD83E][\uDC00-\uDFFF]");
             foreach (var lang in new[] { "en", "gu" })
-            foreach (var key in new[] { "congrats.sparks", "home.sparks_reserved" })
+            foreach (var key in new[] { "congrats.sparks", "sparks.count", "sparks.added_plus" })
                 Assert.IsFalse(emoji.IsMatch(LocFile(lang)[key]), $"{lang} {key}: no emoji (Noto Sans has none)");
         }
 
         [Test]
-        public void HomeScreen_HasTheReservedChip()
+        public void HomeScreen_HasTheSparksBalanceChip()
         {
+            // Milestone 2: the "Sparks reserved" chip became the real balance chip in the top bar (Sparks22ATests).
             var root = Load("Screens/Home");
-            var chip = root.Q("sparks-reserved");
+            Assert.IsNull(root.Q("sparks-reserved"));
+            var chip = root.Q<Button>("sparks-chip");
             Assert.IsNotNull(chip);
             Assert.IsNotNull(chip.Q(className: "art--spark"));
-            Assert.IsNotNull(chip.Q<Label>("sparks-reserved-text"));
+            Assert.IsNotNull(chip.Q<Label>("sparks-balance"));
         }
 
         // ---- Explore → account hand-over ----
@@ -395,7 +397,7 @@ namespace SatsangSpark.Tests
             "details.title", "details.subtitle", "details.parent_subtitle", "details.first_name", "details.last_name",
             "details.private_hint", "details.gender", "gender.male", "gender.female", "gender.prefer_not_to_say",
             "validation.name_required", "validation.name_length", "validation.name_chars", "validation.name_letter",
-            "validation.gender", "reward.amount", "reward.title", "reward.subtitle", "home.sparks_reserved",
+            "validation.gender", "reward.amount", "reward.title", "reward.subtitle", "sparks.count",
         };
 
         [Test]
@@ -414,7 +416,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("{0}", gu["reward.amount"]);
             StringAssert.Contains("{0}", en["reward.title"]);
             StringAssert.Contains("{0}", gu["reward.title"]);
-            StringAssert.Contains("{0}", gu["home.sparks_reserved"]);
+            StringAssert.Contains("{0}", gu["sparks.count"]);
             Assert.AreEqual("Private — only your username is shown to others.", en["details.private_hint"]);
         }
 

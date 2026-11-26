@@ -60,6 +60,12 @@ namespace SatsangSpark.Core
         public const string Alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
         public const int CodeLength = 6;
 
+        /// <summary>
+        /// The applied message (Milestone 2): "credited" = in the profile's ledger now → "+25 Sparks added"; "reserved" =
+        /// the account has no profile yet (Sign Up step 4 applies the code before the profile exists) → "+25 Sparks reserved".
+        /// </summary>
+        public static string SuccessKey(string status) => status == "credited" ? "referral.success_added" : "referral.success";
+
         /// <summary>What was typed → the form the server stores (upper case, no spaces or dashes).</summary>
         public static string Normalize(string typed) =>
             new string((typed ?? "").ToUpperInvariant().Where(c => c != ' ' && c != '-' && !char.IsWhiteSpace(c)).ToArray());

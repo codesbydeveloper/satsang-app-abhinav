@@ -1,0 +1,190 @@
+/* My Sparks (Milestone 2, chunk 2.2A): festive background, navy cards (Theme.uss .screen--festive .card). Colours,
+   sizes and timings come from Theme.uss variables only. */
+
+.my-sparks__balance-card {
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.my-sparks__logo {
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--space-s);
+}
+
+.my-sparks__balance {
+    font-size: var(--font-display);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    color: var(--color-orange-glow);
+}
+
+.my-sparks__balance-label {
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.my-sparks__offline {
+    margin-top: var(--space-xs);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+.my-sparks__stats {
+    margin-top: var(--space-m);
+}
+
+.my-sparks__stat {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+}
+
+.my-sparks__stat-text {
+    flex-shrink: 1;
+    flex-grow: 1;
+}
+
+.my-sparks__stat-label {
+    flex-shrink: 1;
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.my-sparks__stat-note {
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+.my-sparks__stat-value {
+    flex-shrink: 0;
+    margin-left: var(--space-m);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-on-navy);
+}
+
+.my-sparks__stat--pending .my-sparks__stat-value {
+    color: var(--color-orange-glow);
+}
+
+.my-sparks__history-title {
+    margin-top: var(--space-l);
+    margin-bottom: var(--space-s);
+    color: var(--color-on-navy);
+}
+
+.my-sparks__loading {
+    align-self: center;
+    margin: var(--space-l) 0;
+}
+
+.my-sparks__history {
+    padding-top: var(--space-xs);
+    padding-bottom: var(--space-xs);
+}
+
+/* One history row: icon in a navy circle, title + date (+ status), the amount on the right. */
+.sparks-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 64px;
+    padding: var(--space-s) 0;
+    border-bottom-width: 1px;
+    border-color: var(--color-navy-border);
+}
+
+.sparks-row--last {
+    border-bottom-width: 0;
+}
+
+.sparks-row--reversed {
+    opacity: 0.6;
+}
+
+.sparks-row__icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--radius-circle);
+    background-color: var(--color-navy-card);
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    align-items: center;
+    justify-content: center;
+    margin-right: var(--space-m);
+}
+
+.sparks-row__glyph {
+    width: 22px;
+    height: 22px;
+}
+
+.sparks-row__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.sparks-row__title {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.sparks-row__date,
+.sparks-row__status {
+    font-size: var(--font-small);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+.sparks-row__status {
+    color: var(--color-orange-glow);
+}
+
+.sparks-row__amount {
+    flex-shrink: 0;
+    margin-left: var(--space-s);
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-right;
+}
+
+.sparks-row__amount--plus {
+    color: var(--color-success);
+}
+
+.sparks-row__amount--minus {
+    color: var(--color-error);
+}
+
+.my-sparks__empty {
+    align-items: center;
+}
+
+.my-sparks__empty-art {
+    width: 88px;
+    height: 88px;
+    margin-bottom: var(--space-s);
+}
+
+.my-sparks__empty-title {
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.my-sparks__empty-text,
+.my-sparks__error-text {
+    margin-top: var(--space-xs);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+.my-sparks__error > .unity-button {
+    margin-top: var(--space-m);
+}
+
+.my-sparks__more {
+    margin-top: var(--space-m);
+}

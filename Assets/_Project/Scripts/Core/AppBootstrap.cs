@@ -146,6 +146,7 @@ namespace SatsangSpark.Core
             SecureStorage.MoveFromPlain(secure, prefs, ActivityTracker.StoreKey);
             Context.Activity = new ActivityTracker(new SecureKeyValueStore(secure), Context.Parent.SendBeats);
             Context.InstallId = InstallId.Get(new SecureKeyValueStore(secure));   // referral abuse check only
+            Context.Sparks = new SparksService(auth, new SparksCache(new SecureKeyValueStore(secure)));   // cached balance per profile
             shell.Root.RegisterCallback<PointerDownEvent>(_ => Context.ParentLock.Touch(DateTime.UtcNow), TrickleDown.TrickleDown);
             Context.Screens = new ScreenManager(shell.ScreenLayer, Context);
             Context.ParentLock.Locked += () =>   // idle, background or leaving: parent-area screens close
@@ -304,6 +305,7 @@ namespace SatsangSpark.Core
                 // Back in the foreground: fresh profile data (an admin may have verified a student meanwhile); the
                 // screens showing it update on AppServices.ProfilesRefreshed.
                 _ = Context.RefreshProfiles();
+                _ = Context.RefreshSparks();     // the playing profile's balance (Milestone 2)
                 return;
             }
             Context.Activity?.Pause();   // time in the background does not count

@@ -2,8 +2,12 @@
     margin-bottom: var(--space-xs);
 }
 
-/* Profile header: avatar on the left, username + badges on the right. */
+/* Top bar (contract 6.7): avatar on the left, username + badges, the Sparks chip on the right. */
 .home__profile {
+    flex-direction: column;
+}
+
+.home__profile-row {
     flex-direction: row;
     align-items: center;
 }
@@ -59,10 +63,41 @@
     margin-bottom: var(--space-xs);
 }
 
-/* "100 Sparks reserved" under the profile card (Theme.uss .chip--sparks). */
-.chip.home__sparks {
-    align-self: center;
-    margin-top: var(--space-s);
+/* The Sparks balance chip (Theme.uss .chip--sparks) as a button: tap → My Sparks. A 44 dp tap area; the Button's
+   own hover / pressed colours are replaced by the chip's (pressed: Theme's scale on :active). */
+.unity-button.chip.home__sparks-chip,
+.unity-button.chip.home__sparks-chip:hover,
+.unity-button.chip.home__sparks-chip:focus,
+.unity-button.chip.home__sparks-chip:hover:focus {
+    flex-shrink: 0;
+    min-height: 44px;
+    margin: 0 0 0 var(--space-s);
+    padding: 0 var(--space-m);
+    border-radius: var(--radius-button);
+    background-color: var(--color-navy-card);
+    border-color: var(--color-chip-border-on-navy);
+}
+
+.unity-button.chip.home__sparks-chip:active,
+.unity-button.chip.home__sparks-chip:hover:active {
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-brand-orange);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.home__sparks-chip > .chip__icon {
+    width: 22px;
+    height: 22px;
+}
+
+.home__sparks-number {
+    font-size: var(--font-body);
+}
+
+.home__sparks-offline {
+    align-self: flex-end;
+    margin-top: var(--space-xs);
+    color: var(--color-on-navy-secondary);
 }
 
 /* One-time "verified student / interest confirmed" card (client, 21 Nov 2026): the logo, the title, the reserved

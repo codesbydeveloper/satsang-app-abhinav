@@ -10,23 +10,27 @@
                     <ui:VisualElement class="art art--settings icon-button__icon" />
                 </ui:Button>
             </ui:VisualElement>
-            <!-- Active profile: avatar, username, age group (from the server) and path. Hidden in parent mode. -->
+            <!-- Top bar (contract 6.7): avatar, username, age group (from the server) and path + the Sparks balance chip
+                 (Spark icon + number; tap → My Sparks). Hidden in parent mode (no playable profile). -->
             <ui:VisualElement name="profile-card" class="card home__profile">
-                <ui:VisualElement name="avatar-slot" class="home__avatar" />
-                <ui:VisualElement class="home__profile-text">
-                    <ui:Label name="username" class="heading home__username" />
-                    <ui:VisualElement name="badges" class="home__badges">
-                        <ui:Label name="mode-pill" class="chip chip--mode" />
+                <ui:VisualElement class="home__profile-row">
+                    <ui:VisualElement name="avatar-slot" class="home__avatar" />
+                    <ui:VisualElement class="home__profile-text">
+                        <ui:Label name="username" class="heading home__username" />
+                        <ui:VisualElement name="badges" class="home__badges">
+                            <ui:Label name="mode-pill" class="chip chip--mode" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
+                    <!-- The playing profile's balance from the server (cached first; "–" until known). -->
+                    <ui:Button name="sparks-chip" class="chip chip--sparks home__sparks-chip">
+                        <ui:VisualElement class="art art--spark chip__icon" />
+                        <ui:Label name="sparks-balance" class="chip__text home__sparks-number" />
+                    </ui:Button>
                 </ui:VisualElement>
+                <!-- Offline: the cached balance is shown; this small note says so. -->
+                <ui:Label name="sparks-offline" text="#sparks.offline" class="small home__sparks-offline" style="display: none;" />
             </ui:VisualElement>
             <ui:Label name="parent-mode" text="#home.parent_mode" class="body text-secondary home__line" />
-            <!-- "110 Sparks reserved": the pending sign-up bonus (GET /me signupBonus; not while a child plays) + this
-                 profile's student Sparks (studentSparksReserved). Credited in Milestone 2. Hidden when 0. -->
-            <ui:VisualElement name="sparks-reserved" class="chip chip--sparks home__sparks">
-                <ui:VisualElement class="art art--spark chip__icon" />
-                <ui:Label name="sparks-reserved-text" class="chip__text" />
-            </ui:VisualElement>
 
             <!-- One-time card (client, 21 Nov 2026): the playing profile became Verified student / Interested – confirmed.
                  OK hides it for good on this device (StudentCelebration, per profile and result). -->

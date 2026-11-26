@@ -226,3 +226,14 @@
 - [x] Account/profile deletion screens — Part 8 (`m1/settings-delete`)
 - [ ] Wireframes + visual design approved by Loyadham
 - [ ] Verified by Abhinav and merged
+
+## M2
+
+### Chunk 2.2A – Sparks in the app (app `main`; backend chunk 2.1: GET /profiles/{id}/sparks, /sparks/history, `sparksBalance` in profile responses)
+- [x] Every "Sparks reserved" text replaced by the real balance: Home top-bar chip, parent-area child cards ("120 Sparks", each child's own), celebration card "+10 Sparks added"; referral "+25 Sparks added" once credited ("reserved" only while the account has no profile yet); Congratulations keeps "+100 Sparks" now that the bonus is credited to the new own profile
+- [x] Home top bar (contract 6.7): avatar, username, age group, path + Sparks chip (Spark icon + number, 44 dp tap area) → My Sparks
+- [x] My Sparks (festive, back arrow): balance (big), lifetime earned, lifetime spent, pending only when > 0 ("Waiting for verification"), history (icon, title per type, +/− in green / red, local date and time), 25 per page + "Load more", empty state, offline / error + Try again
+- [x] Balance refreshed when Home opens, on app resume and after rewards (referral, Explore import, student result); cached value shown first (secure storage, cleared at log out / deletion), offline = cached + small "offline" note (`Core/Sparks.cs`)
+- [x] EditMode tests `Sparks22ATests` + updated `SignupTests` / `StudentResult21NovTests`; not compiled or run here (Unity Test Runner to do)
+- [ ] Unity Test Runner green; phone test (en + gu, tablet landscape) of the chip, My Sparks and the offline note
+- [ ] Gujarati review by the client of the new `sparks.*` texts, `referral.success_added` and `home.coming_soon` (written by us; list in `Sparks22ATests.GujaratiNeedsClientReview`)

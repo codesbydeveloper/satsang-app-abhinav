@@ -122,6 +122,22 @@ namespace SatsangSpark.Core
         /// <summary>The one-time "verified student / interest confirmed" card on Home (per profile, this device).</summary>
         public StudentCelebration StudentCelebration { get; internal set; }
 
+        // ---- Sparks (Milestone 2, chunk 2.2A) ----
+
+        /// <summary>Balance and history of the playable profiles (cached on the device, the server is authoritative).</summary>
+        public SparksService Sparks { get; internal set; }
+
+        /// <summary>
+        /// Fresh balance of the playing profile: when Home opens, when the app returns to the foreground and after any
+        /// reward (referral, Explore import, a student result). Never throws; nothing while no profile plays.
+        /// </summary>
+        public System.Threading.Tasks.Task<SparksBalance> RefreshSparks()
+        {
+            var id = Settings.ActiveProfile?.id ?? 0;
+            if (Sparks == null || Auth?.Current == null || id <= 0) return System.Threading.Tasks.Task.FromResult<SparksBalance>(null);
+            return Sparks.Refresh(id);
+        }
+
         // ---- Fresh profile data (client, 21 Nov 2026: an admin's student result must never look stale) ----
 
         /// <summary>Raised after GET /me refreshed the cached profiles (student status, reserved Sparks …).</summary>
@@ -152,6 +168,7 @@ namespace SatsangSpark.Core
             {
                 var me = await Auth.RefreshProfiles();
                 LastMe = me ?? LastMe;
+                Sparks?.TakeFrom(me?.profiles);   // profile responses carry sparksBalance (Milestone 2)
                 ProfilesRefreshed?.Invoke();
                 return me;
             }
@@ -189,6 +206,7 @@ namespace SatsangSpark.Core
             {
                 LoginMemory?.SignedOut();   // log out: the next start opens Welcome (tokens are cleared by ForgetSession)
                 LastMe = null;              // the old account's GET /me never shows for the next one
+                Sparks?.Clear();            // no cached balance of the old account stays on the device
                 PendingUsername = null;   // log out / deleted: a sign-up's username never moves to another account
                 Activity?.Clear();   // log out / deleted: no queued daily time stays behind
                 PendingExploreHandover = null;   // a kept Explore record stays (import retried at the next sign-in)

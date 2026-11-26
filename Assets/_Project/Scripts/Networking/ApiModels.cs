@@ -75,6 +75,9 @@ namespace SatsangSpark.Networking
         // Sparks this profile received for its student status (verified 10 / interest confirmed 5), reserved until the
         // Milestone 2 Sparks ledger credits them (backend 21 Nov 2026). Older servers: 0.
         public int studentSparksReserved;
+        // Milestone 2 (backend chunk 2.1): this profile's current spendable Sparks (own account only; never pooled across a
+        // parent account). Older servers: null (unknown). Details: GET /profiles/{id}/sparks (Core/Sparks.cs).
+        public int? sparksBalance;
         // The server also sends "dob" to the owning account. It is deliberately not read: the app never keeps, shows
         // or logs a date of birth (the age group comes from the server).
     }

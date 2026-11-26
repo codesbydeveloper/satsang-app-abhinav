@@ -77,7 +77,7 @@ namespace SatsangSpark.Core
                 foreach (var p in profiles)
                     sb.Append(p.id).Append('|').Append(p.username).Append('|').Append(p.avatarId).Append('|').Append(p.ageGroup)
                       .Append('|').Append(p.mode).Append('|').Append(p.language).Append('|').Append(p.contentLanguage)
-                      .Append('|').Append(StudentStatus.Normalize(p.studentStatus)).Append('|').Append(p.studentSparksReserved).Append(';');
+                      .Append('|').Append(StudentStatus.Normalize(p.studentStatus)).Append('|').Append(p.studentSparksReserved).Append('|').Append(p.sparksBalance).Append(';');
             return sb.ToString();
         }
     }
@@ -182,24 +182,6 @@ namespace SatsangSpark.Core
 
         /// <summary>The same answer as a saved status (nothing to send again).</summary>
         public bool Matches(string status) => IsComplete && ResultStatus == StudentStatus.Normalize(status);
-    }
-
-    /// <summary>
-    /// The Sparks shown as reserved (client, 21 Nov 2026; credited in Milestone 2): Home = the account's pending sign-up
-    /// bonus (only for the account owner, not while a child plays: <see cref="SignupBonus.ShowReservedChip"/>) + the
-    /// profile's own student Sparks (e.g. 100 + 10 = "110 Sparks reserved"); a parent-area child card = that child's
-    /// student Sparks ("+5 Sparks reserved").
-    /// </summary>
-    public static class ReservedSparks
-    {
-        public static int Student(ProfileView profile) => profile == null ? 0 : Math.Max(0, profile.studentSparksReserved);
-
-        public static int Home(SignupBonusView bonus, ProfileView profile)
-        {
-            bool childPlaying = profile != null && profile.isChild;
-            int signup = SignupBonus.ShowReservedChip(bonus, childPlaying) ? bonus.sparks : 0;
-            return signup + Student(profile);
-        }
     }
 
     /// <summary>

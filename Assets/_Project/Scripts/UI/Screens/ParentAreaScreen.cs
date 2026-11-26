@@ -81,8 +81,8 @@ namespace SatsangSpark.UI.Screens
             return chip;
         }
 
-        /// <summary>"+5 Sparks reserved" with the Spark icon (Theme.uss .chip--sparks); the art slot is filled here (made in C#).</summary>
-        VisualElement SparksChip(int sparks)
+        /// <summary>"120 Sparks" (the child's own balance) with the Spark icon (Theme.uss .chip--sparks); the art slot is filled here (made in C#).</summary>
+        VisualElement SparksChip(SparksBalance sparks)
         {
             var chip = new VisualElement { pickingMode = PickingMode.Ignore };
             chip.AddToClassList("chip");
@@ -93,7 +93,7 @@ namespace SatsangSpark.UI.Screens
             icon.AddToClassList("chip__icon");
             var text = new Label();
             text.AddToClassList("chip__text");
-            SetText(text, "student.sparks_reserved_plus", sparks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            SetText(text, SparksText.CountKey, SparksText.Balance(sparks));
             chip.Add(icon);
             chip.Add(text);
             Decorations.Apply(chip);   // the Spark picture in the .art slot
@@ -132,8 +132,8 @@ namespace SatsangSpark.UI.Screens
             if (Loc.HasLanguage(child.language)) badges.Add(LanguageChip("parent_area.app_chip", child.language));
             badges.Add(LanguageChip("parent_area.content_chip", UserSettings.ContentLanguageOf(child)));
             badges.Add(StudentChip.Create(SetText, child.studentStatus));   // Loyadham Online Classes (21 Nov 2026)
-            int sparks = ReservedSparks.Student(child);
-            if (sparks > 0) badges.Add(SparksChip(sparks));   // "+10 Sparks reserved" for this child (credited in M2)
+            var sparks = SparksText.Known(App.Sparks?.Cached(child.id), child);
+            if (sparks != null) badges.Add(SparksChip(sparks));   // "120 Sparks": this child's own balance (never pooled)
             text.Add(name);
             text.Add(badges);
             header.Add(avatar);

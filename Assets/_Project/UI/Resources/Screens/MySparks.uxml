@@ -1,0 +1,57 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="MySparks.uss" />
+    <!-- My Sparks (Milestone 2, chunk 2.2A): opened from the Home Sparks chip. Festive background; the back arrow is
+         added automatically (inner screen). Numbers come from GET /profiles/{id}/sparks (cached first), rows from
+         GET /profiles/{id}/sparks/history (newest first, 25 per page, "Load more"). -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand my-sparks__content">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#sparks.title" class="title text-center" />
+            </ui:VisualElement>
+
+            <!-- Balance (big) -->
+            <ui:VisualElement name="balance-card" class="card my-sparks__balance-card">
+                <ui:VisualElement class="art art--logo my-sparks__logo" />
+                <ui:Label name="balance" class="my-sparks__balance" />
+                <ui:Label text="#sparks.balance_label" class="body text-center my-sparks__balance-label" />
+                <ui:Label name="offline-note" text="#sparks.offline" class="small text-center my-sparks__offline" style="display: none;" />
+            </ui:VisualElement>
+
+            <!-- Lifetime earned / spent; pending only when > 0 -->
+            <ui:VisualElement class="card my-sparks__stats">
+                <ui:VisualElement class="my-sparks__stat">
+                    <ui:Label text="#sparks.lifetime_earned" class="body my-sparks__stat-label" />
+                    <ui:Label name="lifetime-earned" class="body my-sparks__stat-value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="my-sparks__stat">
+                    <ui:Label text="#sparks.lifetime_spent" class="body my-sparks__stat-label" />
+                    <ui:Label name="lifetime-spent" class="body my-sparks__stat-value" />
+                </ui:VisualElement>
+                <ui:VisualElement name="pending-row" class="my-sparks__stat my-sparks__stat--pending" style="display: none;">
+                    <ui:VisualElement class="my-sparks__stat-text">
+                        <ui:Label text="#sparks.pending" class="body my-sparks__stat-label" />
+                        <ui:Label text="#sparks.pending_note" class="small my-sparks__stat-note" />
+                    </ui:VisualElement>
+                    <ui:Label name="pending" class="body my-sparks__stat-value" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- History -->
+            <ui:Label text="#sparks.history_title" class="heading my-sparks__history-title" />
+            <ui:VisualElement name="history-loading" class="spark-loader my-sparks__loading" />
+            <ui:VisualElement name="history-card" class="card my-sparks__history no-stagger" style="display: none;">
+                <ui:VisualElement name="history-list" class="my-sparks__list" />
+            </ui:VisualElement>
+            <ui:VisualElement name="history-empty" class="card my-sparks__empty" style="display: none;">
+                <ui:VisualElement class="art art--logo my-sparks__empty-art" />
+                <ui:Label text="#sparks.empty_title" class="heading text-center my-sparks__empty-title" />
+                <ui:Label text="#sparks.empty" class="body text-center my-sparks__empty-text" />
+            </ui:VisualElement>
+            <ui:VisualElement name="history-error" class="card my-sparks__error" style="display: none;">
+                <ui:Label name="history-error-text" class="body text-center my-sparks__error-text" />
+                <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />
+            </ui:VisualElement>
+            <ui:Button name="load-more" text="#sparks.load_more" class="btn btn--secondary my-sparks__more" style="display: none;" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

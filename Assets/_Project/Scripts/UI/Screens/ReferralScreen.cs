@@ -57,7 +57,8 @@ namespace SatsangSpark.UI.Screens
             {
                 var r = await App.Auth.ApplyReferral(ReferralRules.Normalize(code.Value), App.InstallId);
                 done = true;
-                SetText(Q<Label>("done-amount"), "referral.success", (r?.applied?.sparks ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                SetText(Q<Label>("done-amount"), ReferralRules.SuccessKey(r?.applied?.status), (r?.applied?.sparks ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
+                _ = App.RefreshSparks();   // a reward: the balance changed on the server
                 SoftKeyboard.Dismiss(Root);
                 stepEnter.style.display = DisplayStyle.None;
                 stepDone.style.display = DisplayStyle.Flex;

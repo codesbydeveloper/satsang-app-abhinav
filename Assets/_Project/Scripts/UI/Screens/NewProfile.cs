@@ -45,6 +45,7 @@ namespace SatsangSpark.UI.Screens
             app.FinishExploreHandover();
             try { await app.ImportExplore(null); }
             catch (Exception e) { Debug.LogException(e); }
+            _ = app.RefreshSparks();   // Explore Sparks were credited to the new profile
         }
 
         /// <summary>
@@ -65,7 +66,7 @@ namespace SatsangSpark.UI.Screens
             await Task.WhenAny(me, Task.Delay(Congratulations.FirstNameWaitMs));
             var known = me.IsCompleted ? me.Result : null;
             var name = Congratulations.NameFor(known?.account?.firstName, profile.username ?? setup.Username);
-            app.Screens.ResetTo(new CongratulationsScreen(name, app.ShowSignedInStart, sparks: Congratulations.SparksFor(known?.account?.signupBonus)));
+            app.Screens.ResetTo(new CongratulationsScreen(name, app.ShowSignedInStart, sparks: Congratulations.SparksForOwnProfile(known?.account?.signupBonus)));
         }
 
         async Task<MeResponse> Me()

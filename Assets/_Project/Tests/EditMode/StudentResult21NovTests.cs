@@ -31,7 +31,6 @@ namespace SatsangSpark.Tests
         static ProfileView Profile(long id, string status, int sparks = 0, bool child = false) =>
             new ProfileView { id = id, username = "p" + id, studentStatus = status, studentSparksReserved = sparks, isChild = child };
 
-        static readonly SignupBonusView Pending = new SignupBonusView { sparks = 100, status = "pending" };
 
         // ---- Refresh ----
 
@@ -109,25 +108,20 @@ namespace SatsangSpark.Tests
         // ---- Sparks total ----
 
         [Test]
-        public void Home_SignupBonusPlusStudentSparks()
+        public void Home_AndChildCards_ShowTheRealBalance_NoLongerReserved()
         {
-            Assert.AreEqual(110, ReservedSparks.Home(Pending, Profile(1, StudentStatus.Verified, 10)), "100 sign-up + 10 student");
-            Assert.AreEqual(105, ReservedSparks.Home(Pending, Profile(1, StudentStatus.InterestConfirmed, 5)));
-            Assert.AreEqual(100, ReservedSparks.Home(Pending, Profile(1, StudentStatus.PendingVerification)), "not verified yet");
-            Assert.AreEqual(10, ReservedSparks.Home(null, Profile(1, StudentStatus.Verified, 10)), "GET /me not loaded (offline): the profile's own");
-            Assert.AreEqual(10, ReservedSparks.Home(new SignupBonusView { sparks = 100, status = "credited" }, Profile(1, StudentStatus.Verified, 10)),
-                "a credited bonus is no longer reserved");
-            Assert.AreEqual(5, ReservedSparks.Home(Pending, Profile(7, StudentStatus.InterestConfirmed, 5, child: true)),
-                "a child playing: only the child's own (the sign-up bonus is the account owner's)");
-            Assert.AreEqual(100, ReservedSparks.Home(Pending, null), "parent area: the account's bonus");
-            Assert.AreEqual(0, ReservedSparks.Home(null, null));
-            Assert.AreEqual(0, ReservedSparks.Student(Profile(1, StudentStatus.Verified, -3)), "never negative");
-
+            // Milestone 2 (chunk 2.2A): the server credits student / sign-up Sparks to the profile's ledger; Home and the
+            // child cards show that balance (sparksBalance / GET /profiles/{id}/sparks) instead of a "reserved" sum.
             var home = Source("Scripts/UI/Screens/HomeScreen.cs");
-            StringAssert.Contains("int reserved = ReservedSparks.Home(Bonus, profile);", home);
-            StringAssert.Contains("SetText(sparksText, \"home.sparks_reserved\", reserved.ToString(", home);
-            StringAssert.Contains("if (sparks > 0) badges.Add(SparksChip(sparks));", Source("Scripts/UI/Screens/ParentAreaScreen.cs"),
-                "child card: \"+5 Sparks reserved\"");
+            StringAssert.DoesNotContain("ReservedSparks", home);
+            StringAssert.DoesNotContain("sparks_reserved", home);
+            StringAssert.Contains("SparksText.Known(App.Sparks?.Cached(profile.id), profile)", home);
+            var parent = Source("Scripts/UI/Screens/ParentAreaScreen.cs");
+            StringAssert.DoesNotContain("ReservedSparks", parent);
+            StringAssert.Contains("SparksText.Known(App.Sparks?.Cached(child.id), child)", parent, "child card: that child's own balance");
+            StringAssert.Contains("if (sparks != null) badges.Add(SparksChip(sparks));", parent);
+            Assert.IsFalse(LocFile("en").ContainsKey("home.sparks_reserved"));
+            Assert.IsFalse(LocFile("en").ContainsKey("student.sparks_reserved_plus"));
         }
 
         // ---- One-time card ----
@@ -165,8 +159,8 @@ namespace SatsangSpark.Tests
             var en = LocFile("en");
             var gu = LocFile("gu");
             Assert.AreEqual("You're a verified Loyadham student!", en["student.celebrate_verified"]);
-            Assert.AreEqual("+{0} Sparks reserved", en["student.sparks_reserved_plus"]);
-            foreach (var key in new[] { "student.celebrate_verified", "student.celebrate_interest", "student.sparks_reserved_plus" })
+            Assert.AreEqual("+{0} Sparks added", en["sparks.added_plus"]);   // Milestone 2: credited, no longer reserved
+            foreach (var key in new[] { "student.celebrate_verified", "student.celebrate_interest", "sparks.added_plus" })
             {
                 Assert.IsFalse(string.IsNullOrWhiteSpace(gu[key]), "gu: " + key);
                 Assert.AreEqual(en[key].Contains("{0}"), gu[key].Contains("{0}"), key);
