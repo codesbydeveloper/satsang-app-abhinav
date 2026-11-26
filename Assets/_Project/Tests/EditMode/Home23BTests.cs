@@ -163,6 +163,25 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(0f, Mathf.DeltaAngle(-target, centre), 0.01f, "the middle of the segment, not its edge");
         }
 
+        [TestCase(0f)]
+        [TestCase(90f)]
+        [TestCase(180f)]
+        [TestCase(225.5f)]
+        [TestCase(-45f)]
+        [TestCase(1980f)]
+        public void WheelLabels_AlwaysUpright_WhileSpinningAndAfter(float wheel)
+        {
+            float label = SpinRules.LabelRotation(wheel);
+            Assert.That(label, Is.InRange(0f, 360f));
+            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, wheel + label), 0.01f, "label + wheel = upright on screen (never upside down)");
+
+            var code = Source("Scripts/UI/Home/SpinWheel.cs");
+            var setRotation = code.Substring(code.IndexOf("public void SetRotation"));
+            StringAssert.Contains("KeepLabelsUpright();", setRotation.Substring(0, setRotation.IndexOf('}')), "every frame of the spin");
+            StringAssert.Contains("SpinRules.LabelRotation(Rotation)", code);
+            StringAssert.DoesNotContain("new Rotate(new Angle(deg, AngleUnit.Degree))", code, "no label turned with its segment");
+        }
+
         [TestCase(2)]
         [TestCase(5)]
         [TestCase(8)]

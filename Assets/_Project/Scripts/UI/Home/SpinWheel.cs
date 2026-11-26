@@ -79,8 +79,18 @@ namespace SatsangSpark.UI
                 l.style.top = at.y - LabelHeight / 2f;
                 l.style.width = LabelWidth;
                 l.style.height = LabelHeight;
-                l.style.rotate = new Rotate(new Angle(deg, AngleUnit.Degree));   // reads outwards, like the segment
             }
+            KeepLabelsUpright();
+        }
+
+        /// <summary>
+        /// Every number stays horizontal on screen (never upside down on the lower half): each label turns back by the
+        /// wheel's rotation around its own centre, every frame while the wheel spins and after it stops.
+        /// </summary>
+        void KeepLabelsUpright()
+        {
+            var upright = new Rotate(new Angle(SpinRules.LabelRotation(Rotation), AngleUnit.Degree));
+            foreach (var l in labels) l.style.rotate = upright;
         }
 
         const float LabelWidth = 64f, LabelHeight = 28f;
@@ -89,6 +99,7 @@ namespace SatsangSpark.UI
         {
             Rotation = degrees;
             style.rotate = new Rotate(new Angle(degrees, AngleUnit.Degree));
+            KeepLabelsUpright();
         }
 
         /// <summary>

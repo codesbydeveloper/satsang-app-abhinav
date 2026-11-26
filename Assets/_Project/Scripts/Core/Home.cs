@@ -179,6 +179,12 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>Segment colours: alternate 0 / 1; with an odd count the last one is 2 (never two neighbours alike).</summary>
+        /// <summary>
+        /// A wheel label's own rotation (degrees, 0–360) so it reads horizontally on screen: the opposite of the wheel's.
+        /// Label + wheel always add up to a whole turn, so no number is ever upside down.
+        /// </summary>
+        public static float LabelRotation(float wheelRotation) => Mod(-wheelRotation, 360f);
+
         public static int ColourIndex(int index, int count) => count % 2 == 1 && index == count - 1 && count > 1 ? 2 : index % 2;
 
         /// <summary>Time left until the server's nextAvailableAt, never negative; unknown → zero.</summary>
