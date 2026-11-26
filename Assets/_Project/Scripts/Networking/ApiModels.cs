@@ -242,6 +242,16 @@ namespace SatsangSpark.Networking
         // badges show (verified 10, interest confirmed 5). Older servers: null.
         public string studentInterestFormUrl;
         public StudentSparks studentSparks;
+        // Home tab (Milestone 2, chunk 2.3A): the Donate button ("" = hidden) and the features shown as "Coming Soon".
+        public string donateUrl;
+        public HomeFeatures features;
+    }
+
+    /// <summary>/meta/config features: "coming_soon" in V1 (Leaderboards, Customize Profile Avatar).</summary>
+    public class HomeFeatures
+    {
+        public string leaderboards;
+        public string customizeAvatar;
     }
 
     public class AvatarView

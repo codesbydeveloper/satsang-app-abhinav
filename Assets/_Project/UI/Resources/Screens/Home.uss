@@ -122,3 +122,203 @@
     align-self: center;
     margin-bottom: var(--space-m);
 }
+
+/* ---- Home tab sections (Milestone 2, chunk 2.3B): festive background, translucent navy cards with the thin gold
+   edge (Theme.uss .screen--festive.screen--navy .card). Values from Theme.uss variables only. ---- */
+.home__group {
+    margin-top: var(--space-s);
+}
+
+.home__offline {
+    margin-top: var(--space-s);
+    color: var(--color-on-navy-secondary);
+}
+
+/* A tappable section row: [icon] title / hint [chevron]. A Button styled as a navy card (44+ dp tall). */
+.unity-button.card.home-section,
+.unity-button.card.home-section:hover,
+.unity-button.card.home-section:focus,
+.unity-button.card.home-section:hover:focus {
+    flex-direction: row;
+    align-items: center;
+    min-height: 72px;
+    margin: var(--space-s) 0 0 0;
+    padding: var(--space-m);
+    border-radius: var(--radius-card);
+    -unity-text-align: middle-left;
+}
+
+/* Card colours in every state (Unity's own Button hover / focus colours never show): navy on Explore Home, the
+   translucent festive navy with the gold edge on Home. */
+.screen--navy .unity-button.card.home-section,
+.screen--navy .unity-button.card.home-section:hover,
+.screen--navy .unity-button.card.home-section:focus,
+.screen--navy .unity-button.card.home-section:hover:focus {
+    background-color: var(--color-navy-card);
+    border-width: 1px;
+    border-color: var(--color-navy-border);
+}
+
+.screen--festive.screen--navy .unity-button.card.home-section,
+.screen--festive.screen--navy .unity-button.card.home-section:hover,
+.screen--festive.screen--navy .unity-button.card.home-section:focus,
+.screen--festive.screen--navy .unity-button.card.home-section:hover:focus {
+    background-color: var(--color-festive-card);
+    border-color: var(--color-setup-header-border);
+}
+
+.screen--navy .unity-button.card.home-section:active,
+.screen--navy .unity-button.card.home-section:hover:active {
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-brand-orange);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.home-section__icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    margin-right: var(--space-m);
+    border-radius: var(--radius-circle);
+    background-color: var(--color-navy-card);
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    align-items: center;
+    justify-content: center;
+}
+
+.home-section__glyph {
+    width: 24px;
+    height: 24px;
+}
+
+.home-section__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.home-section__title {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.home-section__hint {
+    margin-top: 2px;
+    font-size: var(--font-small);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+.home-section__chevron {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-left: var(--space-s);
+}
+
+.chip.home-section__soon {
+    margin-top: var(--space-xs);
+    background-color: var(--color-navy-card);
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    color: var(--color-orange-glow);
+}
+
+.home-section--soon {
+    opacity: 0.85;
+}
+
+/* Streak Bonus */
+.home-streak {
+    margin-top: var(--space-s);
+}
+
+.home-streak__head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.home-streak__dots {
+    flex-direction: row;
+    justify-content: center;
+    margin: var(--space-m) 0 var(--space-s) 0;
+}
+
+.home-streak__dot {
+    width: 28px;
+    height: 28px;
+    margin: 0 var(--space-xs);
+    border-radius: var(--radius-circle);
+    border-width: 2px;
+    border-color: var(--color-navy-border);
+    background-color: var(--color-navy-card);
+    align-items: center;
+    justify-content: center;
+}
+
+.home-streak__dot--lit {
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-brand-orange);
+}
+
+.home-streak__dot-label {
+    font-size: var(--font-small);
+    -unity-text-align: middle-center;
+    color: var(--color-on-navy-secondary);
+}
+
+.home-streak__dot--lit > .home-streak__dot-label {
+    color: var(--color-on-navy);
+}
+
+.home-streak__unclaimed {
+    margin: var(--space-xs) 0 0 0;
+    white-space: normal;
+    color: var(--color-orange-glow);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.home-streak__next,
+.home-streak__connect,
+.home-streak__lost {
+    margin-top: var(--space-xs);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+.home-streak__claim {
+    margin-top: var(--space-m);
+}
+
+.home-streak__note {
+    margin-top: var(--space-m);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+/* News & Updates */
+.home-news {
+    margin-top: var(--space-s);
+}
+
+.home-news__head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.home-news__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.home-news__list {
+    margin-top: var(--space-s);
+}
+
+.home-news__empty {
+    margin-top: var(--space-s);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}

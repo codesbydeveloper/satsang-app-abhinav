@@ -292,6 +292,19 @@ namespace SatsangSpark.Core
                 if (p?.sparksBalance != null && Cache.PutBalance(p.id, p.sparksBalance.Value)) Changed?.Invoke(p.id);
         }
 
+        /// <summary>
+        /// A reward answer carried the new balance (Daily Spin, Streak Bonus): cache it and tell the screens at once
+        /// (a fresh GET follows).
+        /// </summary>
+        public void Accept(SparksBalance b)
+        {
+            if (b == null || b.profileId <= 0) return;
+            Cache.Put(b);
+            offline.Remove(b.profileId);
+            failed.Remove(b.profileId);
+            Changed?.Invoke(b.profileId);
+        }
+
         /// <summary>One page of the history (throws ApiException: My Sparks shows "Try again").</summary>
         public Task<SparksHistoryPage> History(long profileId, int page) => api.GetSparksHistory(profileId, page, PageSize);
 

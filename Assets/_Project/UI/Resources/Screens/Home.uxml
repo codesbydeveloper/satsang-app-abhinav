@@ -1,8 +1,8 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Home.uss" />
-    <!-- Navy brand hub, like Explore Home. -->
-    <ui:VisualElement class="ambient-background" />
-    <ui:ScrollView class="screen__scroll">
+    <Style src="News.uss" />
+    <!-- Home tab (Milestone 2, chunk 2.3B): the client's festive background (AppScreen.FestiveBackground), navy cards. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand">
             <!-- Settings (gear): independent accounts open it directly; a parent's child needs the Parent PIN first. -->
             <ui:VisualElement class="home__top no-stagger">
@@ -42,6 +42,123 @@
                     <ui:Label name="student-celebration-sparks" class="chip__text" />
                 </ui:VisualElement>
                 <ui:Button name="student-celebration-ok" text="#common.ok" class="btn" />
+            </ui:VisualElement>
+
+            <!-- Offline (no connection / timeout): the saved spin, streak and news are shown; Spin / Claim wait. -->
+            <SatsangSpark.UI.StartsHiddenLabel name="home-offline" text="#home.offline_cached" class="small text-center home__offline" />
+
+            <!-- The playing profile's rewards (hidden in parent mode: only the profile playing here can spin / claim). -->
+            <ui:VisualElement name="rewards" class="home__group">
+                <!-- Daily Spark Spin: tap → the wheel. Status: ready, or the countdown to the server's nextAvailableAt. -->
+                <ui:Button name="spin-card" class="card home-section home-section--spin">
+                    <ui:VisualElement class="home-section__icon">
+                        <ui:VisualElement class="art art--spark-white home-section__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="home-section__text">
+                        <ui:Label text="#home.section_spin" class="home-section__title" />
+                        <ui:Label name="spin-status" class="home-section__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="art art--chevron home-section__chevron" />
+                </ui:Button>
+
+                <!-- Streak Bonus: current streak (day dots), the unclaimed bonus with Claim, and the gentle reset note. -->
+                <ui:VisualElement name="streak-card" class="card home-streak">
+                    <ui:VisualElement class="home-streak__head">
+                        <ui:VisualElement class="home-section__icon">
+                            <ui:VisualElement class="art art--ember home-section__glyph" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="home-section__text">
+                            <ui:Label text="#home.section_streak" class="home-section__title" />
+                            <ui:Label name="streak-days" class="home-section__hint" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="streak-dots" class="home-streak__dots" />
+                    <ui:Label name="streak-unclaimed" class="body text-center home-streak__unclaimed" />
+                    <ui:Label name="streak-next" class="small text-center home-streak__next" />
+                    <ui:Button name="streak-claim" text="#home.streak_claim" class="btn home-streak__claim" />
+                    <SatsangSpark.UI.StartsHiddenLabel name="streak-connect" text="#home.connect" class="small text-center home-streak__connect" />
+                    <SatsangSpark.UI.StartsHiddenLabel name="streak-lost" class="small text-center home-streak__lost" />
+                    <ui:Label text="#home.streak_note" class="small home-streak__note" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- News & Updates: the newest (pinned first) + "See all" → News. -->
+            <ui:VisualElement name="news-card" class="card home-news">
+                <ui:VisualElement class="home-news__head">
+                    <ui:VisualElement class="home-section__icon">
+                        <ui:VisualElement class="art art--compass home-section__glyph" />
+                    </ui:VisualElement>
+                    <ui:Label text="#home.section_news" class="home-section__title home-news__title" />
+                    <ui:Button name="news-all" text="#home.news_see_all" class="btn btn--link home-news__all" />
+                </ui:VisualElement>
+                <ui:VisualElement name="news-list" class="home-news__list" />
+                <ui:Label name="news-empty" text="#home.news_empty" class="small home-news__empty" />
+            </ui:VisualElement>
+
+            <!-- More -->
+            <ui:VisualElement class="home__group">
+                <ui:Button name="invite-card" class="card home-section">
+                    <ui:VisualElement class="home-section__icon">
+                        <ui:VisualElement class="art art--signup home-section__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="home-section__text">
+                        <ui:Label text="#home.section_invite" class="home-section__title" />
+                        <ui:Label text="#home.invite_hint" class="home-section__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="art art--chevron home-section__chevron" />
+                </ui:Button>
+                <ui:Button name="feedback-card" class="card home-section">
+                    <ui:VisualElement class="home-section__icon">
+                        <ui:VisualElement class="art art--mail home-section__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="home-section__text">
+                        <ui:Label text="#home.section_feedback" class="home-section__title" />
+                        <ui:Label text="#home.feedback_hint" class="home-section__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="art art--chevron home-section__chevron" />
+                </ui:Button>
+                <!-- Hidden while /meta/config donateUrl is empty; a child playing needs the Parent PIN first. -->
+                <ui:Button name="donate-card" class="card home-section" style="display: none;">
+                    <ui:VisualElement class="home-section__icon">
+                        <ui:VisualElement class="art art--lotus home-section__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="home-section__text">
+                        <ui:Label text="#home.section_donate" class="home-section__title" />
+                        <ui:Label text="#home.donate_hint" class="home-section__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="art art--chevron home-section__chevron" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <!-- Coming Soon in V1 (contract): Leaderboards, Customize Profile Avatar; Music until chunk 2.4. -->
+            <ui:VisualElement class="home__group">
+                <ui:Button name="leaderboards-card" class="card home-section home-section--soon">
+                    <ui:VisualElement class="home-section__icon">
+                        <ui:VisualElement class="art art--trophy home-section__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="home-section__text">
+                        <ui:Label text="#home.section_leaderboards" class="home-section__title" />
+                        <ui:Label text="#home.coming_soon_chip" class="chip home-section__soon" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="avatar-card" class="card home-section home-section--soon">
+                    <ui:VisualElement class="home-section__icon">
+                        <ui:VisualElement class="art art--comingsoon home-section__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="home-section__text">
+                        <ui:Label text="#home.section_avatar" class="home-section__title" />
+                        <ui:Label text="#home.coming_soon_chip" class="chip home-section__soon" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="music-card" class="card home-section home-section--soon">
+                    <ui:VisualElement class="home-section__icon">
+                        <ui:VisualElement class="art art--comingsoon home-section__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="home-section__text">
+                        <ui:Label text="#home.section_music" class="home-section__title" />
+                        <ui:Label text="#home.coming_soon_chip" class="chip home-section__soon" />
+                    </ui:VisualElement>
+                </ui:Button>
             </ui:VisualElement>
 
             <ui:VisualElement class="card home__card">

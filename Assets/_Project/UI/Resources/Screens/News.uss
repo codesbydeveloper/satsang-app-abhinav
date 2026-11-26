@@ -1,0 +1,133 @@
+/* News & Updates (Milestone 2, chunk 2.3B): the list, one row (also on Home: Home.uxml loads this file) and the detail
+   view. Festive navy cards (Theme.uss .screen--festive.screen--navy .card). Values from Theme.uss variables only. */
+
+.news__pull,
+.news__offline {
+    margin-top: var(--space-s);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+.news__loading {
+    align-self: center;
+    margin: var(--space-l) 0;
+}
+
+.news__list {
+    margin-top: var(--space-s);
+}
+
+.news__empty,
+.news__error {
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.news__empty-art {
+    width: 88px;
+    height: 88px;
+    margin-bottom: var(--space-s);
+}
+
+.news__empty-title {
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.news__empty-text,
+.news__error-text {
+    margin-top: var(--space-xs);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+.news__error > .unity-button {
+    margin-top: var(--space-m);
+}
+
+.news__more {
+    margin-top: var(--space-m);
+}
+
+/* One row: a navy card button. [Pinned] title / date (/ preview). */
+.unity-button.news-row,
+.unity-button.news-row:hover,
+.unity-button.news-row:focus,
+.unity-button.news-row:hover:focus {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 64px;
+    margin: var(--space-s) 0 0 0;
+    padding: var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-setup-header-border);
+    background-color: var(--color-festive-card);
+    -unity-text-align: middle-left;
+}
+
+.unity-button.news-row:active,
+.unity-button.news-row:hover:active {
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-brand-orange);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+/* On Home the rows sit inside the News card: a quieter inner card. */
+.unity-button.news-row.news-row--compact,
+.unity-button.news-row.news-row--compact:hover,
+.unity-button.news-row.news-row--compact:focus,
+.unity-button.news-row.news-row--compact:hover:focus {
+    background-color: var(--color-navy-card);
+    border-color: var(--color-navy-border);
+    padding: var(--space-s) var(--space-m);
+}
+
+.chip.news-row__pinned {
+    margin-bottom: var(--space-xs);
+    background-color: var(--color-navy-card);
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    color: var(--color-orange-glow);
+}
+
+.news-row__title {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.news-row__date {
+    margin-top: 2px;
+    font-size: var(--font-small);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+.news-row__preview {
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+/* Detail */
+.news-detail {
+    margin-top: var(--space-s);
+}
+
+.news-detail__title {
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.news-detail__date {
+    margin-bottom: var(--space-m);
+    color: var(--color-on-navy-secondary);
+}
+
+.news-detail__body {
+    white-space: normal;
+    color: var(--color-on-navy);
+}

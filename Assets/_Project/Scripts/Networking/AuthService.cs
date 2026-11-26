@@ -15,7 +15,7 @@ namespace SatsangSpark.Networking
 
     /// <summary>Milestone 1 account calls. Screens call this, never ApiClient directly.</summary>
     public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi, SatsangSpark.Core.IReferralApi,
-        SatsangSpark.Core.ISparksApi
+        SatsangSpark.Core.ISparksApi, SatsangSpark.Core.IHomeApi
     {
         readonly ApiClient api;
         public AuthResponse Current { get; private set; }
@@ -113,6 +113,33 @@ namespace SatsangSpark.Networking
         /// <summary>GET /profiles/{id}/sparks/history, newest first (paged).</summary>
         public Task<SatsangSpark.Core.SparksHistoryPage> GetSparksHistory(long profileId, int page, int pageSize) =>
             api.Get<SatsangSpark.Core.SparksHistoryPage>($"/profiles/{profileId}/sparks/history?page={page}&pageSize={pageSize}");
+
+        // ---- Home tab (Milestone 2, chunk 2.3B; backend docs/postman-home.md) ----
+
+        /// <summary>GET /profiles/{id}/spin: available, nextAvailableAt (server time), the wheel segments.</summary>
+        public Task<SatsangSpark.Core.SpinStatus> GetSpin(long profileId) =>
+            api.Get<SatsangSpark.Core.SpinStatus>($"/profiles/{profileId}/spin");
+
+        /// <summary>POST /profiles/{id}/spin { transactionId }: the server picks the segment and credits the Sparks.</summary>
+        public Task<SatsangSpark.Core.SpinResult> Spin(long profileId, string transactionId) =>
+            api.Post<SatsangSpark.Core.SpinResult>($"/profiles/{profileId}/spin", new { transactionId });
+
+        public Task<SatsangSpark.Core.StreakView> GetStreak(long profileId) =>
+            api.Get<SatsangSpark.Core.StreakView>($"/profiles/{profileId}/streak");
+
+        /// <summary>POST /profiles/{id}/streak/check-in: the app is open for the playing profile (once per game day).</summary>
+        public Task<SatsangSpark.Core.StreakView> CheckInStreak(long profileId) =>
+            api.Post<SatsangSpark.Core.StreakView>($"/profiles/{profileId}/streak/check-in");
+
+        public Task<SatsangSpark.Core.StreakView> ClaimStreak(long profileId, string transactionId) =>
+            api.Post<SatsangSpark.Core.StreakView>($"/profiles/{profileId}/streak/claim", new { transactionId });
+
+        /// <summary>GET /news (public: Explore mode too).</summary>
+        public Task<SatsangSpark.Core.NewsPage> GetNews(int page, int pageSize) =>
+            api.Get<SatsangSpark.Core.NewsPage>($"/news?page={page}&pageSize={pageSize}", false);
+
+        public Task<SatsangSpark.Core.FeedbackResponse> SendFeedback(SatsangSpark.Core.FeedbackRequest request) =>
+            api.Post<SatsangSpark.Core.FeedbackResponse>("/feedback", request);
 
         /// <summary>PATCH /profiles/{id} (avatar, language, mode). Keeps <see cref="Current"/> in step with the server.</summary>
         public async Task<ProfileView> UpdateProfile(long profileId, ProfilePatch patch)

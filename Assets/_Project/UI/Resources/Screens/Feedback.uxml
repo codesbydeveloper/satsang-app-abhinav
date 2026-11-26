@@ -1,0 +1,38 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Feedback.uss" />
+    <!-- Feedback (Milestone 2, chunk 2.3B): POST /feedback { profileId, category, message ≤ 1000, appVersion, device }.
+         A child playing sees the warning above the box. Light form on the festive picture (navy header card). -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#feedback.title" class="title text-center" />
+                <ui:Label text="#feedback.subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="form" class="card form-card">
+                <ui:Label text="#feedback.category" class="field-label" />
+                <!-- Three themed chips (never a Dropdown): one is chosen. -->
+                <ui:VisualElement name="category" class="chip-list">
+                    <ui:Button name="category-bug" text="#feedback.cat_bug" class="choice-chip" />
+                    <ui:Button name="category-idea" text="#feedback.cat_idea" class="choice-chip" />
+                    <ui:Button name="category-other" text="#feedback.cat_other" class="choice-chip" />
+                </ui:VisualElement>
+
+                <!-- Child profiles (contract: no personal data from children). -->
+                <SatsangSpark.UI.StartsHiddenLabel name="child-warning" text="#feedback.child_warning" class="small feedback__warning" />
+                <ui:TextField name="message" label="#feedback.message" placeholder-text="#feedback.placeholder" multiline="true" class="input feedback__message" />
+                <ui:Label name="counter" class="small feedback__counter" />
+            </ui:VisualElement>
+            <ui:Label name="form-error" class="form__error" />
+            <ui:Button name="send-button" text="#feedback.send" class="btn" />
+
+            <!-- Sent: thank you (the form is cleared). -->
+            <SatsangSpark.UI.StartsHidden name="sent" class="card feedback__sent">
+                <ui:VisualElement class="art art--logo feedback__sent-art" />
+                <ui:Label text="#feedback.sent_title" class="heading text-center" />
+                <ui:Label text="#feedback.sent" class="body text-center text-secondary" />
+                <ui:Button name="done-button" text="#common.done" class="btn" />
+            </SatsangSpark.UI.StartsHidden>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

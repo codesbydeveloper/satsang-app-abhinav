@@ -33,6 +33,8 @@ namespace SatsangSpark.UI
         public const int SplashArtFade = 600;
         public const int MascotBounce = 2400;    // one gentle hop + wave of the Congratulations mascot (client, 3 Nov 2026)
         public const int StatusSpinTurn = 900;   // one turn of the small "Checking…" spinner (username check, client 31 Oct)
+        public const int SpinWheel = 4200;       // Daily Spark Spin: the wheel slows down to the server segment (reduce motion: none)
+        public const int SpinWheelTurns = 5;     // full turns before it stops
         public const int AmbientCycleMin = 14000, AmbientCycleMax = 22000;   // one float of an ambient petal
 
         // ---- Distances / scales ----

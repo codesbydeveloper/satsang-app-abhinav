@@ -31,6 +31,18 @@
                 <ui:VisualElement class="art art--chevron explore-banner__chevron" />
             </ui:Button>
 
+            <!-- News & Updates (chunk 2.3B): public, so Explore mode shows it too. -->
+            <ui:Button name="news-card" class="card home-section">
+                <ui:VisualElement class="home-section__icon">
+                    <ui:VisualElement class="art art--compass home-section__glyph" />
+                </ui:VisualElement>
+                <ui:VisualElement class="home-section__text">
+                    <ui:Label text="#home.section_news" class="home-section__title" />
+                    <ui:Label name="news-latest" class="home-section__hint" />
+                </ui:VisualElement>
+                <ui:VisualElement class="art art--chevron home-section__chevron" />
+            </ui:Button>
+
             <!-- Built in Milestone 2: tapping says so. -->
             <ui:VisualElement class="explore-tiles">
                 <ui:Button name="sparks-tile" class="explore-tile">

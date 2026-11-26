@@ -138,6 +138,22 @@ namespace SatsangSpark.Core
             return Sparks.Refresh(id);
         }
 
+        // ---- Home tab (Milestone 2, chunk 2.3B) ----
+
+        /// <summary>Daily Spin, Streak Bonus, News and Feedback (cached on the device, the server decides).</summary>
+        public HomeService Home { get; internal set; }
+
+        /// <summary>
+        /// The app is open for the playing profile: counts today for its Streak Bonus (Home shown, app back in the
+        /// foreground with <paramref name="force"/>). Nothing in the parent area, logged out or in Explore. Never throws.
+        /// </summary>
+        public System.Threading.Tasks.Task<StreakView> CheckInStreak(bool force = false)
+        {
+            var id = Settings.ActiveProfile?.id ?? 0;
+            if (Home == null || Auth?.Current == null || id <= 0) return System.Threading.Tasks.Task.FromResult<StreakView>(null);
+            return Home.CheckIn(id, force);
+        }
+
         // ---- Fresh profile data (client, 21 Nov 2026: an admin's student result must never look stale) ----
 
         /// <summary>Raised after GET /me refreshed the cached profiles (student status, reserved Sparks …).</summary>
@@ -207,6 +223,7 @@ namespace SatsangSpark.Core
                 LoginMemory?.SignedOut();   // log out: the next start opens Welcome (tokens are cleared by ForgetSession)
                 LastMe = null;              // the old account's GET /me never shows for the next one
                 Sparks?.Clear();            // no cached balance of the old account stays on the device
+                Home?.Clear();              // nor its spin, streak or pending reward ids
                 PendingUsername = null;   // log out / deleted: a sign-up's username never moves to another account
                 Activity?.Clear();   // log out / deleted: no queued daily time stays behind
                 PendingExploreHandover = null;   // a kept Explore record stays (import retried at the next sign-in)

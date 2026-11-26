@@ -1,0 +1,26 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="News.uss" />
+    <!-- News & Updates (Milestone 2, chunk 2.3B): GET /news (public, also in Explore mode), pinned first, newest first,
+         20 per page with "Load more". Pull down to refresh. The saved first page shows at once and offline. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand news__content">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#news.title" class="title text-center" />
+            </ui:VisualElement>
+            <SatsangSpark.UI.StartsHiddenLabel name="pull-hint" text="#news.pull" class="small text-center news__pull" />
+            <SatsangSpark.UI.StartsHiddenLabel name="offline-note" text="#news.offline" class="small text-center news__offline" />
+            <ui:VisualElement name="loading" class="spark-loader news__loading" />
+            <ui:VisualElement name="list" class="news__list no-stagger" />
+            <SatsangSpark.UI.StartsHidden name="empty" class="card news__empty">
+                <ui:VisualElement class="art art--logo news__empty-art" />
+                <ui:Label text="#news.empty_title" class="heading text-center news__empty-title" />
+                <ui:Label text="#news.empty" class="body text-center news__empty-text" />
+            </SatsangSpark.UI.StartsHidden>
+            <SatsangSpark.UI.StartsHidden name="error" class="card news__error">
+                <ui:Label name="error-text" class="body text-center news__error-text" />
+                <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />
+            </SatsangSpark.UI.StartsHidden>
+            <ui:Button name="load-more" text="#news.load_more" class="btn btn--secondary news__more" style="display: none;" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

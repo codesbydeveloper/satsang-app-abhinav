@@ -1,0 +1,37 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="DailySpin.uss" />
+    <!-- Daily Spark Spin (Milestone 2, chunk 2.3B): the server's wheel (GET /profiles/{id}/spin), Spin → POST with a
+         transactionId, the wheel slows down onto the server's segmentIndex, then "+X Sparks added". Not available: the
+         countdown to nextAvailableAt (server time). Offline: "Connect to the internet". -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand spin__content">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#spin.title" class="title text-center" />
+                <ui:Label text="#spin.subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="loading" class="spark-loader spin__loading" />
+            <!-- The wheel (SpinWheel, drawn in code) under the fixed pointer. -->
+            <ui:VisualElement name="stage" class="spin__stage no-stagger">
+                <ui:VisualElement name="wheel-slot" class="spin__wheel-slot" />
+                <ui:VisualElement name="pointer-slot" class="spin__pointer-slot" />
+            </ui:VisualElement>
+
+            <!-- The win: "Wonderful!" + "+X Sparks added". -->
+            <SatsangSpark.UI.StartsHidden name="result" class="card spin__result">
+                <ui:Label text="#spin.result_title" class="heading text-center spin__result-title" />
+                <ui:VisualElement class="chip chip--sparks spin__result-sparks">
+                    <ui:VisualElement class="art art--spark chip__icon" />
+                    <ui:Label name="result-sparks" class="chip__text" />
+                </ui:VisualElement>
+            </SatsangSpark.UI.StartsHidden>
+
+            <ui:Label name="status" class="body text-center spin__status" />
+            <ui:Button name="spin-button" text="#spin.button" class="btn spin__button" />
+            <SatsangSpark.UI.StartsHidden name="error" class="card spin__error">
+                <ui:Label name="error-text" text="#spin.load_error" class="body text-center spin__error-text" />
+                <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />
+            </SatsangSpark.UI.StartsHidden>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

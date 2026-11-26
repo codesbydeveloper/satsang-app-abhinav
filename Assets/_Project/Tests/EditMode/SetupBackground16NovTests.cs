@@ -14,14 +14,16 @@ namespace SatsangSpark.Tests
     /// own navy, fixed while the content scrolls, a few subtle twinkling Sparks) on Sign Up steps after the email code,
     /// Path, Explore setup, Add child and Congratulations (the end of setup). Client, 19 Nov 2026: also on the startup
     /// screens (Language on first launch, Welcome, Login, Forgot password, Sign Up steps 1–2, Verify email); never on
-    /// Home, Who is playing?, Settings or other inner screens (their plain look, cards and spacing are unchanged).
+    /// Who is playing?, Settings or other inner screens (their plain look, cards and spacing are unchanged). Milestone 2
+    /// (chunk 2.3B): the client asked for it on Home too (and its My Sparks / Daily Spin / News / Feedback screens).
     /// </summary>
     public class SetupBackground16NovTests
     {
         static string Project => Path.Combine(Application.dataPath, "_Project");
         static string Source(string relative) => File.ReadAllText(Path.Combine(Project, relative));
 
-        static readonly string[] Festive = { "ProfileSetup", "Mode", "ExploreSetup", "ExploreInfo", "AddChild", "Congratulations" };
+        static readonly string[] Festive = { "ProfileSetup", "Mode", "ExploreSetup", "ExploreInfo", "AddChild", "Congratulations",
+            "Home" };   // Home: the client asked for it (Milestone 2, chunk 2.3B)
 
         /// <summary>Startup screens (client, 19 Nov 2026). Language: first launch only (see its own test).</summary>
         static readonly string[] Startup = { "Welcome", "Login", "ForgotPassword", "AboutYou", "Register", "VerifyEmail" };
@@ -29,7 +31,7 @@ namespace SatsangSpark.Tests
         /// <summary>Light startup screens: navy header card, then white form cards (on the light panel).</summary>
         static readonly string[] LightStartup = { "Login", "ForgotPassword", "AboutYou", "Register", "VerifyEmail" };
 
-        static readonly string[] NotFestive = { "Home", "ParentHome", "ExploreHome", "Settings", "ParentArea", "ExploreSettings",
+        static readonly string[] NotFestive = { "ParentHome", "ExploreHome", "Settings", "ParentArea", "ExploreSettings",
             "ContentLanguage", "CountryPicker", "EditChild", "ChangePassword", "DeleteAccount", "MyReferral", "OpenSource" };
 
         const float Aspect = 941f / 1672f;   // the client's picture

@@ -36,8 +36,9 @@ namespace SatsangSpark.UI
         /// steps 1–2, Verify email), the profile setup screens (16 Nov 2026: Sign Up steps after the email code, Path,
         /// Explore setup, Add child) and Congratulations: the client's festive picture with the Mandir
         /// (<see cref="SetupBackground"/>) instead of the plain background, fixed while the content scrolls or the keyboard
-        /// opens. On a light screen the content below the navy header sits on one light panel. Never on Home, "Who is
-        /// playing?", Settings or other inner screens.
+        /// opens. On a light screen the content below the navy header sits on one light panel. Since Milestone 2 (chunk
+        /// 2.3B, client) also Home and its screens (My Sparks, Daily Spin, News, Feedback). Never on "Who is playing?",
+        /// Settings or other inner screens.
         /// </summary>
         public virtual bool FestiveBackground => false;
 

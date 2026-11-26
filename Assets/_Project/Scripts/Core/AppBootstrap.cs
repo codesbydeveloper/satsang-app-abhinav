@@ -147,6 +147,12 @@ namespace SatsangSpark.Core
             Context.Activity = new ActivityTracker(new SecureKeyValueStore(secure), Context.Parent.SendBeats);
             Context.InstallId = InstallId.Get(new SecureKeyValueStore(secure));   // referral abuse check only
             Context.Sparks = new SparksService(auth, new SparksCache(new SecureKeyValueStore(secure)));   // cached balance per profile
+            Context.Home = new HomeService(auth, new HomeCache(new SecureKeyValueStore(secure)), new RewardAttempts(new SecureKeyValueStore(secure)));
+            Context.Home.Rewarded += b =>   // Daily Spin / Streak Bonus paid: the new balance at once, then a fresh GET
+            {
+                Context.Sparks.Accept(b);
+                _ = Context.RefreshSparks();
+            };
             shell.Root.RegisterCallback<PointerDownEvent>(_ => Context.ParentLock.Touch(DateTime.UtcNow), TrickleDown.TrickleDown);
             Context.Screens = new ScreenManager(shell.ScreenLayer, Context);
             Context.ParentLock.Locked += () =>   // idle, background or leaving: parent-area screens close
@@ -225,7 +231,11 @@ namespace SatsangSpark.Core
                 screens.ResetTo(new SplashScreen());
                 var result = await BootFlow.Run(Application.version, Context.Auth.GetConfig, Context.Auth.TryResume, BootLog.Step);
                 if (this == null) return;   // app closed while waiting
-                if (result.Config != null) Context.Config = result.Config;
+                if (result.Config != null)
+                {
+                    Context.Config = result.Config;
+                    Context.Home?.Clock.Sync(result.Config.serverTimeUtc, DateTime.UtcNow);   // the spin countdown uses server time
+                }
                 var settings = Context.Settings;
                 if (result.Outcome == BootOutcome.LoggedIn)
                 {
@@ -306,6 +316,7 @@ namespace SatsangSpark.Core
                 // screens showing it update on AppServices.ProfilesRefreshed.
                 _ = Context.RefreshProfiles();
                 _ = Context.RefreshSparks();     // the playing profile's balance (Milestone 2)
+                _ = Context.CheckInStreak(force: true);   // the app is open again: today counts for the Streak Bonus
                 return;
             }
             Context.Activity?.Pause();   // time in the background does not count

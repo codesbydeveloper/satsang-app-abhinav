@@ -1,0 +1,36 @@
+/* Feedback (Milestone 2, chunk 2.3B): light form card on the festive picture. Values from Theme.uss variables only. */
+
+.feedback__warning {
+    margin-top: var(--space-m);
+    padding: var(--space-s) var(--space-m);
+    border-radius: var(--radius-input);
+    border-width: 1px;
+    border-color: var(--color-gold);
+    background-color: var(--color-peach);
+    white-space: normal;
+    color: var(--color-text);
+}
+
+/* The message box: several lines, the text starts at the top. */
+.input.feedback__message .unity-base-text-field__input {
+    min-height: 160px;
+    -unity-text-align: upper-left;
+    white-space: normal;
+}
+
+.feedback__counter {
+    align-self: flex-end;
+    margin-top: var(--space-xs);
+    color: var(--color-text-secondary);
+}
+
+.feedback__sent {
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.feedback__sent-art {
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--space-s);
+}
