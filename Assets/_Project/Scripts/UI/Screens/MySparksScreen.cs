@@ -19,7 +19,7 @@ namespace SatsangSpark.UI.Screens
         readonly SparksHistoryList history = new SparksHistoryList();
 
         Label balance, lifetimeEarned, lifetimeSpent, pending, offlineNote, errorText;
-        VisualElement pendingRow, loading, historyCard, list, empty, error;
+        VisualElement pendingRow, balanceError, loading, historyCard, list, empty, error;
         Button loadMore;
         bool loadingPage;
 
@@ -39,6 +39,11 @@ namespace SatsangSpark.UI.Screens
             pending = Q<Label>("pending");
             pendingRow = Q<VisualElement>("pending-row");
             offlineNote = Q<Label>("offline-note");
+            balanceError = Q<VisualElement>("balance-error");
+            OnClick("balance-retry", RetryBalance);
+            Show(pendingRow, false);     // pending 0 or unknown: hidden until a balance with pending > 0 arrives
+            Show(offlineNote, false);
+            Show(balanceError, false);
             loading = Q<VisualElement>("history-loading");
             historyCard = Q<VisualElement>("history-card");
             list = Q<VisualElement>("history-list");
@@ -78,10 +83,20 @@ namespace SatsangSpark.UI.Screens
             balance.text = SparksText.Balance(b);
             lifetimeEarned.text = b == null ? SparksText.Balance(null) : SparksText.Number(b.lifetimeEarned);
             lifetimeSpent.text = b == null ? SparksText.Balance(null) : SparksText.Number(b.lifetimeSpent);
-            bool showPending = SparksText.ShowsPending(b);
-            pendingRow.style.display = showPending ? DisplayStyle.Flex : DisplayStyle.None;
-            if (showPending) pending.text = SparksText.Number(b.pending);
-            offlineNote.style.display = App.Sparks != null && App.Sparks.IsOffline(profileId) ? DisplayStyle.Flex : DisplayStyle.None;
+            bool showPending = SparksText.ShowsPending(b);   // only when pending > 0 (0 / unknown: hidden)
+            Show(pendingRow, showPending);
+            pending.text = showPending ? SparksText.Number(b.pending) : "";
+            // Offline (no connection / timeout) → the note; a server error (4xx / 5xx) → "Try again", never "offline".
+            Show(offlineNote, App.Sparks != null && App.Sparks.IsOffline(profileId));
+            Show(balanceError, App.Sparks != null && App.Sparks.HasError(profileId));
+        }
+
+        static void Show(VisualElement e, bool show) => e.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+
+        void RetryBalance()
+        {
+            Show(balanceError, false);
+            if (App.Sparks != null) _ = App.Sparks.Refresh(profileId);
         }
 
         // ---- History ----

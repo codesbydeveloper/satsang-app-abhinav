@@ -802,6 +802,7 @@
   "sparks.load_more": "Load more",
   "sparks.history_offline": "You're offline. Connect to the internet to see your history.",
   "sparks.history_error": "Your history could not be loaded. Please try again.",
+  "sparks.balance_error": "Your Sparks could not be updated. Please try again.",
   "sparks.status_pending": "Waiting for verification",
   "sparks.status_reversed": "Reversed",
   "sparks.added_plus": "+{0} Sparks added",

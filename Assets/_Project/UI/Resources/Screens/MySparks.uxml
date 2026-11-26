@@ -14,7 +14,13 @@
                 <ui:VisualElement class="art art--logo my-sparks__logo" />
                 <ui:Label name="balance" class="my-sparks__balance" />
                 <ui:Label text="#sparks.balance_label" class="body text-center my-sparks__balance-label" />
-                <ui:Label name="offline-note" text="#sparks.offline" class="small text-center my-sparks__offline" style="display: none;" />
+                <!-- No connection / timeout only: the cached balance + this note. Hidden from creation (StartsHidden). -->
+                <SatsangSpark.UI.StartsHiddenLabel name="offline-note" text="#sparks.offline" class="small text-center my-sparks__offline" />
+                <!-- The server answered with an error (4xx / 5xx): the cached balance stays + "Try again" (never "offline"). -->
+                <SatsangSpark.UI.StartsHidden name="balance-error" class="my-sparks__balance-error">
+                    <ui:Label text="#sparks.balance_error" class="small text-center my-sparks__error-text" />
+                    <ui:Button name="balance-retry" text="#common.try_again" class="btn btn--secondary" />
+                </SatsangSpark.UI.StartsHidden>
             </ui:VisualElement>
 
             <!-- Lifetime earned / spent; pending only when > 0 -->
@@ -27,13 +33,14 @@
                     <ui:Label text="#sparks.lifetime_spent" class="body my-sparks__stat-label" />
                     <ui:Label name="lifetime-spent" class="body my-sparks__stat-value" />
                 </ui:VisualElement>
-                <ui:VisualElement name="pending-row" class="my-sparks__stat my-sparks__stat--pending" style="display: none;">
+                <!-- Shown only when pending > 0 (hidden from creation: 0 or unknown = hidden). -->
+                <SatsangSpark.UI.StartsHidden name="pending-row" class="my-sparks__stat my-sparks__stat--pending">
                     <ui:VisualElement class="my-sparks__stat-text">
                         <ui:Label text="#sparks.pending" class="body my-sparks__stat-label" />
                         <ui:Label text="#sparks.pending_note" class="small my-sparks__stat-note" />
                     </ui:VisualElement>
                     <ui:Label name="pending" class="body my-sparks__stat-value" />
-                </ui:VisualElement>
+                </SatsangSpark.UI.StartsHidden>
             </ui:VisualElement>
 
             <!-- History -->

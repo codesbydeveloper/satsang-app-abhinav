@@ -30,6 +30,15 @@
     color: var(--color-on-navy-secondary);
 }
 
+.my-sparks__balance-error {
+    align-self: stretch;
+    margin-top: var(--space-s);
+}
+
+.my-sparks__balance-error > .unity-button {
+    margin-top: var(--space-s);
+}
+
 .my-sparks__stats {
     margin-top: var(--space-m);
 }

@@ -802,6 +802,7 @@
   "sparks.load_more": "વધુ બતાવો",
   "sparks.history_offline": "તમે ઑફલાઇન છો. તમારો ઇતિહાસ જોવા માટે ઇન્ટરનેટથી જોડાઓ.",
   "sparks.history_error": "તમારો ઇતિહાસ લોડ થઈ શક્યો નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",
+  "sparks.balance_error": "તમારા સ્પાર્ક્સ અપડેટ થઈ શક્યા નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.",
   "sparks.status_pending": "ચકાસણીની રાહ જોઈ રહ્યા છે",
   "sparks.status_reversed": "પાછા લેવાયા",
   "sparks.added_plus": "+{0} સ્પાર્ક્સ ઉમેરાયા",

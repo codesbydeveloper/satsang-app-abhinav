@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SatsangSpark.Tests
 {
     /// <summary>
-    /// Client, 21 Nov 2026: new path card pictures (en + gu, 1774 × 887, each with its own rounded frame in a transparent
+    /// Client, 21 Nov 2026: new path card pictures (en + gu, about 2 : 1 — first 1774 × 887, re-exported 1600 × 800 —, each with its own rounded frame in a transparent
     /// margin) and a new mascot (1254 × 1254, more transparent padding than before). The cards show the frame (same size in
     /// both languages), the mascot's figure keeps its size and stands on the platform.
     /// </summary>
@@ -31,13 +31,22 @@ namespace SatsangSpark.Tests
         [TestCase("satsang")]
         public void PathPictures_EnglishAndGujarati_SameSize_TwoToOne_WithAlpha(string path)
         {
+            // No exact pixel sizes (the client re-exports the cards, e.g. 1774 × 887 → 1600 × 800): every card has alpha,
+            // en and gu of the same card share the aspect ratio (± 2 %), and the ratio is about 2 : 1 (1.9 – 2.3; the card
+            // code trims the transparent margin around the frame).
             var en = Png(Art("client/path_" + path + ".png"));
             var gu = Png(Art("client/path_" + path + "_gu.png"));
-            Assert.AreEqual((1774, 887), (en.w, en.h), "the client's card");
-            Assert.AreEqual((en.w, en.h), (gu.w, gu.h), "the card never changes height when the language switches");
-            Assert.AreEqual(6, en.colourType, "RGBA: the margin around the frame is transparent");
-            Assert.AreEqual(6, gu.colourType);
-            Assert.AreEqual(PathCardImage.Height(412f, 3f, en.w, en.h), PathCardImage.Height(412f, 3f, gu.w, gu.h));
+            foreach (var (name, png) in new[] { ("en", en), ("gu", gu) })
+            {
+                Assert.IsTrue(png.colourType == 6 || png.colourType == 4, $"{path} {name}: has alpha (the margin around the frame is transparent)");
+                float ratio = (float)png.w / png.h;
+                Assert.That(ratio, Is.InRange(1.9f, 2.3f), $"{path} {name}: about 2 : 1 ({png.w} × {png.h})");
+            }
+            float enRatio = (float)en.w / en.h, guRatio = (float)gu.w / gu.h;
+            Assert.That(Math.Abs(enRatio - guRatio) / enRatio, Is.LessThanOrEqualTo(0.02f),
+                $"{path}: en {en.w} × {en.h} and gu {gu.w} × {gu.h} keep the same shape, so the card never jumps when the language switches");
+            float enHeight = PathCardImage.Height(412f, 3f, en.w, en.h), guHeight = PathCardImage.Height(412f, 3f, gu.w, gu.h);
+            Assert.That(Math.Abs(enHeight - guHeight), Is.LessThanOrEqualTo(enHeight * 0.02f), "the card height stays (± 2 %)");
         }
 
         [Test]

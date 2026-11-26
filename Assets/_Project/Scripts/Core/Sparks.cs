@@ -214,6 +214,7 @@ namespace SatsangSpark.Core
 
         readonly ISparksApi api;
         readonly HashSet<long> offline = new HashSet<long>();
+        readonly HashSet<long> failed = new HashSet<long>();
         readonly Dictionary<long, Task<SparksBalance>> running = new Dictionary<long, Task<SparksBalance>>();
 
         public SparksCache Cache { get; }
@@ -231,6 +232,12 @@ namespace SatsangSpark.Core
 
         /// <summary>The last refresh of this profile could not reach the server (the cached value is shown).</summary>
         public bool IsOffline(long profileId) => offline.Contains(profileId);
+
+        /// <summary>
+        /// The last refresh reached the server but it answered with an error (HTTP 4xx / 5xx): not "offline"; the cached
+        /// value stays and My Sparks shows the error state with "Try again".
+        /// </summary>
+        public bool HasError(long profileId) => failed.Contains(profileId);
 
         /// <summary>
         /// GET /profiles/{id}/sparks → cache → <see cref="Changed"/>. Calls for the same profile while one runs share
@@ -256,12 +263,16 @@ namespace SatsangSpark.Core
                     Cache.Put(b);
                 }
                 offline.Remove(profileId);
+                failed.Remove(profileId);
                 Changed?.Invoke(profileId);
                 return b;
             }
             catch (ApiException e)
             {
-                if (e.IsNetwork) offline.Add(profileId);   // no connection: "offline" under the cached value
+                // Only a network failure (no connection / timeout: status 0) is "offline"; a server answer (4xx / 5xx) is
+                // an error: the cached value stays, the offline note goes, "Try again" is offered.
+                if (e.IsNetwork) { offline.Add(profileId); failed.Remove(profileId); }
+                else { offline.Remove(profileId); failed.Add(profileId); }
                 Changed?.Invoke(profileId);
                 return null;
             }
@@ -289,6 +300,7 @@ namespace SatsangSpark.Core
         {
             Cache.Clear();
             offline.Clear();
+            failed.Clear();
         }
     }
 

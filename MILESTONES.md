@@ -236,4 +236,5 @@
 - [x] Balance refreshed when Home opens, on app resume and after rewards (referral, Explore import, student result); cached value shown first (secure storage, cleared at log out / deletion), offline = cached + small "offline" note (`Core/Sparks.cs`)
 - [x] EditMode tests `Sparks22ATests` + updated `SignupTests` / `StudentResult21NovTests`; not compiled or run here (Unity Test Runner to do)
 - [ ] Unity Test Runner green; phone test (en + gu, tablet landscape) of the chip, My Sparks and the offline note
-- [ ] Gujarati review by the client of the new `sparks.*` texts, `referral.success_added` and `home.coming_soon` (written by us; list in `Sparks22ATests.GujaratiNeedsClientReview`)
+- [x] Fixes: Pending row and offline note hidden from creation (`StartsHidden`), shown only when pending > 0 / on a network failure; a server error (4xx / 5xx) keeps the cached balance and shows "Try again" (`sparks.balance_error`), never "offline"; card-size test checks alpha + ratio (1.9–2.3, en ≈ gu ± 2 %) instead of exact pixels
+- [ ] Gujarati review by the client of the new `sparks.*` texts, `referral.success_added`, `sparks.balance_error` and `home.coming_soon` (written by us; list in `Sparks22ATests.GujaratiNeedsClientReview`)
