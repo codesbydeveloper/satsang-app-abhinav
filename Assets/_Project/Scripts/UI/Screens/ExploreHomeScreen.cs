@@ -68,7 +68,7 @@ namespace SatsangSpark.UI.Screens
             if (IsDestroyed || newsLatest == null) return;
             var items = SatsangSpark.Core.NewsRules.Ordered(App.Home?.Cache.News?.items);
             if (items.Count == 0) SetText(newsLatest, "home.news_empty");
-            else newsLatest.text = SatsangSpark.Core.NewsRules.Text(items[0].title, App.Settings.ContentLanguage);
+            else newsLatest.text = SatsangSpark.Core.NewsRules.Text(items[0].title, Loc.Language);
         }
 
         void ComingInMilestone2() => App.Shell.Toast(Loc.Get("explore.coming_m2"));

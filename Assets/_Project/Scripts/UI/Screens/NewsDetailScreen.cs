@@ -22,19 +22,17 @@ namespace SatsangSpark.UI.Screens
             Q<VisualElement>("pinned").style.display = item?.pinned == true ? DisplayStyle.Flex : DisplayStyle.None;
             Show();
             Loc.LanguageChanged += Show;
-            App.Settings.ContentLanguageChanged += Show;
         }
 
         protected override void OnDestroy()
         {
             Loc.LanguageChanged -= Show;
-            App.Settings.ContentLanguageChanged -= Show;
         }
 
         void Show()
         {
             if (IsDestroyed || item == null) return;
-            var language = App.Settings.ContentLanguage;
+            var language = Loc.Language;   // the app (menu) language
             Q<Label>("title").text = NewsRules.Text(item.title, language);   // Loyadham's own text, not a translation key
             Q<Label>("date").text = SparksText.Date(item.publishAt);
             Q<Label>("body").text = NewsRules.Text(item.body, language);

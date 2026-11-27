@@ -42,7 +42,6 @@ namespace SatsangSpark.UI.Screens
             OnClick("retry-button", () => Load(1));
             PullToRefresh.Attach(Q<ScrollView>("scroll"), () => Load(1), Q<VisualElement>("pull-hint"));
             Loc.LanguageChanged += Rebuild;
-            App.Settings.ContentLanguageChanged += Rebuild;
 
             var cached = App.Home?.Cache.News;   // the saved first page at once
             if (cached?.items != null) Take(cached, replace: true);
@@ -51,7 +50,6 @@ namespace SatsangSpark.UI.Screens
         protected override void OnDestroy()
         {
             Loc.LanguageChanged -= Rebuild;
-            App.Settings.ContentLanguageChanged -= Rebuild;
         }
 
         protected override void OnShow()
@@ -60,7 +58,7 @@ namespace SatsangSpark.UI.Screens
             else ApplyState();
         }
 
-        string Language => App.Settings.ContentLanguage;   // no profile (Explore, parent area): the app language
+        string Language => Loc.Language;   // news follows the app (menu) language
 
         async void Load(int page)
         {

@@ -230,13 +230,17 @@ namespace SatsangSpark.Core
     {
         public const int PageSize = 20;
 
-        /// <summary>Gujarati when wanted and written, else English (never empty when English exists).</summary>
+        /// <summary>Gujarati when the app (menu) language is Gujarati and Loyadham wrote it, else English (never empty
+        /// when English exists). Callers pass the app language (<c>Loc.Language</c>), not the content language.</summary>
         public static string Text(NewsText t, string language)
         {
             if (t == null) return "";
-            if (language == "gu" && !string.IsNullOrWhiteSpace(t.gu)) return t.gu;
+            if (IsGujarati(language) && !string.IsNullOrWhiteSpace(t.gu)) return t.gu;
             return t.en ?? "";
         }
+
+        static bool IsGujarati(string language) =>
+            !string.IsNullOrEmpty(language) && language.Trim().StartsWith("gu", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Pinned first, then newest first (the server's order; kept when pages are joined).</summary>
         public static List<NewsItem> Ordered(IEnumerable<NewsItem> items)

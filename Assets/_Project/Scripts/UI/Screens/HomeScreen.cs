@@ -87,7 +87,6 @@ namespace SatsangSpark.UI.Screens
 
             Loc.LanguageChanged += Refresh;          // the mode name is an argument: re-translate it
             App.Settings.ModeChanged += Refresh;
-            App.Settings.ContentLanguageChanged += ShowNews;   // news titles follow the content language
             App.ProfilesRefreshed += OnProfilesRefreshed;   // also after the app returns to the foreground
             if (App.Sparks != null) App.Sparks.Changed += OnSparksChanged;
             if (App.Home != null)
@@ -101,7 +100,6 @@ namespace SatsangSpark.UI.Screens
         {
             Loc.LanguageChanged -= Refresh;
             App.Settings.ModeChanged -= Refresh;
-            App.Settings.ContentLanguageChanged -= ShowNews;
             App.ProfilesRefreshed -= OnProfilesRefreshed;
             if (App.Sparks != null) App.Sparks.Changed -= OnSparksChanged;
             if (App.Home != null)
@@ -331,7 +329,7 @@ namespace SatsangSpark.UI.Screens
 
         // ---- News ----
 
-        string NewsLanguage => App.Settings.ContentLanguage;
+        string NewsLanguage => Loc.Language;   // news follows the app (menu) language, not the content language
 
         void ShowNews()
         {

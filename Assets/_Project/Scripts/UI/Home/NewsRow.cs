@@ -6,7 +6,7 @@ namespace SatsangSpark.UI
 {
     /// <summary>
     /// One News &amp; Updates row (Home preview and the News list): a "Pinned" chip, the title, the date (local time)
-    /// and, in the full list, a short preview of the body. Texts in the content language, English when Gujarati was not
+    /// and, in the full list, a short preview of the body. Texts in the app (menu) language, English when Gujarati was not
     /// written (<see cref="NewsRules.Text"/>). Styles: News.uss (.news-row).
     /// </summary>
     public static class NewsRow
