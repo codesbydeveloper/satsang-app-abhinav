@@ -20,7 +20,7 @@ namespace SatsangSpark.UI.Screens
         protected override void OnCreate()
         {
             Q<VisualElement>("pinned").style.display = item?.pinned == true ? DisplayStyle.Flex : DisplayStyle.None;
-            Show();
+            ShowItem();
             Loc.LanguageChanged += Show;
         }
 
@@ -29,7 +29,7 @@ namespace SatsangSpark.UI.Screens
             Loc.LanguageChanged -= Show;
         }
 
-        void Show()
+        void ShowItem()
         {
             if (IsDestroyed || item == null) return;
             var language = Loc.Language;   // the app (menu) language

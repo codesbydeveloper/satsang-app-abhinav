@@ -63,12 +63,12 @@ namespace SatsangSpark.UI.Screens
             content.style.display = ok ? DisplayStyle.Flex : DisplayStyle.None;
             if (ok)
             {
-                Show();
+                ShowReferral();
                 Motion.SlideUp(content);
             }
         }
 
-        void Show()
+        void ShowReferral()
         {
             if (view == null || IsDestroyed) return;
             Q<Label>("code").text = view.code;   // the code itself, not a translation

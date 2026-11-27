@@ -153,7 +153,7 @@ namespace SatsangSpark.UI.Screens
             {
                 busy.Dispose();
                 spinning = false;
-                if (!e.IsNetwork) Debug.LogWarning($"DailySpin: refused ({e.Status} {e.Code})");
+                if (!e.IsNetwork) Debug.LogWarning($"Wheel: refused ({e.Status} {e.Code})");
                 if (e.Code == "PROFILE_NOT_ACTIVE") _ = App.RefreshProfiles();   // who is playing changed elsewhere
                 if (!IsDestroyed)
                 {
