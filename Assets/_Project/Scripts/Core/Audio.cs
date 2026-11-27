@@ -244,11 +244,11 @@ namespace SatsangSpark.Core
 
         // ---- the offline cache (file names by id + version) ----
 
-        /// <summary>"track_4_1a2b3c4d5e6f7a8b.mp3": a new version is a new file; the old one is pruned.</summary>
+        /// <summary>The track prefix, its id, an underscore, its version and the extension: a new version is a new file; the old one is pruned.</summary>
         public static string TrackFileName(MusicTrack t) =>
             t == null ? null : TrackPrefix + t.id.ToString(CultureInfo.InvariantCulture) + "_" + SafeVersion(t.version, t.url) + Extension(t.url, t.mimeType);
 
-        /// <summary>"jingle_1a2b3c4d5e6f7a8b.mp3"; null when there is no jingle.</summary>
+        /// <summary>The jingle prefix, its version and the extension; null when there is no jingle.</summary>
         public static string JingleFileName(string url, string version) =>
             string.IsNullOrWhiteSpace(url) ? null : JinglePrefix + SafeVersion(version, url) + Extension(url, null);
 
