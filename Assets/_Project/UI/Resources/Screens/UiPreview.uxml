@@ -25,6 +25,9 @@
             <ui:Button name="banner-button" text="#preview.banner" class="btn btn--secondary" />
             <ui:Button name="push-button" text="#preview.push" class="btn btn--secondary" />
             <ui:Button name="mode-button" text="#preview.mode" class="btn btn--secondary" />
+            <!-- Audio (chunk 2.4B): what a game / puzzle will call (AudioManager.PlayGameMusic / StopGameMusic). -->
+            <ui:Button name="game-music-play" text="#preview.game_music_play" class="btn btn--secondary" />
+            <ui:Button name="game-music-stop" text="#preview.game_music_stop" class="btn btn--secondary" />
 
             <!-- Motion preview: every Motion helper on a demo stage -->
             <ui:Label name="motion-title" text="#preview.motion_title" class="title preview__section" />

@@ -1,0 +1,33 @@
+/* Music & sounds: settings-style cards (Settings.uss / Theme.uss), choice cards for the tracks, themed switches. */
+
+/* A switch with a title and a hint line (the label column grows, the switch keeps its size at the right). */
+.music__switch-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    flex-direction: column;
+    margin: 0 var(--space-m) 0 var(--space-xs);
+}
+
+.music__switch-title {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+.music__switch-hint {
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+
+/* Music off: the track cards and "Music on Home" stay visible but quiet. */
+.music--off {
+    opacity: 0.5;
+}
+
+.music__note {
+    margin-top: var(--space-s);
+}

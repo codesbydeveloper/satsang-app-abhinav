@@ -34,6 +34,8 @@ namespace SatsangSpark.UI.Screens
             OnClick("toast-check-button", CheckToasts);
             OnClick("confirm-button", ShowConfirm);
             OnClick("loading-button", ShowLoading);
+            OnClick("game-music-play", () => App.Audio?.PlayGameMusic());   // developer check of the games' music API
+            OnClick("game-music-stop", () => App.Audio?.StopGameMusic());
             OnClick("banner-button", () => App.Shell.BannerForced = !App.Shell.BannerForced);
             OnClick("push-button", () => App.Screens.Push(new UiPreviewScreen(depth + 1)));
             OnClick("mode-button", () => App.Screens.Push(new ModeScreen(onboarding: false)));

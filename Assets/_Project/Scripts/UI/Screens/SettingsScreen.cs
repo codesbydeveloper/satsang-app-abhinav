@@ -19,7 +19,7 @@ namespace SatsangSpark.UI.Screens
     /// </summary>
     public class SettingsScreen : AppScreen, IParentAreaScreen
     {
-        Label languageValue, contentLanguageValue, pathValue, countryValue, studentChip;
+        Label languageValue, contentLanguageValue, pathValue, countryValue, studentChip, musicValue;
         Button myReferral, enterReferral;
         bool isParent;
         readonly long? playingChildId;   // a parent: the child who was playing when Settings was opened (PIN), or null
@@ -93,6 +93,8 @@ namespace SatsangSpark.UI.Screens
             studentChip = Q<Label>("student-chip");
             OnClick("student-row", OpenStudentStatus);
             if (!SettingsAccess.ShowsStudentStatus(isParent)) Q<VisualElement>("student-group").style.display = DisplayStyle.None;
+            musicValue = Q<Label>("music-value");
+            OnClick("music-row", () => App.Screens.Push(new MusicScreen()));   // Music & sounds (chunk 2.4B, device choices)
             OnClick("password-row", () => App.Screens.Push(new ChangePasswordScreen()));
             OnClick("privacy-row", () => App.Screens.Push(new ParentalGateScreen(() => OpenLink(AppLinks.PrivacyPolicy))));
             OnClick("terms-row", () => App.Screens.Push(new ParentalGateScreen(() => OpenLink(AppLinks.Terms))));
@@ -152,6 +154,7 @@ namespace SatsangSpark.UI.Screens
             SetText(pathValue, mode == null ? "settings.path_none" : HomeScreen.ModeNameKey(mode));
             var country = App.Settings.Country;
             SetText(countryValue, country == null ? "settings.country_none" : Countries.NameKey(country));
+            musicValue.text = MusicScreen.Summary(App.Audio);   // already translated (or the admin's track title)
             var status = OwnStudentStatus;
             StudentChip.Apply(studentChip, SetText, status);
             Q<VisualElement>("student-chevron").style.display = StudentStatus.IsLocked(status) ? DisplayStyle.None : DisplayStyle.Flex;

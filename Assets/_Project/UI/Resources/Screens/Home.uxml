@@ -130,7 +130,7 @@
                 </ui:Button>
             </ui:VisualElement>
 
-            <!-- Coming Soon in V1 (contract): Leaderboards, Customize Profile Avatar; Music until chunk 2.4. -->
+            <!-- Coming Soon in V1 (contract): Leaderboards, Customize Profile Avatar. Music (chunk 2.4B) → Music & sounds. -->
             <ui:VisualElement class="home__group">
                 <ui:Button name="leaderboards-card" class="card home-section home-section--soon">
                     <ui:VisualElement class="home-section__icon">
@@ -150,14 +150,16 @@
                         <ui:Label text="#home.coming_soon_chip" class="chip home-section__soon" />
                     </ui:VisualElement>
                 </ui:Button>
-                <ui:Button name="music-card" class="card home-section home-section--soon">
+                <!-- Music (chunk 2.4B): the current choice (Off / No Music / the track) → Music & sounds. -->
+                <ui:Button name="music-card" class="card home-section">
                     <ui:VisualElement class="home-section__icon">
                         <ui:VisualElement class="art art--comingsoon home-section__glyph" />
                     </ui:VisualElement>
                     <ui:VisualElement class="home-section__text">
                         <ui:Label text="#home.section_music" class="home-section__title" />
-                        <ui:Label text="#home.coming_soon_chip" class="chip home-section__soon" />
+                        <ui:Label name="music-status" class="home-section__hint" />
                     </ui:VisualElement>
+                    <ui:VisualElement class="art art--chevron home-section__chevron" />
                 </ui:Button>
             </ui:VisualElement>
 

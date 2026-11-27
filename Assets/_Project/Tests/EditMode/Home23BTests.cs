@@ -535,8 +535,10 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("#home.streak_note", root.Q("streak-card").Query<Label>().ToList().Last().text, "the gentle reset note");
             Assert.AreEqual(DisplayStyle.None, root.Q("home-offline").style.display.value);
             Assert.AreEqual(DisplayStyle.None, root.Q("streak-connect").style.display.value);
-            foreach (var soon in new[] { "leaderboards-card", "avatar-card", "music-card" })
+            foreach (var soon in new[] { "leaderboards-card", "avatar-card" })   // Music is live since chunk 2.4B (Audio24BTests)
                 Assert.AreEqual("#home.coming_soon_chip", root.Q(soon).Q<Label>(className: "home-section__soon").text, soon);
+            Assert.IsNull(root.Q("music-card").Q(className: "home-section__soon"), "Music is no longer Coming Soon");
+            Assert.IsNotNull(root.Q("music-card").Q<Label>("music-status"));
             Assert.IsNull(root.Q(className: "ambient-background"), "the festive picture instead");
             var en = LocFile("en");
             Assert.AreEqual("Customize Profile Avatar", en["home.section_avatar"]);

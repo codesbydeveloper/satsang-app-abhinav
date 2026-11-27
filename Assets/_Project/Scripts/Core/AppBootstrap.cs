@@ -153,6 +153,12 @@ namespace SatsangSpark.Core
                 Context.Sparks.Accept(b);
                 _ = Context.RefreshSparks();
             };
+            // Audio (chunk 2.4B): music + sound effects; switches, track and the track list are device choices (plain prefs).
+            Context.Music = new MusicService(auth.GetMusic, prefs);
+            Context.Audio = AudioManager.Create(gameObject, new AudioPrefs(prefs), Context.Music,
+                new AudioFileCache(System.IO.Path.Combine(Application.persistentDataPath, AudioConfig.CacheFolderName)));
+            Context.Audio.AppOpened();   // the cached opening jingle at once (offline too); otherwise after /meta/config
+            shell.Root.RegisterCallback<ClickEvent>(OnAnyClick, TrickleDown.TrickleDown);   // the button-tap sound
             shell.Root.RegisterCallback<PointerDownEvent>(_ => Context.ParentLock.Touch(DateTime.UtcNow), TrickleDown.TrickleDown);
             Context.Screens = new ScreenManager(shell.ScreenLayer, Context);
             Context.ParentLock.Locked += () =>   // idle, background or leaving: parent-area screens close
@@ -236,6 +242,7 @@ namespace SatsangSpark.Core
                     Context.Config = result.Config;
                     Context.Home?.Clock.Sync(result.Config.serverTimeUtc, DateTime.UtcNow);   // the spin countdown uses server time
                 }
+                Context.Audio?.OnConfig(result.Config);   // jingle (once per start), music list + offline cache
                 var settings = Context.Settings;
                 if (result.Outcome == BootOutcome.LoggedIn)
                 {
@@ -259,6 +266,17 @@ namespace SatsangSpark.Core
                 if (this != null) screens.ResetTo(new OfflineScreen());
             }
             finally { booting = false; }
+        }
+
+        /// <summary>A tap on any enabled button (cards, rows, switches too) plays the soft tap sound.</summary>
+        static void OnAnyClick(ClickEvent evt)
+        {
+            for (var e = evt.target as VisualElement; e != null; e = e.parent)
+            {
+                if (!(e is Button button)) continue;
+                if (button.enabledInHierarchy) Context?.PlaySound(SoundEffect.Tap);
+                return;
+            }
         }
 
         void OnSessionExpired()

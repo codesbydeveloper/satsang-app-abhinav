@@ -245,6 +245,10 @@ namespace SatsangSpark.Networking
         // Home tab (Milestone 2, chunk 2.3A): the Donate button ("" = hidden) and the features shown as "Coming Soon".
         public string donateUrl;
         public HomeFeatures features;
+        // Opening jingle (Milestone 2, chunk 2.4A): null = none uploaded (the app plays no opening sound). The version
+        // changes with the file (first 16 hex of its SHA-256): the app caches the file by it.
+        public string jingleUrl;
+        public string jingleVersion;
     }
 
     /// <summary>/meta/config features: "coming_soon" in V1 (Leaderboards, Customize Profile Avatar).</summary>

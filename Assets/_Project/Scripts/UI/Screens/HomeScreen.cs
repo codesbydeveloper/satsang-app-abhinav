@@ -13,7 +13,8 @@ namespace SatsangSpark.UI.Screens
     /// Sparks), plus the Settings gear (a parent's child gets the Parent PIN first) and, for a parent's child, "Switch
     /// player". Sections: Daily Spark Spin (→ the wheel; ready or a countdown in server time), Streak Bonus (day dots,
     /// the unclaimed bonus with Claim), News &amp; Updates, Invite Friends, Feedback, Donate (only with a donateUrl; a
-    /// child needs the Parent PIN) and the Coming Soon cards (Leaderboards, Customize Profile Avatar, Music). Opening /
+    /// child needs the Parent PIN), Music (chunk 2.4B: the current choice → Music &amp; sounds; soft music plays here only
+    /// when "Music on Home" is on) and the Coming Soon cards (Leaderboards, Customize Profile Avatar). Opening /
     /// returning counts today for the playing profile's streak. Offline: the saved data, Spin / Claim wait for the
     /// internet. A parent in parent mode has no active profile: the header and the rewards are hidden.
     /// </summary>
@@ -23,7 +24,7 @@ namespace SatsangSpark.UI.Screens
         AvatarImage avatar;
         AgeGroupBadge ageBadge;
         Label username, modePill, parentMode, sparksBalance, sparksOffline, celebrationTitle, celebrationSparks;
-        Label homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, newsEmpty;
+        Label homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, newsEmpty, musicStatus;
         Button switchButton, sparksChip, claimButton;
         IVisualElementScheduledItem ticker;
         bool claiming;
@@ -72,8 +73,12 @@ namespace SatsangSpark.UI.Screens
             OnClick("invite-card", OpenInvite);
             OnClick("feedback-card", () => App.Screens.Push(new FeedbackScreen()));
             donateCard = OnClick("donate-card", OpenDonate);
-            foreach (var soon in new[] { "leaderboards-card", "avatar-card", "music-card" })
+            foreach (var soon in new[] { "leaderboards-card", "avatar-card" })
                 OnClick(soon, () => App.Shell.Toast(Loc.Get("home.coming_soon_toast")));
+            musicStatus = Q<Label>("music-status");
+            OnClick("music-card", () => App.Screens.Push(new MusicScreen()));
+            if (App.Audio != null) App.Audio.Prefs.Changed += ShowMusic;
+            if (App.Music != null) App.Music.Changed += ShowMusic;
 
             PullToRefresh.Attach(Q<ScrollView>("scroll"), () =>   // pull down: fresh balance, spin, streak and news
             {
@@ -108,10 +113,14 @@ namespace SatsangSpark.UI.Screens
                 App.Home.NewsChanged -= ShowNews;
             }
             ticker?.Pause();
+            if (App.Audio != null) App.Audio.Prefs.Changed -= ShowMusic;
+            if (App.Music != null) App.Music.Changed -= ShowMusic;
+            App.Audio?.SetHomeShowing(false);
         }
 
         protected override void OnShow()
         {
+            App.Audio?.SetHomeShowing(true);   // soft music only when "Music on Home" is switched on (default off)
             Refresh();                      // the cached values at once
             _ = App.RefreshProfiles();      // then the server's (student status, sparksBalance …)
             _ = App.RefreshSparks();        // and the playing profile's balance (Milestone 2)
@@ -120,7 +129,17 @@ namespace SatsangSpark.UI.Screens
             ticker.Resume();
         }
 
-        protected override void OnHide() => ticker?.Pause();   // loops pause off screen
+        protected override void OnHide()
+        {
+            ticker?.Pause();   // loops pause off screen
+            App.Audio?.SetHomeShowing(false);
+        }
+
+        /// <summary>The Music card's line: "Off", "No Music" or the chosen track's title.</summary>
+        void ShowMusic()
+        {
+            if (!IsDestroyed && musicStatus != null) musicStatus.text = MusicScreen.Summary(App.Audio);
+        }
 
         /// <summary>The app is open for this profile: count today, then fresh spin / streak / news.</summary>
         async void RefreshHome()
@@ -175,6 +194,7 @@ namespace SatsangSpark.UI.Screens
             donateCard.style.display = DonateRules.Shows(App.Config?.donateUrl) ? DisplayStyle.Flex : DisplayStyle.None;
             ShowCelebration(profile);
             ShowNews();
+            ShowMusic();
             if (!hasProfile)
             {
                 homeOffline.style.display = DisplayStyle.None;
@@ -306,6 +326,7 @@ namespace SatsangSpark.UI.Screens
                 var r = await App.Home.Claim(id);   // the same transactionId again after a network error
                 if (IsDestroyed) return;
                 App.Shell.Toast(Loc.Get(SparksText.AddedKey, SparksText.Number(r?.claimed ?? 0)));
+                App.PlaySound(SoundEffect.Reward);
                 Motion.Celebrate(Q<VisualElement>("streak-card"));
             }
             catch (ApiException e)
@@ -403,6 +424,7 @@ namespace SatsangSpark.UI.Screens
             SetText(celebrationSparks, SparksText.AddedKey, SparksText.Number(sparks));
             if (wasShown) return;
             Motion.Celebrate(celebration);   // glow + petals once, when it appears
+            App.PlaySound(SoundEffect.Reward);
             _ = App.RefreshSparks();          // a reward: the balance changed on the server
         }
 

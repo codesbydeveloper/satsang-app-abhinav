@@ -154,6 +154,17 @@ namespace SatsangSpark.Core
             return Home.CheckIn(id, force);
         }
 
+        // ---- Audio & background music (Milestone 2, chunk 2.4B) ----
+
+        /// <summary>The music + sound-effects player (switches and track per device). Null only before start-up finished.</summary>
+        public AudioManager Audio { get; internal set; }
+
+        /// <summary>GET /music, saved on the device for offline (the player and the Music screen read it).</summary>
+        public MusicService Music { get; internal set; }
+
+        /// <summary>A short sound (button tap, spin, reward); nothing when sound effects are off or the phone is on silent.</summary>
+        public void PlaySound(SoundEffect effect) => Audio?.PlayEffect(effect);
+
         // ---- Fresh profile data (client, 21 Nov 2026: an admin's student result must never look stale) ----
 
         /// <summary>Raised after GET /me refreshed the cached profiles (student status, reserved Sparks …).</summary>

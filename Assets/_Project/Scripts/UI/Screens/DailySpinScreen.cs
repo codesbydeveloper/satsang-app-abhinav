@@ -178,6 +178,7 @@ namespace SatsangSpark.UI.Screens
             if (IsDestroyed) { spinning = false; return; }
             int index = r?.segmentIndex ?? 0;
             int reward = r?.reward ?? 0;
+            App.PlaySound(SoundEffect.Spin);
             wheel.SpinTo(index, () =>
             {
                 spinning = false;
@@ -186,6 +187,7 @@ namespace SatsangSpark.UI.Screens
                 result.style.display = DisplayStyle.Flex;
                 Motion.FadeIn(result);
                 Motion.Celebrate(result);
+                App.PlaySound(SoundEffect.Reward);
                 Render();
             });
         }

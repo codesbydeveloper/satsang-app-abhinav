@@ -7,7 +7,7 @@ namespace SatsangSpark.UI.Screens
     /// Home in Explore mode (no account; the profile lives on this device only): avatar, nickname, an "Explore mode"
     /// chip and the path, a gentle banner to create a free account (→ the existing sign-up flow), Sparks and
     /// Leaderboard tiles ("Coming in Milestone 2" when tapped) and the existing coming-soon card. Settings: the gear.
-    /// It is the root screen: Back opens the exit prompt.
+    /// It is the root screen: Back opens the exit prompt. Soft music plays here only when "Music on Home" is on (chunk 2.4B).
     /// </summary>
     public class ExploreHomeScreen : AppScreen
     {
@@ -45,10 +45,14 @@ namespace SatsangSpark.UI.Screens
             Loc.LanguageChanged -= Refresh;
             App.Explore.Changed -= Refresh;
             if (App.Home != null) App.Home.NewsChanged -= ShowLatestNews;
+            App.Audio?.SetHomeShowing(false);
         }
+
+        protected override void OnHide() => App.Audio?.SetHomeShowing(false);
 
         protected override void OnShow()
         {
+            App.Audio?.SetHomeShowing(true);   // Home music (default off) also in Explore mode
             Refresh();
             LoadNews();
         }

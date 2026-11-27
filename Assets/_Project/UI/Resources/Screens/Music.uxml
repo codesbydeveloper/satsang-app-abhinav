@@ -1,0 +1,54 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Settings.uss" />
+    <Style src="Music.uss" />
+    <!-- Music & sounds (Milestone 2, chunk 2.4B; contract 7): from Settings and the Home "Music" card. Device choices. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <!-- Brand header (navy card, like Settings). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#music.title" class="title" />
+                <ui:Label text="#music.hint" class="body" />
+            </ui:VisualElement>
+
+            <!-- Music On/Off: off stops music everywhere (games, Home, here). -->
+            <ui:VisualElement class="card settings-group">
+                <ui:Button name="music-switch" class="switch-row music__switch">
+                    <ui:Label text="#music.switch_music" class="body switch-row__label" />
+                    <ui:VisualElement class="switch">
+                        <ui:VisualElement class="switch__knob" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+
+            <!-- One of up to 3 featured tracks, or No Music (cards built by MusicScreen; No Music always first). -->
+            <ui:Label text="#music.choose" class="section-label" />
+            <ui:VisualElement name="track-list" class="choice-list music__list" />
+            <SatsangSpark.UI.StartsHiddenLabel name="music-empty" text="#music.empty" class="small text-center text-secondary music__note" />
+            <SatsangSpark.UI.StartsHiddenLabel name="music-offline" text="#music.offline" class="small text-center text-secondary music__note" />
+
+            <!-- Soft music on Home (default off) and Sound effects On/Off (taps, spin, reward, opening sound). -->
+            <ui:Label text="#music.more" class="section-label" />
+            <ui:VisualElement class="card settings-group">
+                <ui:Button name="home-switch" class="switch-row music__switch">
+                    <ui:VisualElement class="music__switch-text">
+                        <ui:Label text="#music.switch_home" class="body music__switch-title" />
+                        <ui:Label text="#music.home_hint" class="small text-secondary music__switch-hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="switch">
+                        <ui:VisualElement class="switch__knob" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="effects-switch" class="switch-row music__switch">
+                    <ui:VisualElement class="music__switch-text">
+                        <ui:Label text="#music.switch_effects" class="body music__switch-title" />
+                        <ui:Label text="#music.effects_hint" class="small text-secondary music__switch-hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="switch">
+                        <ui:VisualElement class="switch__knob" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+            <ui:Label text="#music.games_note" class="small text-center text-secondary music__note" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

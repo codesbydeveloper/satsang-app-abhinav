@@ -55,6 +55,16 @@
                 </ui:Button>
             </ui:VisualElement>
 
+            <!-- Music & sounds (chunk 2.4B): device choices; the row shows Off / No Music / the track. -->
+            <ui:Label text="#settings.sound" class="section-label" />
+            <ui:VisualElement class="card settings-group">
+                <ui:Button name="music-row" class="settings-row settings-row--last">
+                    <ui:Label text="#music.title" class="settings-row__title" />
+                    <ui:Label name="music-value" class="settings-row__value" />
+                    <ui:VisualElement class="settings-row__chevron" />
+                </ui:Button>
+            </ui:VisualElement>
+
             <ui:Label text="#settings.account" class="section-label" />
             <ui:VisualElement class="card settings-group">
                 <ui:Button name="password-row" class="settings-row settings-row--last">

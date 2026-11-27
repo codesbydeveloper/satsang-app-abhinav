@@ -138,6 +138,9 @@ namespace SatsangSpark.Networking
         public Task<SatsangSpark.Core.NewsPage> GetNews(int page, int pageSize) =>
             api.Get<SatsangSpark.Core.NewsPage>($"/news?page={page}&pageSize={pageSize}", false);
 
+        /// <summary>GET /music (public: Explore mode too): the up to 3 featured background-music tracks (chunk 2.4A).</summary>
+        public Task<SatsangSpark.Core.MusicList> GetMusic() => api.Get<SatsangSpark.Core.MusicList>("/music", false);
+
         public Task<SatsangSpark.Core.FeedbackResponse> SendFeedback(SatsangSpark.Core.FeedbackRequest request) =>
             api.Post<SatsangSpark.Core.FeedbackResponse>("/feedback", request);
 
