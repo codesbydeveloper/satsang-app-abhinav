@@ -44,6 +44,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/CountryPicker";
 
+        public override OnboardingSound Onboarding => OnboardingSound.Keep;   // opened from setup and from Settings: the onboarding loop stays as it was
+
         protected override void OnCreate()
         {
             topSection = Q<VisualElement>("top-section");

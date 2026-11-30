@@ -19,6 +19,10 @@ namespace SatsangSpark.Core
     /// <para>Effects and the jingle need the Sound effects switch and, on Android, the phone not on silent / vibrate. On
     /// iPhone Unity's Ambient audio session (Mute Other Audio Sources off) is muted by the Ring/Silent switch itself.
     /// Music pauses while the app is in the background.</para>
+    /// <para>Onboarding (30 Nov 2026, /meta/config onboardingUrl / congratsUrl): the onboarding loop plays softly on the
+    /// music source while a startup / setup screen is shown (<see cref="ScreenShown"/>, Music switch) and fades out when
+    /// Home opens or a game starts; the congrats sound plays once on the Congratulations page (<see cref="PlayCongrats"/>,
+    /// Sound effects switch). Both are cached by version like the jingle; none uploaded = nothing plays.</para>
     /// </summary>
     public sealed class AudioManager : MonoBehaviour
     {
@@ -38,7 +42,8 @@ namespace SatsangSpark.Core
         readonly Dictionary<SoundEffect, AudioClip> effectClips = new Dictionary<SoundEffect, AudioClip>();
         readonly Dictionary<SoundEffect, float> lastEffect = new Dictionary<SoundEffect, float>();
 
-        bool gameMusic, homeShowing, preview, paused, resumeOnReturn;
+        bool gameMusic, homeShowing, preview, onboarding, paused, resumeOnReturn;
+        bool switchAfterFade;   // a different sound is wanted: the playing one fades out first, then it loads
         float targetVolume;
         string loadedName, loadingName;
         int loadId;
@@ -50,8 +55,11 @@ namespace SatsangSpark.Core
         public AudioPrefs Prefs { get; private set; }
         public MusicService Library { get; private set; }
 
-        /// <summary>What music is for right now (Music screen > game > Home > nothing).</summary>
-        public MusicContext Context => MusicRules.ContextFor(preview, gameMusic, homeShowing);
+        /// <summary>What music is for right now (Music screen > game > Home > onboarding loop > nothing).</summary>
+        public MusicContext Context => MusicRules.ContextFor(preview, gameMusic, homeShowing, onboarding);
+
+        /// <summary>The current screen wants the onboarding loop (it plays only with the Music switch on and a sound uploaded).</summary>
+        public bool OnboardingWanted => onboarding;
 
         /// <summary>The track that would play (the remembered choice, else the first featured one; null = No Music / none).</summary>
         public MusicTrack CurrentTrack => MusicRules.Resolve(Prefs?.SelectedTrack, Library?.Tracks);
@@ -125,6 +133,28 @@ namespace SatsangSpark.Core
             Apply();
         }
 
+        /// <summary>
+        /// A screen appeared (ScreenManager, every switch): the startup / setup screens play the onboarding loop softly,
+        /// Home, games and every other screen fade it out, pickers and gates keep it as it was.
+        /// </summary>
+        public void ScreenShown(OnboardingSound sound)
+        {
+            bool want = MusicRules.OnboardingAfter(onboarding, sound);
+            if (want == onboarding) return;
+            onboarding = want;
+            Apply();
+        }
+
+        /// <summary>
+        /// The Congratulations page appeared: its sound plays once (Sound effects switch on, not silent, one uploaded).
+        /// Cached → from the device (offline too); else streamed and cached for next time. Skipped if it would start late.
+        /// </summary>
+        public void PlayCongrats()
+        {
+            if (effects == null || !MusicRules.CongratsShouldPlay(Prefs.EffectsOn, IsSilent(), Prefs.CongratsUrl, alreadyPlayed: false)) return;
+            StartCoroutine(PlayCongratsRoutine(Prefs.CongratsUrl, Prefs.CongratsVersion));
+        }
+
         /// <summary>A short sound (respects the Sound effects switch and silent mode).</summary>
         public void PlayEffect(SoundEffect effect)
         {
@@ -153,6 +183,8 @@ namespace SatsangSpark.Core
             if (config != null)
             {
                 Prefs.SetJingle(config.jingleUrl, config.jingleVersion);
+                Prefs.SetCongrats(config.congratsUrl, config.congratsVersion);
+                Prefs.SetOnboarding(config.onboardingUrl, config.onboardingVersion);   // a change re-applies (Prefs.Changed)
                 jingleFromServer = true;
             }
             if (Time.realtimeSinceStartup <= AudioConfig.JingleMaxDelaySeconds) PlayJingleOnce();
@@ -185,28 +217,53 @@ namespace SatsangSpark.Core
         {
             if (music == null) return;
             var context = Context;
-            var track = CurrentTrack;
-            if (!MusicRules.ShouldPlay(context, Prefs.MusicOn, Prefs.HomeMusicOn, track != null))
+            // The onboarding loop is its own file; everything else plays the chosen featured track.
+            string name, url, label;
+            if (context == MusicContext.Onboarding)
             {
+                url = Prefs.OnboardingUrl;
+                name = MusicRules.OnboardingFileName(url, Prefs.OnboardingVersion);
+                label = "the onboarding sound";
+            }
+            else
+            {
+                var track = CurrentTrack;
+                url = track?.url;
+                name = MusicRules.TrackFileName(track);
+                label = track == null ? null : "track " + track.id;
+            }
+            if (!MusicRules.ShouldPlay(context, Prefs.MusicOn, Prefs.HomeMusicOn, name != null))
+            {
+                switchAfterFade = false;
                 targetVolume = 0f;   // Update fades out, then stops (the clip stays loaded for a quick restart)
                 return;
             }
-            targetVolume = MusicRules.Volume(context) * Prefs.MusicVolume;
-            var name = MusicRules.TrackFileName(track);
+            float volume = MusicRules.Volume(context) * Prefs.MusicVolume;
             if (name == loadedName)
             {
+                switchAfterFade = false;
+                targetVolume = volume;
                 if (!paused && !music.isPlaying && music.clip != null) music.Play();
                 return;
             }
+            if (music.isPlaying && music.volume > 0.001f)
+            {
+                // Another sound is wanted (e.g. a game starts on top of the onboarding loop): fade this one out first.
+                switchAfterFade = true;
+                targetVolume = 0f;
+                return;
+            }
+            switchAfterFade = false;
+            targetVolume = volume;
             if (name == loadingName) return;
-            StartCoroutine(LoadTrack(track, name, ++loadId));
+            StartCoroutine(LoadTrack(url, name, label, ++loadId));
         }
 
-        IEnumerator LoadTrack(MusicTrack track, string name, int id)
+        IEnumerator LoadTrack(string url, string name, string label, int id)
         {
             loadingName = name;
             bool cached = cache.Has(name);
-            var request = UnityWebRequestMultimedia.GetAudioClip(cached ? cache.UriFor(name) : track.url, MusicRules.AudioTypeFor(name));
+            var request = UnityWebRequestMultimedia.GetAudioClip(cached ? cache.UriFor(name) : url, MusicRules.AudioTypeFor(name));
             var handler = (DownloadHandlerAudioClip)request.downloadHandler;
             handler.streamAudio = !cached;   // not cached yet: play while it downloads
             handler.compressed = cached;     // a cached file stays compressed in memory (a 10 MB MP3, not ~60 MB of samples)
@@ -231,7 +288,7 @@ namespace SatsangSpark.Core
             if (clip == null)
             {
                 long status = request.responseCode;
-                Debug.LogWarning($"Audio: track {track.id} could not be loaded (HTTP {status}, cached: {cached})");
+                Debug.LogWarning($"Audio: {label} could not be loaded (HTTP {status}, cached: {cached})");
                 request.Dispose();
                 yield break;
             }
@@ -259,6 +316,11 @@ namespace SatsangSpark.Core
             float step = Time.unscaledDeltaTime / AudioConfig.MusicFadeSeconds;
             music.volume = Mathf.MoveTowards(music.volume, targetVolume, step);
             if (targetVolume <= 0f && music.volume <= 0.001f && music.isPlaying) music.Stop();
+            if (switchAfterFade && !paused && !music.isPlaying)
+            {
+                switchAfterFade = false;
+                Apply();   // the old sound has faded out: load the wanted one
+            }
         }
 
         void OnApplicationPause(bool pausedNow)
@@ -313,9 +375,42 @@ namespace SatsangSpark.Core
             if (!cached) SyncCache();   // cached for the next start
         }
 
+        // ---- the congrats sound ----
+
+        IEnumerator PlayCongratsRoutine(string url, string version)
+        {
+            var name = MusicRules.CongratsFileName(url, version);
+            bool cached = cache.Has(name);
+            if (!cached && Application.internetReachability == NetworkReachability.NotReachable) yield break;   // offline, not cached: nothing
+            float asked = Time.realtimeSinceStartup;
+            using (var request = UnityWebRequestMultimedia.GetAudioClip(cached ? cache.UriFor(name) : url, MusicRules.AudioTypeFor(name)))
+            {
+                request.timeout = AudioConfig.JingleTimeoutSeconds;
+                yield return request.SendWebRequest();
+                if (request.result != UnityWebRequest.Result.Success) yield break;
+                AudioClip clip = null;
+                try { clip = DownloadHandlerAudioClip.GetContent(request); }
+                catch (Exception) { clip = null; }
+                if (clip == null) yield break;
+                // Still the moment the page appeared, and the switch / silent mode still allow it.
+                if (Time.realtimeSinceStartup - asked > AudioConfig.CongratsMaxDelaySeconds
+                    || !MusicRules.EffectsAllowed(Prefs.EffectsOn, IsSilent()))
+                {
+                    Destroy(clip);
+                    yield break;
+                }
+                effects.PlayOneShot(clip, AudioConfig.CongratsVolume * Prefs.EffectsVolume);
+                Destroy(clip, clip.length + 1f);
+            }
+            if (!cached) SyncCache();   // cached for the next Congratulations page
+        }
+
         // ---- the offline cache ----
 
-        /// <summary>Downloads the missing tracks (the chosen one first) and the jingle, then deletes what is no longer wanted.</summary>
+        /// <summary>
+        /// Downloads the missing tracks (the chosen one first), the jingle, the onboarding loop and the congrats sound, then
+        /// deletes what is no longer wanted.
+        /// </summary>
         public void SyncCache()
         {
             if (cache == null || !isActiveAndEnabled) return;
@@ -340,10 +435,21 @@ namespace SatsangSpark.Core
                 }
                 var jingle = MusicRules.JingleFileName(Prefs.JingleUrl, Prefs.JingleVersion);
                 if (jingle != null && !cache.Has(jingle)) yield return Download(Prefs.JingleUrl, jingle, 0);
+                // The onboarding loop and the congrats sound: by version, like the jingle (offline from the cache).
+                var onboardingFile = MusicRules.OnboardingFileName(Prefs.OnboardingUrl, Prefs.OnboardingVersion);
+                if (onboardingFile != null && !cache.Has(onboardingFile)) yield return Download(Prefs.OnboardingUrl, onboardingFile, 0);
+                var congrats = MusicRules.CongratsFileName(Prefs.CongratsUrl, Prefs.CongratsVersion);
+                if (congrats != null && !cache.Has(congrats)) yield return Download(Prefs.CongratsUrl, congrats, 0);
 
                 // Only what the server said this session counts as "removed" (offline, the saved list stays playable).
                 if (Library.Fetched) cache.Prune(MusicRules.TrackPrefix, Library.Tracks.Select(MusicRules.TrackFileName));
-                if (jingleFromServer) cache.Prune(MusicRules.JinglePrefix, new[] { jingle });
+                if (jingleFromServer)
+                {
+                    cache.Prune(MusicRules.JinglePrefix, new[] { jingle });
+                    cache.Prune(MusicRules.CongratsPrefix, new[] { congrats });
+                    // The loop's file may be playing (it was loaded compressed from the device): keep the loaded one too.
+                    cache.Prune(MusicRules.OnboardingPrefix, new[] { onboardingFile, loadedName });
+                }
             } while (syncAgain);
             syncing = false;
         }

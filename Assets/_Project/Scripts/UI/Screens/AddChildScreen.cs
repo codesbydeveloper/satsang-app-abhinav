@@ -69,6 +69,7 @@ namespace SatsangSpark.UI.Screens
         protected override string BackArrowLabelKey => "setup.back";
 
         public override bool FestiveBackground => true;   // the client's festive picture with the Mandir (client, 16 / 18 Nov 2026)
+        public override OnboardingSound Onboarding => OnboardingSound.On;   // the onboarding loop plays softly (30 Nov 2026)
 
         protected override void OnCreate()
         {

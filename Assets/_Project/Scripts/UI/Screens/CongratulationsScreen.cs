@@ -45,6 +45,7 @@ namespace SatsangSpark.UI.Screens
 
         public override bool AutoBackArrow => false;   // a root / end screen: no back arrow (client, 16 Nov 2026)
         public override bool FestiveBackground => true;   // the client's festive picture with the Mandir (Part 5b, 18 Nov 2026)
+        public override OnboardingSound Onboarding => OnboardingSound.On;   // the onboarding loop plays softly (30 Nov 2026)
 
         protected override ScreenLook Look => ScreenLook.Navy;
 
@@ -254,6 +255,7 @@ namespace SatsangSpark.UI.Screens
             Root.schedule.Execute(FitAboveMandir).ExecuteLater(16);   // the background exists now (added after OnCreate)
             if (celebrated) return;
             celebrated = true;
+            App.Audio?.PlayCongrats();   // once per page: the admin's congrats sound (Sound effects switch; none uploaded = silence)
             var spark = Q<VisualElement>("congrats-spark");
             Motion.Celebrate(spark);
             if (!AnimationConfig.ReduceMotion)

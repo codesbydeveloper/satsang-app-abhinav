@@ -25,6 +25,7 @@ namespace SatsangSpark.UI.Screens
         public override bool ShowsBackArrow => true;   // the same as Android Back (client, 30 Oct 2026)
         protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form on the light panel (startup brand, festive background)
         public override bool FestiveBackground => true;   // startup screens: the client's festive picture with the Mandir (client, 19 Nov 2026)
+        public override OnboardingSound Onboarding => OnboardingSound.On;   // the onboarding loop plays softly (30 Nov 2026)
 
         protected override void OnCreate()
         {

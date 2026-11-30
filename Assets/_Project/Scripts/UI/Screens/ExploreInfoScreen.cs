@@ -16,6 +16,7 @@ namespace SatsangSpark.UI.Screens
         protected override ScreenLook Look => ScreenLook.Navy;
 
         public override bool FestiveBackground => true;   // a profile setup step: the festive picture like steps 1–2
+        public override OnboardingSound Onboarding => OnboardingSound.On;   // the onboarding loop plays softly (30 Nov 2026)
 
         protected override void OnCreate()
         {

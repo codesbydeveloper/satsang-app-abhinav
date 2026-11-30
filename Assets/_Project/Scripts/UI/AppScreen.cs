@@ -42,6 +42,14 @@ namespace SatsangSpark.UI
         /// </summary>
         public virtual bool FestiveBackground => false;
 
+        /// <summary>
+        /// The onboarding loop (backend /meta/config onboardingUrl; 30 Nov 2026): On for Welcome, Language (first launch),
+        /// Login, Forgot password, Sign Up, Verify email and the profile / Explore setup / Add child screens; Keep for
+        /// pickers and gates opened from them; Off (fades out) everywhere else, e.g. Home and games. Applied by the
+        /// ScreenManager on every switch (<see cref="AudioManager.ScreenShown"/>).
+        /// </summary>
+        public virtual OnboardingSound Onboarding => OnboardingSound.Off;
+
         protected virtual VisualElement CreateRoot()
         {
             var tree = Resources.Load<VisualTreeAsset>(UxmlPath);

@@ -173,6 +173,7 @@ namespace SatsangSpark.UI
             UiFade.In(to.Root, FadeMs, from: new Vector2(0, back ? -slide / 2f : slide), delayMs: wait);
             if (firstTime) Motion.Stagger(Motion.StaggerTargets(to.Root), wait);
             to.Show();
+            Context?.Audio?.ScreenShown(to.Onboarding);   // the onboarding loop plays, fades out or stays (per screen)
             ScreenChanged?.Invoke(to);
         }
     }

@@ -26,6 +26,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/ParentalGate";
 
+        public override OnboardingSound Onboarding => OnboardingSound.Keep;   // opened from setup and from Settings: the onboarding loop stays as it was
+
         protected override ScreenLook Look => ScreenLook.Light;   // navy header card, light form (startup brand)
 
         protected override void OnCreate()

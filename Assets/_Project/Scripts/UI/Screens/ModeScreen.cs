@@ -32,6 +32,7 @@ namespace SatsangSpark.UI.Screens
         protected override ScreenLook Look => ScreenLook.Navy;   // a hub, like Explore Home / Language (brand)
 
         public override bool FestiveBackground => true;   // the client's festive picture with the Mandir (client, 16 / 18 Nov 2026)
+        public override OnboardingSound Onboarding => onboarding ? OnboardingSound.On : OnboardingSound.Off;   // the path step after sign-up: the onboarding loop (from Settings: Off)
 
         protected override void OnCreate()
         {

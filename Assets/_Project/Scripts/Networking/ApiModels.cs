@@ -249,6 +249,12 @@ namespace SatsangSpark.Networking
         // changes with the file (first 16 hex of its SHA-256): the app caches the file by it.
         public string jingleUrl;
         public string jingleVersion;
+        // Onboarding loop (Welcome / Sign up / profile setup) and congrats sound (the Congratulations page), backend
+        // 30 Nov 2026: same rules as the jingle; null = not uploaded (nothing plays).
+        public string onboardingUrl;
+        public string onboardingVersion;
+        public string congratsUrl;
+        public string congratsVersion;
     }
 
     /// <summary>/meta/config features: "coming_soon" in V1 (Leaderboards, Customize Profile Avatar).</summary>

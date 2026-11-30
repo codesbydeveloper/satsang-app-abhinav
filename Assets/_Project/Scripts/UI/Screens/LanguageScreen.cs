@@ -1,4 +1,5 @@
 using System;
+using SatsangSpark.Core;
 using SatsangSpark.Localization;
 using UnityEngine.UIElements;
 
@@ -25,6 +26,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override ScreenLook Look => ScreenLook.Navy;
         public override bool FestiveBackground => firstLaunch;   // first launch only: a startup screen (never from Settings; client, 19 Nov 2026)
+        public override OnboardingSound Onboarding => firstLaunch ? OnboardingSound.On : OnboardingSound.Off;   // the onboarding loop: first launch only (from Settings: Off)
 
         protected override void OnCreate()
         {

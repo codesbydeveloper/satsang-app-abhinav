@@ -43,8 +43,18 @@ namespace SatsangSpark.Core
 
     public enum SoundEffect { Tap, Spin, Reward }
 
-    /// <summary>Why music would play now: nothing, Home (softly, only when switched on), a game / puzzle, the Music screen.</summary>
-    public enum MusicContext { None, Home, Game, Preview }
+    /// <summary>
+    /// Why music would play now: nothing, Home (softly, only when switched on), a game / puzzle, the Music screen, or the
+    /// onboarding loop (Welcome, Language, Login, Sign Up, Verify email, profile / Explore setup, Add child).
+    /// </summary>
+    public enum MusicContext { None, Home, Game, Preview, Onboarding }
+
+    /// <summary>
+    /// What a screen does with the onboarding loop: plays it (the startup and setup screens), stops it (fades out: Home,
+    /// games, every other screen), or keeps whatever was playing (pickers and gates opened from both kinds of screens:
+    /// Country / region, the parental gate, the Parent PIN).
+    /// </summary>
+    public enum OnboardingSound { Off, On, Keep }
 
     /// <summary>Volumes, fades and limits of the audio player (one place, like AnimationConfig for motion).</summary>
     public static class AudioConfig
@@ -54,6 +64,9 @@ namespace SatsangSpark.Core
         public const float PreviewMusicVolume = 0.5f;   // the Music screen: hear what you pick
         public const float EffectsVolume = 0.7f;
         public const float JingleVolume = 0.8f;
+        public const float OnboardingMusicVolume = 0.25f;   // the onboarding loop: "softly" under the sign-up screens
+        public const float CongratsVolume = 0.8f;           // the one-shot on the Congratulations page
+        public const float CongratsMaxDelaySeconds = 4f;    // a congrats sound starting later than this after the page appeared is skipped
         public const float MusicFadeSeconds = 0.8f;     // 0 → full (and back) in this time
         public const float TapMinGapSeconds = 0.06f;    // two taps in one frame / a double tap: one sound
         public const float SilentCheckSeconds = 2f;     // the phone's ringer mode is read at most this often
@@ -81,6 +94,10 @@ namespace SatsangSpark.Core
         public const string EffectsVolumeKey = "ss_audio_effects_volume";
         public const string JingleUrlKey = "ss_audio_jingle_url";
         public const string JingleVersionKey = "ss_audio_jingle_version";
+        public const string OnboardingUrlKey = "ss_audio_onboarding_url";
+        public const string OnboardingVersionKey = "ss_audio_onboarding_version";
+        public const string CongratsUrlKey = "ss_audio_congrats_url";
+        public const string CongratsVersionKey = "ss_audio_congrats_version";
 
         readonly IKeyValueStore store;
 
@@ -112,17 +129,37 @@ namespace SatsangSpark.Core
         public string JingleVersion => store.Get(JingleVersionKey);
 
         /// <summary>/meta/config's jingle (null = none uploaded: nothing plays, also offline).</summary>
-        public void SetJingle(string url, string version)
+        public void SetJingle(string url, string version) => SetSound(JingleUrlKey, JingleVersionKey, url, version);
+
+        public string OnboardingUrl => store.Get(OnboardingUrlKey);
+        public string OnboardingVersion => store.Get(OnboardingVersionKey);
+
+        /// <summary>
+        /// /meta/config's onboarding loop (null = none uploaded: nothing plays, also offline). A change raises
+        /// <see cref="Changed"/>: the loop may be playing right now, so the player re-applies.
+        /// </summary>
+        public void SetOnboarding(string url, string version)
         {
-            if (string.IsNullOrWhiteSpace(url))
-            {
-                store.Delete(JingleUrlKey);
-                store.Delete(JingleVersionKey);
-                return;
-            }
-            store.Set(JingleUrlKey, url);
-            if (string.IsNullOrEmpty(version)) store.Delete(JingleVersionKey);
-            else store.Set(JingleVersionKey, version);
+            if (SetSound(OnboardingUrlKey, OnboardingVersionKey, url, version)) Changed?.Invoke();
+        }
+
+        public string CongratsUrl => store.Get(CongratsUrlKey);
+        public string CongratsVersion => store.Get(CongratsVersionKey);
+
+        /// <summary>/meta/config's congrats sound (null = none uploaded: nothing plays, also offline).</summary>
+        public void SetCongrats(string url, string version) => SetSound(CongratsUrlKey, CongratsVersionKey, url, version);
+
+        /// <summary>Remembers (or forgets) one uploaded sound. True when the stored url or version changed.</summary>
+        bool SetSound(string urlKey, string versionKey, string url, string version)
+        {
+            string newUrl = string.IsNullOrWhiteSpace(url) ? null : url;
+            string newVersion = newUrl == null || string.IsNullOrEmpty(version) ? null : version;
+            bool changed = store.Get(urlKey) != newUrl || store.Get(versionKey) != newVersion;
+            if (newUrl == null) store.Delete(urlKey);
+            else store.Set(urlKey, newUrl);
+            if (newVersion == null) store.Delete(versionKey);
+            else store.Set(versionKey, newVersion);
+            return changed;
         }
 
         bool Bool(string key, bool fallback)
@@ -160,6 +197,8 @@ namespace SatsangSpark.Core
 
         public const string TrackPrefix = "track_";
         public const string JinglePrefix = "jingle_";
+        public const string OnboardingPrefix = "onboarding_";
+        public const string CongratsPrefix = "congrats_";
 
         /// <summary>What the app offers: tracks with an id, a url and a slot 1–3, once each, in slot order, at most 3.</summary>
         public static List<MusicTrack> Featured(IEnumerable<MusicTrack> tracks) =>
@@ -201,13 +240,19 @@ namespace SatsangSpark.Core
             return (total / 60).ToString(CultureInfo.InvariantCulture) + ":" + (total % 60).ToString("00", CultureInfo.InvariantCulture);
         }
 
-        /// <summary>The Music screen wins, then a game / puzzle, then Home.</summary>
-        public static MusicContext ContextFor(bool preview, bool game, bool home) =>
-            preview ? MusicContext.Preview : game ? MusicContext.Game : home ? MusicContext.Home : MusicContext.None;
+        /// <summary>The Music screen wins, then a game / puzzle, then Home, then the onboarding loop.</summary>
+        public static MusicContext ContextFor(bool preview, bool game, bool home, bool onboarding = false) =>
+            preview ? MusicContext.Preview : game ? MusicContext.Game : home ? MusicContext.Home
+            : onboarding ? MusicContext.Onboarding : MusicContext.None;
+
+        /// <summary>Whether the onboarding loop is wanted after a screen with <paramref name="screen"/> appeared (Keep = unchanged).</summary>
+        public static bool OnboardingAfter(bool wasOn, OnboardingSound screen) =>
+            screen == OnboardingSound.Keep ? wasOn : screen == OnboardingSound.On;
 
         /// <summary>
         /// Music plays only with the Music switch on and a track chosen: always in games and on the Music screen, on Home
-        /// only when "Music on Home" is on (default off).
+        /// only when "Music on Home" is on (default off). The onboarding loop follows the Music switch too
+        /// (<paramref name="hasTrack"/> = an onboarding sound is uploaded).
         /// </summary>
         public static bool ShouldPlay(MusicContext context, bool musicOn, bool homeMusicOn, bool hasTrack)
         {
@@ -215,7 +260,8 @@ namespace SatsangSpark.Core
             switch (context)
             {
                 case MusicContext.Game:
-                case MusicContext.Preview: return true;
+                case MusicContext.Preview:
+                case MusicContext.Onboarding: return true;
                 case MusicContext.Home: return homeMusicOn;
                 default: return false;
             }
@@ -228,6 +274,7 @@ namespace SatsangSpark.Core
                 case MusicContext.Game: return AudioConfig.GameMusicVolume;
                 case MusicContext.Preview: return AudioConfig.PreviewMusicVolume;
                 case MusicContext.Home: return AudioConfig.HomeMusicVolume;
+                case MusicContext.Onboarding: return AudioConfig.OnboardingMusicVolume;
                 default: return 0f;
             }
         }
@@ -242,6 +289,10 @@ namespace SatsangSpark.Core
         public static bool JingleShouldPlay(bool effectsOn, bool silent, string url, bool alreadyPlayed) =>
             !alreadyPlayed && !string.IsNullOrWhiteSpace(url) && EffectsAllowed(effectsOn, silent);
 
+        /// <summary>The congrats sound: once per Congratulations page, only when one is uploaded and sound effects may play.</summary>
+        public static bool CongratsShouldPlay(bool effectsOn, bool silent, string url, bool alreadyPlayed) =>
+            !alreadyPlayed && !string.IsNullOrWhiteSpace(url) && EffectsAllowed(effectsOn, silent);
+
         // ---- the offline cache (file names by id + version) ----
 
         /// <summary>The track prefix, its id, an underscore, its version and the extension: a new version is a new file; the old one is pruned.</summary>
@@ -250,7 +301,16 @@ namespace SatsangSpark.Core
 
         /// <summary>The jingle prefix, its version and the extension; null when there is no jingle.</summary>
         public static string JingleFileName(string url, string version) =>
-            string.IsNullOrWhiteSpace(url) ? null : JinglePrefix + SafeVersion(version, url) + Extension(url, null);
+            SoundFileName(JinglePrefix, url, version);
+
+        /// <summary>The onboarding loop's cached file (by version, like the jingle); null when there is none.</summary>
+        public static string OnboardingFileName(string url, string version) => SoundFileName(OnboardingPrefix, url, version);
+
+        /// <summary>The congrats sound's cached file (by version, like the jingle); null when there is none.</summary>
+        public static string CongratsFileName(string url, string version) => SoundFileName(CongratsPrefix, url, version);
+
+        static string SoundFileName(string prefix, string url, string version) =>
+            string.IsNullOrWhiteSpace(url) ? null : prefix + SafeVersion(version, url) + Extension(url, null);
 
         /// <summary>The version as a safe file-name part (letters and digits, ≤ 32); without one, a hash of the url.</summary>
         public static string SafeVersion(string version, string url)

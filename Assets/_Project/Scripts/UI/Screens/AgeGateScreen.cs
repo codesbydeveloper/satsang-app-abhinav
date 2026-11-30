@@ -1,3 +1,5 @@
+using SatsangSpark.Core;
+
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
@@ -8,6 +10,8 @@ namespace SatsangSpark.UI.Screens
     public class AgeGateScreen : AppScreen
     {
         protected override string UxmlPath => "Screens/AgeGate";
+
+        public override OnboardingSound Onboarding => OnboardingSound.On;   // still the sign-up flow: the onboarding loop goes on
 
         public override bool AutoBackArrow => false;   // a root / end screen: no back arrow (client, 16 Nov 2026)
 
