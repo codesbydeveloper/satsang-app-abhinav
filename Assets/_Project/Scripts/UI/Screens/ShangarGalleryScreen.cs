@@ -137,8 +137,10 @@ namespace SatsangSpark.UI.Screens
                 var result = await ShangarRenderer.Render(App.DressUpImages, idol, s.items);   // full canvas size
                 if (IsDestroyed) return;
                 if (result.MissingLayer) { App.Shell.Toast(Loc.Get("dressup.download_offline")); return; }
-                bool saved = PhotoGallery.Save(result.Png, DressUpRules.ExportFileName(s.id));
-                App.Shell.Toast(Loc.Get(saved ? "dressup.downloaded" : "dressup.download_failed"));
+                // Android 10+ / iOS: the gallery; Android 8–9 (or a failed gallery save): the share sheet, no permission.
+                var saved = PhotoGallery.Save(result.Png, DressUpRules.ExportFileName(s.id), Loc.Get("dressup.share_title"));
+                var message = GalleryRules.MessageKey(saved);
+                if (message != null) App.Shell.Toast(Loc.Get(message));
             }
             catch (Exception e)
             {

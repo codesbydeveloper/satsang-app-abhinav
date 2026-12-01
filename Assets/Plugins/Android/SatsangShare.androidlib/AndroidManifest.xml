@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dress Up share fallback: content:// links to files in cache/shangars only (never exported; read access is granted
+     per share). No permission is requested. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider
+            android:name="org.loyadham.satsangspark.share.SatsangShareProvider"
+            android:authorities="${applicationId}.satsangshare"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/satsang_share_paths" />
+        </provider>
+    </application>
+</manifest>

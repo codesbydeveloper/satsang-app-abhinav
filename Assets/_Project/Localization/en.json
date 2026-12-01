@@ -948,5 +948,6 @@
   "dressup.downloaded": "Saved to your phone's gallery",
   "dressup.download_failed": "The picture could not be saved.",
   "dressup.download_offline": "Some pictures of this Shangar need the internet first.",
-  "dressup.gallery_offline": "Offline – deleting needs the internet"
+  "dressup.gallery_offline": "Offline – deleting needs the internet",
+  "dressup.share_title": "Save your Shangar"
 }

@@ -1,0 +1,29 @@
+// Dress Up share fallback (chunk 2.5B fix): a FileProvider for the app's own cache folder, so a downloaded Shangar can
+// be shared (ACTION_SEND) on Android 8–9 without any storage permission. Our code only; androidx.core is already in
+// Unity's build (GameActivity).
+apply plugin: 'com.android.library'
+
+dependencies {
+    implementation 'androidx.core:core:1.9.0'
+}
+
+android {
+    namespace "org.loyadham.satsangspark.share"
+    compileSdk getProperty("unity.compileSdkVersion") as int
+
+    defaultConfig {
+        minSdk getProperty("unity.minSdkVersion") as int
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile 'AndroidManifest.xml'
+            java.srcDirs = ['src']
+            res.srcDirs = ['res']
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}

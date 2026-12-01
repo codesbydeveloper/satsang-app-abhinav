@@ -42,7 +42,7 @@ namespace SatsangSpark.Tests
             "dressup.gallery_title", "dressup.gallery_subtitle", "dressup.gallery_count", "dressup.gallery_empty",
             "dressup.saved_on", "dressup.download", "dressup.delete", "dressup.delete_title", "dressup.delete_message",
             "dressup.deleted", "dressup.downloaded", "dressup.download_failed", "dressup.download_offline",
-            "dressup.gallery_offline",
+            "dressup.gallery_offline", "dressup.share_title",
         };
 
         // The shape the backend sends (utils/dressup.js appCatalog / services/dressup.js profileState).
@@ -432,7 +432,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("var (w, h) = DressUpRules.ExportSize(idol);", renderer);
             StringAssert.Contains("ShangarCompositor.Blend(canvas, w, h, pixels, w, h, ox, oy)", renderer, "every layer at full size with its offset");
             StringAssert.Contains("EncodeToPNG()", renderer);
-            StringAssert.Contains("PhotoGallery.Save(result.Png, DressUpRules.ExportFileName(s.id))", Source("Scripts/UI/Screens/ShangarGalleryScreen.cs"));
+            StringAssert.Contains("PhotoGallery.Save(result.Png, DressUpRules.ExportFileName(s.id), Loc.Get(\"dressup.share_title\"))", Source("Scripts/UI/Screens/ShangarGalleryScreen.cs"));
         }
 
         [Test]
@@ -578,6 +578,69 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("{0} Shangar", en["dressup.idol_title"]);
             Assert.AreEqual("Previous Shangars", en["dressup.previous"]);
             StringAssert.Contains("{2}", en["dressup.not_enough"], "shows the balance");
+        }
+
+        // ---- Android 8–9: share fallback (no storage permission) ----
+
+        [TestCase(26, false)]
+        [TestCase(28, false)]
+        [TestCase(29, true)]
+        [TestCase(36, true)]
+        public void Download_Android8To9_NeverTheGallery_AlwaysTheShareSheet(int sdk, bool gallery)
+        {
+            Assert.AreEqual(gallery, GalleryRules.TriesGallery(sdk), "MediaStore without a permission only from Android 10");
+            Assert.IsTrue(GalleryRules.NeedsShare(sdk, gallerySaved: false), "gallery impossible or failed: share sheet");
+            Assert.IsFalse(GalleryRules.NeedsShare(sdk, gallerySaved: true), "saved: no share sheet");
+        }
+
+        [Test]
+        public void Download_Result_SavedSharedOrFailed_AndWhatItSays()
+        {
+            Assert.AreEqual(GallerySaveResult.Saved, GalleryRules.Result(gallerySaved: true, shareOpened: false));
+            Assert.AreEqual(GallerySaveResult.Shared, GalleryRules.Result(false, true), "the gallery failed on Android 10+: shared instead");
+            Assert.AreEqual(GallerySaveResult.Failed, GalleryRules.Result(false, false));
+            Assert.AreEqual("dressup.downloaded", GalleryRules.MessageKey(GallerySaveResult.Saved));
+            Assert.IsNull(GalleryRules.MessageKey(GallerySaveResult.Shared), "the share sheet is on screen: no toast over it");
+            Assert.AreEqual("dressup.download_failed", GalleryRules.MessageKey(GallerySaveResult.Failed));
+            Assert.AreEqual("org.loyadham.satsangspark.satsangshare", GalleryRules.Authority("org.loyadham.satsangspark"));
+        }
+
+        [Test]
+        public void ShareFallback_UsesOurFileProvider_ForTheCacheFolderOnly_NoPermission()
+        {
+            var lib = Path.Combine(Application.dataPath, "Plugins/Android/SatsangShare.androidlib");
+            var manifest = File.ReadAllText(Path.Combine(lib, "AndroidManifest.xml"));
+            StringAssert.Contains("android:name=\"" + GalleryRules.ProviderClass + "\"", manifest);
+            StringAssert.Contains("android:authorities=\"${applicationId}" + GalleryRules.AuthoritySuffix + "\"", manifest);
+            StringAssert.Contains("android:exported=\"false\"", manifest, "never open to other apps");
+            StringAssert.Contains("android:grantUriPermissions=\"true\"", manifest, "read access per share only");
+            StringAssert.DoesNotContain("uses-permission", manifest, "no storage permission");
+            var paths = File.ReadAllText(Path.Combine(lib, "res/xml/satsang_share_paths.xml"));
+            StringAssert.Contains("<cache-path name=\"shangars\" path=\"" + GalleryRules.ShareFolder + "/\" />", paths);
+            StringAssert.DoesNotContain("external", paths, "only the app's own cache");
+            StringAssert.Contains("class SatsangShareProvider extends FileProvider",
+                File.ReadAllText(Path.Combine(lib, "src/org/loyadham/satsangspark/share/SatsangShareProvider.java")));
+            StringAssert.Contains("apply plugin: 'com.android.library'", File.ReadAllText(Path.Combine(lib, "build.gradle")));
+
+            var code = Source("Scripts/UI/DressUp/PhotoGallery.cs");
+            StringAssert.Contains("if (GalleryRules.TriesGallery(sdk))", code);
+            StringAssert.Contains("if (GalleryRules.NeedsShare(sdk, saved))", code, "also after a failed gallery save");
+            StringAssert.Contains("\"ACTION_SEND\"", code);
+            StringAssert.Contains("\"EXTRA_STREAM\"", code);
+            StringAssert.Contains("\"FLAG_GRANT_READ_URI_PERMISSION\"", code);
+            StringAssert.Contains("\"getUriForFile\"", code);
+            StringAssert.Contains("\"getCacheDir\"", code, "written to cache/shangars, the provider's folder");
+            StringAssert.DoesNotContain("insertImage", code, "the old path needed the storage permission");
+            StringAssert.DoesNotContain("RequestUserPermission", code);
+            StringAssert.DoesNotContain("WRITE_EXTERNAL_STORAGE", code);
+            Assert.AreEqual(0, ProjectSettingsWritePermission(), "Player Settings: Write Permission stays Internal");
+        }
+
+        static int ProjectSettingsWritePermission()
+        {
+            var settings = File.ReadAllText(Path.Combine(Application.dataPath, "../ProjectSettings/ProjectSettings.asset"));
+            var m = System.Text.RegularExpressions.Regex.Match(settings, @"forceSDCardPermission:\s*(\d)");
+            return m.Success ? int.Parse(m.Groups[1].Value) : 0;
         }
     }
 }
