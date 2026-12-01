@@ -340,7 +340,7 @@ namespace SatsangSpark.Core
         public static List<Shangar> Gallery(DressUpState state) =>
             (state?.shangars ?? new List<Shangar>()).Where(s => s != null && s.id > 0).OrderByDescending(s => s.id).ToList();
 
-        /// <summary>"SatsangSpark_Shangar_12.png" (no personal data in the file name).</summary>
+        /// <summary>The export prefix, the Shangar id, then .png (no personal data in the file name).</summary>
         public static string ExportFileName(long shangarId) =>
             DressUpConfig.ExportPrefix + shangarId.ToString(CultureInfo.InvariantCulture) + ".png";
 
@@ -360,7 +360,8 @@ namespace SatsangSpark.Core
             }
         }
 
-        /// <summary>"item_12_1a2b3c4d5e6f7a8b.png": a new version is a new file; the old one is pruned.</summary>
+        /// <summary>The kind's prefix, the owner (item id or idol key), the version, then .png: a new version is a new file;
+        /// the old one is pruned.</summary>
         public static string FileName(DressUpImageKind kind, string owner, string version, string url) =>
             string.IsNullOrWhiteSpace(url) ? null : Prefix(kind) + SafeOwner(owner) + "_" + MusicRules.SafeVersion(version, url) + ".png";
 
