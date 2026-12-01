@@ -1,0 +1,336 @@
+/* Dress Up (Milestone 2, chunk 2.5B): the idol choice, the dressing screen and Previous Shangars. Festive background,
+   translucent navy cards (Theme.uss .screen--festive). Values from Theme.uss variables only. */
+
+.dressup__bar {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: var(--space-s);
+}
+
+.chip.dressup__sparks {
+    min-height: 36px;
+    padding: 0 var(--space-m);
+}
+
+.dressup__note {
+    margin-top: var(--space-s);
+    color: var(--color-on-navy-secondary);
+    white-space: normal;
+}
+
+.dressup__loading {
+    align-self: center;
+    margin: var(--space-l) 0;
+}
+
+.dressup__error {
+    margin-top: var(--space-s);
+}
+
+.dressup__error-text {
+    white-space: normal;
+    margin-bottom: var(--space-m);
+}
+
+.dressup__previous,
+.dressup__save {
+    margin-top: var(--space-m);
+}
+
+/* Two tiles per row (idols, Coming Soon), equal width. */
+.dressup__grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+/* An idol tile: the base (or the look being dressed) from thumbnails + "Thakorji Shangar". */
+.unity-button.card.dressup-idol,
+.unity-button.card.dressup-idol:hover,
+.unity-button.card.dressup-idol:focus,
+.unity-button.card.dressup-idol:hover:focus {
+    width: 48%;
+    margin: var(--space-s) 0 0 0;
+    padding: var(--space-s);
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: var(--radius-card);
+}
+
+.unity-button.card.dressup-idol:active,
+.unity-button.card.dressup-idol:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+    border-color: var(--color-brand-orange);
+}
+
+.dressup-idol__pic {
+    border-radius: var(--radius-input);
+    background-color: var(--color-cream);
+    overflow: hidden;
+}
+
+.dressup-idol__title {
+    margin-top: var(--space-s);
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    color: var(--color-on-navy);
+    white-space: normal;
+}
+
+/* Coming Soon tiles: greyed, a tap says "Coming soon!". */
+.unity-button.card.dressup-soon,
+.unity-button.card.dressup-soon:hover,
+.unity-button.card.dressup-soon:focus,
+.unity-button.card.dressup-soon:hover:focus,
+.unity-button.card.dressup-soon:active {
+    width: 48%;
+    min-height: 120px;
+    margin: var(--space-s) 0 0 0;
+    padding: var(--space-m) var(--space-s);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-card);
+    opacity: 0.55;
+}
+
+.dressup-soon__icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: var(--space-s);
+}
+
+.dressup-soon__title {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    color: var(--color-on-navy);
+    white-space: normal;
+}
+
+.chip.dressup-soon__chip {
+    margin-top: var(--space-xs);
+    background-color: var(--color-navy-card);
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    color: var(--color-orange-glow);
+}
+
+/* ---- The layered preview (ShangarPreview): the stage keeps the canvas' shape, centred; every layer fills it. ---- */
+.shangar-preview {
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+}
+
+.shangar-preview__stage {
+    overflow: hidden;
+}
+
+.shangar-preview__layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* The big preview on the dressing screen: a soft cream panel, like the avatar panel. */
+.card.dressup-stage {
+    margin-top: var(--space-s);
+    padding: var(--space-s);
+    background-color: var(--color-cream);
+    border-color: var(--color-festive-gold);
+}
+
+/* Category tabs: pills that wrap onto more rows (never a sideways scroll). */
+.dressup-tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: var(--space-m);
+}
+
+.unity-button.dressup-tab,
+.unity-button.dressup-tab:hover,
+.unity-button.dressup-tab:focus,
+.unity-button.dressup-tab:hover:focus {
+    min-height: 44px;
+    margin: 0 var(--space-s) var(--space-s) 0;
+    padding: 0 var(--space-m);
+    border-radius: var(--radius-button);
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    background-color: var(--color-navy-card);
+    color: var(--color-on-navy);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: nowrap;
+}
+
+.unity-button.dressup-tab:active,
+.unity-button.dressup-tab:hover:active {
+    background-color: var(--color-navy-pressed);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+/* A category with an item worn: a gold edge. The open one: orange fill. */
+.unity-button.dressup-tab--worn,
+.unity-button.dressup-tab--worn:hover,
+.unity-button.dressup-tab--worn:focus {
+    border-color: var(--color-festive-gold);
+}
+
+.unity-button.dressup-tab--selected,
+.unity-button.dressup-tab--selected:hover,
+.unity-button.dressup-tab--selected:focus,
+.unity-button.dressup-tab--selected:active {
+    background-color: var(--color-brand-orange);
+    border-color: var(--color-brand-orange);
+    color: var(--color-on-primary);
+}
+
+/* ---- The item grid: 4 per row, on a cream panel. ---- */
+.card.dressup-items {
+    padding: var(--space-s) var(--space-xs);
+    background-color: var(--color-cream);
+    border-color: var(--color-festive-gold);
+}
+
+.dressup-items__grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.unity-button.dressup-item,
+.unity-button.dressup-item:hover,
+.unity-button.dressup-item:focus,
+.unity-button.dressup-item:hover:focus,
+.unity-button.dressup-item:active {
+    width: 25%;
+    margin: 0 0 var(--space-s) 0;
+    padding: 0 var(--space-xs);
+    border-width: 0;
+    background-color: var(--color-transparent);
+    flex-direction: column;
+    align-items: center;
+    transition-property: scale;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.dressup-item:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.dressup-item__pic {
+    width: 100%;
+    padding: 2px;
+    border-radius: var(--radius-input);
+    border-width: 2px;
+    border-color: var(--color-peach);
+    background-color: var(--color-surface);
+    transition-property: border-color;
+    transition-duration: var(--motion-select);
+}
+
+/* The faint base under the item shows where it sits; only the item is at full strength. */
+.dressup-item__thumb .shangar-preview__layer--base {
+    opacity: 0.25;
+}
+
+.dressup-item--worn .dressup-item__pic {
+    border-color: var(--color-brand-orange);
+}
+
+.dressup-item__check {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 22px;
+    height: 22px;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-select);
+}
+
+.dressup-item--worn .dressup-item__check {
+    opacity: 1;
+}
+
+.dressup-item__lock {
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 18px;
+    height: 18px;
+}
+
+.dressup-item--locked .dressup-item__thumb {
+    opacity: 0.7;
+}
+
+.dressup-item__name {
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    color: var(--color-text);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.chip.dressup-item__tag {
+    margin-top: 2px;
+    padding: 0 var(--space-s);
+    flex-direction: row;
+    align-items: center;
+}
+
+.dressup-item__tag .chip__text {
+    font-size: var(--font-small);
+}
+
+.dressup-item__tag .chip__icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* ---- Previous Shangars ---- */
+.shangar-list {
+    margin-top: var(--space-s);
+}
+
+.card.shangar-card {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-s);
+    padding: var(--space-s);
+}
+
+.shangar-card__pic {
+    width: 112px;
+    flex-shrink: 0;
+    margin-right: var(--space-m);
+    padding: var(--space-xs);
+    border-radius: var(--radius-input);
+    background-color: var(--color-cream);
+    overflow: hidden;
+}
+
+.shangar-card__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.shangar-card__title {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-on-navy);
+    white-space: normal;
+}
+
+.shangar-card__date {
+    margin-bottom: var(--space-s);
+    font-size: var(--font-small);
+    color: var(--color-on-navy-secondary);
+    white-space: normal;
+}

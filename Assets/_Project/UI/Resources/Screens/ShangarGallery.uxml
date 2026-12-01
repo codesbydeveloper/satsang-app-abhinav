@@ -1,0 +1,16 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="DressUp.uss" />
+    <!-- Previous Shangars (chunk 2.5B): the saved looks, newest first (cards built by ShangarGalleryScreen). -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#dressup.gallery_title" class="title text-center" />
+                <ui:Label text="#dressup.gallery_subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
+            <ui:Label name="count" class="small text-center dressup__note" />
+            <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.gallery_offline" class="small text-center dressup__note" />
+            <SatsangSpark.UI.StartsHiddenLabel name="empty" text="#dressup.gallery_empty" class="body text-center dressup__note" />
+            <ui:VisualElement name="list" class="shangar-list" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

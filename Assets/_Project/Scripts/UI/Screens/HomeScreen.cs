@@ -59,6 +59,7 @@ namespace SatsangSpark.UI.Screens
             rewards = Q<VisualElement>("rewards");
             spinStatus = Q<Label>("spin-status");
             OnClick("spin-card", OpenSpin);
+            OnClick("dressup-card", OpenDressUp);
             streakDays = Q<Label>("streak-days");
             streakDots = Q<VisualElement>("streak-dots");
             BuildDots();
@@ -308,6 +309,12 @@ namespace SatsangSpark.UI.Screens
         {
             var id = PlayingId;
             if (id > 0) App.Screens.Push(new DailySpinScreen(id));
+        }
+
+        /// <summary>Dress Up (chunk 2.5B): only for the profile playing here (the card sits with the rewards).</summary>
+        void OpenDressUp()
+        {
+            if (PlayingId > 0) App.Screens.Push(new DressUpScreen());
         }
 
         async void Claim()

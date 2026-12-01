@@ -165,6 +165,14 @@ namespace SatsangSpark.Core
         /// <summary>A short sound (button tap, spin, reward); nothing when sound effects are off or the phone is on silent.</summary>
         public void PlaySound(SoundEffect effect) => Audio?.PlayEffect(effect);
 
+        // ---- Dress Up (Milestone 2, chunk 2.5B) ----
+
+        /// <summary>The catalogue (public, saved on the device), owned items and saved Shangars per profile, buying and saving.</summary>
+        public DressUpService DressUp { get; internal set; }
+
+        /// <summary>The Dress Up pictures cached on this device by id + version (offline), and their textures while open.</summary>
+        public DressUpImages DressUpImages { get; internal set; }
+
         // ---- Fresh profile data (client, 21 Nov 2026: an admin's student result must never look stale) ----
 
         /// <summary>Raised after GET /me refreshed the cached profiles (student status, reserved Sparks …).</summary>
@@ -235,6 +243,7 @@ namespace SatsangSpark.Core
                 LastMe = null;              // the old account's GET /me never shows for the next one
                 Sparks?.Clear();            // no cached balance of the old account stays on the device
                 Home?.Clear();              // nor its spin, streak or pending reward ids
+                DressUp?.Clear();           // nor its owned items, saved looks or the looks being dressed
                 PendingUsername = null;   // log out / deleted: a sign-up's username never moves to another account
                 Activity?.Clear();   // log out / deleted: no queued daily time stays behind
                 PendingExploreHandover = null;   // a kept Explore record stays (import retried at the next sign-in)

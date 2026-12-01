@@ -1,0 +1,35 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="DressUp.uss" />
+    <!-- Dressing one idol (chunk 2.5B): the big preview (layers stacked in the server's layer order, built in code),
+         category tabs, the category's items (owned / free: wear; locked: the price → buy), Save Shangar. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="title" text="#dressup.title" class="title text-center" />
+                <ui:Label text="#dressup.hint" class="body text-center text-secondary" />
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dressup__bar no-stagger">
+                <ui:VisualElement class="chip chip--sparks dressup__sparks">
+                    <ui:VisualElement class="art art--spark chip__icon" />
+                    <ui:Label name="sparks-balance" class="chip__text" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- The preview (ShangarPreview): the canvas' shape, as wide as the column, at most 380 tall. -->
+            <ui:VisualElement name="preview-slot" class="card dressup-stage" />
+            <SatsangSpark.UI.StartsHiddenLabel name="missing" text="#dressup.missing" class="small text-center dressup__note" />
+
+            <!-- Category tabs (wrap onto more rows: never a sideways scroll). -->
+            <ui:VisualElement name="tabs" class="dressup-tabs no-stagger" />
+            <ui:VisualElement class="card dressup-items">
+                <ui:VisualElement name="item-grid" class="dressup-items__grid" />
+                <SatsangSpark.UI.StartsHiddenLabel name="empty" text="#dressup.empty_category" class="small text-center dressup__note" />
+            </ui:VisualElement>
+
+            <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.offline" class="small text-center dressup__note" />
+            <ui:Button name="save-button" text="#dressup.save" class="btn dressup__save" />
+            <ui:Button name="previous-button" text="#dressup.previous" class="btn btn--secondary dressup__previous" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

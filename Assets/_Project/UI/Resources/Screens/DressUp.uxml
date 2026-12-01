@@ -1,0 +1,57 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="DressUp.uss" />
+    <!-- Dress Up (Milestone 2, chunk 2.5B; contract 6.1): festive. The idols from GET /dressup/idols (tiles built by
+         DressUpScreen), Previous Shangars, and the future sections as greyed Coming Soon tiles. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#dressup.title" class="title text-center" />
+                <ui:Label text="#dressup.subtitle" class="body text-center text-secondary" />
+            </ui:VisualElement>
+
+            <!-- The playing profile's balance (items are bought with Sparks). -->
+            <ui:VisualElement class="dressup__bar no-stagger">
+                <ui:VisualElement class="chip chip--sparks dressup__sparks">
+                    <ui:VisualElement class="art art--spark chip__icon" />
+                    <ui:Label name="sparks-balance" class="chip__text" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.offline" class="small text-center dressup__note" />
+
+            <ui:Label text="#dressup.choose" class="section-label" />
+            <ui:VisualElement name="loading" class="spark-loader dressup__loading" />
+            <ui:VisualElement name="idol-grid" class="dressup__grid" />
+            <SatsangSpark.UI.StartsHidden name="error" class="card dressup__error">
+                <ui:Label name="error-text" text="#dressup.load_error" class="body text-center dressup__error-text" />
+                <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />
+            </SatsangSpark.UI.StartsHidden>
+
+            <ui:Button name="previous-button" text="#dressup.previous" class="btn btn--secondary dressup__previous" />
+
+            <!-- Not in Version 1 (contract): greyed tiles, a tap says "Coming soon!". -->
+            <ui:Label text="#dressup.more_soon" class="section-label" />
+            <ui:VisualElement class="dressup__grid">
+                <ui:Button name="soon-backgrounds" class="card dressup-soon">
+                    <ui:VisualElement class="art art--lotus dressup-soon__icon" />
+                    <ui:Label text="#dressup.soon_backgrounds" class="dressup-soon__title" />
+                    <ui:Label text="#home.coming_soon_chip" class="chip dressup-soon__chip" />
+                </ui:Button>
+                <ui:Button name="soon-shorts" class="card dressup-soon">
+                    <ui:VisualElement class="art art--comingsoon dressup-soon__icon" />
+                    <ui:Label text="#dressup.soon_shorts" class="dressup-soon__title" />
+                    <ui:Label text="#home.coming_soon_chip" class="chip dressup-soon__chip" />
+                </ui:Button>
+                <ui:Button name="soon-abhishek" class="card dressup-soon">
+                    <ui:VisualElement class="art art--lotus dressup-soon__icon" />
+                    <ui:Label text="#dressup.soon_abhishek" class="dressup-soon__title" />
+                    <ui:Label text="#home.coming_soon_chip" class="chip dressup-soon__chip" />
+                </ui:Button>
+                <ui:Button name="soon-dhyan" class="card dressup-soon">
+                    <ui:VisualElement class="art art--logo dressup-soon__icon" />
+                    <ui:Label text="#dressup.soon_dhyan" class="dressup-soon__title" />
+                    <ui:Label text="#home.coming_soon_chip" class="chip dressup-soon__chip" />
+                </ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

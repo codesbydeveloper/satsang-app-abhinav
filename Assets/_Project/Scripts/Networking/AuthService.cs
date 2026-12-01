@@ -15,7 +15,7 @@ namespace SatsangSpark.Networking
 
     /// <summary>Milestone 1 account calls. Screens call this, never ApiClient directly.</summary>
     public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi, SatsangSpark.Core.IReferralApi,
-        SatsangSpark.Core.ISparksApi, SatsangSpark.Core.IHomeApi
+        SatsangSpark.Core.ISparksApi, SatsangSpark.Core.IHomeApi, SatsangSpark.Core.IDressUpApi
     {
         readonly ApiClient api;
         public AuthResponse Current { get; private set; }
@@ -140,6 +140,26 @@ namespace SatsangSpark.Networking
 
         /// <summary>GET /music (public: Explore mode too): the up to 3 featured background-music tracks (chunk 2.4A).</summary>
         public Task<SatsangSpark.Core.MusicList> GetMusic() => api.Get<SatsangSpark.Core.MusicList>("/music", false);
+
+        // ---- Dress Up (Milestone 2, chunk 2.5B; backend docs/postman-dressup.md) ----
+
+        /// <summary>GET /dressup/idols (public: the catalogue is not personal).</summary>
+        public Task<SatsangSpark.Core.DressUpCatalog> GetDressUpCatalog() =>
+            api.Get<SatsangSpark.Core.DressUpCatalog>("/dressup/idols", false);
+
+        /// <summary>GET /profiles/{id}/dressup: owned items (free ones included), saved Shangars, the balance.</summary>
+        public Task<SatsangSpark.Core.DressUpState> GetDressUp(long profileId) =>
+            api.Get<SatsangSpark.Core.DressUpState>($"/profiles/{profileId}/dressup");
+
+        /// <summary>POST /profiles/{id}/dressup/items/{itemId}/buy { transactionId }: idempotent on the id.</summary>
+        public Task<SatsangSpark.Core.DressUpBuyResult> BuyDressUpItem(long profileId, long itemId, string transactionId) =>
+            api.Post<SatsangSpark.Core.DressUpBuyResult>($"/profiles/{profileId}/dressup/items/{itemId}/buy", new { transactionId });
+
+        public Task<SatsangSpark.Core.ShangarResponse> SaveShangar(long profileId, SatsangSpark.Core.ShangarRequest request) =>
+            api.Post<SatsangSpark.Core.ShangarResponse>($"/profiles/{profileId}/dressup/shangars", request);
+
+        public Task<SatsangSpark.Core.ShangarDeleted> DeleteShangar(long profileId, long shangarId) =>
+            api.Delete<SatsangSpark.Core.ShangarDeleted>($"/profiles/{profileId}/dressup/shangars/{shangarId}");
 
         public Task<SatsangSpark.Core.FeedbackResponse> SendFeedback(SatsangSpark.Core.FeedbackRequest request) =>
             api.Post<SatsangSpark.Core.FeedbackResponse>("/feedback", request);

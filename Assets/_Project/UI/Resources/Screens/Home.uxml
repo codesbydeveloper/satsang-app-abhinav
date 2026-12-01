@@ -80,6 +80,18 @@
                     <SatsangSpark.UI.StartsHiddenLabel name="streak-lost" class="small text-center home-streak__lost" />
                     <ui:Label text="#home.streak_note" class="small home-streak__note" />
                 </ui:VisualElement>
+
+                <!-- Dress Up (chunk 2.5B): Thakorji / Krishna Shangar for the playing profile (until the bottom nav redesign). -->
+                <ui:Button name="dressup-card" class="card home-section">
+                    <ui:VisualElement class="home-section__icon">
+                        <ui:VisualElement class="art art--lotus home-section__glyph" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="home-section__text">
+                        <ui:Label text="#home.section_dressup" class="home-section__title" />
+                        <ui:Label text="#home.dressup_hint" class="home-section__hint" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="art art--chevron home-section__chevron" />
+                </ui:Button>
             </ui:VisualElement>
 
             <!-- News & Updates: the newest (pinned first) + "See all" → News. -->

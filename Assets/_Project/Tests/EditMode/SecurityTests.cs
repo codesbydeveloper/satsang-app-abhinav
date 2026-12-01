@@ -297,6 +297,7 @@ namespace SatsangSpark.Tests
             "Assets/Plugins/Android/SatsangSecureStore.java",   // Android Keystore (our code)
             "Assets/Plugins/iOS/ReduceMotion.mm",               // iOS Reduce Motion (our code)
             "Assets/Plugins/iOS/SecureStore.mm",                // iOS Keychain (our code)
+            "Assets/Plugins/iOS/PhotoSaver.mm",                 // iOS: save a downloaded Shangar to Photos (our code, Dress Up 2.5B)
         };
 
         static IEnumerable<string> NativePluginFiles()

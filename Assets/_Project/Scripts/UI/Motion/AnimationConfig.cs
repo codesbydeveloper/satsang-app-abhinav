@@ -109,6 +109,10 @@ namespace SatsangSpark.UI
         public const float LogoGlowSize = 1.3f;       // --glow-logo-size: the soft fade reaches a little past the hero
         public const float LogoGlowPeak = 0.25f;      // alpha in the very centre (≤ 0.25–0.30, client)
 
+        // Dress Up (chunk 2.5B): the big preview takes the column width, but never more than this height (dp), so the
+        // category tabs and the first row of items stay in view on a phone.
+        public const float DressUpPreviewMaxHeight = 380f;
+
         /// <summary>Strength of the large-logo glow at <paramref name="distance01"/> (0 centre, 1 edge): a smooth
         /// fall-off from <see cref="LogoGlowPeak"/> to exactly 0, with no flat (solid) part.</summary>
         public static float LogoHaloAlpha(float distance01)

@@ -153,6 +153,15 @@ namespace SatsangSpark.Core
                 Context.Sparks.Accept(b);
                 _ = Context.RefreshSparks();
             };
+            // Dress Up (chunk 2.5B): the public catalogue in plain prefs, each profile's items and looks in secure storage;
+            // purchases share the reward attempts (one transactionId per item, kept after a network error).
+            Context.DressUp = new DressUpService(auth, prefs, new DressUpCache(new SecureKeyValueStore(secure)), Context.Home.Attempts);
+            Context.DressUp.Spent += b =>   // a purchase answered with the new balance: at once, then a fresh GET
+            {
+                Context.Sparks.Accept(b);
+                _ = Context.RefreshSparks();
+            };
+            Context.DressUpImages = DressUpImages.ForThisDevice();
             // Audio (chunk 2.4B): music + sound effects; switches, track and the track list are device choices (plain prefs).
             Context.Music = new MusicService(auth.GetMusic, prefs);
             Context.Audio = AudioManager.Create(gameObject, new AudioPrefs(prefs), Context.Music,
