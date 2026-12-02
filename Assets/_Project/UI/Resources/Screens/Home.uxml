@@ -25,19 +25,23 @@
                         <ui:Button name="music-button" class="home-tap home-top__music" />
                     </ui:VisualElement>
                     <ui:VisualElement class="home-top__pills">
-                        <!-- The playing profile's balance from the server (cached first; "–" until known). -->
+                        <!-- The playing profile's balance from the server (cached first; "–" until known) + "Sparks". The pill
+                             texts never wrap: HomeScreen.FitPill shrinks them a little instead, and on a very narrow screen shows
+                             the short form (.home-pill__full hidden, .home-pill__short shown: the number next to its icon). -->
                         <ui:Button name="sparks-chip" class="chip chip--sparks home__sparks-chip home-pill">
                             <ui:VisualElement class="art art--spark chip__icon home-pill__icon" />
-                            <ui:Label name="sparks-balance" class="chip__text home__sparks-number home-pill__text" />
+                            <ui:Label name="sparks-balance" class="chip__text home__sparks-number home-pill__text text-fit--off" />
+                            <ui:Label name="sparks-unit" text="#explore.sparks" class="chip__text home-pill__text home-pill__unit home-pill__full text-fit--off" />
                         </ui:Button>
                         <!-- Leaderboards come later (contract: Coming Soon in V1). The trophy is drawn (HomeGlyph). -->
                         <ui:Button name="rank-pill" class="chip home-pill home-pill--soon">
-                            <ui:Label text="#home.rank_pill" class="chip__text home-pill__text" />
-                            <ui:Label text="#home.soon_chip" class="home-soon home-pill__soon" />
+                            <ui:Label text="#home.rank_pill" class="chip__text home-pill__text text-fit--off" />
+                            <ui:Label text="#home.soon_chip" class="home-soon home-pill__soon home-pill__full text-fit--off" />
                         </ui:Button>
                         <!-- The flame is drawn (HomeGlyph). -->
                         <ui:Button name="streak-pill" class="chip home-pill">
-                            <ui:Label name="streak-pill-text" class="chip__text home-pill__text" />
+                            <ui:Label name="streak-pill-text" class="chip__text home-pill__text home-pill__full text-fit--off" />
+                            <ui:Label name="streak-pill-number" class="chip__text home-pill__text home-pill__short text-fit--off" />
                         </ui:Button>
                     </ui:VisualElement>
                     <!-- Offline: the cached balance is shown; this small note says so. -->
@@ -55,7 +59,7 @@
             <ui:VisualElement name="greeting-row" class="home-greeting">
                 <ui:VisualElement class="home-greeting__line" />
                 <ui:VisualElement name="greeting-sparkle-left" class="home-greeting__sparkle" />
-                <ui:Label name="greeting" class="home-greeting__text" />
+                <ui:Label name="greeting" class="home-greeting__text text-fit--off" />
                 <ui:VisualElement name="greeting-sparkle-right" class="home-greeting__sparkle" />
                 <ui:VisualElement class="home-greeting__line" />
             </ui:VisualElement>

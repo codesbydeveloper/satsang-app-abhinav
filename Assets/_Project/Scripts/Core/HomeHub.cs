@@ -137,4 +137,60 @@ namespace SatsangSpark.Core
         /// <summary>Tests only.</summary>
         public void Reset() => opened.Clear();
     }
+
+    /// <summary>
+    /// The top-bar pills on a phone (phone test, 2 Dec 2026: "110" broke onto two lines on a narrow screen with large
+    /// text): the three pills share the row equally, their text never wraps (white-space: nowrap) and shrinks a little
+    /// instead, never below <see cref="MinScale"/>; when even that is too much, the short form is shown (<see cref="Choose"/>).
+    /// </summary>
+    public static class HomePills
+    {
+        public const float MinScale = 0.6f;
+
+        /// <summary>Below this font factor a pill switches to its short form (the number alone next to its icon).</summary>
+        public const float FullMinScale = 0.75f;
+
+        /// <summary>
+        /// Full form ("110 Sparks", "Rank Soon", "12 Day Streak") while it fits at ≥ <see cref="FullMinScale"/>, else the
+        /// short form ("110", "Rank", "12": the icon says what it is; the full text stays in the tooltip). Returns true for
+        /// the full form; <paramref name="scale"/> is the font factor for the chosen form.
+        /// </summary>
+        public static bool Choose(float available, float neededFull, float neededShort, out float scale)
+        {
+            if (neededFull <= 0 || available >= neededFull * FullMinScale - 0.01f)
+            {
+                scale = FitScale(available, neededFull);
+                return true;
+            }
+            scale = FitScale(available, neededShort);
+            return false;
+        }
+
+        /// <summary>The font factor so that <paramref name="needed"/> (the pill's texts at full size) fits <paramref name="available"/>.</summary>
+        public static float FitScale(float available, float needed)
+        {
+            if (needed <= 0 || available <= 0 || needed <= available) return 1f;
+            return Math.Max(MinScale, (float)Math.Floor(available / needed * 0.98f * 100f) / 100f);
+        }
+    }
+
+    /// <summary>The greeting: at most <see cref="MaxLines"/> lines; a long name makes the font a little smaller instead.</summary>
+    public static class HomeGreetingFit
+    {
+        public const int MaxLines = 2;
+        public const float MinScale = 0.7f;
+
+        /// <summary>
+        /// The font size for a greeting <paramref name="oneLineWidthAtBase"/> wide on one line at <paramref name="baseSize"/>,
+        /// in a row <paramref name="available"/> wide: full size while it fits in two lines (with room for word breaks).
+        /// </summary>
+        public static float SizeFor(float baseSize, float oneLineWidthAtBase, float available)
+        {
+            if (baseSize <= 0 || oneLineWidthAtBase <= 0 || available <= 0) return baseSize;
+            float room = available * MaxLines * 0.85f;   // wrapping at spaces wastes part of each line
+            if (oneLineWidthAtBase <= room) return baseSize;
+            float size = baseSize * room / oneLineWidthAtBase;
+            return Math.Max(baseSize * MinScale, (float)Math.Floor(size * 2f) / 2f);
+        }
+    }
 }

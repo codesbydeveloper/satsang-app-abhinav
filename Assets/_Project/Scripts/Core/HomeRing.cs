@@ -4,18 +4,18 @@ using System.Collections.Generic;
 namespace SatsangSpark.Core
 {
     /// <summary>
-    /// The game-style Home scene (client mockup + client art, 2 Dec 2026). Pure geometry (no Unity types, EditMode tests).
-    ///  * home_bg (2160 × 3840) "cover": scale = max(width / picture width, height / picture height), aspect kept,
-    ///    centred horizontally, anchored to the bottom (the Mandir always whole on screen), the overflow cropped evenly at
-    ///    the sides (or at the top). Nothing else is drawn behind Home (<see cref="Cover"/>).
-    ///  * the ring icons ON the gold ring of the picture, positions from the same cover transform (<see cref="PointOf"/>):
-    ///    Daily Spin top-left, Daily Challenge top-right, Quizzes left, News right, Invite lower-left, Puzzles lower-right,
-    ///    Donate bottom-centre; <see cref="IconShare"/> of the screen width (smaller only when the top bar needs the room).
-    ///    Where a cropped side cuts the ring's side ornament off (21:9), the side icon is pulled in just enough to be whole.
-    ///  * inside the ring (client choice, 2 Dec 2026): the logo, the greeting and Featured Today, stacked and fitted
-    ///    between the icons and their status pills (<see cref="PlaceInside"/>): as large as the room allows.
-    ///  * a screen shorter than 16:9 (tablets, landscape) cannot show the top bar above the ring: the scene then gets taller
-    ///    than the screen and scrolls (picture and icons together); phones from 16:9 to 21:9 never scroll.
+    /// The game-style Home scene (client mockup + client art, 2 Dec 2026; phone fit the same day). Pure geometry (no Unity
+    /// types, EditMode tests).
+    ///  * home_bg exactly as wide as the screen (<see cref="Fit"/>: never stretched, never wider, so the whole gold ring
+    ///    with its side ornaments is on screen), bottom-anchored so the Mandir is whole above the bottom bar; the room
+    ///    above it on tall phones is filled with the picture's own top-row sky colours (HomeBackground).
+    ///  * the ring icons ON the gold ring, same transform (<see cref="PointOf"/>): Daily Spin top-left, Daily Challenge
+    ///    top-right, Quizzes left, News right, Invite lower-left, Puzzles lower-right, Donate bottom-centre (moved up just
+    ///    enough to end above the Mandir's flag, <see cref="FlagTopV"/>). Their size follows the screen width
+    ///    (<see cref="IconForWidth"/>), so every icon stays <see cref="SideMargin"/> inside the screen.
+    ///  * the logo and the greeting above the ring when there is room (tall phones, <see cref="Scene.HeroAbove"/>), else
+    ///    inside it; Featured Today in the ring's centre (<see cref="PlaceInside"/>).
+    ///  * a screen shorter than 16:9 (tablets, landscape) gets a taller scene that scrolls (picture and icons together).
     /// Re-measure the constants if the client changes home_bg.
     /// </summary>
     public static class HomeRing
@@ -65,8 +65,11 @@ namespace SatsangSpark.Core
         /// <summary>Where the status pill ("Free Spin Ready!", "Soon") starts: directly under the label in the picture.</summary>
         public const float StatusTop = 0.90f;
 
-        /// <summary>The smallest distance between an icon and the screen edge (dp); icons are pulled in, never cut off.</summary>
-        public const float EdgeMargin = 2f;
+        /// <summary>The smallest distance between an icon and the screen edge (dp, client: 8–12); icons scale / move in, never cut off.</summary>
+        public const float SideMargin = 10f;
+
+        /// <summary>The tip of the Mandir's flag pole in home_bg (2300 / 3840, right under the ring's bottom ornament) and the gap Donate keeps above it.</summary>
+        public const float FlagTopV = 2300f / 3840f, FlagGap = 4f;
 
         /// <summary>Space kept between any two things (dp).</summary>
         public const float Gap = 6f;
@@ -90,6 +93,9 @@ namespace SatsangSpark.Core
 
         /// <summary>The logo inside the ring: at most / at least these shares of the column width.</summary>
         public const float LogoMaxShare = 0.42f, LogoMinShare = 0.22f;
+
+        /// <summary>The logo above the ring (when there is room): at most this share of the column.</summary>
+        public const float LogoAboveMaxShare = 0.70f;
 
         /// <summary>Space between the logo, the greeting and the card (dp).</summary>
         public const float HeroGap = 6f;
@@ -139,7 +145,7 @@ namespace SatsangSpark.Core
 
         public sealed class Scene
         {
-            /// <summary>home_bg's rectangle: covers the whole scene, never stretched (may reach past the edges: cropped).</summary>
+            /// <summary>home_bg's rectangle: as wide as the screen, bottom on the scene's bottom, never stretched.</summary>
             public Box Image;
             public float IconSize;
             /// <summary>Per <see cref="Spot"/>: the icon's box (empty when not shown) and its status pill (empty when none).</summary>
@@ -150,6 +156,8 @@ namespace SatsangSpark.Core
             public Box Logo;
             /// <summary>The greeting row (its width is set by the screen; the height is the measured one).</summary>
             public Box Greeting;
+            /// <summary>True: the logo and the greeting are above the ring (tall phones); false: inside it.</summary>
+            public bool HeroAbove;
             public float GreetingWidth;
             public float StatusScale = 1f;
             /// <summary>The scroll content's height: the visible height; more only on screens shorter than 16:9.</summary>
@@ -164,17 +172,6 @@ namespace SatsangSpark.Core
             public Box LogoVisible => new Box(Logo.X, Logo.Y + Logo.Height * LogoTrimTop, Logo.Width, Logo.Height * (1f - LogoTrimTop - LogoTrimBottom));
         }
 
-        /// <summary>
-        /// "Cover" for a <paramref name="width"/> × <paramref name="height"/> area: scale = max(width / picture width,
-        /// height / picture height), aspect kept, centred horizontally, bottom edge on the area's bottom edge.
-        /// </summary>
-        public static Box Cover(float width, float height)
-        {
-            if (width <= 0 || height <= 0) return default;
-            float ih = Math.Max(height, width / ImageAspect), iw = ih * ImageAspect;
-            return new Box((width - iw) / 2f, height - ih, iw, ih);
-        }
-
         /// <summary>A spot's point on the ring (dp) for the picture at <paramref name="image"/>.</summary>
         public static void PointOf(Box image, Spot spot, out float x, out float y)
         {
@@ -186,48 +183,104 @@ namespace SatsangSpark.Core
         /// <summary>How far the top of the ring's top icons is below their centre, as a share of the icon size.</summary>
         const float TopReach = 0.5f - IconVisibleTop;
 
+        /// <summary>
+        /// home_bg for a phone (fix after the phone test, 2 Dec 2026): exactly as wide as the screen (never stretched,
+        /// never wider: the whole gold ring with its side ornaments stays on screen), bottom edge on the scene's bottom
+        /// (the Mandir whole above the bar). A taller screen leaves room above the picture, filled with the picture's own
+        /// top-row sky colours (HomeBackground); a shorter one crops the plain sky at the top.
+        /// </summary>
+        public static Box Fit(float width, float contentHeight)
+        {
+            if (width <= 0 || contentHeight <= 0) return default;
+            float ih = width / ImageAspect;
+            return new Box(0f, contentHeight - ih, width, ih);
+        }
+
+        /// <summary>
+        /// Icon size: <see cref="IconShare"/> of the column, but never so large that a side icon (on the ring's side
+        /// ornament) comes closer than <see cref="SideMargin"/> to the screen edge: the icons scale with the screen width.
+        /// </summary>
+        public static float IconForWidth(float width, float column)
+        {
+            float left = (RingCenterX - RingRadiusX) * width, right = width - (RingCenterX + RingRadiusX) * width;
+            float bySides = (Math.Min(left, right) - SideMargin) / (0.5f - IconVisibleLeft);
+            return Math.Max(0f, Math.Min(IconShare * column, bySides));
+        }
+
         public static Scene For(Input input)
         {
             var scene = new Scene();
             if (input == null || input.Width <= 0 || input.Height <= 0) return scene;
             float w = input.Width, column = input.MaxWidth > 0 ? Math.Min(w, input.MaxWidth) : w;
-            float full = IconShare * column, least = MinIconShare * column;
+            float least = MinIconShare * column;
+            float s = Math.Max(least, IconForWidth(w, column));
 
-            // The top icons' visible top must stay below the top bar: smaller icons first, then (only shorter than 16:9) scroll.
-            float height = input.Height;
-            float s = IconFor(w, height, input.TopBottom, full);
-            while (s < least && height < input.Height * 6f)
-            {
-                height += 4f;
-                s = IconFor(w, height, input.TopBottom, full);
-            }
-            scene.ContentHeight = height;
-            scene.Image = Cover(w, height);
+            // The top icons' visible top stays below the top bar: phones always fit; a screen shorter than 16:9
+            // (tablets, landscape) gets a taller scene that scrolls, picture and icons together.
+            float ih = w / ImageAspect;
+            float needed = input.TopBottom + Gap + TopReach * s + ih * (1f - RingCenterY + RingRadiusY * (float)Math.Sin(-AngleOf(Spot.TopLeft) * Math.PI / 180.0));
+            scene.ContentHeight = Math.Max(input.Height, needed);
+            scene.Image = Fit(w, scene.ContentHeight);
             scene.StatusScale = StatusScaleFor(column);
-            // Short rings (16:9, narrow phones): the icons get smaller (never below MinIconShare) until the logo, the
-            // greeting and the card fit inside the ring.
-            for (float size = Math.Max(least, Math.Min(full, s)); ; size = Math.Max(least, size * 0.97f))
+            // Inside the ring there is room for Featured Today (and, when there is no room above, the logo and the
+            // greeting); if not, the icons get a little smaller (never below MinIconShare).
+            for (float size = s; ; size = Math.Max(least, size * 0.97f))
             {
                 scene.IconSize = size;
-                PlaceIcons(scene, input);
-                PlaceInside(scene, input, column);
+                Arrange(scene, input, column);
                 if (scene.Fits || size <= least) break;
+            }
+            // Still no room (a short screen with a large font): never overlap; the scene gets taller (the picture moves
+            // down with it, so the logo and the greeting fit above the ring) and scrolls.
+            if (!scene.Fits)
+            {
+                scene.IconSize = s;
+                for (float grow = 8f; !scene.Fits && grow <= input.Height * 2f; grow += 8f)
+                {
+                    scene.ContentHeight = Math.Max(input.Height, needed) + grow;
+                    scene.Image = Fit(w, scene.ContentHeight);
+                    Arrange(scene, input, column);
+                }
             }
             return scene;
         }
 
-        /// <summary>The largest icon size (≤ <paramref name="full"/>) whose top row stays below the top bar.</summary>
-        static float IconFor(float w, float height, float topBottom, float full)
+        static void Arrange(Scene scene, Input input, float column)
         {
-            var image = Cover(w, height);
-            PointOf(image, Spot.TopLeft, out _, out float cy);
-            return Math.Min(full, (cy - topBottom - Gap) / TopReach);
+            PlaceIcons(scene, input);
+            bool above = PlaceAbove(scene, input, column);
+            PlaceInside(scene, input, column, withHero: !above);
+        }
+
+        /// <summary>The space above the top icons for the logo + greeting (from the top bar down to the top icons).</summary>
+        static bool PlaceAbove(Scene scene, Input input, float column)
+        {
+            float ringTop = float.MaxValue;
+            foreach (var spot in new[] { Spot.TopLeft, Spot.TopRight })
+                if (!scene.Icons[(int)spot].IsEmpty) ringTop = Math.Min(ringTop, Visible(scene.Icons[(int)spot]).Y);
+            if (ringTop == float.MaxValue) ringTop = scene.Image.Y + (RingCenterY - RingRadiusY) * scene.Image.Height;
+            float bandTop = input.TopBottom + HeroGap, bandBottom = ringTop - HeroGap;
+            float gh = Math.Max(0f, input.GreetingHeight);
+            float logoRoom = bandBottom - bandTop - (gh > 0 ? gh + HeroGap : 0f);
+            const float visibleShare = 1f - LogoTrimTop - LogoTrimBottom;
+            float logoW = Math.Min(LogoAboveMaxShare * column, logoRoom / visibleShare * LogoAspect);
+            if (logoW < LogoMinShare * column) return false;
+            float logoH = logoW / LogoAspect, logoVisible = logoH * visibleShare;
+            float heroH = logoVisible + (gh > 0 ? HeroGap + gh : 0f);
+            float heroTop = bandTop + Math.Max(0f, (bandBottom - bandTop - heroH) / 2f);
+            float cx = input.Width / 2f;
+            scene.Logo = new Box(cx - logoW / 2f, heroTop - LogoTrimTop * logoH, logoW, logoH);
+            scene.GreetingWidth = column - 2f * SideMargin;
+            scene.Greeting = new Box(cx - scene.GreetingWidth / 2f, heroTop + logoVisible + HeroGap, scene.GreetingWidth, gh);
+            scene.HeroAbove = true;
+            return true;
         }
 
         static void PlaceIcons(Scene scene, Input input)
         {
             float s = scene.IconSize, half = s / 2f, visibleHalf = s * (0.5f - IconVisibleLeft);
-            float minX = visibleHalf + EdgeMargin, maxX = input.Width - visibleHalf - EdgeMargin;
+            float minX = visibleHalf + SideMargin, maxX = input.Width - visibleHalf - SideMargin;
+            float flagTop = scene.Image.Y + FlagTopV * scene.Image.Height;
             foreach (var spot in Spots)
             {
                 int i = (int)spot;
@@ -237,13 +290,15 @@ namespace SatsangSpark.Core
                     continue;
                 }
                 PointOf(scene.Image, spot, out float cx, out float cy);
-                if (maxX >= minX) cx = Math.Max(minX, Math.Min(maxX, cx));   // a cropped side ornament: pulled in, never cut off
+                if (maxX >= minX) cx = Math.Max(minX, Math.Min(maxX, cx));   // never closer than SideMargin to an edge
+                // Donate sits on the ring's bottom ornament, right above the Mandir's flag: it moves up so it (and its
+                // label) ends above the flag pole's tip with a small gap; the flag and spire stay visible.
+                if (spot == Spot.Bottom) cy = Math.Min(cy, flagTop - FlagGap - (IconVisibleBottom - 0.5f) * s);
                 scene.Icons[i] = new Box(cx - half, cy - half, s, s);
                 float sw = (input.StatusWidth != null && i < input.StatusWidth.Length ? input.StatusWidth[i] : 0f) * scene.StatusScale;
                 scene.Status[i] = sw > 0 ? new Box(cx - sw / 2f, cy - half + StatusTop * s, sw, input.StatusHeight * scene.StatusScale) : default;
             }
         }
-
         /// <summary>The visible part of an icon (its transparent margins left out).</summary>
         public static Box Visible(Box icon) => icon.IsEmpty ? icon : new Box(
             icon.X + IconVisibleLeft * icon.Width, icon.Y + IconVisibleTop * icon.Height,
@@ -282,7 +337,7 @@ namespace SatsangSpark.Core
         /// ring) until everything fits; the logo sits as high as it can (between the two top icons when there is room), the
         /// card as close to the ring's centre as it can.
         /// </summary>
-        static void PlaceInside(Scene scene, Input input, float column)
+        static void PlaceInside(Scene scene, Input input, float column, bool withHero = true)
         {
             var img = scene.Image;
             float cx = img.X + RingCenterX * img.Width, ringCy = img.Y + RingCenterY * img.Height;
@@ -297,6 +352,24 @@ namespace SatsangSpark.Core
             foreach (var spot in new[] { Spot.Right, Spot.LowerRight, Spot.TopRight })
                 if (!scene.Icons[(int)spot].IsEmpty) right = Math.Min(right, Visible(scene.Icons[(int)spot]).X - Gap);
             float sideRoom = Math.Max(0f, 2f * Math.Min(cx - left, right - cx));
+            if (!withHero)
+            {
+                // The logo and the greeting are above the ring (PlaceAbove): only Featured Today goes inside.
+                var ringBox = 2f * RingRadiusX * img.Width;
+                for (float cw = CardRingShare * ringBox; cw >= CardMinRingShare * ringBox - 0.01f; cw -= ringBox * 0.02f)
+                {
+                    float ch = cw / CardAspect;
+                    if (!BestCardY(cx - cw / 2f, cw, ch, top, bottom, ringCy, obstacles, out float cardY)) continue;
+                    scene.Card = new Box(cx - cw / 2f, cardY, cw, ch);
+                    scene.Fits = true;
+                    return;
+                }
+                float smallest = CardMinRingShare * ringBox;
+                scene.Card = new Box(cx - smallest / 2f, ringCy - smallest / CardAspect / 2f, smallest, smallest / CardAspect);
+                scene.Fits = false;
+                return;
+            }
+            scene.HeroAbove = false;
             scene.GreetingWidth = Math.Min(column, Math.Max(sideRoom, column * 0.5f));
             float gh = Math.Max(0f, input.GreetingHeight), gw = scene.GreetingWidth;
 
@@ -344,6 +417,30 @@ namespace SatsangSpark.Core
                 if (d < bestDistance) { bestDistance = d; best = y; }
             }
             return bestDistance < float.MaxValue;
+        }
+
+        /// <summary>For tests: icons closer than <see cref="SideMargin"/> to an edge, or pills outside the screen.</summary>
+        public static List<string> OutsideScreen(Scene scene, float width)
+        {
+            var problems = new List<string>();
+            for (int i = 0; i < 7; i++)
+            {
+                if (scene.Icons[i].IsEmpty) continue;
+                var v = Visible(scene.Icons[i]);
+                if (v.X < SideMargin - 0.01f || v.Right > width - SideMargin + 0.01f) problems.Add($"icon {(Spot)i} outside the side margin");
+                var p = scene.Status[i];
+                if (!p.IsEmpty && (p.X < -0.01f || p.Right > width + 0.01f)) problems.Add($"status {(Spot)i} clipped");
+            }
+            return problems;
+        }
+
+        /// <summary>For tests: does Donate (or anything else on the ring's centre line) reach the Mandir's flag?</summary>
+        public static bool CoversFlag(Scene scene)
+        {
+            float flagTop = scene.Image.Y + FlagTopV * scene.Image.Height;
+            var donate = scene.Icons[(int)Spot.Bottom];
+            return !donate.IsEmpty && Visible(donate).Bottom > flagTop - FlagGap + 0.01f
+                || scene.Card.Bottom > flagTop - FlagGap + 0.01f;
         }
 
         static float CircleToBox(float cx, float cy, Box b)

@@ -123,8 +123,8 @@
     margin-top: var(--space-xs);
 }
 
-/* The three pills: navy with a gold edge, an icon and bold text (44 dp tall); as wide as their text, the spare room of
-   the row shared out (a long Gujarati streak text gets more of it). */
+/* The three pills: navy with a gold edge, an icon and bold text (44 dp tall), sharing the row equally (never wider than
+   a third, so the row never overflows). Their text never wraps; HomeScreen.FitPill shrinks it a little when needed. */
 .unity-button.chip.home-pill,
 .unity-button.chip.home-pill:hover,
 .unity-button.chip.home-pill:focus,
@@ -134,8 +134,10 @@
     justify-content: center;
     flex-grow: 1;
     flex-shrink: 1;
-    flex-basis: auto;
+    flex-basis: 0;
+    min-width: 80px;
     min-height: 44px;
+    overflow: hidden;
     margin: 0 var(--space-xs) 0 var(--space-xs);
     padding: 0 var(--space-s);
     border-radius: 22px;
@@ -167,7 +169,8 @@
 }
 
 .home-pill__text {
-    flex-shrink: 1;
+    flex-shrink: 0;
+    white-space: nowrap;
     font-size: 15px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-on-navy);
@@ -192,6 +195,26 @@
 }
 
 .home-pill__soon {
+    margin-left: var(--space-xs);
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* Short form (HomePills.Choose): only on a very narrow screen with large text. */
+.home-pill__short {
+    display: none;
+}
+
+.home-pill--short > .home-pill__full {
+    display: none;
+}
+
+.home-pill--short > .home-pill__short {
+    display: flex;
+}
+
+/* "Sparks" after the number, in the same line. */
+.home-pill__unit {
     margin-left: var(--space-xs);
 }
 
@@ -379,7 +402,7 @@
     right: 0;
     bottom: 0;
     align-items: center;
-    padding: 0 var(--space-s) var(--space-s) var(--space-s);
+    padding: 0 var(--space-s) 0 var(--space-s);   /* on the screen edge (inside the safe area): the Mandir stays whole above it */
 }
 
 .home-nav {
@@ -469,8 +492,7 @@
     top: -6px;
     right: 2px;
 }
-/* ---- Short screens (16:9; HomeScreen.CompactClass): a compact top bar and the bottom bar on the screen edge, so the
-   ring's top icons fit below the bar and the Mandir stays whole above the bottom bar ---- */
+/* ---- Short screens (16:9; HomeScreen.CompactClass): a compact top bar, so the ring's top icons fit below it ---- */
 .home--compact .home-top__avatar-frame {
     width: 60px;
     height: 60px;
@@ -501,10 +523,6 @@
 .home--compact .home-pill > .home-glyph {
     width: 20px;
     height: 20px;
-}
-
-.home--compact .home-nav-dock {
-    padding-bottom: 0;
 }
 
 /* ---- Overlays (streak card, More, celebration) ---- */

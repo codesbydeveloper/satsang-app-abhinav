@@ -11,10 +11,11 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// The game-style Home tab (client mockup + client art in Art/home, 2 Dec 2026; Milestone 2 chunk 2.3B logic kept).
     /// The scene (<see cref="HomeRing"/>, fix 2 Dec 2026): home_bg (<see cref="HomeBackground"/>, inside the scroll content,
-    /// the only background: no navy gradient, no fill) drawn "cover" (centred, bottom-anchored, the overflow cropped), the
-    /// ring icons on its gold ring (same transform), the gold status pills under their labels, and inside the ring the
-    /// logo (white "Satsang", home_logo_dark_bg) on a soft dark glow, the greeting and Featured Today; one screen on
-    /// phones from 16:9 to 21:9; the bottom bar (home_bottom_bar) is fixed over the bottom. Top bar: the avatar in the client's
+    /// the only background: no navy gradient) as wide as the screen so the whole gold ring shows, bottom-anchored, its own
+    /// sky colours above it on tall phones (phone fit); the ring icons on its gold ring (same transform, 10 dp inside the
+    /// screen, Donate above the Mandir's flag), the gold status pills under their labels, the logo (white "Satsang",
+    /// home_logo_dark_bg) on a soft dark glow and the greeting above the ring when there is room (else inside it), and
+    /// Featured Today in the ring's centre; the bottom bar (home_bottom_bar) is fixed over the bottom; pill texts never wrap. Top bar: the avatar in the client's
     /// frame, username, age group (from the server) and Music (→ Music &amp; sounds); pills: Sparks (→ My Sparks),
     /// Leaderboard rank (Coming Soon), Streak ("1 Day Streak" → the streak card: day dots, Claim, the gentle note). Logo
     /// + greeting by local time. The ring (<see cref="HomeRing"/>, never overlapping): Daily Spark Spin ("Free Spin
@@ -52,6 +53,11 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Root class on short screens (16:9): the compact top bar and bottom bar (HomeHub.uss).</summary>
         public const string CompactClass = "home--compact";
 
+        /// <summary>Top-bar pill texts at full size (dp; HomeHub.uss .home-pill__text, compact, .home-soon) and the greeting.</summary>
+        const float PillTextFont = 15f, PillTextCompactFont = 13f, SoonFont = 11f, GreetingFontAbove = 22f, GreetingFontInside = 18f;
+        const string FullClass = "home-pill__full", ShortClass = "home-pill__short", ShortPillClass = "home-pill--short";
+        float greetingBase = GreetingFontAbove;
+
         /// <summary>Status pill at full size (dp): height, font and side padding (× HomeRing.StatusScaleFor).</summary>
         const float PillHeight = 22f, PillFont = 11f, PillPadding = 8f;
 
@@ -71,7 +77,7 @@ namespace SatsangSpark.UI.Screens
         AvatarImage avatar;
         AgeGroupBadge ageBadge;
         Label username, parentMode, greeting, sparksBalance, sparksOffline, streakPill, celebrationTitle, celebrationSparks;
-        Label homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, musicStatus;
+        Label streakNumber, homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, musicStatus;
         Button switchButton, sparksChip, claimButton, streakPillButton, featured;
         VisualElement streakDots;
         readonly List<RingItem> ringItems = new List<RingItem>();
@@ -124,10 +130,19 @@ namespace SatsangSpark.UI.Screens
             streakPillButton = OnClick("streak-pill", OpenStreak);
             streakPillButton.Insert(0, new HomeGlyph(HomeGlyph.Kind.Flame));
             streakPill = Q<Label>("streak-pill-text");
+            streakNumber = Q<Label>("streak-pill-number");
+            // The pills' texts never wrap: they shrink a little instead (re-fitted when the pill or a text changes).
+            foreach (var pill in new VisualElement[] { sparksChip, Q<VisualElement>("rank-pill"), streakPillButton })
+            {
+                var p = pill;
+                p.RegisterCallback<GeometryChangedEvent>(_ => FitPill(p));
+                foreach (var text in p.Query<Label>().ToList()) text.RegisterCallback<GeometryChangedEvent>(_ => FitPill(p));
+            }
 
             // Logo (white "Satsang" for the dark background) on a soft dark glow + the greeting between gold lines and sparkles
             homeLogo = Q<VisualElement>("home-logo");
-            HomeArt.Show(homeLogo, HomeIcons.Logo);
+            // Always the copy with the white "Satsang" (the client's original has navy letters that vanish on this background).
+            if (!HomeArt.Show(homeLogo, HomeIcons.Logo)) Debug.LogWarning("Home: the logo picture for dark backgrounds is missing (Resources/" + HomeIcons.Logo + ")");
             homeLogo.pickingMode = PickingMode.Ignore;
             logoShade = Q<VisualElement>("logo-shade");
             logoShade.pickingMode = PickingMode.Ignore;
@@ -138,6 +153,7 @@ namespace SatsangSpark.UI.Screens
             Q<VisualElement>("greeting-sparkle-right").Add(new HomeGlyph(HomeGlyph.Kind.Sparkle));
             greetingRow.RegisterCallback<GeometryChangedEvent>(_ => LayoutScene());
             greeting = Q<Label>("greeting");
+            greeting.RegisterCallback<GeometryChangedEvent>(_ => FitGreeting());   // at most 2 lines
             parentMode = Q<Label>("parent-mode");
             homeOffline = Q<Label>("home-offline");
 
@@ -501,9 +517,9 @@ namespace SatsangSpark.UI.Screens
         static bool Shows(VisualElement e) => e != null && e.resolvedStyle.display != DisplayStyle.None && e.style.display != DisplayStyle.None;
 
         /// <summary>
-        /// Places the whole scene (HomeRing): home_bg "cover" (centred, bottom-anchored, the overflow cropped), each icon
-        /// on its spot of the gold ring (the same transform), the gold pills under their labels, and inside the ring the
-        /// logo, the greeting and Featured Today. Runs whenever a measured size changes (screen, top bar, greeting, a
+        /// Places the whole scene (HomeRing): home_bg as wide as the screen (bottom-anchored, sky above it), each icon
+        /// on its spot of the gold ring (the same transform), the gold pills under their labels, the logo and the
+        /// greeting above the ring when there is room (else inside it) and Featured Today in the ring's centre. Runs whenever a measured size changes (screen, top bar, greeting, a
         /// pill's text, the bar). Short screens (16:9) get the compact top bar (HomeRing.CompactTopBar).
         /// </summary>
         void LayoutScene()
@@ -565,9 +581,64 @@ namespace SatsangSpark.UI.Screens
             Place(homeLogo, logo);
             // The dark glow reaches a little past the logo (an ellipse, no edge).
             Place(logoShade, new HomeRing.Box(logo.X - logo.Width * 0.12f, logo.Y - logo.Height * 0.18f, logo.Width * 1.24f, logo.Height * 1.36f));
-            greetingRow.style.left = scene.Greeting.X;   // inside the ring, as wide as the room between the side icons
+            greetingRow.style.left = scene.Greeting.X;   // above the ring (tall phones) or inside it, between the side icons
             greetingRow.style.width = scene.GreetingWidth;
             greetingRow.style.top = scene.Greeting.Y;
+            greetingBase = scene.HeroAbove ? GreetingFontAbove : GreetingFontInside;
+            FitGreeting();
+        }
+
+        /// <summary>
+        /// A top-bar pill's texts on one line (phone test, 2 Dec 2026): measured at their full size, shrunk together by
+        /// HomePills.FitScale when they do not fit next to the icon; never wrapped, never below 60 %.
+        /// </summary>
+        void FitPill(VisualElement pill)
+        {
+            if (pill?.panel == null || IsDestroyed) return;
+            float inner = pill.contentRect.width;
+            if (!Measured(inner)) return;
+            bool compact = Root.ClassListContains(CompactClass);
+            float fixedWidth = 0f, neededFull = 0f, neededShort = 0f;
+            var texts = new List<KeyValuePair<Label, float>>();
+            foreach (var child in pill.Children())
+            {
+                var s = child.resolvedStyle;
+                if (s.position == Position.Absolute) continue;
+                float margins = s.marginLeft + s.marginRight;
+                if (child is Label label)
+                {
+                    float current = s.fontSize;
+                    if (current <= 0 || string.IsNullOrEmpty(label.text)) continue;
+                    float fullSize = label.ClassListContains("home-soon") ? SoonFont : compact ? PillTextCompactFont : PillTextFont;
+                    float width = label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x * fullSize / current
+                        + s.paddingLeft + s.paddingRight + s.borderLeftWidth + s.borderRightWidth + margins;
+                    if (!label.ClassListContains(ShortClass)) neededFull += width;
+                    if (!label.ClassListContains(FullClass)) neededShort += width;
+                    texts.Add(new KeyValuePair<Label, float>(label, fullSize));
+                }
+                else if (s.display != DisplayStyle.None && Measured(child.layout.width)) fixedWidth += child.layout.width + margins;
+            }
+            bool full = HomePills.Choose(inner - fixedWidth, neededFull, neededShort, out float scale);
+            pill.EnableInClassList(ShortPillClass, !full);   // the short form: the number next to its icon (tooltip: full text)
+            foreach (var t in texts)
+            {
+                float size = t.Value * scale;
+                if (Math.Abs(t.Key.resolvedStyle.fontSize - size) > 0.25f) t.Key.style.fontSize = size;
+            }
+        }
+        /// <summary>The greeting in at most two lines: a long name makes the font a little smaller (HomeGreetingFit).</summary>
+        void FitGreeting()
+        {
+            if (greeting?.panel == null || IsDestroyed || string.IsNullOrEmpty(greeting.text)) return;
+            float row = greetingRow.contentRect.width, current = greeting.resolvedStyle.fontSize;
+            if (!Measured(row) || current <= 0) return;
+            float decoration = 0f;
+            foreach (var child in greetingRow.Children())
+                if (child != greeting && Measured(child.layout.width)) decoration += child.layout.width + child.resolvedStyle.marginLeft + child.resolvedStyle.marginRight;
+            float available = row - decoration - greeting.resolvedStyle.marginLeft - greeting.resolvedStyle.marginRight;
+            float oneLine = greeting.MeasureTextSize(greeting.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x * greetingBase / current;
+            float size = HomeGreetingFit.SizeFor(greetingBase, oneLine, available);
+            if (Math.Abs(current - size) > 0.25f) greeting.style.fontSize = size;
         }
 
         static void Place(VisualElement e, HomeRing.Box b)
@@ -740,6 +811,8 @@ namespace SatsangSpark.UI.Screens
                 SetText(streakDays, "home.streak_none");
                 SetText(streakPill, "home.streak_pill_none");
             }
+            streakNumber.text = SparksText.Number(current);   // the short form on a very narrow screen: a number, no translation
+            streakPillButton.tooltip = streakPill.text;
             int lit = StreakRules.LitDots(current);
             for (int i = 0; i < streakDots.childCount; i++) streakDots[i].EnableInClassList("home-streak__dot--lit", i < lit);
 
