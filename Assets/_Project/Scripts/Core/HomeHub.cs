@@ -193,4 +193,56 @@ namespace SatsangSpark.Core
             return Math.Max(baseSize * MinScale, (float)Math.Floor(size * 2f) / 2f);
         }
     }
+
+    /// <summary>
+    /// The Home layout pass (fix 2 Dec 2026: the phone-fit build resized elements inside their own GeometryChanged
+    /// callbacks → "Layout update is struggling" and a half-drawn Home). The pass runs once per visible size (or when a
+    /// text changes), scheduled for the next frame, never inside a layout callback; it never reads the size of anything
+    /// it changes: the top bar, pill, greeting and bar sizes come from these formulas (the dp values of HomeHub.uss) and
+    /// from text measurement, which does not lay anything out.
+    /// </summary>
+    public static class HomeLayout
+    {
+        /// <summary>A size change smaller than this (dp) is not a change.</summary>
+        public const float SizeTolerance = 0.5f;
+
+        public static bool SizeChanged(float lastWidth, float lastHeight, float width, float height) =>
+            float.IsNaN(lastWidth) || float.IsNaN(lastHeight) ||
+            Math.Abs(lastWidth - width) > SizeTolerance || Math.Abs(lastHeight - height) > SizeTolerance;
+
+        /// <summary>Two passes' style values (the guard): the same when every value is within <see cref="SizeTolerance"/>.</summary>
+        public static bool Same(IList<float> a, IList<float> b)
+        {
+            if (a == null || b == null || a.Count != b.Count) return false;
+            for (int i = 0; i < a.Count; i++)
+                if (Math.Abs(a[i] - b[i]) > SizeTolerance) return false;
+            return true;
+        }
+
+        // ---- HomeHub.uss in dp (keep in step: HomeLayoutTests compare them) ----
+        public const float SidePadding = 8f, TopPadding = 4f, AvatarFrame = 76f, AvatarFrameCompact = 60f, PillsGap = 4f;
+        public const float PillHeight = 44f, PillHeightCompact = 36f, PillMargin = 4f, PillPadding = 8f, PillBorder = 2f;
+        public const float PillIcon = 24f, PillIconCompact = 20f, PillIconGap = 4f, MusicButton = 48f, MusicButtonCompact = 40f;
+        public const float NameGap = 8f, ChipBlock = 26f, LineHeight = 1.35f;
+        public const float GreetingDecoration = 2f * 18f + 2f * (12f + 2f * 4f) + 2f * 4f;   // lines, sparkles + margins, text margins
+
+        /// <summary>The top bar's height: the avatar row (the frame or the name + age chip, whichever is taller) + the pills.</summary>
+        public static float TopBarHeight(bool compact, float nameHeight) =>
+            TopPadding + Math.Max(compact ? AvatarFrameCompact : AvatarFrame, nameHeight + ChipBlock) + PillsGap + (compact ? PillHeightCompact : PillHeight);
+
+        /// <summary>The room for the username next to the avatar and the Music button.</summary>
+        public static float NameWidth(float column, bool compact) =>
+            column - 2f * SidePadding - (compact ? AvatarFrameCompact : AvatarFrame) - NameGap - (compact ? MusicButtonCompact : MusicButton);
+
+        /// <summary>Each of the three pills: a third of the row (minus their margins).</summary>
+        public static float PillWidth(float column) => (column - 2f * SidePadding - 3f * 2f * PillMargin) / 3f;
+
+        /// <summary>The room for a pill's texts next to its icon.</summary>
+        public static float PillTextRoom(float column, bool compact) =>
+            PillWidth(column) - 2f * PillPadding - 2f * PillBorder - (compact ? PillIconCompact : PillIcon) - PillIconGap;
+
+        /// <summary>The greeting's height: one line when it fits, else two (HomeGreetingFit keeps it to two).</summary>
+        public static float GreetingHeight(float oneLineAtSize, float available, float size) =>
+            (oneLineAtSize <= available ? 1 : HomeGreetingFit.MaxLines) * size * LineHeight;
+    }
 }

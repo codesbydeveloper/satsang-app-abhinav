@@ -56,7 +56,6 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Top-bar pill texts at full size (dp; HomeHub.uss .home-pill__text, compact, .home-soon) and the greeting.</summary>
         const float PillTextFont = 15f, PillTextCompactFont = 13f, SoonFont = 11f, GreetingFontAbove = 22f, GreetingFontInside = 18f;
         const string FullClass = "home-pill__full", ShortClass = "home-pill__short", ShortPillClass = "home-pill--short";
-        float greetingBase = GreetingFontAbove;
 
         /// <summary>Status pill at full size (dp): height, font and side padding (× HomeRing.StatusScaleFor).</summary>
         const float PillHeight = 22f, PillFont = 11f, PillPadding = 8f;
@@ -72,7 +71,6 @@ namespace SatsangSpark.UI.Screens
         VisualElement topBlock, homeLogo, logoShade, greetingRow;
         Label featuredTitle;
         HomeBackground background;
-        float pillScale = 1f;
         ScrollView scroll;
         AvatarImage avatar;
         AgeGroupBadge ageBadge;
@@ -109,8 +107,8 @@ namespace SatsangSpark.UI.Screens
             background = new HomeBackground();
             hubContent.Insert(0, background);   // behind everything; scrolls together with the icons on its ring
             topBlock = Q<VisualElement>("top-block");
-            scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => LayoutScene());
-            topBlock.RegisterCallback<GeometryChangedEvent>(_ => LayoutScene());
+            // The ONLY layout trigger from the layout system: the visible size (ignored when it did not really change).
+            scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => OnViewportSize());
 
             // Top bar
             profileCard = Q<VisualElement>("profile-card");
@@ -131,13 +129,8 @@ namespace SatsangSpark.UI.Screens
             streakPillButton.Insert(0, new HomeGlyph(HomeGlyph.Kind.Flame));
             streakPill = Q<Label>("streak-pill-text");
             streakNumber = Q<Label>("streak-pill-number");
-            // The pills' texts never wrap: they shrink a little instead (re-fitted when the pill or a text changes).
-            foreach (var pill in new VisualElement[] { sparksChip, Q<VisualElement>("rank-pill"), streakPillButton })
-            {
-                var p = pill;
-                p.RegisterCallback<GeometryChangedEvent>(_ => FitPill(p));
-                foreach (var text in p.Query<Label>().ToList()) text.RegisterCallback<GeometryChangedEvent>(_ => FitPill(p));
-            }
+            // The pills' texts never wrap: the layout pass shrinks them a little instead (HomePills, FitPills).
+            topPills = new[] { sparksChip, Q<Button>("rank-pill"), streakPillButton };
 
             // Logo (white "Satsang" for the dark background) on a soft dark glow + the greeting between gold lines and sparkles
             homeLogo = Q<VisualElement>("home-logo");
@@ -151,9 +144,7 @@ namespace SatsangSpark.UI.Screens
             greetingRow.pickingMode = PickingMode.Ignore;
             Q<VisualElement>("greeting-sparkle-left").Add(new HomeGlyph(HomeGlyph.Kind.Sparkle));
             Q<VisualElement>("greeting-sparkle-right").Add(new HomeGlyph(HomeGlyph.Kind.Sparkle));
-            greetingRow.RegisterCallback<GeometryChangedEvent>(_ => LayoutScene());
             greeting = Q<Label>("greeting");
-            greeting.RegisterCallback<GeometryChangedEvent>(_ => FitGreeting());   // at most 2 lines
             parentMode = Q<Label>("parent-mode");
             homeOffline = Q<Label>("home-offline");
 
@@ -178,11 +169,7 @@ namespace SatsangSpark.UI.Screens
             HomeArt.Show(navBar, HomeIcons.BottomBar);
             var navRow = Q<VisualElement>("nav-items");
             foreach (var icon in HomeIcons.Nav) navItems.Add(BuildNavItem(icon, navRow));
-            bottomNav.RegisterCallback<GeometryChangedEvent>(_ =>
-            {
-                LayoutBar();
-                LayoutScene();   // the Mandir's base sits on the bar's top edge
-            });
+            // The bar's size comes from the screen width in the layout pass (never from its own geometry).
             SelectTab(TabHome);
 
             // Streak card (popup)
@@ -352,6 +339,7 @@ namespace SatsangSpark.UI.Screens
             if (!hasProfile)
             {
                 homeOffline.style.display = DisplayStyle.None;
+                RequestLayout();
                 return;
             }
 
@@ -360,6 +348,7 @@ namespace SatsangSpark.UI.Screens
             ageBadge.SetGroup(profile.ageGroup);
             ShowSparks(profile);
             ShowRewards();
+            RequestLayout();   // names, greeting and pill texts may have changed: one pass on the next frame
         }
 
         /// <summary>The balance pill: the cached / last known balance of this profile ("–" until known) + "offline".</summary>
@@ -370,6 +359,7 @@ namespace SatsangSpark.UI.Screens
             sparksBalance.text = SparksText.Balance(known);   // a number, no translation
             sparksChip.tooltip = Loc.Get("sparks.chip_label");
             sparksOffline.style.display = App.Sparks != null && App.Sparks.IsOffline(profile.id) ? DisplayStyle.Flex : DisplayStyle.None;
+            RequestLayout();   // the balance's length decides the pill's font (FitPills)
         }
 
         void OpenMySparks()
@@ -390,6 +380,7 @@ namespace SatsangSpark.UI.Screens
             var name = App.Settings.ActiveProfile?.username;
             greetingRow.style.display = string.IsNullOrEmpty(name) ? DisplayStyle.None : DisplayStyle.Flex;   // lines + sparkles too
             if (!string.IsNullOrEmpty(name)) SetText(greeting, key, name);
+            RequestLayout();
         }
 
         void Tick()
@@ -448,7 +439,6 @@ namespace SatsangSpark.UI.Screens
                     item.Pill.name = "spin-status";
                     spinStatus = item.Pill;
                 }
-                item.Pill.RegisterCallback<GeometryChangedEvent>(_ => LayoutScene());   // its width keeps the card clear
                 item.Under.Add(item.Pill);
                 button.Add(item.Under);
             }
@@ -509,65 +499,118 @@ namespace SatsangSpark.UI.Screens
                 item.Button.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
                 changed = true;
             }
-            if (changed) LayoutScene();
+            if (changed) RequestLayout();
         }
 
         static bool Measured(float v) => !float.IsNaN(v) && v > 0;
 
-        static bool Shows(VisualElement e) => e != null && e.resolvedStyle.display != DisplayStyle.None && e.style.display != DisplayStyle.None;
+        // ---- The layout pass (fix 2 Dec 2026: no recursive layout) ----
+        //
+        // One pass per visible size or content change, scheduled for the next frame (never inside a layout callback). It
+        // reads only the visible size and text measurements (which lay nothing out) and never the size of anything it
+        // changes: the top bar, pills, greeting and bar sizes are computed (HomeLayout). Everything on the ring is placed
+        // absolutely from HomeRing. A guard re-computes the plan one frame later at the same size: if it differs, the
+        // layout would keep moving; that is logged once.
 
-        /// <summary>
-        /// Places the whole scene (HomeRing): home_bg as wide as the screen (bottom-anchored, sky above it), each icon
-        /// on its spot of the gold ring (the same transform), the gold pills under their labels, the logo and the
-        /// greeting above the ring when there is room (else inside it) and Featured Today in the ring's centre. Runs whenever a measured size changes (screen, top bar, greeting, a
-        /// pill's text, the bar). Short screens (16:9) get the compact top bar (HomeRing.CompactTopBar).
-        /// </summary>
-        void LayoutScene()
+        float lastWidth = float.NaN, lastHeight = float.NaN;
+        bool layoutQueued, verifyQueued;
+        int spinStatusLength = -1;
+        List<float> appliedPlan;
+        static bool unstableWarned;
+        Button[] topPills;
+
+        void OnViewportSize()
         {
-            if (Root?.panel == null || IsDestroyed) return;
             var view = scroll.contentViewport.layout;
             if (!Measured(view.width) || !Measured(view.height)) return;
-            Root.EnableInClassList(CompactClass, HomeRing.CompactTopBar(view.width, view.height));   // re-measured on the next pass
-            var viewBounds = scroll.contentViewport.worldBound;
-            var barBounds = bottomNav.worldBound;
-            float topBottom = topBlock.layout.yMax;
+            if (!HomeLayout.SizeChanged(lastWidth, lastHeight, view.width, view.height)) return;   // same size: nothing to do
+            lastWidth = view.width;
+            lastHeight = view.height;
+            RequestLayout();
+        }
+
+        /// <summary>One layout pass on the next frame (several requests in the same frame make one pass).</summary>
+        void RequestLayout()
+        {
+            if (layoutQueued || Root == null || IsDestroyed) return;
+            layoutQueued = true;
+            Root.schedule.Execute(() =>
+            {
+                layoutQueued = false;
+                LayoutPass(apply: true);
+            });
+        }
+
+        /// <summary>
+        /// Computes the whole Home layout for the current size and texts and (with <paramref name="apply"/>) sets it.
+        /// Returns the plan's values (the guard compares two passes), or null when there is nothing to lay out yet.
+        /// </summary>
+        List<float> LayoutPass(bool apply)
+        {
+            if (Root?.panel == null || IsDestroyed) return null;
+            float w = lastWidth, h = lastHeight;
+            if (!Measured(w) || !Measured(h)) return null;
+            var plan = new List<float>();
+            float column = Mathf.Min(w, HomeRing.Input.DefaultMaxWidth);
+            bool compact = HomeRing.CompactTopBar(w, h);
+            plan.Add(compact ? 1f : 0f);
+            if (apply) Root.EnableInClassList(CompactClass, compact);
+
+            // Bottom bar: its height from its width (the client's picture, never stretched).
+            float barWidth = Mathf.Min(w - 2f * HomeLayout.SidePadding, HomeRing.Input.DefaultMaxWidth);
+            float barHeight = BarHeightFor(barWidth);
+            plan.Add(barHeight);
+            if (apply) LayoutBar(barWidth, barHeight);
+
+            // Top bar (computed, not read) and its pills.
+            float topBottom = TopBlockHeight(column, compact);
+            plan.Add(topBottom);
+            FitPills(column, compact, plan, apply);
+
+            // The greeting: font from the width (two lines at most), height from the font.
+            bool hasGreeting = greetingRow.style.display != DisplayStyle.None && !string.IsNullOrEmpty(greeting.text);
+            float aboveWidth = column - 2f * HomeRing.SideMargin;
+            GreetingFor(aboveWidth, GreetingFontAbove, hasGreeting, out float greetSize, out float greetHeight);
             var input = new HomeRing.Input
             {
-                Width = view.width,
-                Height = view.height,
-                BarClear = Measured(barBounds.height) ? Mathf.Max(0f, viewBounds.yMax - barBounds.y) : 0f,
-                TopBottom = float.IsNaN(topBottom) ? 0f : topBottom,
-                GreetingHeight = Shows(greetingRow) && Measured(greetingRow.layout.height) ? greetingRow.layout.height : 0f,
-                StatusHeight = PillHeight,
+                Width = w, Height = h, BarClear = barHeight, TopBottom = topBottom,
+                GreetingHeight = greetHeight, StatusHeight = PillHeight,
             };
+            float pillScale = HomeRing.StatusScaleFor(column);
             foreach (var item in ringItems)
             {
                 int i = (int)item.Icon.Spot;
                 input.Shown[i] = item.Shown;
-                bool pill = item.Shown && item.Pill != null && Shows(item.Pill);
-                // Full-size width of the pill (measured at the current pill scale); a first guess until it is measured.
-                input.StatusWidth[i] = !pill ? 0f : Measured(item.Pill.layout.width) ? item.Pill.layout.width / pillScale : 4f * PillHeight;
+                bool pill = item.Shown && item.Pill != null && item.Pill.style.display != DisplayStyle.None && !string.IsNullOrEmpty(item.Pill.text);
+                input.StatusWidth[i] = pill ? TextWidth(item.Pill.text, PillFont) + 2f * PillPadding : 0f;
             }
-
             var scene = HomeRing.For(input);
-            if (scene.Image.IsEmpty) return;
+            if (!scene.HeroAbove && hasGreeting)
+            {
+                // Inside the ring: the narrower row and the smaller font; plan once more with that height.
+                GreetingFor(scene.GreetingWidth, GreetingFontInside, true, out greetSize, out greetHeight);
+                input.GreetingHeight = greetHeight;
+                scene = HomeRing.For(input);
+            }
+            if (scene.Image.IsEmpty) return null;
+            Add(plan, scene, greetSize);
+            if (!apply) return plan;
+
             hubContent.style.height = scene.ContentHeight;
             background.Place(scene.Image);
-
             pillScale = scene.StatusScale;
             foreach (var item in ringItems)
             {
                 if (!item.Shown) continue;
                 Place(item.Button, scene.Icons[(int)item.Icon.Spot]);
                 if (item.Pill == null) continue;
-                float h = PillHeight * pillScale;
-                item.Pill.style.height = h;
+                float ph = PillHeight * pillScale;
+                item.Pill.style.height = ph;
                 item.Pill.style.fontSize = PillFont * pillScale;
                 item.Pill.style.paddingLeft = item.Pill.style.paddingRight = PillPadding * pillScale;
                 item.Pill.style.borderTopLeftRadius = item.Pill.style.borderTopRightRadius =
-                    item.Pill.style.borderBottomLeftRadius = item.Pill.style.borderBottomRightRadius = h / 2f;
+                    item.Pill.style.borderBottomLeftRadius = item.Pill.style.borderBottomRightRadius = ph / 2f;
             }
-
             var card = scene.Card;
             Place(featured, card);
             float fw = card.Width / HomeRing.FrameWidth, fh = card.Height / HomeRing.FrameHeight;   // the picture with its glow margins
@@ -576,71 +619,132 @@ namespace SatsangSpark.UI.Screens
             featuredFrame.style.left = -HomeRing.FrameLeft * fw;
             featuredFrame.style.top = -HomeRing.FrameTop * fh;
             featuredTitle.style.fontSize = Mathf.Clamp(card.Width * 0.12f, 12f, 20f);   // grows and shrinks with the card
-
             var logo = scene.Logo;
             Place(homeLogo, logo);
             // The dark glow reaches a little past the logo (an ellipse, no edge).
             Place(logoShade, new HomeRing.Box(logo.X - logo.Width * 0.12f, logo.Y - logo.Height * 0.18f, logo.Width * 1.24f, logo.Height * 1.36f));
-            greetingRow.style.left = scene.Greeting.X;   // above the ring (tall phones) or inside it, between the side icons
+            Place(greetingRow, scene.Greeting);   // above the ring (tall phones) or inside it, between the side icons
             greetingRow.style.width = scene.GreetingWidth;
-            greetingRow.style.top = scene.Greeting.Y;
-            greetingBase = scene.HeroAbove ? GreetingFontAbove : GreetingFontInside;
-            FitGreeting();
+            greeting.style.fontSize = greetSize;
+
+            appliedPlan = plan;
+            VerifyNextFrame();
+            return plan;
+        }
+
+        static void Add(List<float> plan, HomeRing.Scene scene, float greetSize)
+        {
+            void Box(HomeRing.Box b) { plan.Add(b.X); plan.Add(b.Y); plan.Add(b.Width); plan.Add(b.Height); }
+            plan.Add(scene.ContentHeight);
+            plan.Add(scene.IconSize);
+            Box(scene.Image);
+            foreach (var b in scene.Icons) Box(b);
+            foreach (var b in scene.Status) Box(b);
+            Box(scene.Card);
+            Box(scene.Logo);
+            Box(scene.Greeting);
+            plan.Add(scene.GreetingWidth);
+            plan.Add(greetSize);
         }
 
         /// <summary>
-        /// A top-bar pill's texts on one line (phone test, 2 Dec 2026): measured at their full size, shrunk together by
-        /// HomePills.FitScale when they do not fit next to the icon; never wrapped, never below 60 %.
+        /// The guard: one frame after a pass, the same size must give the same plan. A difference means something the
+        /// pass reads moved because of what it set (a layout loop in the making): logged once, never re-applied here.
         /// </summary>
-        void FitPill(VisualElement pill)
+        void VerifyNextFrame()
         {
-            if (pill?.panel == null || IsDestroyed) return;
-            float inner = pill.contentRect.width;
-            if (!Measured(inner)) return;
-            bool compact = Root.ClassListContains(CompactClass);
-            float fixedWidth = 0f, neededFull = 0f, neededShort = 0f;
-            var texts = new List<KeyValuePair<Label, float>>();
-            foreach (var child in pill.Children())
+            if (verifyQueued) return;
+            verifyQueued = true;
+            Root.schedule.Execute(() =>
             {
-                var s = child.resolvedStyle;
-                if (s.position == Position.Absolute) continue;
-                float margins = s.marginLeft + s.marginRight;
-                if (child is Label label)
-                {
-                    float current = s.fontSize;
-                    if (current <= 0 || string.IsNullOrEmpty(label.text)) continue;
-                    float fullSize = label.ClassListContains("home-soon") ? SoonFont : compact ? PillTextCompactFont : PillTextFont;
-                    float width = label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x * fullSize / current
-                        + s.paddingLeft + s.paddingRight + s.borderLeftWidth + s.borderRightWidth + margins;
-                    if (!label.ClassListContains(ShortClass)) neededFull += width;
-                    if (!label.ClassListContains(FullClass)) neededShort += width;
-                    texts.Add(new KeyValuePair<Label, float>(label, fullSize));
-                }
-                else if (s.display != DisplayStyle.None && Measured(child.layout.width)) fixedWidth += child.layout.width + margins;
-            }
-            bool full = HomePills.Choose(inner - fixedWidth, neededFull, neededShort, out float scale);
-            pill.EnableInClassList(ShortPillClass, !full);   // the short form: the number next to its icon (tooltip: full text)
-            foreach (var t in texts)
-            {
-                float size = t.Value * scale;
-                if (Math.Abs(t.Key.resolvedStyle.fontSize - size) > 0.25f) t.Key.style.fontSize = size;
-            }
-        }
-        /// <summary>The greeting in at most two lines: a long name makes the font a little smaller (HomeGreetingFit).</summary>
-        void FitGreeting()
-        {
-            if (greeting?.panel == null || IsDestroyed || string.IsNullOrEmpty(greeting.text)) return;
-            float row = greetingRow.contentRect.width, current = greeting.resolvedStyle.fontSize;
-            if (!Measured(row) || current <= 0) return;
-            float decoration = 0f;
-            foreach (var child in greetingRow.Children())
-                if (child != greeting && Measured(child.layout.width)) decoration += child.layout.width + child.resolvedStyle.marginLeft + child.resolvedStyle.marginRight;
-            float available = row - decoration - greeting.resolvedStyle.marginLeft - greeting.resolvedStyle.marginRight;
-            float oneLine = greeting.MeasureTextSize(greeting.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x * greetingBase / current;
-            float size = HomeGreetingFit.SizeFor(greetingBase, oneLine, available);
-            if (Math.Abs(current - size) > 0.25f) greeting.style.fontSize = size;
+                verifyQueued = false;
+                if (layoutQueued) return;   // a text changed meanwhile: a new pass is coming, nothing to compare
+                var again = LayoutPass(apply: false);
+                if (again == null || appliedPlan == null || HomeLayout.Same(appliedPlan, again) || unstableWarned) return;
+                unstableWarned = true;
+                Debug.LogWarning("Home: a second layout pass at the same size would change the layout (not applied)");
+            }).ExecuteLater(50);
         }
 
+        /// <summary>A text's width at <paramref name="size"/> (Noto Sans Bold, measured with the always-present Sparks label).</summary>
+        float TextWidth(string text, float size)
+        {
+            if (string.IsNullOrEmpty(text)) return 0f;
+            float current = sparksBalance.resolvedStyle.fontSize;
+            float measured = current > 0 ? sparksBalance.MeasureTextSize(text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x : 0f;
+            if (!Measured(measured)) return text.Length * 0.58f * size;   // before the first style pass: an estimate
+            return measured * size / current;
+        }
+
+        /// <summary>The top block's height: computed from HomeHub.uss sizes and text measurement (never read back).</summary>
+        float TopBlockHeight(float column, bool compact)
+        {
+            float height = HomeLayout.TopPadding;
+            if (profileCard.style.display != DisplayStyle.None)
+            {
+                float nameSize = username.resolvedStyle.fontSize > 0 ? username.resolvedStyle.fontSize : 17f;
+                float nameWidth = TextWidth(username.text, nameSize);
+                float lines = Mathf.Max(1f, Mathf.Ceil(nameWidth / Mathf.Max(1f, HomeLayout.NameWidth(column, compact))));
+                height = HomeLayout.TopBarHeight(compact, lines * nameSize * HomeLayout.LineHeight);
+                if (sparksOffline.style.display != DisplayStyle.None) height += LineOf(sparksOffline, column);
+            }
+            if (parentMode.style.display != DisplayStyle.None) height += LineOf(parentMode, column);
+            if (homeOffline.style.display != DisplayStyle.None) height += LineOf(homeOffline, column);
+            return height;
+        }
+
+        /// <summary>A wrapping label's height in the column (text measurement only) + its margins.</summary>
+        static float LineOf(Label label, float column)
+        {
+            if (string.IsNullOrEmpty(label.text)) return 0f;
+            var s = label.resolvedStyle;
+            float size = s.fontSize > 0 ? s.fontSize : 14f;
+            var measured = label.MeasureTextSize(label.text, column - 2f * HomeLayout.SidePadding, VisualElement.MeasureMode.AtMost, 0, VisualElement.MeasureMode.Undefined);
+            float height = Measured(measured.y) ? measured.y : size * HomeLayout.LineHeight;
+            return height + s.marginTop + s.marginBottom;
+        }
+
+        /// <summary>The greeting's font (≤ 2 lines in <paramref name="rowWidth"/>) and the row's height.</summary>
+        void GreetingFor(float rowWidth, float baseSize, bool shown, out float size, out float height)
+        {
+            size = baseSize;
+            height = 0f;
+            if (!shown) return;
+            float available = rowWidth - HomeLayout.GreetingDecoration;
+            float oneLine = TextWidth(greeting.text, baseSize);
+            size = HomeGreetingFit.SizeFor(baseSize, oneLine, available);
+            height = HomeLayout.GreetingHeight(oneLine * size / baseSize, available, size);
+        }
+
+        /// <summary>
+        /// The pills' texts on one line: each pill is a third of the row (HomeLayout.PillWidth); the full form shrunk to
+        /// ≥ 75 %, else the short form (the number next to its icon) — HomePills.Choose. Texts measured, nothing read back.
+        /// </summary>
+        void FitPills(float column, bool compact, List<float> plan, bool apply)
+        {
+            float room = HomeLayout.PillTextRoom(column, compact);
+            float textSize = compact ? PillTextCompactFont : PillTextFont;
+            foreach (var pill in topPills)
+            {
+                float neededFull = 0f, neededShort = 0f;
+                var labels = pill.Query<Label>().ToList();
+                foreach (var label in labels)
+                {
+                    bool chip = label.ClassListContains("home-soon");
+                    float size = chip ? SoonFont : textSize;
+                    float width = TextWidth(label.text, size) + (chip ? 2f * 6f + 2f : 0f) + HomeLayout.PillIconGap;
+                    if (!label.ClassListContains(ShortClass)) neededFull += width;
+                    if (!label.ClassListContains(FullClass)) neededShort += width;
+                }
+                bool full = HomePills.Choose(room, neededFull, neededShort, out float scale);
+                plan.Add(full ? 1f : 0f);
+                plan.Add(scale);
+                if (!apply) continue;
+                pill.EnableInClassList(ShortPillClass, !full);   // the short form: the number next to its icon (tooltip: full text)
+                foreach (var label in labels)
+                    label.style.fontSize = (label.ClassListContains("home-soon") ? SoonFont : textSize) * scale;
+            }
+        }
         static void Place(VisualElement e, HomeRing.Box b)
         {
             e.style.left = b.X;
@@ -730,13 +834,12 @@ namespace SatsangSpark.UI.Screens
             }
         }
 
-        void LayoutBar()
+        /// <summary>The bar from its width (the layout pass): the client's pill fills it, its glow margins reach outside.</summary>
+        void LayoutBar(float width, float height)
         {
-            var r = bottomNav.contentRect;
-            if (float.IsNaN(r.width) || r.width <= 0) return;
-            float h = BarHeightFor(r.width);
-            if (Math.Abs(bottomNav.resolvedStyle.height - h) > 0.5f) bottomNav.style.height = h;
-            float imageWidth = r.width / BarPillWidth, imageHeight = imageWidth / BarAspect;   // the pill fills the bar
+            bottomNav.style.width = width;
+            bottomNav.style.height = height;
+            float imageWidth = width / BarPillWidth, imageHeight = imageWidth / BarAspect;
             navBar.style.width = imageWidth;
             navBar.style.height = imageHeight;
             navBar.style.left = -BarPillLeft * imageWidth;
@@ -813,6 +916,7 @@ namespace SatsangSpark.UI.Screens
             }
             streakNumber.text = SparksText.Number(current);   // the short form on a very narrow screen: a number, no translation
             streakPillButton.tooltip = streakPill.text;
+            RequestLayout();   // the streak text decides the pill's font (FitPills)
             int lit = StreakRules.LitDots(current);
             for (int i = 0; i < streakDots.childCount; i++) streakDots[i].EnableInClassList("home-streak__dot--lit", i < lit);
 
@@ -861,7 +965,10 @@ namespace SatsangSpark.UI.Screens
             }
             spinStatus.EnableInClassList("home-status--wait", !ready);
             SetSpinGlow(ready);
-            if (wasShown != (spinStatus.style.display != DisplayStyle.None)) LayoutScene();   // the card may grow / shrink
+            // The card makes room for the pill: re-plan when it appears / disappears or its text gets longer or shorter.
+            int length = spinStatus.style.display == DisplayStyle.None ? 0 : spinStatus.text?.Length ?? 0;
+            if (wasShown != (spinStatus.style.display != DisplayStyle.None) || length != spinStatusLength) RequestLayout();
+            spinStatusLength = length;
         }
 
         /// <summary>The ready spin glows and breathes gently (still with reduce motion: Motion.Breathe).</summary>

@@ -273,7 +273,7 @@ namespace SatsangSpark.Tests
             Assert.IsTrue(HomeRing.CompactTopBar(412, 732), "16:9");
             Assert.IsFalse(HomeRing.CompactTopBar(412, 824), "18:9");
             var code = Source("Scripts/UI/Screens/HomeScreen.cs");
-            StringAssert.Contains("Root.EnableInClassList(CompactClass, HomeRing.CompactTopBar(view.width, view.height));", code);
+            StringAssert.Contains("Root.EnableInClassList(CompactClass, compact);", code);
             StringAssert.Contains("var scene = HomeRing.For(input);", code);
             StringAssert.Contains("hubContent.style.height = scene.ContentHeight;", code);
             StringAssert.Contains("featuredFrame.style.left = -HomeRing.FrameLeft * fw;", code);
@@ -327,11 +327,11 @@ namespace SatsangSpark.Tests
                 foreach (var label in root.Q(pill).Query<Label>().ToList())
                     Assert.IsTrue(label.ClassListContains(TextFit.OptOutClass), pill + ": fitted by HomeScreen.FitPill (one line), not TextFit");
             var code = Source("Scripts/UI/Screens/HomeScreen.cs");
-            StringAssert.Contains("bool full = HomePills.Choose(inner - fixedWidth, neededFull, neededShort, out float scale);", code);
+            StringAssert.Contains("bool full = HomePills.Choose(room, neededFull, neededShort, out float scale);", code);
             StringAssert.Contains("pill.EnableInClassList(ShortPillClass, !full);", code);
             Assert.IsTrue(root.Q<Label>("streak-pill-number").ClassListContains("home-pill__short"), "streak: the number alone when narrow");
             Assert.IsTrue(root.Q<Label>("sparks-unit").ClassListContains("home-pill__full"));
-            StringAssert.Contains("p.RegisterCallback<GeometryChangedEvent>(_ => FitPill(p));", code);
+            StringAssert.Contains("FitPills(column, compact, plan, apply);", code, "fitted in the layout pass, never in a geometry callback");
         }
 
         [Test]
@@ -344,8 +344,8 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(22f * HomeGreetingFit.MinScale, HomeGreetingFit.SizeFor(22f, 5000f, 300f), 0.01f, "never tiny");
             Assert.AreEqual(2, HomeGreetingFit.MaxLines);
             var code = Source("Scripts/UI/Screens/HomeScreen.cs");
-            StringAssert.Contains("float size = HomeGreetingFit.SizeFor(greetingBase, oneLine, available);", code);
-            StringAssert.Contains("greeting.RegisterCallback<GeometryChangedEvent>(_ => FitGreeting());", code);
+            StringAssert.Contains("size = HomeGreetingFit.SizeFor(baseSize, oneLine, available);", code);
+            StringAssert.Contains("height = HomeLayout.GreetingHeight(oneLine * size / baseSize, available, size);", code, "the height from the font, not measured back");
             Assert.IsTrue(Load("Screens/Home").Q<Label>("greeting").ClassListContains(TextFit.OptOutClass));
         }
 
@@ -366,6 +366,102 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("item.Pill.style.fontSize = PillFont * pillScale;", code);
             StringAssert.DoesNotContain("home-ring__soon", code + uss, "no chip on top of the icon any more");
             Assert.AreEqual(1f, HomeRing.StatusScaleFor(412), 0.001f);
+        }
+        // ---- No recursive layout (fix 2 Dec 2026: "Layout update is struggling", top row and bottom bar gone) ----
+
+        [Test]
+        public void Layout_OnlyTheVisibleSizeTriggersIt_ScheduledOncePerSize()
+        {
+            var code = Source("Scripts/UI/Screens/HomeScreen.cs");
+            int callbacks = code.Split(new[] { "RegisterCallback<GeometryChangedEvent>" }, StringSplitOptions.None).Length - 1;
+            Assert.AreEqual(1, callbacks, "the only geometry callback: the visible size");
+            StringAssert.Contains("scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => OnViewportSize());", code);
+            StringAssert.Contains("if (!HomeLayout.SizeChanged(lastWidth, lastHeight, view.width, view.height)) return;", code, "same size: nothing");
+            StringAssert.Contains("if (layoutQueued || Root == null || IsDestroyed) return;", code, "one pass per frame");
+            StringAssert.Contains("Root.schedule.Execute(() =>", code, "the pass runs on the next frame, never inside a layout callback");
+            foreach (var gone in new[] { "void LayoutScene(", "void FitPill(", "void FitGreeting(", "topBlock.layout", "greetingRow.layout", "bottomNav.worldBound", "item.Pill.layout" })
+                StringAssert.DoesNotContain(gone, code, gone + ": nothing the pass changes is read back");
+            StringAssert.DoesNotContain("bottomNav.style.display", code, "the bottom bar is never hidden");
+
+            Assert.IsTrue(HomeLayout.SizeChanged(float.NaN, float.NaN, 412, 822), "the first size");
+            Assert.IsFalse(HomeLayout.SizeChanged(412, 822, 412.3f, 821.8f), "within the tolerance: the same size");
+            Assert.IsTrue(HomeLayout.SizeChanged(412, 822, 822, 412), "rotation");
+        }
+
+        [Test]
+        public void Layout_SecondPassAtTheSameSize_ChangesNothing_GuardWarnsOnce()
+        {
+            // Pure part: the same inputs give exactly the same scene (no hidden state between passes).
+            foreach (var (w, h) in PhoneSizes.Concat(new[] { (412f, 822f), (412f, 732f), (600f, 960f) }))
+            foreach (var fs in FontScales)
+            {
+                var first = Flatten(HomeRing.For(Phone(w, h, fs)));
+                var second = Flatten(HomeRing.For(Phone(w, h, fs)));
+                Assert.IsTrue(HomeLayout.Same(first, second), $"{w} x {h}, font {fs}: a second pass changes nothing");
+            }
+            Assert.IsTrue(HomeLayout.Same(new List<float> { 1f, 2f }, new List<float> { 1.2f, 2f }));
+            Assert.IsFalse(HomeLayout.Same(new List<float> { 1f, 2f }, new List<float> { 1f, 3f }));
+            Assert.IsFalse(HomeLayout.Same(new List<float> { 1f }, new List<float> { 1f, 2f }));
+            // The screen: the guard re-plans one frame later and logs once if the plan moved; it never re-applies.
+            var code = Source("Scripts/UI/Screens/HomeScreen.cs");
+            StringAssert.Contains("var again = LayoutPass(apply: false);", code);
+            StringAssert.Contains("HomeLayout.Same(appliedPlan, again)", code);
+            StringAssert.Contains("unstableWarned = true;", code, "logged once");
+            StringAssert.Contains("Debug.LogWarning(\"Home: a second layout pass at the same size would change the layout (not applied)\");", code);
+        }
+
+        static List<float> Flatten(HomeRing.Scene s)
+        {
+            var list = new List<float> { s.ContentHeight, s.IconSize, s.GreetingWidth, s.HeroAbove ? 1f : 0f };
+            void Box(HomeRing.Box b) { list.Add(b.X); list.Add(b.Y); list.Add(b.Width); list.Add(b.Height); }
+            Box(s.Image);
+            foreach (var b in s.Icons) Box(b);
+            foreach (var b in s.Status) Box(b);
+            Box(s.Card);
+            Box(s.Logo);
+            Box(s.Greeting);
+            return list;
+        }
+
+        [Test]
+        public void Layout_ComputedSizes_MatchTheStylesheet()
+        {
+            var uss = Source("UI/Resources/Screens/HomeHub.uss");
+            string Rule(string selector)
+            {
+                var r = uss.Substring(uss.IndexOf(selector + " {", StringComparison.Ordinal));
+                return r.Substring(0, r.IndexOf('}'));
+            }
+            StringAssert.Contains($"width: {HomeLayout.AvatarFrame}px;", Rule(".home-top__avatar-frame"));
+            StringAssert.Contains($"width: {HomeLayout.AvatarFrameCompact}px;", Rule(".home--compact .home-top__avatar-frame"));
+            StringAssert.Contains($"min-height: {HomeLayout.PillHeight}px;", uss.Substring(uss.IndexOf(".unity-button.chip.home-pill:hover:focus {", StringComparison.Ordinal)));
+            StringAssert.Contains($"min-height: {HomeLayout.PillHeightCompact}px;", Rule(".home--compact .unity-button.chip.home-pill"));
+            StringAssert.Contains($"width: {HomeLayout.MusicButton}px;", uss.Substring(uss.IndexOf(".unity-button.home-tap.home-top__music:hover:focus {", StringComparison.Ordinal)));
+            StringAssert.Contains($"width: {HomeLayout.PillIcon}px;", uss.Substring(uss.IndexOf(".home-pill > .home-glyph {", StringComparison.Ordinal)));
+            StringAssert.Contains("width: 18px;", Rule(".home-greeting__line"), "= HomeLayout.GreetingDecoration");
+            StringAssert.Contains("width: 12px;", Rule(".home-greeting__sparkle"), "= HomeLayout.GreetingDecoration");
+            StringAssert.Contains("padding: var(--space-xs) var(--space-s) 0 var(--space-s);", Rule(".home-top-block"), "TopPadding 4, SidePadding 8");
+            Assert.AreEqual(4f + 76f + 4f + 44f, HomeLayout.TopBarHeight(false, 20f), "the avatar frame decides the row");
+            Assert.AreEqual(4f + (60f + 26f) + 4f + 44f, HomeLayout.TopBarHeight(false, 60f), "a two-line name makes the row taller");
+            Assert.AreEqual((412f - 16f - 24f) / 3f, HomeLayout.PillWidth(412f), 0.01f);
+        }
+
+        [Test]
+        public void TopRowAndBottomBar_InTheMarkup_PlacedByThePass()
+        {
+            var root = Load("Screens/Home");
+            var top = root.Q("top-block");
+            foreach (var name in new[] { "profile-card", "avatar-frame", "avatar-slot", "username", "badges", "music-button", "sparks-chip", "rank-pill", "streak-pill" })
+                Assert.IsNotNull(top.Q(name), name + ": the top row");
+            var dock = root.Q("nav-dock");
+            Assert.IsNotNull(dock.Q("bottom-nav"));
+            Assert.IsNotNull(dock.Q("nav-bar"));
+            Assert.IsNotNull(dock.Q("nav-items"));
+            Assert.AreEqual(root.Q("nav-dock").parent, root.Q("scroll").parent, "the bar is outside the scrolling scene, fixed at the bottom");
+            var code = Source("Scripts/UI/Screens/HomeScreen.cs");
+            StringAssert.Contains("if (apply) LayoutBar(barWidth, barHeight);", code, "the bar's size from the screen width");
+            StringAssert.Contains("float topBottom = TopBlockHeight(column, compact);", code, "the top bar's height computed, not read back");
+            StringAssert.Contains("profileCard.style.display = hasProfile ? DisplayStyle.Flex : DisplayStyle.None;", code, "hidden only in the parent area");
         }
         /// <summary>Pixels of "Satsang" (x 700–1774, y 120–560 of the 1774 × 887 logo) that are still dark navy.</summary>
         static int DarkNavyPixels(string path)
