@@ -162,6 +162,27 @@ namespace SatsangSpark.UI
             }, () => el.style.scale = StyleKeyword.Null, ease: x => x);
         }
 
+        /// <summary>
+        /// Game-style tap (Home ring and bottom bar, 2 Dec 2026): dips to <see cref="AnimationConfig.HomeTapScale"/> and
+        /// springs back with a small overshoot. Never delays the action. Reduce motion: nothing.
+        /// </summary>
+        public static void TapBounce(VisualElement el)
+        {
+            if (AnimationConfig.ReduceMotion) return;
+            const float down = 0.35f;
+            Tween(el, "tap", AnimationConfig.HomeTap, t =>
+            {
+                float s;
+                if (t < down) s = Mathf.Lerp(1f, AnimationConfig.HomeTapScale, t / down);
+                else
+                {
+                    float u = (t - down) / (1f - down);   // 0 → 1: back up, a little past 1, settle
+                    s = 1f + (AnimationConfig.HomeTapScale - 1f) * Mathf.Cos(u * Mathf.PI * 1.5f) * (1f - u);
+                }
+                SetScale(el, s);
+            }, () => el.style.scale = StyleKeyword.Null, ease: x => x);
+        }
+
         /// <summary>Scales up from 0.6 while fading in (selection check mark, small icons). Reduce motion: fade.</summary>
         public static void Bloom(VisualElement el, int ms = AnimationConfig.Select)
         {

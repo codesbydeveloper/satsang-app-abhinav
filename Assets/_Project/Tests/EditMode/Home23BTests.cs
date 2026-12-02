@@ -517,33 +517,34 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("ParentPinScreen.Ask(titleKey, p => App.Parent.VerifyPin(p)", home);
             StringAssert.Contains("AppLinks.Open(url)", home, "the browser");
             StringAssert.Contains("App.Screens.Push(new MyReferralScreen())", home, "Invite Friends = the existing referral");
-            // Hidden in the markup until Refresh knows the URL (an inline UXML style is not read back through .style).
-            StringAssert.Contains("<ui:Button name=\"donate-card\" class=\"card home-section\" style=\"display: none;\">", Source("UI/Resources/Screens/Home.uxml"));
-            StringAssert.Contains("donateCard.style.display = DonateRules.Shows(App.Config?.donateUrl) ? DisplayStyle.Flex : DisplayStyle.None;", home);
+            // Since the game-style Home (2 Dec 2026) Donate is a ring icon, shown only while the URL is set (HomeIcons.RingShown).
+            StringAssert.Contains("ShowRingItems(hasProfile, DonateRules.Shows(App.Config?.donateUrl))", home);
+            Assert.AreEqual(6, HomeIcons.RingShown(showsDonate: false).Count, "no donate icon without a donateUrl");
+            Assert.AreEqual(7, HomeIcons.RingShown(showsDonate: true).Count);
         }
 
         [Test]
-        public void Home_FestiveSections_TopBarKept()
+        public void Home_GameStyle_TopBarStreakCardAndRewardsKept()
         {
+            // The old card list was replaced by the game-style Home on 2 Dec 2026 (HomeRedesign2DecTests): the streak
+            // card is a popup from the Streak pill, the rest are ring icons and bottom-bar tabs built from HomeIcons.
             var code = Source("Scripts/UI/Screens/HomeScreen.cs");
-            StringAssert.Contains("public override bool FestiveBackground => true;", code);
             var root = Load("Screens/Home");
-            foreach (var name in new[] { "profile-card", "avatar-slot", "username", "badges", "sparks-chip", "spin-card", "spin-status",
-                         "streak-card", "streak-dots", "streak-claim", "streak-connect", "news-card", "news-all", "news-list",
-                         "invite-card", "feedback-card", "donate-card", "leaderboards-card", "avatar-card", "music-card", "home-offline" })
+            foreach (var name in new[] { "profile-card", "avatar-slot", "username", "badges", "sparks-chip", "streak-pill", "music-button",
+                         "streak-card", "streak-dots", "streak-claim", "streak-connect", "featured-card", "ring", "bottom-nav",
+                         "settings-button", "feedback-button", "switch-button", "avatar-soon", "music-row", "music-status", "home-offline" })
                 Assert.IsNotNull(root.Q(name), name);
-            Assert.AreEqual("#home.streak_note", root.Q("streak-card").Query<Label>().ToList().Last().text, "the gentle reset note");
+            Assert.IsTrue(root.Q("streak-card").Query<Label>().ToList().Any(l => l.text == "#home.streak_note"), "the gentle reset note");
             Assert.AreEqual(DisplayStyle.None, root.Q("home-offline").style.display.value);
             Assert.AreEqual(DisplayStyle.None, root.Q("streak-connect").style.display.value);
-            foreach (var soon in new[] { "leaderboards-card", "avatar-card" })   // Music is live since chunk 2.4B (Audio24BTests)
-                Assert.AreEqual("#home.coming_soon_chip", root.Q(soon).Q<Label>(className: "home-section__soon").text, soon);
-            Assert.IsNull(root.Q("music-card").Q(className: "home-section__soon"), "Music is no longer Coming Soon");
-            Assert.IsNotNull(root.Q("music-card").Q<Label>("music-status"));
-            Assert.IsNull(root.Q(className: "ambient-background"), "the festive picture instead");
+            Assert.AreEqual("#home.coming_soon_chip", root.Q("avatar-soon").Q<Label>(className: "home-soon").text, "Customize Profile Avatar: Coming Soon");
+            Assert.IsNotNull(root.Q("rank-pill").Q<Label>(className: "home-soon"), "Leaderboards: Coming Soon");
+            Assert.IsNull(root.Q(className: "ambient-background"), "the client's picture instead");
             var en = LocFile("en");
             Assert.AreEqual("Customize Profile Avatar", en["home.section_avatar"]);
             Assert.IsFalse(en.Values.Any(v => v.Contains("Mascot")), "never \"Mascot\"");
-            StringAssert.Contains("rewards.style.display = hasProfile", code, "only the playing profile spins / claims");
+            StringAssert.Contains("hasProfile || item.Icon.Name != HomeIcons.SpinName", code, "only the playing profile spins");
+            StringAssert.Contains("profileCard.style.display = hasProfile", code, "the top bar only for a playing profile");
         }
 
         // ---- Texts ----

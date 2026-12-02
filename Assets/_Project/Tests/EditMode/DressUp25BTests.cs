@@ -533,10 +533,11 @@ namespace SatsangSpark.Tests
         [Test]
         public void Screens_Festive_HomeCard_ComingSoonTiles()
         {
-            var home = Load("Screens/Home");
-            Assert.IsNotNull(home.Q<Button>("dressup-card"));
-            Assert.AreEqual("rewards", home.Q<Button>("dressup-card").parent.name, "only for the profile playing (hidden in the parent area)");
-            StringAssert.Contains("new DressUpScreen()", Source("Scripts/UI/Screens/HomeScreen.cs"));
+            // Since the game-style Home (2 Dec 2026) Dress Up is the "Dressup" tab of the bottom bar (HomeIcons.Nav).
+            Assert.IsTrue(HomeIcons.Nav.Any(i => i.Name == "nav-dressup" && !i.ComingSoon), "the Dressup tab opens Dress Up");
+            var home = Source("Scripts/UI/Screens/HomeScreen.cs");
+            StringAssert.Contains("new DressUpScreen()", home);
+            StringAssert.Contains("if (PlayingId <= 0) return;", home, "only for the profile playing (never the parent area)");
 
             var hub = Load("Screens/DressUp");
             foreach (var soon in new[] { "soon-backgrounds", "soon-shorts", "soon-abhishek", "soon-dhyan" })

@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using SatsangSpark.Networking;
+
+namespace SatsangSpark.Core
+{
+    /// <summary>
+    /// The game-style Home (client mockup + client art, 2 Dec 2026): which icons the ring and the bottom bar show, their
+    /// pictures (Resources/Art/home) and whether the picture already contains its label. Pure data, no UI.
+    /// </summary>
+    public static class HomeIcons
+    {
+        /// <summary>Resources folder of the client's Home art.</summary>
+        public const string Folder = "Art/home/";
+
+        public const string Background = Folder + "home_bg", Logo = Folder + "home_logo", CardFrame = Folder + "home_middle_frame",
+            AvatarFrame = Folder + "home_avatar_frame", BottomBar = Folder + "home_bottom_bar";
+
+        public sealed class Icon
+        {
+            /// <summary>Element name in Home.uxml / HomeScreen (e.g. "spin-button").</summary>
+            public readonly string Name;
+            /// <summary>The picture (Resources path) or null: drawn by the app (News: the avatar frame + a symbol).</summary>
+            public readonly string Picture;
+            /// <summary>The selected look of a bottom-bar tab (Home: the client's orange button), else null.</summary>
+            public readonly string SelectedPicture;
+            /// <summary>Localization key of the label (also the button's tooltip).</summary>
+            public readonly string LabelKey;
+            /// <summary>
+            /// True while the client's picture already shows the label (English only): our own label is hidden so it is
+            /// never shown twice. Text-free pictures later: set it to false and our en / gu label appears (one flag per icon).
+            /// </summary>
+            public readonly bool TextInImage;
+            /// <summary>Coming Soon in this milestone: a small "Soon" chip, a tap shows the Coming Soon toast.</summary>
+            public readonly bool ComingSoon;
+
+            public Icon(string name, string picture, string labelKey, bool textInImage, bool comingSoon = false, string selectedPicture = null)
+            {
+                Name = name;
+                Picture = picture;
+                LabelKey = labelKey;
+                TextInImage = textInImage;
+                ComingSoon = comingSoon;
+                SelectedPicture = selectedPicture;
+            }
+
+            /// <summary>Whether our own (localized) label is shown under / on the picture.</summary>
+            public bool ShowsOwnLabel => !TextInImage || Picture == null;
+        }
+
+        /// <summary>
+        /// The ring, clockwise from the top (contract 6.7 + client mockup): Daily Spark Spin, Daily Challenge (Coming
+        /// Soon), Quizzes (Coming Soon, M3), News &amp; Updates, Puzzles (Coming Soon, M3), Invite Friends, Donate (only with
+        /// a donateUrl). News has no client picture yet: the avatar frame with a drawn symbol and our own label.
+        /// </summary>
+        public static readonly Icon[] Ring =
+        {
+            new Icon("spin-button", Folder + "icon_spin", "home.section_spin", textInImage: true),
+            new Icon("challenge-button", Folder + "icon_challenge", "home.section_challenge", textInImage: true, comingSoon: true),
+            new Icon("quizzes-button", Folder + "icon_quizzes", "home.section_quizzes", textInImage: true, comingSoon: true),
+            new Icon("news-button", null, "home.section_news", textInImage: false),
+            new Icon("puzzles-button", Folder + "icon_puzzles", "home.section_puzzles", textInImage: true, comingSoon: true),
+            new Icon("invite-button", Folder + "icon_invite", "home.section_invite", textInImage: true),
+            new Icon("donate-button", Folder + "icon_donate", "home.section_donate", textInImage: true),
+        };
+
+        /// <summary>The bottom bar: Home, Learn (Coming Soon), Play (Coming Soon), Dressup, More.</summary>
+        public static readonly Icon[] Nav =
+        {
+            new Icon("nav-home", Folder + "nav_home_white", "home.nav_home", textInImage: true, selectedPicture: Folder + "nav_home"),
+            new Icon("nav-learn", Folder + "nav_learn", "home.nav_learn", textInImage: true, comingSoon: true),
+            new Icon("nav-play", Folder + "nav_play", "home.nav_play", textInImage: true, comingSoon: true),
+            new Icon("nav-dressup", Folder + "nav_dressup", "home.nav_dressup", textInImage: true),
+            new Icon("nav-more", Folder + "nav_more", "home.nav_more", textInImage: true),
+        };
+
+        public const string DonateName = "donate-button", SpinName = "spin-button", NewsName = "news-button";
+
+        /// <summary>The ring icons shown now (Donate only while /meta/config has a donateUrl).</summary>
+        public static List<Icon> RingShown(bool showsDonate)
+        {
+            var list = new List<Icon>();
+            foreach (var icon in Ring)
+                if (icon.Name != DonateName || showsDonate) list.Add(icon);
+            return list;
+        }
+    }
+
+    /// <summary>"Good Morning / Afternoon / Evening, {name}" by the device's local time.</summary>
+    public static class HomeGreeting
+    {
+        public const string Morning = "home.greeting_morning", Afternoon = "home.greeting_afternoon", Evening = "home.greeting_evening";
+
+        /// <summary>5:00–11:59 morning, 12:00–16:59 afternoon, otherwise evening.</summary>
+        public static string KeyFor(int hour) => hour >= 5 && hour < 12 ? Morning : hour >= 12 && hour < 17 ? Afternoon : Evening;
+
+        public static string KeyFor(DateTime localNow) => KeyFor(localNow.Hour);
+    }
+
+    /// <summary>
+    /// The Daily Spin popup (client, 2 Dec 2026): when Home opens and the playing profile's free spin is ready, the Daily
+    /// Spin screen opens by itself, once per profile per app session (not again after it was closed), never in the
+    /// parent area (no playing profile) and never offline (a spin needs the server).
+    /// </summary>
+    public sealed class SpinPopupSession
+    {
+        /// <summary>The app session's memory (static: it lives as long as the app process).</summary>
+        public static readonly SpinPopupSession Current = new SpinPopupSession();
+
+        readonly HashSet<long> opened = new HashSet<long>();
+
+        public static bool Wants(long profileId, SpinStatus spin, bool offline) =>
+            profileId > 0 && spin != null && spin.available && !offline;
+
+        /// <summary>True once per profile while <see cref="Wants"/>; the caller then opens the Daily Spin screen.</summary>
+        public bool TryClaim(long profileId, SpinStatus spin, bool offline)
+        {
+            if (!Wants(profileId, spin, offline) || opened.Contains(profileId)) return false;
+            opened.Add(profileId);
+            return true;
+        }
+
+        public bool Opened(long profileId) => opened.Contains(profileId);
+
+        /// <summary>Tests only.</summary>
+        public void Reset() => opened.Clear();
+    }
+}

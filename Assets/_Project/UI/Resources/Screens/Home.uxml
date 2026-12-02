@@ -1,186 +1,128 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Home.uss" />
-    <Style src="News.uss" />
-    <!-- Home tab (Milestone 2, chunk 2.3B): the client's festive background (AppScreen.FestiveBackground), navy cards. -->
-    <ui:ScrollView name="scroll" class="screen__scroll">
-        <ui:VisualElement class="screen__content screen__content--brand">
-            <!-- Settings (gear): independent accounts open it directly; a parent's child needs the Parent PIN first. -->
-            <ui:VisualElement class="home__top no-stagger">
-                <ui:Button name="settings-button" class="icon-button">
-                    <ui:VisualElement class="art art--settings icon-button__icon" />
-                </ui:Button>
-            </ui:VisualElement>
-            <!-- Top bar (contract 6.7): avatar, username, age group (from the server) and path + the Sparks balance chip
-                 (Spark icon + number; tap → My Sparks). Hidden in parent mode (no playable profile). -->
-            <ui:VisualElement name="profile-card" class="card home__profile">
-                <ui:VisualElement class="home__profile-row">
-                    <ui:VisualElement name="avatar-slot" class="home__avatar" />
-                    <ui:VisualElement class="home__profile-text">
-                        <ui:Label name="username" class="heading home__username" />
-                        <ui:VisualElement name="badges" class="home__badges">
-                            <ui:Label name="mode-pill" class="chip chip--mode" />
-                        </ui:VisualElement>
+    <Style src="HomeHub.uss" />
+    <!-- Game-style Home (client mockup + client art in Art/home, 2 Dec 2026). The background (HomeBackground: home_bg,
+         anchored to the bottom so the Mandir is whole) is added by HomeScreen as the first child. The ring icons and the
+         bottom-bar tabs are built in code from Core/HomeHub.cs (HomeIcons: picture, label, "text in the picture" flag). -->
+    <ui:ScrollView name="scroll" class="screen__scroll home-hub__scroll">
+        <ui:VisualElement name="hub-content" class="home-hub__content">
+            <!-- Top bar (contract 6.7): avatar in the client's frame, username, age group (from the server); pills: Sparks
+                 (→ My Sparks), Leaderboard rank (Coming Soon), Streak (→ the streak card); Music (→ Music & sounds).
+                 Hidden in the parent area (no playable profile). -->
+            <ui:VisualElement name="profile-card" class="home-top">
+                <ui:VisualElement class="home-top__row">
+                    <ui:VisualElement name="avatar-frame" class="home-top__avatar-frame">
+                        <ui:VisualElement name="avatar-slot" class="home__avatar home-top__avatar" />
                     </ui:VisualElement>
+                    <ui:VisualElement class="home-top__who">
+                        <ui:Label name="username" class="home-top__name" />
+                        <ui:VisualElement name="badges" class="home__badges home-top__badges" />
+                    </ui:VisualElement>
+                    <ui:Button name="music-button" class="home-tap home-top__music" />
+                </ui:VisualElement>
+                <ui:VisualElement class="home-top__pills">
                     <!-- The playing profile's balance from the server (cached first; "–" until known). -->
-                    <ui:Button name="sparks-chip" class="chip chip--sparks home__sparks-chip">
+                    <ui:Button name="sparks-chip" class="chip chip--sparks home__sparks-chip home-pill">
                         <ui:VisualElement class="art art--spark chip__icon" />
                         <ui:Label name="sparks-balance" class="chip__text home__sparks-number" />
                     </ui:Button>
+                    <!-- Leaderboards come later (contract: Coming Soon in V1). -->
+                    <ui:Button name="rank-pill" class="chip home-pill home-pill--soon">
+                        <ui:VisualElement class="art art--trophy chip__icon" />
+                        <ui:Label text="#home.rank_pill" class="chip__text home-pill__text" />
+                        <ui:Label text="#home.soon_chip" class="home-soon home-pill__soon" />
+                    </ui:Button>
+                    <ui:Button name="streak-pill" class="chip home-pill">
+                        <ui:VisualElement class="art art--ember chip__icon" />
+                        <ui:Label name="streak-pill-text" class="chip__text home-pill__text" />
+                    </ui:Button>
                 </ui:VisualElement>
                 <!-- Offline: the cached balance is shown; this small note says so. -->
-                <ui:Label name="sparks-offline" text="#sparks.offline" class="small home__sparks-offline" style="display: none;" />
-            </ui:VisualElement>
-            <ui:Label name="parent-mode" text="#home.parent_mode" class="body text-secondary home__line" />
-
-            <!-- One-time card (client, 21 Nov 2026): the playing profile became Verified student / Interested – confirmed.
-                 OK hides it for good on this device (StudentCelebration, per profile and result). -->
-            <ui:VisualElement name="student-celebration" class="card home__celebration" style="display: none;">
-                <ui:VisualElement class="art art--logo home__celebration-art" />
-                <ui:Label name="student-celebration-title" class="heading text-center home__celebration-title" />
-                <ui:VisualElement class="chip chip--sparks home__celebration-sparks">
-                    <ui:VisualElement class="art art--spark chip__icon" />
-                    <ui:Label name="student-celebration-sparks" class="chip__text" />
-                </ui:VisualElement>
-                <ui:Button name="student-celebration-ok" text="#common.ok" class="btn" />
+                <ui:Label name="sparks-offline" text="#sparks.offline" class="small home__sparks-offline home-top__offline" style="display: none;" />
             </ui:VisualElement>
 
+            <!-- Logo + greeting by the device's local time ("Good Morning, {username}"). -->
+            <ui:VisualElement class="home-hero">
+                <ui:VisualElement name="home-logo" class="home-hero__logo" />
+                <ui:Label name="greeting" class="home-hero__greeting" />
+            </ui:VisualElement>
+            <ui:Label name="parent-mode" text="#home.parent_mode" class="body home-hero__line" />
             <!-- Offline (no connection / timeout): the saved spin, streak and news are shown; Spin / Claim wait. -->
             <SatsangSpark.UI.StartsHiddenLabel name="home-offline" text="#home.offline_cached" class="small text-center home__offline" />
 
-            <!-- The playing profile's rewards (hidden in parent mode: only the profile playing here can spin / claim). -->
-            <ui:VisualElement name="rewards" class="home__group">
-                <!-- Daily Spark Spin: tap → the wheel. Status: ready, or the countdown to the server's nextAvailableAt. -->
-                <ui:Button name="spin-card" class="card home-section home-section--spin">
-                    <ui:VisualElement class="home-section__icon">
-                        <ui:VisualElement class="art art--spark-white home-section__glyph" />
+            <!-- The ring: round icon buttons around the Featured Today card (HomeRing places them; never overlapping). -->
+            <ui:VisualElement name="ring" class="home-ring">
+                <ui:Button name="featured-card" class="home-tap home-featured">
+                    <ui:VisualElement name="featured-frame" class="home-featured__frame" />
+                    <ui:VisualElement class="home-featured__text">
+                        <ui:Label text="#home.featured_title" class="home-featured__title" />
+                        <ui:Label name="featured-status" text="#home.coming_soon_chip" class="home-soon home-featured__soon" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="home-section__text">
-                        <ui:Label text="#home.section_spin" class="home-section__title" />
-                        <ui:Label name="spin-status" class="home-section__hint" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="art art--chevron home-section__chevron" />
-                </ui:Button>
-
-                <!-- Streak Bonus: current streak (day dots), the unclaimed bonus with Claim, and the gentle reset note. -->
-                <ui:VisualElement name="streak-card" class="card home-streak">
-                    <ui:VisualElement class="home-streak__head">
-                        <ui:VisualElement class="home-section__icon">
-                            <ui:VisualElement class="art art--ember home-section__glyph" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="home-section__text">
-                            <ui:Label text="#home.section_streak" class="home-section__title" />
-                            <ui:Label name="streak-days" class="home-section__hint" />
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:VisualElement name="streak-dots" class="home-streak__dots" />
-                    <ui:Label name="streak-unclaimed" class="body text-center home-streak__unclaimed" />
-                    <ui:Label name="streak-next" class="small text-center home-streak__next" />
-                    <ui:Button name="streak-claim" text="#home.streak_claim" class="btn home-streak__claim" />
-                    <SatsangSpark.UI.StartsHiddenLabel name="streak-connect" text="#home.connect" class="small text-center home-streak__connect" />
-                    <SatsangSpark.UI.StartsHiddenLabel name="streak-lost" class="small text-center home-streak__lost" />
-                    <ui:Label text="#home.streak_note" class="small home-streak__note" />
-                </ui:VisualElement>
-
-                <!-- Dress Up (chunk 2.5B): Thakorji / Krishna Shangar for the playing profile (until the bottom nav redesign). -->
-                <ui:Button name="dressup-card" class="card home-section">
-                    <ui:VisualElement class="home-section__icon">
-                        <ui:VisualElement class="art art--lotus home-section__glyph" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="home-section__text">
-                        <ui:Label text="#home.section_dressup" class="home-section__title" />
-                        <ui:Label text="#home.dressup_hint" class="home-section__hint" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="art art--chevron home-section__chevron" />
                 </ui:Button>
             </ui:VisualElement>
-
-            <!-- News & Updates: the newest (pinned first) + "See all" → News. -->
-            <ui:VisualElement name="news-card" class="card home-news">
-                <ui:VisualElement class="home-news__head">
-                    <ui:VisualElement class="home-section__icon">
-                        <ui:VisualElement class="art art--compass home-section__glyph" />
-                    </ui:VisualElement>
-                    <ui:Label text="#home.section_news" class="home-section__title home-news__title" />
-                    <ui:Button name="news-all" text="#home.news_see_all" class="btn btn--link home-news__all" />
-                </ui:VisualElement>
-                <ui:VisualElement name="news-list" class="home-news__list" />
-                <ui:Label name="news-empty" text="#home.news_empty" class="small home-news__empty" />
-            </ui:VisualElement>
-
-            <!-- More -->
-            <ui:VisualElement class="home__group">
-                <ui:Button name="invite-card" class="card home-section">
-                    <ui:VisualElement class="home-section__icon">
-                        <ui:VisualElement class="art art--signup home-section__glyph" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="home-section__text">
-                        <ui:Label text="#home.section_invite" class="home-section__title" />
-                        <ui:Label text="#home.invite_hint" class="home-section__hint" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="art art--chevron home-section__chevron" />
-                </ui:Button>
-                <ui:Button name="feedback-card" class="card home-section">
-                    <ui:VisualElement class="home-section__icon">
-                        <ui:VisualElement class="art art--mail home-section__glyph" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="home-section__text">
-                        <ui:Label text="#home.section_feedback" class="home-section__title" />
-                        <ui:Label text="#home.feedback_hint" class="home-section__hint" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="art art--chevron home-section__chevron" />
-                </ui:Button>
-                <!-- Hidden while /meta/config donateUrl is empty; a child playing needs the Parent PIN first. -->
-                <ui:Button name="donate-card" class="card home-section" style="display: none;">
-                    <ui:VisualElement class="home-section__icon">
-                        <ui:VisualElement class="art art--lotus home-section__glyph" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="home-section__text">
-                        <ui:Label text="#home.section_donate" class="home-section__title" />
-                        <ui:Label text="#home.donate_hint" class="home-section__hint" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="art art--chevron home-section__chevron" />
-                </ui:Button>
-            </ui:VisualElement>
-
-            <!-- Coming Soon in V1 (contract): Leaderboards, Customize Profile Avatar. Music (chunk 2.4B) → Music & sounds. -->
-            <ui:VisualElement class="home__group">
-                <ui:Button name="leaderboards-card" class="card home-section home-section--soon">
-                    <ui:VisualElement class="home-section__icon">
-                        <ui:VisualElement class="art art--trophy home-section__glyph" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="home-section__text">
-                        <ui:Label text="#home.section_leaderboards" class="home-section__title" />
-                        <ui:Label text="#home.coming_soon_chip" class="chip home-section__soon" />
-                    </ui:VisualElement>
-                </ui:Button>
-                <ui:Button name="avatar-card" class="card home-section home-section--soon">
-                    <ui:VisualElement class="home-section__icon">
-                        <ui:VisualElement class="art art--comingsoon home-section__glyph" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="home-section__text">
-                        <ui:Label text="#home.section_avatar" class="home-section__title" />
-                        <ui:Label text="#home.coming_soon_chip" class="chip home-section__soon" />
-                    </ui:VisualElement>
-                </ui:Button>
-                <!-- Music (chunk 2.4B): the current choice (Off / No Music / the track) → Music & sounds. -->
-                <ui:Button name="music-card" class="card home-section">
-                    <ui:VisualElement class="home-section__icon">
-                        <ui:VisualElement class="art art--comingsoon home-section__glyph" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="home-section__text">
-                        <ui:Label text="#home.section_music" class="home-section__title" />
-                        <ui:Label name="music-status" class="home-section__hint" />
-                    </ui:VisualElement>
-                    <ui:VisualElement class="art art--chevron home-section__chevron" />
-                </ui:Button>
-            </ui:VisualElement>
-
-            <ui:VisualElement class="card home__card">
-                <ui:VisualElement class="art art--logo home__art" />
-                <ui:Label text="#home.coming_soon" class="body text-center text-secondary" />
-            </ui:VisualElement>
-            <ui:Button name="switch-button" text="#home.switch" class="btn" />
-            <ui:Button name="preview-button" text="#preview.open" class="btn btn--text" />
         </ui:VisualElement>
     </ui:ScrollView>
+
+    <!-- Bottom bar: Home, Learn (Coming Soon), Play (Coming Soon), Dressup, More. Tabs are built in code. -->
+    <ui:VisualElement name="bottom-nav" class="home-nav">
+        <ui:VisualElement name="nav-bar" class="home-nav__bar" />
+        <ui:VisualElement name="nav-items" class="home-nav__items" />
+    </ui:VisualElement>
+
+    <!-- Streak card (from the Streak pill): current streak (day dots), the unclaimed bonus with Claim, the gentle note. -->
+    <ui:VisualElement name="streak-popup" class="home-overlay" style="display: none;">
+        <ui:VisualElement name="streak-card" class="card home-streak home-overlay__card">
+            <ui:VisualElement class="home-streak__head">
+                <ui:VisualElement class="home-section__icon">
+                    <ui:VisualElement class="art art--ember home-section__glyph" />
+                </ui:VisualElement>
+                <ui:VisualElement class="home-section__text">
+                    <ui:Label text="#home.section_streak" class="home-section__title" />
+                    <ui:Label name="streak-days" class="home-section__hint" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="streak-dots" class="home-streak__dots" />
+            <ui:Label name="streak-unclaimed" class="body text-center home-streak__unclaimed" />
+            <ui:Label name="streak-next" class="small text-center home-streak__next" />
+            <ui:Button name="streak-claim" text="#home.streak_claim" class="btn home-streak__claim" />
+            <SatsangSpark.UI.StartsHiddenLabel name="streak-connect" text="#home.connect" class="small text-center home-streak__connect" />
+            <SatsangSpark.UI.StartsHiddenLabel name="streak-lost" class="small text-center home-streak__lost" />
+            <ui:Label text="#home.streak_note" class="small home-streak__note" />
+            <ui:Button name="streak-close" text="#common.close" class="btn btn--text home-overlay__close" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <!-- More (bottom bar): Settings, Feedback, My Sparks, Music, Switch player (a parent's child), Customize Profile
+         Avatar (Coming Soon), UI preview (developer builds only). -->
+    <ui:VisualElement name="more-sheet" class="home-overlay home-overlay--sheet" style="display: none;">
+        <ui:VisualElement name="more-card" class="home-sheet">
+            <ui:Label text="#home.nav_more" class="home-sheet__title" />
+            <ui:Button name="settings-button" text="#settings.title" class="home-tap home-sheet__row" />
+            <ui:Button name="feedback-button" text="#feedback.title" class="home-tap home-sheet__row" />
+            <ui:Button name="my-sparks-button" text="#sparks.chip_label" class="home-tap home-sheet__row" />
+            <ui:Button name="music-row" text="#music.title" class="home-tap home-sheet__row" />
+            <ui:Label name="music-status" class="small home-sheet__hint" />
+            <ui:Button name="switch-button" text="#home.switch" class="home-tap home-sheet__row" />
+            <ui:Button name="avatar-soon" class="home-tap home-sheet__row home-sheet__row--soon">
+                <ui:Label text="#home.section_avatar" class="home-sheet__row-text" />
+                <ui:Label text="#home.coming_soon_chip" class="home-soon" />
+            </ui:Button>
+            <ui:Button name="preview-button" text="#preview.open" class="home-tap home-sheet__row" />
+            <ui:Button name="more-close" text="#common.close" class="btn btn--text home-overlay__close" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+
+    <!-- One-time card (client, 21 Nov 2026): the playing profile became Verified student / Interested – confirmed.
+         OK hides it for good on this device (StudentCelebration, per profile and result). -->
+    <ui:VisualElement name="celebration-popup" class="home-overlay" style="display: none;">
+        <ui:VisualElement name="student-celebration" class="card home__celebration home-overlay__card" style="display: none;">
+            <ui:VisualElement class="art art--logo home__celebration-art" />
+            <ui:Label name="student-celebration-title" class="heading text-center home__celebration-title" />
+            <ui:VisualElement class="chip chip--sparks home__celebration-sparks">
+                <ui:VisualElement class="art art--spark chip__icon" />
+                <ui:Label name="student-celebration-sparks" class="chip__text" />
+            </ui:VisualElement>
+            <ui:Button name="student-celebration-ok" text="#common.ok" class="btn" />
+        </ui:VisualElement>
+    </ui:VisualElement>
 </ui:UXML>

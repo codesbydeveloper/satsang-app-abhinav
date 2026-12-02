@@ -22,8 +22,9 @@ namespace SatsangSpark.Tests
         static string Project => Path.Combine(Application.dataPath, "_Project");
         static string Source(string relative) => File.ReadAllText(Path.Combine(Project, relative));
 
-        static readonly string[] Festive = { "ProfileSetup", "Mode", "ExploreSetup", "ExploreInfo", "AddChild", "Congratulations",
-            "Home" };   // Home: the client asked for it (Milestone 2, chunk 2.3B)
+        // Home had it from chunk 2.3B until 2 Dec 2026; it now has the client's own Home picture (HomeBackground,
+        // HomeRedesign2DecTests).
+        static readonly string[] Festive = { "ProfileSetup", "Mode", "ExploreSetup", "ExploreInfo", "AddChild", "Congratulations" };
 
         /// <summary>Startup screens (client, 19 Nov 2026). Language: first launch only (see its own test).</summary>
         static readonly string[] Startup = { "Welcome", "Login", "ForgotPassword", "AboutYou", "Register", "VerifyEmail" };

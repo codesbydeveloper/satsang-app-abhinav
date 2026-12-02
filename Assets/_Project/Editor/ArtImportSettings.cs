@@ -28,9 +28,25 @@ namespace SatsangSpark.Editor
         public const string PathCardPrefix = ArtFolder + "client/path_";
         public const int PathCardMaxSize = 1024;
 
+        /// <summary>
+        /// The client's game-style Home art (Art/home, 2 Dec 2026): the full-screen background up to 2048; the logo, the
+        /// Featured frame and the bottom bar (wide, shown up to the 520 dp column) up to 1024; the ring / bar icons and the
+        /// avatar frame (shown at most ~130 dp) up to 512. No mipmaps, alpha kept (the settings above).
+        /// </summary>
+        public const string HomeFolder = ArtFolder + "home/";
+        public const string HomeBackgroundPath = HomeFolder + "home_bg.png";
+        public const int HomeBackgroundMaxSize = 2048, HomeWideMaxSize = 1024, HomeIconMaxSize = 512;
+        public static readonly string[] HomeWide = { "home_logo.png", "home_middle_frame.png", "home_bottom_bar.png" };
+
+        /// <summary>The largest import size for a texture in Art/home.</summary>
+        public static int HomeMaxSize(string assetPath) =>
+            assetPath == HomeBackgroundPath ? HomeBackgroundMaxSize
+            : System.Array.IndexOf(HomeWide, assetPath.Substring(HomeFolder.Length)) >= 0 ? HomeWideMaxSize : HomeIconMaxSize;
+
         // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512;
-        // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256; 7: path cards).
-        public override uint GetVersion() => 7;
+        // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256; 7: path cards;
+        // 8: the game-style Home art).
+        public override uint GetVersion() => 8;
 
         void OnPreprocessTexture()
         {
@@ -44,7 +60,8 @@ namespace SatsangSpark.Editor
             importer.alphaIsTransparency = true;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
-            importer.maxTextureSize = assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : assetPath == FestiveBackgroundPath ? FestiveBackgroundMaxSize
+            importer.maxTextureSize = assetPath.StartsWith(HomeFolder) ? HomeMaxSize(assetPath)
+                : assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : assetPath == FestiveBackgroundPath ? FestiveBackgroundMaxSize
                 : assetPath == SparkWhitePath ? SparkWhiteMaxSize : assetPath.StartsWith(PathCardPrefix) ? PathCardMaxSize : 1024;
         }
     }

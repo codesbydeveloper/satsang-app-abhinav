@@ -99,6 +99,12 @@ namespace SatsangSpark.UI
         public const int CongratsGlowPulse = 4000;                        // one slow pulse of the glow behind the mascot (ms)
         public const int CongratsTick = 50;                               // 20 updates a second: smooth for slow fades
         public const int SetupTick = 50;                                  // twinkle / pulse update (ms): 20 per second is smooth for slow fades
+        // ---- Game-style Home (client mockup + art, 2 Dec 2026; HomeBackground, HomeScreen) ----
+        public static readonly Color HomeTopFill = Hex("#2D0375");        // home_bg's top purple (sampled): fills the gap above the picture
+        public const float HomePulseScale = 1.04f;                        // the ready spin icon / Featured card breathe gently
+        public const int HomePulse = 3200;                                // one slow pulse (ms)
+        public const float HomeTapScale = 0.92f;                          // a ring / bar icon dips to this on a tap, then springs back
+        public const int HomeTap = 220;                                   // the whole tap bounce (ms)
 
         /// <summary>Orange selection glow on navy (language cards, Sign Up card).</summary>
         public static readonly Color BrandGlow = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, 0.70f);

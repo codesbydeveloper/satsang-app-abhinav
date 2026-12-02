@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
 using SatsangSpark.Networking;
@@ -8,25 +9,61 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// The Home tab (Milestone 2, chunk 2.3B; contract 6.7) on the client's festive background. The top bar shows the
-    /// active profile (avatar, username, age group from the server, chosen path) and its Sparks balance chip (tap → My
-    /// Sparks), plus the Settings gear (a parent's child gets the Parent PIN first) and, for a parent's child, "Switch
-    /// player". Sections: Daily Spark Spin (→ the wheel; ready or a countdown in server time), Streak Bonus (day dots,
-    /// the unclaimed bonus with Claim), News &amp; Updates, Invite Friends, Feedback, Donate (only with a donateUrl; a
-    /// child needs the Parent PIN), Music (chunk 2.4B: the current choice → Music &amp; sounds; soft music plays here only
-    /// when "Music on Home" is on) and the Coming Soon cards (Leaderboards, Customize Profile Avatar). Opening /
-    /// returning counts today for the playing profile's streak. Offline: the saved data, Spin / Claim wait for the
-    /// internet. A parent in parent mode has no active profile: the header and the rewards are hidden.
+    /// The game-style Home tab (client mockup + client art in Art/home, 2 Dec 2026; Milestone 2 chunk 2.3B logic kept).
+    /// Background: home_bg anchored to the bottom (<see cref="HomeBackground"/>). Top bar: the avatar in the client's
+    /// frame, username, age group (from the server) and Music (→ Music &amp; sounds); pills: Sparks (→ My Sparks),
+    /// Leaderboard rank (Coming Soon), Streak ("1 Day Streak" → the streak card: day dots, Claim, the gentle note). Logo
+    /// + greeting by local time. The ring (<see cref="HomeRing"/>, never overlapping): Daily Spark Spin ("Free Spin
+    /// Ready!" or the countdown in server time), Daily Challenge, Quizzes, Puzzles (Coming Soon), News &amp; Updates, Invite
+    /// Friends, Donate (only with a donateUrl; a child needs the Parent PIN) around the Featured Today card (Coming Soon
+    /// until quizzes exist, M3). Bottom bar: Home, Learn / Play (Coming Soon), Dressup (→ Dress Up), More (Settings,
+    /// Feedback, My Sparks, Music, Switch player, Customize Profile Avatar (Coming Soon)). When Home opens and the free
+    /// spin is ready, the Daily Spin screen opens by itself once per profile per app session
+    /// (<see cref="SpinPopupSession"/>). Opening / returning counts today for the playing profile's streak. Offline: the
+    /// saved data, Spin / Claim wait for the internet. A parent in parent mode has no active profile: the top bar and the
+    /// spin are hidden. Icons whose picture already shows its (English) label hide our own label
+    /// (<see cref="HomeIcons.Icon.TextInImage"/>, one flag per icon).
     /// </summary>
     public class HomeScreen : AppScreen
     {
-        VisualElement profileCard, rewards, streakDots, newsList, celebration, donateCard;
+        /// <summary>Where the pill sits in home_bottom_bar.png (2172 × 724): x 33–2138, y 198–533.</summary>
+        public const float BarPillLeft = 33f / 2172f, BarPillTop = 198f / 724f, BarPillWidth = (2138f - 33f) / 2172f,
+            BarPillHeight = (533f - 198f) / 724f, BarAspect = 2172f / 724f;
+
+        /// <summary>The bar's height for its width (the pill keeps the client's proportions; never stretched).</summary>
+        public static float BarHeightFor(float width) => width / BarPillWidth / BarAspect * BarPillHeight;
+
+        public const string TabHome = "nav-home", TabLearn = "nav-learn", TabPlay = "nav-play", TabDressUp = "nav-dressup", TabMore = "nav-more";
+
+        sealed class RingItem
+        {
+            public HomeIcons.Icon Icon;
+            public Button Button;
+            public VisualElement Picture, Glow;
+            public Label Status;
+            public bool Shown = true;
+        }
+
+        sealed class NavItem
+        {
+            public HomeIcons.Icon Icon;
+            public Button Button;
+            public VisualElement Picture;
+        }
+
+        VisualElement profileCard, ring, hubContent, streakPopup, moreSheet, celebrationPopup, celebration, bottomNav, navBar, featuredFrame;
+        ScrollView scroll;
         AvatarImage avatar;
         AgeGroupBadge ageBadge;
-        Label username, modePill, parentMode, sparksBalance, sparksOffline, celebrationTitle, celebrationSparks;
-        Label homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, newsEmpty, musicStatus;
-        Button switchButton, sparksChip, claimButton;
+        Label username, parentMode, greeting, sparksBalance, sparksOffline, streakPill, celebrationTitle, celebrationSparks;
+        Label homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, musicStatus;
+        Button switchButton, sparksChip, claimButton, streakPillButton, featured;
+        VisualElement streakDots;
+        readonly List<RingItem> ringItems = new List<RingItem>();
+        readonly List<NavItem> navItems = new List<NavItem>();
         IVisualElementScheduledItem ticker;
+        IDisposable spinPulse, featuredPulse;
+        string greetingKey;
         bool claiming;
 
         protected override string UxmlPath => "Screens/Home";
@@ -35,31 +72,67 @@ namespace SatsangSpark.UI.Screens
 
         protected override ScreenLook Look => ScreenLook.Navy;   // a hub, like Explore Home / Language (brand)
 
-        public override bool FestiveBackground => true;   // the client asked for the festive picture on Home (chunk 2.3B)
+        /// <summary>Home has its own client background (HomeBackground), not the setup screens' festive picture.</summary>
+        public override bool FestiveBackground => false;
 
         protected override void OnCreate()
         {
+            Root.Insert(0, new HomeBackground());   // behind everything, fixed while the content scrolls
+            scroll = Q<ScrollView>("scroll");
+            hubContent = Q<VisualElement>("hub-content");
+            scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => FillViewport());
+
+            // Top bar
             profileCard = Q<VisualElement>("profile-card");
-            username = Q<Label>("username");
-            modePill = Q<Label>("mode-pill");
-            parentMode = Q<Label>("parent-mode");
-            sparksChip = OnClick("sparks-chip", OpenMySparks);
-            sparksBalance = Q<Label>("sparks-balance");
-            sparksOffline = Q<Label>("sparks-offline");
-            celebration = Q<VisualElement>("student-celebration");
-            celebrationTitle = Q<Label>("student-celebration-title");
-            celebrationSparks = Q<Label>("student-celebration-sparks");
-            OnClick("student-celebration-ok", DismissCelebration);
+            HomeArt.Show(Q<VisualElement>("avatar-frame"), HomeIcons.AvatarFrame);
             avatar = new AvatarImage();
             Q<VisualElement>("avatar-slot").Add(avatar);
             ageBadge = new AgeGroupBadge();
-            Q<VisualElement>("badges").Insert(0, ageBadge);
+            Q<VisualElement>("badges").Add(ageBadge);
+            username = Q<Label>("username");
+            var musicButton = OnClick("music-button", OpenMusic);
+            musicButton.Add(new HomeGlyph(HomeGlyph.Kind.Music));
+            musicButton.tooltip = Loc.Get("music.title");
+            sparksChip = OnClick("sparks-chip", OpenMySparks);
+            sparksBalance = Q<Label>("sparks-balance");
+            sparksOffline = Q<Label>("sparks-offline");
+            OnClick("rank-pill", ComingSoon);
+            streakPillButton = OnClick("streak-pill", OpenStreak);
+            streakPill = Q<Label>("streak-pill-text");
 
+            // Logo + greeting
+            HomeArt.Show(Q<VisualElement>("home-logo"), HomeIcons.Logo);
+            greeting = Q<Label>("greeting");
+            parentMode = Q<Label>("parent-mode");
             homeOffline = Q<Label>("home-offline");
-            rewards = Q<VisualElement>("rewards");
-            spinStatus = Q<Label>("spin-status");
-            OnClick("spin-card", OpenSpin);
-            OnClick("dressup-card", OpenDressUp);
+
+            // Ring + Featured Today
+            ring = Q<VisualElement>("ring");
+            featured = OnClick("featured-card", OpenFeatured);
+            featuredFrame = Q<VisualElement>("featured-frame");
+            HomeArt.Show(featuredFrame, HomeIcons.CardFrame);
+            var featuredGlow = new VisualElement { pickingMode = PickingMode.Ignore };
+            featuredGlow.AddToClassList(BrandArt.GlowClass);
+            featuredGlow.AddToClassList("home-ring__glow");
+            featured.Insert(0, featuredGlow);
+            BrandArt.Apply(featured);
+            featuredPulse = Motion.Breathe(featuredGlow, AnimationConfig.HomePulseScale, 0.55f, AnimationConfig.HomePulse);
+            foreach (var icon in HomeIcons.Ring) ringItems.Add(BuildRingItem(icon));
+            ring.RegisterCallback<GeometryChangedEvent>(_ => LayoutRing());
+
+            // Bottom bar
+            bottomNav = Q<VisualElement>("bottom-nav");
+            navBar = Q<VisualElement>("nav-bar");
+            HomeArt.Show(navBar, HomeIcons.BottomBar);
+            var navRow = Q<VisualElement>("nav-items");
+            foreach (var icon in HomeIcons.Nav) navItems.Add(BuildNavItem(icon, navRow));
+            bottomNav.RegisterCallback<GeometryChangedEvent>(_ => LayoutBar());
+            SelectTab(TabHome);
+
+            // Streak card (popup)
+            streakPopup = Q<VisualElement>("streak-popup");
+            CloseOnScrimTap(streakPopup, CloseStreak);
+            OnClick("streak-close", CloseStreak);
             streakDays = Q<Label>("streak-days");
             streakDots = Q<VisualElement>("streak-dots");
             BuildDots();
@@ -68,30 +141,36 @@ namespace SatsangSpark.UI.Screens
             streakConnect = Q<Label>("streak-connect");
             streakLost = Q<Label>("streak-lost");
             claimButton = OnClick("streak-claim", Claim);
-            newsList = Q<VisualElement>("news-list");
-            newsEmpty = Q<Label>("news-empty");
-            OnClick("news-all", () => App.Screens.Push(new NewsScreen()));
-            OnClick("invite-card", OpenInvite);
-            OnClick("feedback-card", () => App.Screens.Push(new FeedbackScreen()));
-            donateCard = OnClick("donate-card", OpenDonate);
-            foreach (var soon in new[] { "leaderboards-card", "avatar-card" })
-                OnClick(soon, () => App.Shell.Toast(Loc.Get("home.coming_soon_toast")));
+
+            // More (sheet)
+            moreSheet = Q<VisualElement>("more-sheet");
+            CloseOnScrimTap(moreSheet, CloseMore);
+            OnClick("more-close", CloseMore);
+            OnClick("settings-button", () => FromMore(() => SettingsScreen.Open(App)));
+            OnClick("feedback-button", () => FromMore(() => App.Screens.Push(new FeedbackScreen())));
+            OnClick("my-sparks-button", () => FromMore(OpenMySparks));
+            OnClick("music-row", () => FromMore(OpenMusic));
             musicStatus = Q<Label>("music-status");
-            OnClick("music-card", () => App.Screens.Push(new MusicScreen()));
+            switchButton = OnClick("switch-button", () => FromMore(() => App.Screens.Push(new ParentHomeScreen(asSwitcher: true))));
+            OnClick("avatar-soon", ComingSoon);
+            BuildMode.DevOnly(OnClick("preview-button", () => FromMore(() => App.Screens.Push(new UiPreviewScreen()))));   // removed in release builds
             if (App.Audio != null) App.Audio.Prefs.Changed += ShowMusic;
             if (App.Music != null) App.Music.Changed += ShowMusic;
 
-            PullToRefresh.Attach(Q<ScrollView>("scroll"), () =>   // pull down: fresh balance, spin, streak and news
+            // One-time student celebration (popup)
+            celebrationPopup = Q<VisualElement>("celebration-popup");
+            celebration = Q<VisualElement>("student-celebration");
+            celebrationTitle = Q<Label>("student-celebration-title");
+            celebrationSparks = Q<Label>("student-celebration-sparks");
+            OnClick("student-celebration-ok", DismissCelebration);
+
+            PullToRefresh.Attach(scroll, () =>   // pull down: fresh balance, spin, streak and news
             {
                 _ = App.RefreshSparks();
                 RefreshHome();
             });
 
-            OnClick("settings-button", () => SettingsScreen.Open(App));
-            switchButton = OnClick("switch-button", () => App.Screens.Push(new ParentHomeScreen(asSwitcher: true)));
-            BuildMode.DevOnly(OnClick("preview-button", () => App.Screens.Push(new UiPreviewScreen())));   // removed in release builds
-
-            Loc.LanguageChanged += Refresh;          // the mode name is an argument: re-translate it
+            Loc.LanguageChanged += Refresh;          // labels, greeting and the news title follow the app language
             App.Settings.ModeChanged += Refresh;
             App.ProfilesRefreshed += OnProfilesRefreshed;   // also after the app returns to the foreground
             if (App.Sparks != null) App.Sparks.Changed += OnSparksChanged;
@@ -114,6 +193,8 @@ namespace SatsangSpark.UI.Screens
                 App.Home.NewsChanged -= ShowNews;
             }
             ticker?.Pause();
+            spinPulse?.Dispose();
+            featuredPulse?.Dispose();
             if (App.Audio != null) App.Audio.Prefs.Changed -= ShowMusic;
             if (App.Music != null) App.Music.Changed -= ShowMusic;
             App.Audio?.SetHomeShowing(false);
@@ -122,11 +203,12 @@ namespace SatsangSpark.UI.Screens
         protected override void OnShow()
         {
             App.Audio?.SetHomeShowing(true);   // soft music only when "Music on Home" is switched on (default off)
+            SelectTab(TabHome);               // back from Dress Up / More: Home is the tab again
             Refresh();                      // the cached values at once
             _ = App.RefreshProfiles();      // then the server's (student status, sparksBalance …)
             _ = App.RefreshSparks();        // and the playing profile's balance (Milestone 2)
             RefreshHome();
-            ticker ??= Root.schedule.Execute(TickCountdown).Every(1000);
+            ticker ??= Root.schedule.Execute(Tick).Every(1000);
             ticker.Resume();
         }
 
@@ -136,11 +218,23 @@ namespace SatsangSpark.UI.Screens
             App.Audio?.SetHomeShowing(false);
         }
 
-        /// <summary>The Music card's line: "Off", "No Music" or the chosen track's title.</summary>
+        /// <summary>Android Back closes an open card or the More sheet first.</summary>
+        public override bool OnBack()
+        {
+            if (IsOpen(moreSheet)) { CloseMore(); return true; }
+            if (IsOpen(streakPopup)) { CloseStreak(); return true; }
+            return false;
+        }
+
+        /// <summary>The music line in More: "Off", "No Music" or the chosen track's title.</summary>
         void ShowMusic()
         {
             if (!IsDestroyed && musicStatus != null) musicStatus.text = MusicScreen.Summary(App.Audio);
         }
+
+        void OpenMusic() => App.Screens.Push(new MusicScreen());
+
+        void ComingSoon() => App.Shell.Toast(Loc.Get("home.coming_soon_toast"));
 
         /// <summary>The app is open for this profile: count today, then fresh spin / streak / news.</summary>
         async void RefreshHome()
@@ -154,8 +248,10 @@ namespace SatsangSpark.UI.Screens
                 {
                     await App.CheckInStreak();   // counts today (once per game day on the server)
                     if (IsDestroyed) return;
-                    _ = home.RefreshSpin(id);
                     _ = home.RefreshStreak(id);
+                    await home.RefreshSpin(id);  // never throws; null when offline (the saved wheel stays)
+                    if (IsDestroyed) return;
+                    MaybeOpenSpin();
                 }
                 await home.News(1);
             }
@@ -191,8 +287,9 @@ namespace SatsangSpark.UI.Screens
             profileCard.style.display = hasProfile ? DisplayStyle.Flex : DisplayStyle.None;
             parentMode.style.display = hasProfile ? DisplayStyle.None : DisplayStyle.Flex;
             switchButton.style.display = buttons.Switch ? DisplayStyle.Flex : DisplayStyle.None;
-            rewards.style.display = hasProfile ? DisplayStyle.Flex : DisplayStyle.None;   // only the playing profile spins / claims
-            donateCard.style.display = DonateRules.Shows(App.Config?.donateUrl) ? DisplayStyle.Flex : DisplayStyle.None;
+            ShowRingItems(hasProfile, DonateRules.Shows(App.Config?.donateUrl));   // only the playing profile spins
+            ShowLabels();
+            ShowGreeting(force: true);
             ShowCelebration(profile);
             ShowNews();
             ShowMusic();
@@ -205,14 +302,11 @@ namespace SatsangSpark.UI.Screens
             username.text = profile.username;   // the user's own text, not a translation
             avatar.Set(profile.avatarId);
             ageBadge.SetGroup(profile.ageGroup);
-            var mode = App.Settings.Mode;
-            if (mode == null) SetText(modePill, "home.mode_none");
-            else SetText(modePill, "home.mode_info", Loc.Get(ModeNameKey(mode)));
             ShowSparks(profile);
             ShowRewards();
         }
 
-        /// <summary>The balance chip: the cached / last known balance of this profile ("–" until known) + "offline".</summary>
+        /// <summary>The balance pill: the cached / last known balance of this profile ("–" until known) + "offline".</summary>
         void ShowSparks(ProfileView profile)
         {
             if (profile == null) return;
@@ -230,6 +324,312 @@ namespace SatsangSpark.UI.Screens
 
         internal static string ModeNameKey(string mode) => mode == UserSettings.Satsang ? "mode.satsang" : "mode.sanatan";
 
+        // ---- Greeting ----
+
+        void ShowGreeting(bool force)
+        {
+            var key = HomeGreeting.KeyFor(DateTime.Now);
+            if (!force && key == greetingKey) return;
+            greetingKey = key;
+            var name = App.Settings.ActiveProfile?.username;
+            greeting.style.display = string.IsNullOrEmpty(name) ? DisplayStyle.None : DisplayStyle.Flex;
+            if (!string.IsNullOrEmpty(name)) SetText(greeting, key, name);
+        }
+
+        void Tick()
+        {
+            if (!Visible) return;
+            ShowGreeting(force: false);   // morning → afternoon → evening while Home stays open
+            if (PlayingId <= 0) return;
+            var spin = App.Home?.CachedSpin(PlayingId);
+            if (spin != null && !spin.available) ShowSpinStatus();
+        }
+
+        // ---- The ring ----
+
+        RingItem BuildRingItem(HomeIcons.Icon icon)
+        {
+            var item = new RingItem { Icon = icon };
+            var button = new Button { name = icon.Name, tooltip = Loc.Get(icon.LabelKey) };
+            button.AddToClassList("home-tap");
+            button.AddToClassList("home-ring__item");
+            if (icon.ComingSoon) button.AddToClassList("home-ring__item--soon");
+            item.Button = button;
+
+            item.Glow = new VisualElement { pickingMode = PickingMode.Ignore };
+            item.Glow.AddToClassList(BrandArt.GlowClass);
+            item.Glow.AddToClassList("home-ring__glow");
+            item.Glow.style.display = DisplayStyle.None;   // only the ready spin glows
+            button.Add(item.Glow);
+
+            item.Picture = new VisualElement { pickingMode = PickingMode.Ignore };
+            item.Picture.AddToClassList("home-ring__picture");
+            HomeArt.Show(item.Picture, icon.Picture ?? HomeIcons.AvatarFrame);   // News: the round frame + a drawn symbol
+            button.Add(item.Picture);
+            if (icon.Picture == null)
+            {
+                var glyph = new HomeGlyph(HomeGlyph.Kind.News);
+                glyph.AddToClassList("home-ring__glyph");
+                button.Add(glyph);
+            }
+
+            var label = new Label { name = icon.Name + "-label", pickingMode = PickingMode.Ignore };
+            label.AddToClassList("home-ring__label");
+            label.AddToClassList("text-fit--off");
+            button.Add(label);
+
+            if (icon.ComingSoon)
+            {
+                var soon = new Label { pickingMode = PickingMode.Ignore };
+                soon.AddToClassList("home-soon");
+                soon.AddToClassList("home-ring__soon");
+                SetText(soon, "home.soon_chip");
+                button.Add(soon);
+            }
+            if (icon.Name == HomeIcons.SpinName)
+            {
+                spinStatus = item.Status = new Label { name = "spin-status", pickingMode = PickingMode.Ignore };
+                item.Status.AddToClassList("home-ring__status");
+                item.Status.AddToClassList("text-fit--off");
+                button.Add(item.Status);
+            }
+
+            BrandArt.Apply(button);
+            button.clicked += () =>
+            {
+                Motion.TapBounce(button);
+                OnRingTap(icon);
+            };
+            ring.Add(button);
+            return item;
+        }
+
+        void OnRingTap(HomeIcons.Icon icon)
+        {
+            if (icon.ComingSoon) { ComingSoon(); return; }
+            switch (icon.Name)
+            {
+                case HomeIcons.SpinName: OpenSpin(); break;
+                case HomeIcons.NewsName: App.Screens.Push(new NewsScreen()); break;
+                case HomeIcons.DonateName: OpenDonate(); break;
+                default: OpenInvite(); break;   // invite-button
+            }
+        }
+
+        /// <summary>Our own label only where the picture has none (HomeIcons.TextInImage); always the tooltip.</summary>
+        void ShowLabels()
+        {
+            foreach (var item in ringItems)
+            {
+                var label = item.Button.Q<Label>(item.Icon.Name + "-label");
+                bool own = item.Icon.ShowsOwnLabel;
+                label.style.display = own ? DisplayStyle.Flex : DisplayStyle.None;
+                if (own) SetText(label, item.Icon.LabelKey);
+                item.Button.tooltip = Loc.Get(item.Icon.LabelKey);
+            }
+            foreach (var item in navItems)
+            {
+                var label = item.Button.Q<Label>(item.Icon.Name + "-label");
+                if (label == null) continue;
+                bool own = item.Icon.ShowsOwnLabel;
+                label.style.display = own ? DisplayStyle.Flex : DisplayStyle.None;
+                if (own) SetText(label, item.Icon.LabelKey);
+                item.Button.tooltip = Loc.Get(item.Icon.LabelKey);
+            }
+        }
+
+        void ShowRingItems(bool hasProfile, bool showsDonate)
+        {
+            var shown = HomeIcons.RingShown(showsDonate);
+            bool changed = false;
+            foreach (var item in ringItems)
+            {
+                bool show = shown.Contains(item.Icon) && (hasProfile || item.Icon.Name != HomeIcons.SpinName);
+                if (show == item.Shown) continue;
+                item.Shown = show;
+                item.Button.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+                changed = true;
+            }
+            if (changed) LayoutRing();
+        }
+
+        /// <summary>The scroll content is at least the visible height, so the ring fills the space above the bar.</summary>
+        void FillViewport()
+        {
+            var h = scroll.contentViewport.layout.height;
+            if (!float.IsNaN(h) && h > 0 && Math.Abs(hubContent.resolvedStyle.minHeight.value - h) > 0.5f) hubContent.style.minHeight = h;
+        }
+
+        void LayoutRing()
+        {
+            var r = ring.contentRect;
+            if (float.IsNaN(r.width) || r.width <= 0 || r.height <= 0 || Root?.panel == null) return;
+            var screen = Root.worldBound;
+            float mandirFromTop = HomeBackground.MandirTop(screen.width, screen.height) - (ring.worldBound.y - screen.y);
+            float height = HomeRing.UsableHeight(r.height, r.width, mandirFromTop);
+
+            var shown = ringItems.FindAll(i => i.Shown);
+            var layout = HomeRing.For(r.width, height, shown.Count);
+            for (int i = 0; i < shown.Count; i++)
+            {
+                var b = shown[i].Button;
+                float s = layout.IconSize;
+                b.style.width = s;
+                b.style.height = s;
+                b.style.left = layout.X[i] - s / 2f;
+                b.style.top = layout.Y[i] - s / 2f;
+            }
+            var card = layout.Card;
+            featured.style.left = card.X;
+            featured.style.top = card.Y;
+            featured.style.width = card.Width;
+            featured.style.height = card.Height;
+            float fw = card.Width / HomeRing.FrameWidth, fh = card.Height / HomeRing.FrameHeight;   // the picture with its glow margins
+            featuredFrame.style.width = fw;
+            featuredFrame.style.height = fh;
+            featuredFrame.style.left = -HomeRing.FrameLeft * fw;
+            featuredFrame.style.top = -HomeRing.FrameTop * fh;
+        }
+
+        /// <summary>Featured Today: Coming Soon until quizzes exist (M3). Ready to open the featured content then.</summary>
+        void OpenFeatured()
+        {
+            Motion.TapBounce(featured);
+            ComingSoon();
+        }
+
+        // ---- Bottom bar ----
+
+        NavItem BuildNavItem(HomeIcons.Icon icon, VisualElement row)
+        {
+            var item = new NavItem { Icon = icon };
+            var button = new Button { name = icon.Name, tooltip = Loc.Get(icon.LabelKey) };
+            button.AddToClassList("home-tap");
+            button.AddToClassList("home-nav__item");
+            if (icon.Name == TabHome) button.AddToClassList("home-nav__item--home");
+            var glow = new VisualElement { pickingMode = PickingMode.Ignore };
+            glow.AddToClassList(BrandArt.GlowClass);
+            glow.AddToClassList("home-nav__glow");
+            button.Add(glow);
+            var pill = new VisualElement { pickingMode = PickingMode.Ignore };
+            pill.AddToClassList(BrandArt.OrangeFillClass);
+            pill.AddToClassList("home-nav__pill");
+            button.Add(pill);
+            item.Picture = new VisualElement { pickingMode = PickingMode.Ignore };
+            item.Picture.AddToClassList("home-nav__icon");
+            HomeArt.Show(item.Picture, icon.Picture);
+            button.Add(item.Picture);
+            var label = new Label { name = icon.Name + "-label", pickingMode = PickingMode.Ignore };
+            label.AddToClassList("home-nav__label");
+            label.AddToClassList("text-fit--off");
+            button.Add(label);
+            if (icon.ComingSoon)
+            {
+                var soon = new Label { pickingMode = PickingMode.Ignore };
+                soon.AddToClassList("home-soon");
+                soon.AddToClassList("home-nav__soon");
+                SetText(soon, "home.soon_chip");
+                button.Add(soon);
+            }
+            BrandArt.Apply(button);
+            button.clicked += () =>
+            {
+                Motion.TapBounce(item.Picture);
+                OnTab(icon);
+            };
+            row.Add(button);
+            item.Button = button;
+            return item;
+        }
+
+        void OnTab(HomeIcons.Icon icon)
+        {
+            if (icon.ComingSoon) { ComingSoon(); return; }   // Learn, Play: the selection stays on Home
+            switch (icon.Name)
+            {
+                case TabHome:
+                    CloseMore();
+                    scroll.scrollOffset = Vector2.zero;
+                    break;
+                case TabDressUp:
+                    OpenDressUp();
+                    break;
+                case TabMore:
+                    OpenMore();
+                    break;
+            }
+        }
+
+        /// <summary>The selected tab: Home = the client's orange button; any other = its white icon on the orange pill.</summary>
+        void SelectTab(string name)
+        {
+            foreach (var item in navItems)
+            {
+                bool selected = item.Icon.Name == name;
+                item.Button.EnableInClassList("home-nav__item--selected", selected);
+                var picture = selected && item.Icon.SelectedPicture != null ? item.Icon.SelectedPicture : item.Icon.Picture;
+                HomeArt.Show(item.Picture, picture);
+            }
+        }
+
+        void LayoutBar()
+        {
+            var r = bottomNav.contentRect;
+            if (float.IsNaN(r.width) || r.width <= 0) return;
+            float h = BarHeightFor(r.width);
+            if (Math.Abs(bottomNav.resolvedStyle.height - h) > 0.5f) bottomNav.style.height = h;
+            float imageWidth = r.width / BarPillWidth, imageHeight = imageWidth / BarAspect;   // the pill fills the bar
+            navBar.style.width = imageWidth;
+            navBar.style.height = imageHeight;
+            navBar.style.left = -BarPillLeft * imageWidth;
+            navBar.style.top = -BarPillTop * imageHeight;
+        }
+
+        // ---- Overlays ----
+
+        static bool IsOpen(VisualElement overlay) => overlay != null && overlay.style.display == DisplayStyle.Flex;
+
+        static void CloseOnScrimTap(VisualElement overlay, Action close) =>
+            overlay.RegisterCallback<PointerDownEvent>(e =>
+            {
+                if (e.target == overlay) close();   // a tap on the dim area, not on the card
+            });
+
+        static void ShowOverlay(VisualElement overlay, VisualElement card)
+        {
+            overlay.style.display = DisplayStyle.Flex;
+            Motion.FadeIn(overlay);
+            Motion.PopIn(card);
+        }
+
+        void OpenStreak()
+        {
+            ShowRewards();
+            ShowOverlay(streakPopup, Q<VisualElement>("streak-card"));
+        }
+
+        void CloseStreak() => streakPopup.style.display = DisplayStyle.None;
+
+        void OpenMore()
+        {
+            SelectTab(TabMore);
+            ShowMusic();
+            ShowOverlay(moreSheet, Q<VisualElement>("more-card"));
+        }
+
+        void CloseMore()
+        {
+            if (moreSheet == null) return;
+            moreSheet.style.display = DisplayStyle.None;
+            SelectTab(TabHome);
+        }
+
+        void FromMore(Action open)
+        {
+            CloseMore();
+            open();
+        }
+
         // ---- Daily Spin + Streak ----
 
         bool Offline => App.Home != null && App.Home.IsOffline(PlayingId);
@@ -243,12 +643,21 @@ namespace SatsangSpark.UI.Screens
 
             var s = App.Home.CachedStreak(id);
             int current = s?.currentStreak ?? 0;
-            if (current > 0) SetText(streakDays, "home.streak_days", SparksText.Number(current));
-            else SetText(streakDays, "home.streak_none");
+            if (current > 0)
+            {
+                SetText(streakDays, "home.streak_days", SparksText.Number(current));
+                SetText(streakPill, "home.streak_pill", SparksText.Number(current));
+            }
+            else
+            {
+                SetText(streakDays, "home.streak_none");
+                SetText(streakPill, "home.streak_pill_none");
+            }
             int lit = StreakRules.LitDots(current);
             for (int i = 0; i < streakDots.childCount; i++) streakDots[i].EnableInClassList("home-streak__dot--lit", i < lit);
 
             bool hasBonus = s != null && s.unclaimed > 0;
+            streakPillButton.EnableInClassList("home-pill--bonus", hasBonus);   // a bonus is waiting: the pill glows orange
             streakUnclaimed.style.display = hasBonus ? DisplayStyle.Flex : DisplayStyle.None;
             if (hasBonus) SetText(streakUnclaimed, "home.streak_unclaimed", SparksText.Number(s.unclaimed));
             bool hasNext = s != null && s.nextDayBonus > 0;
@@ -267,27 +676,55 @@ namespace SatsangSpark.UI.Screens
         {
             var id = PlayingId;
             var spin = id > 0 ? App.Home?.CachedSpin(id) : null;
-            if (spin == null) { spinStatus.text = string.Empty; return; }
-            if (spin.available)
+            bool ready = false;
+            if (spin == null) spinStatus.style.display = DisplayStyle.None;
+            else
             {
-                SetText(spinStatus, Offline ? "home.connect" : "home.spin_ready");
-                return;
+                spinStatus.style.display = DisplayStyle.Flex;
+                if (spin.available)
+                {
+                    ready = !Offline;
+                    SetText(spinStatus, Offline ? "home.connect" : "home.spin_free");
+                }
+                else
+                {
+                    var left = SpinRules.Remaining(spin.nextAvailableAt, App.Home.ServerNow);
+                    if (left <= TimeSpan.Zero)
+                    {
+                        ready = true;
+                        SetText(spinStatus, "home.spin_free");
+                        if (!Offline) _ = App.Home.RefreshSpin(id);   // the server decides that it is available again
+                    }
+                    else SetText(spinStatus, "home.spin_next", SpinRules.Countdown(left));
+                }
             }
-            var left = SpinRules.Remaining(spin.nextAvailableAt, App.Home.ServerNow);
-            if (left <= TimeSpan.Zero)
-            {
-                SetText(spinStatus, "home.spin_ready");
-                if (!Offline) _ = App.Home.RefreshSpin(id);   // the server decides that it is available again
-                return;
-            }
-            SetText(spinStatus, "home.spin_next", SpinRules.Countdown(left));
+            spinStatus.EnableInClassList("home-ring__status--wait", !ready);
+            SetSpinGlow(ready);
         }
 
-        void TickCountdown()
+        /// <summary>The ready spin glows and breathes gently (still with reduce motion: Motion.Breathe).</summary>
+        void SetSpinGlow(bool ready)
         {
-            if (!Visible || PlayingId <= 0) return;
-            var spin = App.Home?.CachedSpin(PlayingId);
-            if (spin != null && !spin.available) ShowSpinStatus();
+            var item = ringItems.Find(i => i.Icon.Name == HomeIcons.SpinName);
+            if (item == null) return;
+            item.Glow.style.display = ready ? DisplayStyle.Flex : DisplayStyle.None;
+            if (ready && spinPulse == null) spinPulse = Motion.Breathe(item.Glow, AnimationConfig.HomePulseScale, 0.55f, AnimationConfig.HomePulse);
+            else if (!ready && spinPulse != null)
+            {
+                spinPulse.Dispose();
+                spinPulse = null;
+            }
+        }
+
+        /// <summary>
+        /// The Daily Spin popup: Home is on top, a profile is playing (never the parent area), the server says the free
+        /// spin is ready → the wheel opens by itself, once per profile per app session (SpinPopupSession).
+        /// </summary>
+        void MaybeOpenSpin()
+        {
+            var id = PlayingId;
+            if (!Visible || App.Screens.Current != this || IsOpen(moreSheet) || IsOpen(streakPopup)) return;
+            if (SpinPopupSession.Current.TryClaim(id, App.Home?.CachedSpin(id), Offline)) App.Screens.Push(new DailySpinScreen(id));
         }
 
         void BuildDots()
@@ -311,10 +748,12 @@ namespace SatsangSpark.UI.Screens
             if (id > 0) App.Screens.Push(new DailySpinScreen(id));
         }
 
-        /// <summary>Dress Up (chunk 2.5B): only for the profile playing here (the card sits with the rewards).</summary>
+        /// <summary>Dress Up (chunk 2.5B, bottom bar): only for the profile playing here.</summary>
         void OpenDressUp()
         {
-            if (PlayingId > 0) App.Screens.Push(new DressUpScreen());
+            if (PlayingId <= 0) return;
+            SelectTab(TabDressUp);
+            App.Screens.Push(new DressUpScreen());
         }
 
         async void Claim()
@@ -359,22 +798,14 @@ namespace SatsangSpark.UI.Screens
 
         string NewsLanguage => Loc.Language;   // news follows the app (menu) language, not the content language
 
+        /// <summary>The News icon's tooltip: the newest title (pinned first) in the app language.</summary>
         void ShowNews()
         {
-            if (IsDestroyed || newsList == null) return;
-            newsList.Clear();
+            if (IsDestroyed) return;
+            var item = ringItems.Find(i => i.Icon.Name == HomeIcons.NewsName);
+            if (item == null) return;
             var items = NewsRules.Ordered(App.Home?.Cache.News?.items);
-            int shown = 0;
-            foreach (var item in items)
-            {
-                if (shown == 2) break;   // the newest two (pinned first); "See all" for the rest
-                var row = NewsRow.Build(item, NewsLanguage, compact: true);
-                var captured = item;
-                row.clicked += () => App.Screens.Push(new NewsDetailScreen(captured));
-                newsList.Add(row);
-                shown++;
-            }
-            newsEmpty.style.display = shown == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            item.Button.tooltip = items.Count > 0 ? NewsRules.Text(items[0].title, NewsLanguage) : Loc.Get("home.section_news");
         }
 
         // ---- Invite, Donate ----
@@ -425,6 +856,7 @@ namespace SatsangSpark.UI.Screens
             bool show = App.StudentCelebration != null && App.StudentCelebration.ShouldShow(profile);
             bool wasShown = celebration.style.display == DisplayStyle.Flex;
             celebration.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            celebrationPopup.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             if (!show) return;
             SetText(celebrationTitle, StudentCelebration.TitleKey(profile.studentStatus));
             int sparks = StudentCelebration.SparksFor(profile.studentStatus, StudentRewards.From(App.Config));
@@ -439,6 +871,7 @@ namespace SatsangSpark.UI.Screens
         {
             App.StudentCelebration?.Dismiss(App.Settings.ActiveProfile);
             celebration.style.display = DisplayStyle.None;
+            celebrationPopup.style.display = DisplayStyle.None;
         }
     }
 }
