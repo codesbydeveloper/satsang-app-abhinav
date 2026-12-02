@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 742c0751fa00429bab788abc74e749e8, type: 3}
   m_Name: ApiSettings
   m_EditorClassIdentifier: 
-  environment: 0
+  environment: 2
   developmentUrl: http://127.0.0.1:3000/api/v1
   stagingUrl: 
-  productionUrl: 
+  productionUrl: https://satsang-api.raomtech.com/api/v1
