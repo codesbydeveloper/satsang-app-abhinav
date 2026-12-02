@@ -57,6 +57,12 @@ namespace SatsangSpark.UI
             return tree.Instantiate();
         }
 
+        /// <summary>
+        /// Navy screens get the navy gradient as their first child. A screen with its own full-screen picture (Home:
+        /// HomeBackground) says false: the gradient would otherwise be drawn on top of a picture inserted before it.
+        /// </summary>
+        protected virtual bool NavyGradient => true;
+
         /// <summary>Builds the screen once. Returns true the first time (ScreenManager then plays the staggered entrance).</summary>
         internal bool Create(AppServices app)
         {
@@ -67,7 +73,7 @@ namespace SatsangSpark.UI
             Root.AddToClassList("screen");
             var lookClass = Brand.ClassOf(Look);
             if (lookClass != null) Root.AddToClassList(lookClass);
-            if (Look == ScreenLook.Navy && !FestiveBackground)   // the navy gradient behind everything (BrandArt fills it)
+            if (Look == ScreenLook.Navy && !FestiveBackground && NavyGradient)   // the navy gradient behind everything (BrandArt fills it)
             {
                 var background = new VisualElement();
                 background.AddToClassList(BrandArt.BackgroundClass);

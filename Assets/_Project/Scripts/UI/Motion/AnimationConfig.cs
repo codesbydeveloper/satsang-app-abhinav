@@ -105,6 +105,9 @@ namespace SatsangSpark.UI
         public const int HomePulse = 3200;                                // one slow pulse (ms)
         public const float HomeTapScale = 0.92f;                          // a ring / bar icon dips to this on a tap, then springs back
         public const int HomeTap = 220;                                   // the whole tap bounce (ms)
+        public static readonly Color HomeLogoShade = new Color(0.02f, 0.02f, 0.12f, 0.55f);   // the soft dark glow behind the Home logo (centre alpha)
+        public static readonly Color HomeSideShade = new Color(0.02f, 0.02f, 0.12f, 0.45f);   // darkens the filled sides beside a narrower home_bg (outer edge)
+        public static readonly Color HomeGold = CongratsGold;             // status pills, sparkles, greeting lines (= --color-festive-gold)
 
         /// <summary>Orange selection glow on navy (language cards, Sign Up card).</summary>
         public static readonly Color BrandGlow = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, 0.70f);

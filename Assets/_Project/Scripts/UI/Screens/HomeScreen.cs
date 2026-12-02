@@ -10,7 +10,11 @@ namespace SatsangSpark.UI.Screens
 {
     /// <summary>
     /// The game-style Home tab (client mockup + client art in Art/home, 2 Dec 2026; Milestone 2 chunk 2.3B logic kept).
-    /// Background: home_bg anchored to the bottom (<see cref="HomeBackground"/>). Top bar: the avatar in the client's
+    /// The scene (<see cref="HomeRing"/>, fix 2 Dec 2026): home_bg (<see cref="HomeBackground"/>, inside the scroll content,
+    /// no navy gradient over it) with the Mandir's base on the bottom bar's top edge, the ring icons on its gold ring, the
+    /// gold status pills under their labels, Featured Today in the ring's centre, the logo (white "Satsang") on a soft
+    /// dark glow and the greeting above; one screen on 18:9 / 20:9, everything shrinks evenly on shorter screens; the
+    /// bottom bar (home_bottom_bar) is fixed over the bottom. Top bar: the avatar in the client's
     /// frame, username, age group (from the server) and Music (→ Music &amp; sounds); pills: Sparks (→ My Sparks),
     /// Leaderboard rank (Coming Soon), Streak ("1 Day Streak" → the streak card: day dots, Claim, the gentle note). Logo
     /// + greeting by local time. The ring (<see cref="HomeRing"/>, never overlapping): Daily Spark Spin ("Free Spin
@@ -39,10 +43,14 @@ namespace SatsangSpark.UI.Screens
         {
             public HomeIcons.Icon Icon;
             public Button Button;
-            public VisualElement Picture, Glow;
-            public Label Status;
+            public VisualElement Picture, Glow, Under;
+            /// <summary>The gold pill under the label: Daily Spin's status, or "Soon" (Coming Soon icons); else null.</summary>
+            public Label Pill;
             public bool Shown = true;
         }
+
+        /// <summary>Status pill at full size (dp): height, font and side padding (× HomeRing.StatusScaleFor).</summary>
+        const float PillHeight = 22f, PillFont = 11f, PillPadding = 8f;
 
         sealed class NavItem
         {
@@ -52,6 +60,10 @@ namespace SatsangSpark.UI.Screens
         }
 
         VisualElement profileCard, ring, hubContent, streakPopup, moreSheet, celebrationPopup, celebration, bottomNav, navBar, featuredFrame;
+        VisualElement topBlock, homeLogo, logoShade, greetingRow;
+        Label featuredTitle;
+        HomeBackground background;
+        float pillScale = 1f;
         ScrollView scroll;
         AvatarImage avatar;
         AgeGroupBadge ageBadge;
@@ -75,12 +87,21 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Home has its own client background (HomeBackground), not the setup screens' festive picture.</summary>
         public override bool FestiveBackground => false;
 
+        /// <summary>
+        /// No navy gradient: it was inserted before OnCreate and so lay on top of home_bg (the plain navy Home of the first
+        /// build, 2 Dec 2026). The picture is the background.
+        /// </summary>
+        protected override bool NavyGradient => false;
+
         protected override void OnCreate()
         {
-            Root.Insert(0, new HomeBackground());   // behind everything, fixed while the content scrolls
             scroll = Q<ScrollView>("scroll");
             hubContent = Q<VisualElement>("hub-content");
-            scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => FillViewport());
+            background = new HomeBackground();
+            hubContent.Insert(0, background);   // behind everything; scrolls together with the icons on its ring
+            topBlock = Q<VisualElement>("top-block");
+            scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => LayoutScene());
+            topBlock.RegisterCallback<GeometryChangedEvent>(_ => LayoutScene());
 
             // Top bar
             profileCard = Q<VisualElement>("profile-card");
@@ -96,19 +117,32 @@ namespace SatsangSpark.UI.Screens
             sparksChip = OnClick("sparks-chip", OpenMySparks);
             sparksBalance = Q<Label>("sparks-balance");
             sparksOffline = Q<Label>("sparks-offline");
-            OnClick("rank-pill", ComingSoon);
+            OnClick("rank-pill", ComingSoon).Insert(0, new HomeGlyph(HomeGlyph.Kind.Trophy));
             streakPillButton = OnClick("streak-pill", OpenStreak);
+            streakPillButton.Insert(0, new HomeGlyph(HomeGlyph.Kind.Flame));
             streakPill = Q<Label>("streak-pill-text");
 
-            // Logo + greeting
-            HomeArt.Show(Q<VisualElement>("home-logo"), HomeIcons.Logo);
+            // Logo (white "Satsang" for the dark background) on a soft dark glow + the greeting between gold lines and sparkles
+            homeLogo = Q<VisualElement>("home-logo");
+            HomeArt.Show(homeLogo, HomeIcons.Logo);
+            homeLogo.pickingMode = PickingMode.Ignore;
+            logoShade = Q<VisualElement>("logo-shade");
+            logoShade.pickingMode = PickingMode.Ignore;
+            logoShade.style.backgroundImage = new StyleBackground(HomeArt.LogoShade);
+            greetingRow = Q<VisualElement>("greeting-row");
+            greetingRow.pickingMode = PickingMode.Ignore;
+            Q<VisualElement>("greeting-sparkle-left").Add(new HomeGlyph(HomeGlyph.Kind.Sparkle));
+            Q<VisualElement>("greeting-sparkle-right").Add(new HomeGlyph(HomeGlyph.Kind.Sparkle));
+            greetingRow.RegisterCallback<GeometryChangedEvent>(_ => LayoutScene());
             greeting = Q<Label>("greeting");
             parentMode = Q<Label>("parent-mode");
             homeOffline = Q<Label>("home-offline");
 
             // Ring + Featured Today
             ring = Q<VisualElement>("ring");
+            ring.pickingMode = PickingMode.Ignore;   // covers the scene; taps reach the icons and the top bar below it
             featured = OnClick("featured-card", OpenFeatured);
+            featuredTitle = Q<Label>("featured-title");
             featuredFrame = Q<VisualElement>("featured-frame");
             HomeArt.Show(featuredFrame, HomeIcons.CardFrame);
             var featuredGlow = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -118,7 +152,6 @@ namespace SatsangSpark.UI.Screens
             BrandArt.Apply(featured);
             featuredPulse = Motion.Breathe(featuredGlow, AnimationConfig.HomePulseScale, 0.55f, AnimationConfig.HomePulse);
             foreach (var icon in HomeIcons.Ring) ringItems.Add(BuildRingItem(icon));
-            ring.RegisterCallback<GeometryChangedEvent>(_ => LayoutRing());
 
             // Bottom bar
             bottomNav = Q<VisualElement>("bottom-nav");
@@ -126,7 +159,11 @@ namespace SatsangSpark.UI.Screens
             HomeArt.Show(navBar, HomeIcons.BottomBar);
             var navRow = Q<VisualElement>("nav-items");
             foreach (var icon in HomeIcons.Nav) navItems.Add(BuildNavItem(icon, navRow));
-            bottomNav.RegisterCallback<GeometryChangedEvent>(_ => LayoutBar());
+            bottomNav.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                LayoutBar();
+                LayoutScene();   // the Mandir's base sits on the bar's top edge
+            });
             SelectTab(TabHome);
 
             // Streak card (popup)
@@ -332,7 +369,7 @@ namespace SatsangSpark.UI.Screens
             if (!force && key == greetingKey) return;
             greetingKey = key;
             var name = App.Settings.ActiveProfile?.username;
-            greeting.style.display = string.IsNullOrEmpty(name) ? DisplayStyle.None : DisplayStyle.Flex;
+            greetingRow.style.display = string.IsNullOrEmpty(name) ? DisplayStyle.None : DisplayStyle.Flex;   // lines + sparkles too
             if (!string.IsNullOrEmpty(name)) SetText(greeting, key, name);
         }
 
@@ -378,20 +415,23 @@ namespace SatsangSpark.UI.Screens
             label.AddToClassList("text-fit--off");
             button.Add(label);
 
-            if (icon.ComingSoon)
+            // The gold pill directly under the picture's label: "Soon" (Coming Soon) or the Daily Spin status.
+            if (icon.ComingSoon || icon.Name == HomeIcons.SpinName)
             {
-                var soon = new Label { pickingMode = PickingMode.Ignore };
-                soon.AddToClassList("home-soon");
-                soon.AddToClassList("home-ring__soon");
-                SetText(soon, "home.soon_chip");
-                button.Add(soon);
-            }
-            if (icon.Name == HomeIcons.SpinName)
-            {
-                spinStatus = item.Status = new Label { name = "spin-status", pickingMode = PickingMode.Ignore };
-                item.Status.AddToClassList("home-ring__status");
-                item.Status.AddToClassList("text-fit--off");
-                button.Add(item.Status);
+                item.Under = new VisualElement { pickingMode = PickingMode.Ignore };
+                item.Under.AddToClassList("home-ring__under");
+                item.Pill = new Label { name = icon.Name + "-pill", pickingMode = PickingMode.Ignore };
+                item.Pill.AddToClassList("home-status");
+                item.Pill.AddToClassList("text-fit--off");
+                if (icon.ComingSoon) SetText(item.Pill, "home.soon_chip");
+                else
+                {
+                    item.Pill.name = "spin-status";
+                    spinStatus = item.Pill;
+                }
+                item.Pill.RegisterCallback<GeometryChangedEvent>(_ => LayoutScene());   // its width keeps the card clear
+                item.Under.Add(item.Pill);
+                button.Add(item.Under);
             }
 
             BrandArt.Apply(button);
@@ -450,45 +490,89 @@ namespace SatsangSpark.UI.Screens
                 item.Button.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
                 changed = true;
             }
-            if (changed) LayoutRing();
+            if (changed) LayoutScene();
         }
 
-        /// <summary>The scroll content is at least the visible height, so the ring fills the space above the bar.</summary>
-        void FillViewport()
-        {
-            var h = scroll.contentViewport.layout.height;
-            if (!float.IsNaN(h) && h > 0 && Math.Abs(hubContent.resolvedStyle.minHeight.value - h) > 0.5f) hubContent.style.minHeight = h;
-        }
+        static bool Measured(float v) => !float.IsNaN(v) && v > 0;
 
-        void LayoutRing()
-        {
-            var r = ring.contentRect;
-            if (float.IsNaN(r.width) || r.width <= 0 || r.height <= 0 || Root?.panel == null) return;
-            var screen = Root.worldBound;
-            float mandirFromTop = HomeBackground.MandirTop(screen.width, screen.height) - (ring.worldBound.y - screen.y);
-            float height = HomeRing.UsableHeight(r.height, r.width, mandirFromTop);
+        static bool Shows(VisualElement e) => e != null && e.resolvedStyle.display != DisplayStyle.None && e.style.display != DisplayStyle.None;
 
-            var shown = ringItems.FindAll(i => i.Shown);
-            var layout = HomeRing.For(r.width, height, shown.Count);
-            for (int i = 0; i < shown.Count; i++)
+        /// <summary>
+        /// Places the whole scene (HomeRing): home_bg with its Mandir on the bar's top edge, each icon on its spot of the
+        /// gold ring, the gold pills under their labels, Featured Today in the middle, the logo + greeting above. Runs
+        /// whenever a measured size changes (screen, top bar, greeting, a pill's text, the bar); cheap, no allocations
+        /// per frame. Everything shrinks together only when the screen is too short (HomeRing.Scene.Scale).
+        /// </summary>
+        void LayoutScene()
+        {
+            if (Root?.panel == null || IsDestroyed) return;
+            var view = scroll.contentViewport.layout;
+            if (!Measured(view.width) || !Measured(view.height)) return;
+            var viewBounds = scroll.contentViewport.worldBound;
+            var barBounds = bottomNav.worldBound;
+            float topBottom = topBlock.layout.yMax;
+            var input = new HomeRing.Input
             {
-                var b = shown[i].Button;
-                float s = layout.IconSize;
-                b.style.width = s;
-                b.style.height = s;
-                b.style.left = layout.X[i] - s / 2f;
-                b.style.top = layout.Y[i] - s / 2f;
+                Width = view.width,
+                Height = view.height,
+                BarClear = Measured(barBounds.height) ? Mathf.Max(0f, viewBounds.yMax - barBounds.y) : 0f,
+                TopBottom = float.IsNaN(topBottom) ? 0f : topBottom,
+                GreetingHeight = Shows(greetingRow) && Measured(greetingRow.layout.height) ? greetingRow.layout.height : 0f,
+                StatusHeight = PillHeight,
+            };
+            foreach (var item in ringItems)
+            {
+                int i = (int)item.Icon.Spot;
+                input.Shown[i] = item.Shown;
+                bool pill = item.Shown && item.Pill != null && Shows(item.Pill);
+                // Full-size width of the pill (measured at the current pill scale); a first guess until it is measured.
+                input.StatusWidth[i] = !pill ? 0f : Measured(item.Pill.layout.width) ? item.Pill.layout.width / pillScale : 4f * PillHeight;
             }
-            var card = layout.Card;
-            featured.style.left = card.X;
-            featured.style.top = card.Y;
-            featured.style.width = card.Width;
-            featured.style.height = card.Height;
+
+            var scene = HomeRing.For(input);
+            if (scene.Scale <= 0) return;
+            hubContent.style.height = scene.ContentHeight;
+            background.Place(scene.Image, view.width, scene.ContentHeight);
+
+            pillScale = scene.StatusScale;
+            foreach (var item in ringItems)
+            {
+                if (!item.Shown) continue;
+                Place(item.Button, scene.Icons[(int)item.Icon.Spot]);
+                if (item.Pill == null) continue;
+                float h = PillHeight * pillScale;
+                item.Pill.style.height = h;
+                item.Pill.style.fontSize = PillFont * pillScale;
+                item.Pill.style.paddingLeft = item.Pill.style.paddingRight = PillPadding * pillScale;
+                item.Pill.style.borderTopLeftRadius = item.Pill.style.borderTopRightRadius =
+                    item.Pill.style.borderBottomLeftRadius = item.Pill.style.borderBottomRightRadius = h / 2f;
+            }
+
+            var card = scene.Card;
+            Place(featured, card);
             float fw = card.Width / HomeRing.FrameWidth, fh = card.Height / HomeRing.FrameHeight;   // the picture with its glow margins
             featuredFrame.style.width = fw;
             featuredFrame.style.height = fh;
             featuredFrame.style.left = -HomeRing.FrameLeft * fw;
             featuredFrame.style.top = -HomeRing.FrameTop * fh;
+            featuredTitle.style.fontSize = Mathf.Clamp(card.Width * 0.12f, 12f, 20f);   // grows and shrinks with the card
+
+            var logo = scene.Logo;
+            Place(homeLogo, logo);
+            // The dark glow reaches a little past the logo (an ellipse, no edge).
+            Place(logoShade, new HomeRing.Box(logo.X - logo.Width * 0.12f, logo.Y - logo.Height * 0.18f, logo.Width * 1.24f, logo.Height * 1.36f));
+            float column = Mathf.Min(view.width, HomeRing.Input.DefaultMaxWidth);
+            greetingRow.style.left = (view.width - column) / 2f;
+            greetingRow.style.width = column;
+            greetingRow.style.top = scene.GreetingTop;
+        }
+
+        static void Place(VisualElement e, HomeRing.Box b)
+        {
+            e.style.left = b.X;
+            e.style.top = b.Y;
+            e.style.width = b.Width;
+            e.style.height = b.Height;
         }
 
         /// <summary>Featured Today: Coming Soon until quizzes exist (M3). Ready to open the featured content then.</summary>
@@ -677,6 +761,7 @@ namespace SatsangSpark.UI.Screens
             var id = PlayingId;
             var spin = id > 0 ? App.Home?.CachedSpin(id) : null;
             bool ready = false;
+            bool wasShown = spinStatus.style.display != DisplayStyle.None;
             if (spin == null) spinStatus.style.display = DisplayStyle.None;
             else
             {
@@ -698,8 +783,9 @@ namespace SatsangSpark.UI.Screens
                     else SetText(spinStatus, "home.spin_next", SpinRules.Countdown(left));
                 }
             }
-            spinStatus.EnableInClassList("home-ring__status--wait", !ready);
+            spinStatus.EnableInClassList("home-status--wait", !ready);
             SetSpinGlow(ready);
+            if (wasShown != (spinStatus.style.display != DisplayStyle.None)) LayoutScene();   // the card may grow / shrink
         }
 
         /// <summary>The ready spin glows and breathes gently (still with reduce motion: Motion.Breathe).</summary>

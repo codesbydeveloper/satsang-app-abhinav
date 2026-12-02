@@ -5,57 +5,67 @@
          anchored to the bottom so the Mandir is whole) is added by HomeScreen as the first child. The ring icons and the
          bottom-bar tabs are built in code from Core/HomeHub.cs (HomeIcons: picture, label, "text in the picture" flag). -->
     <ui:ScrollView name="scroll" class="screen__scroll home-hub__scroll">
+        <!-- The scene (HomeRing, placed by HomeScreen): home_bg (HomeBackground, first child, added in code) with the ring
+             icons on its gold ring, Featured Today in the middle, the logo + greeting above. Its height = the visible
+             height; only a very short screen makes it taller (then it scrolls, picture and icons together). -->
         <ui:VisualElement name="hub-content" class="home-hub__content">
-            <!-- Top bar (contract 6.7): avatar in the client's frame, username, age group (from the server); pills: Sparks
-                 (→ My Sparks), Leaderboard rank (Coming Soon), Streak (→ the streak card); Music (→ Music & sounds).
-                 Hidden in the parent area (no playable profile). -->
-            <ui:VisualElement name="profile-card" class="home-top">
-                <ui:VisualElement class="home-top__row">
-                    <ui:VisualElement name="avatar-frame" class="home-top__avatar-frame">
-                        <ui:VisualElement name="avatar-slot" class="home__avatar home-top__avatar" />
+            <ui:VisualElement name="top-block" class="home-top-block">
+                <!-- Top bar (contract 6.7): avatar in the client's frame, username, age group (from the server); pills:
+                     Sparks (→ My Sparks), Leaderboard rank (Coming Soon), Streak (→ the streak card); Music (→ Music &
+                     sounds). Hidden in the parent area (no playable profile). -->
+                <ui:VisualElement name="profile-card" class="home-top">
+                    <ui:VisualElement class="home-top__row">
+                        <ui:VisualElement name="avatar-frame" class="home-top__avatar-frame">
+                            <ui:VisualElement name="avatar-slot" class="home__avatar home-top__avatar" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="home-top__who">
+                            <ui:Label name="username" class="home-top__name" />
+                            <ui:VisualElement name="badges" class="home__badges home-top__badges" />
+                        </ui:VisualElement>
+                        <ui:Button name="music-button" class="home-tap home-top__music" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="home-top__who">
-                        <ui:Label name="username" class="home-top__name" />
-                        <ui:VisualElement name="badges" class="home__badges home-top__badges" />
+                    <ui:VisualElement class="home-top__pills">
+                        <!-- The playing profile's balance from the server (cached first; "–" until known). -->
+                        <ui:Button name="sparks-chip" class="chip chip--sparks home__sparks-chip home-pill">
+                            <ui:VisualElement class="art art--spark chip__icon home-pill__icon" />
+                            <ui:Label name="sparks-balance" class="chip__text home__sparks-number home-pill__text" />
+                        </ui:Button>
+                        <!-- Leaderboards come later (contract: Coming Soon in V1). The trophy is drawn (HomeGlyph). -->
+                        <ui:Button name="rank-pill" class="chip home-pill home-pill--soon">
+                            <ui:Label text="#home.rank_pill" class="chip__text home-pill__text" />
+                            <ui:Label text="#home.soon_chip" class="home-soon home-pill__soon" />
+                        </ui:Button>
+                        <!-- The flame is drawn (HomeGlyph). -->
+                        <ui:Button name="streak-pill" class="chip home-pill">
+                            <ui:Label name="streak-pill-text" class="chip__text home-pill__text" />
+                        </ui:Button>
                     </ui:VisualElement>
-                    <ui:Button name="music-button" class="home-tap home-top__music" />
+                    <!-- Offline: the cached balance is shown; this small note says so. -->
+                    <ui:Label name="sparks-offline" text="#sparks.offline" class="small home__sparks-offline home-top__offline" style="display: none;" />
                 </ui:VisualElement>
-                <ui:VisualElement class="home-top__pills">
-                    <!-- The playing profile's balance from the server (cached first; "–" until known). -->
-                    <ui:Button name="sparks-chip" class="chip chip--sparks home__sparks-chip home-pill">
-                        <ui:VisualElement class="art art--spark chip__icon" />
-                        <ui:Label name="sparks-balance" class="chip__text home__sparks-number" />
-                    </ui:Button>
-                    <!-- Leaderboards come later (contract: Coming Soon in V1). -->
-                    <ui:Button name="rank-pill" class="chip home-pill home-pill--soon">
-                        <ui:VisualElement class="art art--trophy chip__icon" />
-                        <ui:Label text="#home.rank_pill" class="chip__text home-pill__text" />
-                        <ui:Label text="#home.soon_chip" class="home-soon home-pill__soon" />
-                    </ui:Button>
-                    <ui:Button name="streak-pill" class="chip home-pill">
-                        <ui:VisualElement class="art art--ember chip__icon" />
-                        <ui:Label name="streak-pill-text" class="chip__text home-pill__text" />
-                    </ui:Button>
-                </ui:VisualElement>
-                <!-- Offline: the cached balance is shown; this small note says so. -->
-                <ui:Label name="sparks-offline" text="#sparks.offline" class="small home__sparks-offline home-top__offline" style="display: none;" />
+                <ui:Label name="parent-mode" text="#home.parent_mode" class="body home-hero__line" />
+                <!-- Offline (no connection / timeout): the saved spin, streak and news are shown; Spin / Claim wait. -->
+                <SatsangSpark.UI.StartsHiddenLabel name="home-offline" text="#home.offline_cached" class="small text-center home__offline" />
             </ui:VisualElement>
 
-            <!-- Logo + greeting by the device's local time ("Good Morning, {username}"). -->
-            <ui:VisualElement class="home-hero">
-                <ui:VisualElement name="home-logo" class="home-hero__logo" />
-                <ui:Label name="greeting" class="home-hero__greeting" />
+            <!-- Logo (home_logo_dark_bg: "Satsang" in white) on a soft dark glow, then the greeting by the device's local
+                 time ("Good Morning, {username}") between gold lines and sparkles. Placed by HomeScreen. -->
+            <ui:VisualElement name="logo-shade" class="home-hero__shade" />
+            <ui:VisualElement name="home-logo" class="home-hero__logo" />
+            <ui:VisualElement name="greeting-row" class="home-greeting">
+                <ui:VisualElement class="home-greeting__line" />
+                <ui:VisualElement name="greeting-sparkle-left" class="home-greeting__sparkle" />
+                <ui:Label name="greeting" class="home-greeting__text" />
+                <ui:VisualElement name="greeting-sparkle-right" class="home-greeting__sparkle" />
+                <ui:VisualElement class="home-greeting__line" />
             </ui:VisualElement>
-            <ui:Label name="parent-mode" text="#home.parent_mode" class="body home-hero__line" />
-            <!-- Offline (no connection / timeout): the saved spin, streak and news are shown; Spin / Claim wait. -->
-            <SatsangSpark.UI.StartsHiddenLabel name="home-offline" text="#home.offline_cached" class="small text-center home__offline" />
 
-            <!-- The ring: round icon buttons around the Featured Today card (HomeRing places them; never overlapping). -->
+            <!-- The ring: the icons on home_bg's gold ring around Featured Today (HomeRing; never overlapping). -->
             <ui:VisualElement name="ring" class="home-ring">
                 <ui:Button name="featured-card" class="home-tap home-featured">
                     <ui:VisualElement name="featured-frame" class="home-featured__frame" />
                     <ui:VisualElement class="home-featured__text">
-                        <ui:Label text="#home.featured_title" class="home-featured__title" />
+                        <ui:Label name="featured-title" text="#home.featured_title" class="home-featured__title" />
                         <ui:Label name="featured-status" text="#home.coming_soon_chip" class="home-soon home-featured__soon" />
                     </ui:VisualElement>
                 </ui:Button>
@@ -63,12 +73,14 @@
         </ui:VisualElement>
     </ui:ScrollView>
 
-    <!-- Bottom bar: Home, Learn (Coming Soon), Play (Coming Soon), Dressup, More. Tabs are built in code. -->
-    <ui:VisualElement name="bottom-nav" class="home-nav">
-        <ui:VisualElement name="nav-bar" class="home-nav__bar" />
-        <ui:VisualElement name="nav-items" class="home-nav__items" />
+    <!-- Bottom bar (fixed over the bottom of the scene): Home, Learn (Coming Soon), Play (Coming Soon), Dressup, More.
+         The client's home_bottom_bar is its background; the tabs are built in code. -->
+    <ui:VisualElement name="nav-dock" class="home-nav-dock">
+        <ui:VisualElement name="bottom-nav" class="home-nav">
+            <ui:VisualElement name="nav-bar" class="home-nav__bar" />
+            <ui:VisualElement name="nav-items" class="home-nav__items" />
+        </ui:VisualElement>
     </ui:VisualElement>
-
     <!-- Streak card (from the Streak pill): current streak (day dots), the unclaimed bonus with Claim, the gentle note. -->
     <ui:VisualElement name="streak-popup" class="home-overlay" style="display: none;">
         <ui:VisualElement name="streak-card" class="card home-streak home-overlay__card">

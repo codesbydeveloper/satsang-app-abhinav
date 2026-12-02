@@ -13,8 +13,15 @@ namespace SatsangSpark.Core
         /// <summary>Resources folder of the client's Home art.</summary>
         public const string Folder = "Art/home/";
 
-        public const string Background = Folder + "home_bg", Logo = Folder + "home_logo", CardFrame = Folder + "home_middle_frame",
+        public const string Background = Folder + "home_bg", CardFrame = Folder + "home_middle_frame",
             AvatarFrame = Folder + "home_avatar_frame", BottomBar = Folder + "home_bottom_bar";
+
+        /// <summary>
+        /// The logo on Home: home_logo_dark_bg = a copy of the client's home_logo with only the navy "Satsang" letters made
+        /// white (docs/client-home-originals/make_logo_dark_bg.ps1), because navy text disappears on the dark background.
+        /// The client's original stays unchanged (<see cref="LogoOriginal"/>, for light backgrounds).
+        /// </summary>
+        public const string Logo = Folder + "home_logo_dark_bg", LogoOriginal = Folder + "home_logo";
 
         public sealed class Icon
         {
@@ -33,9 +40,13 @@ namespace SatsangSpark.Core
             public readonly bool TextInImage;
             /// <summary>Coming Soon in this milestone: a small "Soon" chip, a tap shows the Coming Soon toast.</summary>
             public readonly bool ComingSoon;
+            /// <summary>Its place on the gold ring of home_bg (ring icons only; <see cref="HomeRing.Spot"/>).</summary>
+            public readonly HomeRing.Spot Spot;
 
-            public Icon(string name, string picture, string labelKey, bool textInImage, bool comingSoon = false, string selectedPicture = null)
+            public Icon(string name, string picture, string labelKey, bool textInImage, bool comingSoon = false, string selectedPicture = null,
+                HomeRing.Spot spot = HomeRing.Spot.Bottom)
             {
+                Spot = spot;
                 Name = name;
                 Picture = picture;
                 LabelKey = labelKey;
@@ -49,19 +60,20 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>
-        /// The ring, clockwise from the top (contract 6.7 + client mockup): Daily Spark Spin, Daily Challenge (Coming
-        /// Soon), Quizzes (Coming Soon, M3), News &amp; Updates, Puzzles (Coming Soon, M3), Invite Friends, Donate (only with
-        /// a donateUrl). News has no client picture yet: the avatar frame with a drawn symbol and our own label.
+        /// The ring (contract 6.7 + client mockup), each icon on its spot of the gold ring in home_bg: Daily Spark Spin
+        /// top-left, Daily Challenge top-right (Coming Soon), Quizzes left (Coming Soon, M3), News &amp; Updates right,
+        /// Invite Friends lower-left, Puzzles lower-right (Coming Soon, M3), Donate bottom-centre (only with a donateUrl).
+        /// News has no client picture yet: the avatar frame with a drawn symbol and our own label.
         /// </summary>
         public static readonly Icon[] Ring =
         {
-            new Icon("spin-button", Folder + "icon_spin", "home.section_spin", textInImage: true),
-            new Icon("challenge-button", Folder + "icon_challenge", "home.section_challenge", textInImage: true, comingSoon: true),
-            new Icon("quizzes-button", Folder + "icon_quizzes", "home.section_quizzes", textInImage: true, comingSoon: true),
-            new Icon("news-button", null, "home.section_news", textInImage: false),
-            new Icon("puzzles-button", Folder + "icon_puzzles", "home.section_puzzles", textInImage: true, comingSoon: true),
-            new Icon("invite-button", Folder + "icon_invite", "home.section_invite", textInImage: true),
-            new Icon("donate-button", Folder + "icon_donate", "home.section_donate", textInImage: true),
+            new Icon("spin-button", Folder + "icon_spin", "home.section_spin", textInImage: true, spot: HomeRing.Spot.TopLeft),
+            new Icon("challenge-button", Folder + "icon_challenge", "home.section_challenge", textInImage: true, comingSoon: true, spot: HomeRing.Spot.TopRight),
+            new Icon("quizzes-button", Folder + "icon_quizzes", "home.section_quizzes", textInImage: true, comingSoon: true, spot: HomeRing.Spot.Left),
+            new Icon("news-button", null, "home.section_news", textInImage: false, spot: HomeRing.Spot.Right),
+            new Icon("invite-button", Folder + "icon_invite", "home.section_invite", textInImage: true, spot: HomeRing.Spot.LowerLeft),
+            new Icon("puzzles-button", Folder + "icon_puzzles", "home.section_puzzles", textInImage: true, comingSoon: true, spot: HomeRing.Spot.LowerRight),
+            new Icon("donate-button", Folder + "icon_donate", "home.section_donate", textInImage: true, spot: HomeRing.Spot.Bottom),
         };
 
         /// <summary>The bottom bar: Home, Learn (Coming Soon), Play (Coming Soon), Dressup, More.</summary>

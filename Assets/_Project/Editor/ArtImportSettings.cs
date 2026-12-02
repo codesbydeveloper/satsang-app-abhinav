@@ -36,7 +36,7 @@ namespace SatsangSpark.Editor
         public const string HomeFolder = ArtFolder + "home/";
         public const string HomeBackgroundPath = HomeFolder + "home_bg.png";
         public const int HomeBackgroundMaxSize = 2048, HomeWideMaxSize = 1024, HomeIconMaxSize = 512;
-        public static readonly string[] HomeWide = { "home_logo.png", "home_middle_frame.png", "home_bottom_bar.png" };
+        public static readonly string[] HomeWide = { "home_logo.png", "home_logo_dark_bg.png", "home_middle_frame.png", "home_bottom_bar.png" };
 
         /// <summary>The largest import size for a texture in Art/home.</summary>
         public static int HomeMaxSize(string assetPath) =>
@@ -45,8 +45,8 @@ namespace SatsangSpark.Editor
 
         // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512;
         // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256; 7: path cards;
-        // 8: the game-style Home art).
-        public override uint GetVersion() => 8;
+        // 8: the game-style Home art; 9: the Home logo for dark backgrounds).
+        public override uint GetVersion() => 9;
 
         void OnPreprocessTexture()
         {

@@ -1,6 +1,6 @@
 /* Game-style Home (client mockup + client art, 2 Dec 2026). Home.uss keeps the shared rules (Explore Home, the streak
-   card, the celebration card); this file is the new layout. Colours only from Theme.uss variables; the ring positions
-   and sizes come from HomeRing (C#), never from here. */
+   card, the celebration card); this file is the new layout. Colours only from Theme.uss variables; the scene (picture,
+   ring icons, card, logo, greeting) is placed by HomeRing (C#), never from here. */
 
 /* Client pictures: kept inside their element, aspect kept (HomeArt.Show adds the class). */
 .home-img {
@@ -26,13 +26,18 @@
     flex-grow: 1;
 }
 
-/* The column (max 520 wide, like every screen). HomeScreen sets its min-height to the visible height, so the ring
-   fills the space between the greeting and the bottom bar; a shorter screen scrolls instead of squeezing. */
+/* The scene: full width (the picture may be wider than the 520 dp column on tablets); HomeScreen sets its height
+   (= the visible height; more only on a very short screen) and places the logo, greeting, ring and card in it. */
 .home-hub__content {
+    width: 100%;
+}
+
+/* The top bar column (max 520 wide, like every screen), in the flow at the top of the scene. */
+.home-top-block {
     width: 100%;
     max-width: var(--content-max-width);
     align-self: center;
-    padding: var(--space-s) var(--space-s) 0 var(--space-s);
+    padding: var(--space-xs) var(--space-s) 0 var(--space-s);
 }
 
 /* ---- Top bar ---- */
@@ -45,10 +50,10 @@
     align-items: center;
 }
 
-/* The client's round gold frame; the avatar sits inside it. */
+/* The client's round gold frame (its gold ring is ~5 % thick); the avatar fills its inner disc (80 %). */
 .home-top__avatar-frame {
-    width: 64px;
-    height: 64px;
+    width: 76px;
+    height: 76px;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
@@ -56,8 +61,8 @@
 
 .home__avatar.home-top__avatar,
 .home__avatar.home-top__avatar > .avatar {
-    width: 52px;
-    height: 52px;
+    width: 61px;
+    height: 61px;
     margin: 0;
 }
 
@@ -68,7 +73,7 @@
 }
 
 .home-top__name {
-    font-size: var(--font-body);
+    font-size: var(--font-subheading);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-on-navy);
     white-space: normal;
@@ -76,26 +81,26 @@
 
 .home-top__badges > .age-badge {
     margin: 2px 0 0 0;
-    min-height: 22px;
+    min-height: 24px;
     padding: 0 var(--space-s);
-    border-radius: 11px;
-    font-size: 12px;
+    border-radius: 12px;
+    font-size: 13px;
     background-color: var(--color-navy-card);
     border-width: 1px;
-    border-color: var(--color-chip-border-on-navy);
-    color: var(--color-orange-glow);
+    border-color: var(--color-festive-gold);
+    color: var(--color-festive-gold);
 }
 
-/* Music: a round navy button with the gold edge and a drawn note (44 dp tap area). */
+/* Music: a round navy button with the gold edge and a drawn note (48 dp tap area). */
 .unity-button.home-tap.home-top__music,
 .unity-button.home-tap.home-top__music:hover,
 .unity-button.home-tap.home-top__music:focus,
 .unity-button.home-tap.home-top__music:hover:focus {
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     flex-shrink: 0;
-    border-radius: 22px;
-    border-width: 1px;
+    border-radius: 24px;
+    border-width: 2px;
     border-color: var(--color-festive-gold);
     background-color: var(--color-navy-card);
     align-items: center;
@@ -108,32 +113,35 @@
 }
 
 .home-top__music > .home-glyph {
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
 }
 
 .home-top__pills {
     flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin-top: var(--space-s);
+    justify-content: space-between;
+    margin-top: var(--space-xs);
 }
 
-/* The three pills share the Sparks chip look (Home.uss .home__sparks-chip: navy, thin orange outline, 44 dp). */
+/* The three pills: navy with a gold edge, an icon and bold text (44 dp tall); as wide as their text, the spare room of
+   the row shared out (a long Gujarati streak text gets more of it). */
 .unity-button.chip.home-pill,
 .unity-button.chip.home-pill:hover,
 .unity-button.chip.home-pill:focus,
 .unity-button.chip.home-pill:hover:focus {
     flex-direction: row;
     align-items: center;
+    justify-content: center;
+    flex-grow: 1;
     flex-shrink: 1;
-    min-height: 40px;
-    margin: 0 var(--space-xs) var(--space-xs) var(--space-xs);
-    padding: 0 var(--space-m);
-    border-radius: 20px;
-    border-width: 1px;
+    flex-basis: auto;
+    min-height: 44px;
+    margin: 0 var(--space-xs) 0 var(--space-xs);
+    padding: 0 var(--space-s);
+    border-radius: 22px;
+    border-width: 2px;
     background-color: var(--color-navy-card);
-    border-color: var(--color-chip-border-on-navy);
+    border-color: var(--color-festive-gold);
 }
 
 .unity-button.chip.home-pill:active,
@@ -148,15 +156,25 @@
 .unity-button.chip.home-pill.home-pill--bonus:hover,
 .unity-button.chip.home-pill.home-pill--bonus:focus {
     border-color: var(--color-brand-orange);
-    border-width: 2px;
+}
+
+.home-pill > .home-pill__icon,
+.home-pill > .home-glyph {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    margin-right: var(--space-xs);
 }
 
 .home-pill__text {
+    flex-shrink: 1;
+    font-size: 15px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-on-navy);
 }
 
 .home-pill--soon {
-    opacity: 0.9;
+    opacity: 0.92;
 }
 
 /* Small "Soon" / "Coming Soon" chips: navy with the gold edge, gold text. */
@@ -181,26 +199,10 @@
     align-self: center;
 }
 
-/* ---- Logo + greeting ---- */
-.home-hero {
-    flex-shrink: 0;
-    align-items: center;
-    margin-top: var(--space-xs);
-}
-
-/* The client's logo (1774 × 887): its height follows the width (HomeScreen keeps the aspect). */
+/* ---- Logo + greeting (placed by HomeScreen from HomeRing) ---- */
+.home-hero__shade,
 .home-hero__logo {
-    width: 62%;
-    height: 72px;
-}
-
-.home-hero__greeting {
-    margin-top: 2px;
-    font-size: var(--font-subheading);
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    color: var(--color-on-navy);
-    -unity-text-align: middle-center;
-    white-space: normal;
+    position: absolute;
 }
 
 .home-hero__line {
@@ -210,15 +212,59 @@
     white-space: normal;
 }
 
-/* ---- The ring ---- */
+/* "Good Morning, {name}": large, bold, white, between a gold line + sparkle on each side. */
+.home-greeting {
+    position: absolute;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--space-s);
+}
+
+.home-greeting__text {
+    flex-shrink: 1;
+    margin: 0 var(--space-s);
+    font-size: var(--font-heading);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-on-navy);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.home-greeting__line {
+    width: 28px;
+    height: 2px;
+    flex-shrink: 0;
+    border-radius: 1px;
+    background-color: var(--color-festive-gold);
+    opacity: 0.85;
+}
+
+.home-greeting__sparkle {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    margin-left: var(--space-xs);
+    margin-right: var(--space-xs);
+}
+
+.home-greeting__sparkle > .home-glyph {
+    width: 100%;
+    height: 100%;
+}
+
+/* ---- The ring (HomeRing places everything; this layer covers the scene and lets taps through) ---- */
 .home-ring {
-    flex-grow: 1;
-    min-height: 330px;   /* = HomeRing.MinHeight */
-    margin-top: var(--space-s);
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
 }
 
 .home-ring__item {
     position: absolute;
+    overflow: visible;
 }
 
 .home-ring__picture {
@@ -267,36 +313,33 @@
     white-space: normal;
 }
 
-.home-ring__soon {
+/* Under the icon's label (top = HomeRing.StatusTop of the icon): a centred row wider than the icon, so a long pill
+   ("Next spin in 23:59:59") stays centred under it. HomeScreen sets the top, height and font size (HomeRing.StatusScaleFor). */
+.home-ring__under {
     position: absolute;
-    top: 2%;
-    align-self: center;
+    left: -60%;
+    right: -60%;
+    top: 90%;
+    align-items: center;
 }
 
-/* Daily Spin: "Free Spin Ready!" or the countdown, a small pill at the icon's foot. */
-.home-ring__status {
-    position: absolute;
-    bottom: -4%;
-    align-self: center;
-    min-height: 20px;
+/* "Free Spin Ready!", "Next spin in …", "Soon": a small gold pill, navy bold text. */
+.home-status {
     padding: 0 var(--space-s);
-    border-radius: 10px;
-    background-color: var(--color-brand-orange);
-    color: var(--color-on-primary);
-    font-size: 11px;
+    background-color: var(--color-festive-gold);
+    color: var(--color-navy-deep);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     -unity-text-align: middle-center;
+    white-space: nowrap;
 }
 
-.home-ring__status--wait {
-    background-color: var(--color-navy-deep);
-    border-width: 1px;
-    border-color: var(--color-chip-border-on-navy);
-    color: var(--color-on-navy-secondary);
+/* Waiting for the next spin / offline: the same gold pill, a little quieter. */
+.home-status--wait {
+    opacity: 0.85;
 }
 
 .home-ring__item--soon > .home-ring__picture {
-    opacity: 0.88;
+    opacity: 0.9;
 }
 
 /* Featured Today: the client's middle frame (the picture overflows the card by its glow margins: HomeScreen). */
@@ -328,14 +371,21 @@
     margin-top: var(--space-xs);
 }
 
-/* ---- Bottom bar: the client's pill (2172 × 724, pill in the middle 46 %) behind five tabs ---- */
+/* ---- Bottom bar: fixed at the bottom over the scene; the client's pill (home_bottom_bar) behind five equal tabs ---- */
+.home-nav-dock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    padding: 0 var(--space-s) var(--space-s) var(--space-s);
+}
+
 .home-nav {
     flex-shrink: 0;
     width: 100%;
     max-width: var(--content-max-width);
-    align-self: center;
     height: 68px;
-    margin: var(--space-xs) 0 var(--space-xs) 0;
 }
 
 /* The picture is taller than the bar by its transparent glow margins (HomeScreen places it). */
@@ -393,10 +443,11 @@
     height: 72%;
 }
 
-/* Home selected: the orange button is a little larger, as in the mockup. */
+/* Home selected: the client's orange button fills the tab, slightly raised, as in the mockup. */
 .home-nav__item--selected.home-nav__item--home > .home-nav__icon {
-    width: 118%;
-    height: 112%;
+    width: 112%;
+    height: 100%;
+    translate: 0 -4px;
 }
 
 .home-nav__item--selected.home-nav__item--home > .home-nav__pill,
@@ -417,7 +468,6 @@
     top: -6px;
     right: 2px;
 }
-
 /* ---- Overlays (streak card, More, celebration) ---- */
 .home-overlay {
     position: absolute;

@@ -15,9 +15,11 @@ namespace SatsangSpark.Tests
 {
     /// <summary>
     /// Game-style Home (client mockup + client art in Art/home, 2 Dec 2026): the client's pictures (renamed, specks
-    /// cleaned, originals in docs/client-home-originals), background anchored to the bottom, top bar with pills, logo +
-    /// greeting, the ring around Featured Today that never overlaps, the bottom bar with the selected tab, the Daily Spin
-    /// popup once per session, labels hidden where the picture has them (one flag per icon), texts en + gu.
+    /// cleaned, originals in docs/client-home-originals), home_bg visible (not under the navy gradient) and anchored so the
+    /// Mandir sits whole on the bottom bar, the icons on its gold ring around a big Featured Today, gold status pills under
+    /// the labels, one screen on 18:9 / 20:9 (16:9 scales down evenly), the white-text logo copy on a soft dark glow, top
+    /// bar with pills, greeting, the bottom bar with the selected tab, the Daily Spin popup once per session, labels hidden
+    /// where the picture has them (one flag per icon), texts en + gu.
     /// </summary>
     public class HomeRedesign2DecTests
     {
@@ -72,9 +74,9 @@ namespace SatsangSpark.Tests
         {
             var names = Directory.GetFiles(HomeArtFolder, "*.png").Select(Path.GetFileNameWithoutExtension).ToList();
             Assert.IsFalse(names.Any(n => n.Contains("ChatGPT") || n.Contains(" ")), "clear names only: " + string.Join(", ", names));
-            CollectionAssert.IsSubsetOf(names, ClientFiles.Append("nav_home_white").ToList());
+            CollectionAssert.IsSubsetOf(names, ClientFiles.Append("nav_home_white").Append("home_logo_dark_bg").ToList());
             Assert.AreEqual(6, PngColorType(Path.Combine(HomeArtFolder, "nav_home_white.png")), "the white Home tab icon is transparent");
-            foreach (var script in new[] { "clean_specks.ps1", "make_nav_home_white.ps1" })
+            foreach (var script in new[] { "clean_specks.ps1", "make_nav_home_white.ps1", "make_logo_dark_bg.ps1" })
                 Assert.IsTrue(File.Exists(Path.Combine(Repo, "docs/client-home-originals", script)), script + ": the one-time script is kept with the originals");
             Assert.IsFalse(Directory.Exists(Path.Combine(Project, "UI/Resources/Art/home/originals")), "originals never in Assets");
         }
@@ -88,7 +90,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("assetPath.StartsWith(HomeFolder) ? HomeMaxSize(assetPath)", import);
             StringAssert.Contains("importer.mipmapEnabled = false;", import);
             StringAssert.Contains("importer.alphaIsTransparency = true;", import);
-            StringAssert.Contains("GetVersion() => 8", import, "re-imports the art");
+            StringAssert.Contains("GetVersion() => 9", import, "re-imports the art");
             StringAssert.Contains("*.png filter=lfs", File.ReadAllText(Path.Combine(Repo, ".gitattributes")), "PNGs in Git LFS");
         }
 
@@ -102,10 +104,10 @@ namespace SatsangSpark.Tests
                 // The client's pictures carry their (English) label: our own label is hidden so it never shows twice.
                 Assert.AreEqual(icon.Picture == null, icon.ShowsOwnLabel, icon.Name);
             }
-            foreach (var path in new[] { HomeIcons.Background, HomeIcons.Logo, HomeIcons.CardFrame, HomeIcons.AvatarFrame, HomeIcons.BottomBar })
+            foreach (var path in new[] { HomeIcons.Background, HomeIcons.Logo, HomeIcons.LogoOriginal, HomeIcons.CardFrame, HomeIcons.AvatarFrame, HomeIcons.BottomBar })
                 Assert.IsNotNull(Resources.Load<Texture2D>(path), path);
 
-            Assert.AreEqual(new[] { "spin-button", "challenge-button", "quizzes-button", "news-button", "puzzles-button", "invite-button", "donate-button" },
+            Assert.AreEqual(new[] { "spin-button", "challenge-button", "quizzes-button", "news-button", "invite-button", "puzzles-button", "donate-button" },
                 HomeIcons.Ring.Select(i => i.Name).ToArray());
             Assert.AreEqual(new[] { "challenge-button", "quizzes-button", "puzzles-button" },
                 HomeIcons.Ring.Where(i => i.ComingSoon).Select(i => i.Name).ToArray(), "Coming Soon until M3");
@@ -127,69 +129,194 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("if (own) SetText(label, item.Icon.LabelKey);", code);
         }
 
-        // ---- Ring: never overlapping, scales with the phone ----
+        // ---- The scene: home_bg visible, icons on its gold ring, one screen on 18:9 / 20:9 (fix, 2 Dec 2026) ----
+
+        /// <summary>A phone's measured sizes: top bar ≈ 132 dp, one-line greeting, the bar from its width.</summary>
+        static HomeRing.Input Phone(float w, float h, float spinPill = 112f, float greeting = 34f, float top = 132f)
+        {
+            float bar = HomeScreen.BarHeightFor(Math.Min(w, 520f) - 16f) + 8f;
+            var input = new HomeRing.Input { Width = w, Height = h, BarClear = bar, TopBottom = top, GreetingHeight = greeting };
+            input.StatusWidth[(int)HomeRing.Spot.TopLeft] = spinPill;
+            foreach (var soon in new[] { HomeRing.Spot.TopRight, HomeRing.Spot.Left, HomeRing.Spot.LowerRight }) input.StatusWidth[(int)soon] = 44f;
+            return input;
+        }
 
         [Test]
-        public void Ring_NeverOverlaps_OnEveryScreenSize()
+        public void Background_NotCoveredByTheNavyGradient_InTheScrollContent()
         {
-            foreach (int count in new[] { 6, 7 })
-            for (int w = 300; w <= 900; w += 20)
-            for (int h = (int)HomeRing.MinHeight; h <= 900; h += 20)
+            // The bug of the first build: AppScreen inserted the navy gradient, HomeScreen then put home_bg before it,
+            // so the gradient covered the picture (a plain navy Home).
+            var app = Source("Scripts/UI/AppScreen.cs");
+            StringAssert.Contains("if (Look == ScreenLook.Navy && !FestiveBackground && NavyGradient)", app);
+            var code = Source("Scripts/UI/Screens/HomeScreen.cs");
+            StringAssert.Contains("protected override bool NavyGradient => false;", code);
+            StringAssert.Contains("hubContent.Insert(0, background);", code, "first child of the scene: behind everything, scrolls with the icons");
+            StringAssert.DoesNotContain("Root.Insert(0, new HomeBackground", code);
+            Assert.IsNotNull(Resources.Load<Texture2D>(HomeIcons.Background), "home_bg loads from Resources/Art/home");
+            Assert.AreEqual("Art/home/home_bg", HomeIcons.Background);
+            var screen = Load("Screens/Home");
+            Assert.IsNull(screen.Q(className: BrandArt.BackgroundClass), "no navy gradient in the markup either");
+        }
+
+        [TestCase(412, 824, TestName = "Scene_18to9")]
+        [TestCase(412, 916, TestName = "Scene_20to9")]
+        [TestCase(412, 892, TestName = "Scene_19_5to9")]
+        [TestCase(412, 732, TestName = "Scene_16to9")]
+        [TestCase(360, 760, TestName = "Scene_Small18to9")]
+        public void Scene_PhonesFitOnOneScreen_MandirWholeAboveTheBar(float w, float h)
+        {
+            var input = Phone(w, h);
+            var scene = HomeRing.For(input);
+            Assert.IsTrue(scene.Fits, "fits");
+            Assert.AreEqual(h, scene.ContentHeight, 0.01f, "one screen, no scrolling");
+            Assert.IsEmpty(HomeRing.Overlaps(scene));
+            Assert.LessOrEqual(scene.MandirBase, h - input.BarClear + 0.5f, "the Mandir's base is above the bottom bar");
+            Assert.AreEqual(h - input.BarClear, scene.MandirBase, 0.5f, "anchored to the bottom: the base sits on the bar");
+            Assert.AreEqual(HomeRing.ImageAspect, scene.Image.Width / scene.Image.Height, 0.0001f, "never stretched");
+            Assert.AreEqual(w / 2f, scene.Image.CenterX, 0.01f, "centred");
+            Assert.GreaterOrEqual(scene.Scale, HomeRing.MinScale - 0.001f, "16:9 scales down evenly, never below MinScale");
+            Assert.AreEqual(HomeRing.IconShare * scene.Image.Width, scene.IconSize, 0.01f, "icons scale with the picture");
+            Assert.AreEqual(HomeRing.LogoShare * scene.Image.Width, scene.Logo.Width, 0.01f, "the logo scales with the picture");
+            if (h / w >= 2.2f) Assert.GreaterOrEqual(scene.Scale, 0.95f, "20:9: (almost) full width");
+        }
+
+        [Test]
+        public void Scene_IconsSitOnTheGoldRing_AtTheirSpots()
+        {
+            var scene = HomeRing.For(Phone(412, 916));
+            float tolerance = scene.IconSize * 0.07f + HomeRing.EdgeMargin + 0.5f;   // a side icon is only pulled in by its margin
+            foreach (var spot in HomeRing.Spots)
             {
-                var layout = HomeRing.For(w, h, count);
-                Assert.IsEmpty(HomeRing.Overlaps(layout), $"{count} icons in {w} x {h}");
-                for (int i = 0; i < count; i++)
-                {
-                    Assert.GreaterOrEqual(layout.X[i] - layout.IconSize / 2f, -0.01f, "inside the ring area");
-                    Assert.LessOrEqual(layout.X[i] + layout.IconSize / 2f, w + 0.01f);
-                    Assert.GreaterOrEqual(layout.Y[i] - layout.IconSize / 2f, -0.01f);
-                    Assert.LessOrEqual(layout.Y[i] + layout.IconSize / 2f, h + 0.01f);
-                }
+                HomeRing.PointOf(scene.Image, spot, out float x, out float y);
+                var icon = scene.Icons[(int)spot];
+                Assert.AreEqual(y, icon.CenterY, 0.01f, spot + ": on the ring (height)");
+                Assert.AreEqual(x, icon.CenterX, tolerance, spot + ": on the ring");
+            }
+            HomeRing.Box I(HomeRing.Spot s) => scene.Icons[(int)s];
+            Assert.Less(I(HomeRing.Spot.TopLeft).CenterX, I(HomeRing.Spot.TopRight).CenterX);
+            Assert.Less(I(HomeRing.Spot.TopLeft).CenterY, I(HomeRing.Spot.Left).CenterY, "Daily Spin top-left, Quizzes left");
+            Assert.AreEqual(I(HomeRing.Spot.Left).CenterY, I(HomeRing.Spot.Right).CenterY, 0.01f, "Quizzes left, News right");
+            Assert.Less(I(HomeRing.Spot.LowerLeft).CenterY, I(HomeRing.Spot.Bottom).CenterY, "Donate bottom-centre");
+            Assert.AreEqual(scene.Image.X + HomeRing.RingCenterX * scene.Image.Width, I(HomeRing.Spot.Bottom).CenterX, 0.01f);
+            foreach (var spot in HomeRing.Spots)
+            {
+                Assert.GreaterOrEqual(HomeRing.Visible(I(spot)).X, -0.01f, spot + ": never cut off");
+                Assert.LessOrEqual(HomeRing.Visible(I(spot)).Right, 412.01f, spot);
+            }
+            Assert.AreEqual(HomeRing.Spot.TopLeft, HomeIcons.Ring.Single(i => i.Name == HomeIcons.SpinName).Spot);
+            Assert.AreEqual(HomeRing.Spot.TopRight, HomeIcons.Ring.Single(i => i.Name == "challenge-button").Spot);
+            Assert.AreEqual(HomeRing.Spot.Left, HomeIcons.Ring.Single(i => i.Name == "quizzes-button").Spot);
+            Assert.AreEqual(HomeRing.Spot.Right, HomeIcons.Ring.Single(i => i.Name == HomeIcons.NewsName).Spot);
+            Assert.AreEqual(HomeRing.Spot.LowerLeft, HomeIcons.Ring.Single(i => i.Name == "invite-button").Spot);
+            Assert.AreEqual(HomeRing.Spot.LowerRight, HomeIcons.Ring.Single(i => i.Name == "puzzles-button").Spot);
+            Assert.AreEqual(HomeRing.Spot.Bottom, HomeIcons.Ring.Single(i => i.Name == HomeIcons.DonateName).Spot);
+            Assert.AreEqual(7, HomeIcons.Ring.Select(i => i.Spot).Distinct().Count(), "one icon per spot");
+        }
+
+        [Test]
+        public void Scene_FeaturedCard_BigInTheRingCentre_NeverStretched()
+        {
+            foreach (var (w, h) in new[] { (412f, 916f), (412f, 824f), (412f, 732f), (600f, 960f) })
+            {
+                var scene = HomeRing.For(Phone(w, h));
+                float ring = 2f * HomeRing.RingRadiusX * scene.Image.Width;
+                Assert.LessOrEqual(scene.Card.Width, HomeRing.CardRingShare * ring + 0.01f, "at most 60 % of the ring");
+                Assert.GreaterOrEqual(scene.Card.Width, 0.5f * ring, $"{w} x {h}: big (the status pills above may limit it a little)");
+                Assert.AreEqual(HomeRing.CardAspect, scene.Card.Width / scene.Card.Height, 0.01f, "the frame is never stretched");
+                Assert.AreEqual(scene.Image.X + HomeRing.RingCenterX * scene.Image.Width, scene.Card.CenterX, 0.01f, "centred in the ring");
+            }
+            var noSpin = HomeRing.For(Phone(412, 916, spinPill: 0));
+            Assert.GreaterOrEqual(noSpin.Card.Width, HomeRing.For(Phone(412, 916)).Card.Width, "without the spin pill the card can only grow");
+        }
+
+        [Test]
+        public void Scene_NeverOverlaps_OnEveryScreenSize()
+        {
+            for (int w = 320; w <= 1000; w += 40)
+            for (int h = 480; h <= 1400; h += 40)
+            foreach (var spin in new[] { 0f, 112f, 150f })
+            foreach (var greeting in new[] { 0f, 34f, 68f })
+            {
+                var scene = HomeRing.For(Phone(w, h, spin, greeting));
+                Assert.IsEmpty(HomeRing.Overlaps(scene), $"{w} x {h}, spin pill {spin}, greeting {greeting}");
+                Assert.Greater(scene.Card.Width, 0f, $"{w} x {h}: a card");
+                Assert.GreaterOrEqual(scene.ContentHeight, h - 0.01f);
             }
         }
 
-        [TestCase(360, 330)]   // small 16:9 phone
-        [TestCase(404, 420)]   // 19.5:9
-        [TestCase(404, 520)]   // 20:9
-        [TestCase(520, 640)]   // tablet column
-        public void Ring_PhoneSizes_BigIconsAndAReadableCard(float w, float h)
-        {
-            var layout = HomeRing.For(w, h, 7);
-            Assert.IsTrue(layout.Fits);
-            Assert.GreaterOrEqual(layout.IconSize, 90f, "the labels in the pictures stay readable");
-            Assert.GreaterOrEqual(layout.Card.Width, w * HomeRing.MinCardShare - 0.5f);
-            Assert.AreEqual(HomeRing.CardAspect, layout.Card.Width / layout.Card.Height, 0.01f, "the frame is never stretched");
-            Assert.AreEqual(w / 2f, layout.Card.CenterX, 0.5f, "centred");
-            Assert.AreEqual(w / 2f, layout.X[0], 0.5f, "the first icon (Daily Spin) at the top");
-            Assert.Less(layout.Y[0], layout.Card.Y);
-        }
-
         [Test]
-        public void Ring_StaysAboveTheMandir_WhenThereIsRoom()
+        public void Scene_TooShort_ScrollsAtTheSmallestScale_PictureAndIconsTogether()
         {
-            Assert.AreEqual(380f + HomeRing.MandirOverlap, HomeRing.UsableHeight(520, 404, 380), "tall phone: above the Mandir");
-            Assert.AreEqual(400f, HomeRing.UsableHeight(400, 404, 200), "short phone: all the space (over the Mandir's top)");
-            Assert.AreEqual(450f, HomeRing.UsableHeight(450, 404, 500), "the Mandir is below the ring anyway");
-            var screen = HomeBackground.ImageRect(412, 915, HomeBackground.DefaultAspect);
-            Assert.AreEqual(915f, screen.yMax, 0.01f, "anchored to the bottom");
-            Assert.AreEqual(412f, screen.width, 0.01f, "as wide as the screen");
-            Assert.AreEqual(HomeBackground.DefaultAspect, screen.width / screen.height, 0.001f, "never stretched");
-            var landscape = HomeBackground.ImageRect(900, 400, HomeBackground.DefaultAspect);
-            Assert.LessOrEqual(landscape.height * (1f - HomeBackground.MandirTopV), 400f * HomeBackground.MandirMaxHeightShare + 0.01f, "the Mandir stays whole");
-            Assert.AreEqual(400f, landscape.yMax, 0.01f);
-        }
-
-        [Test]
-        public void Ring_LaidOutByCode_FeaturedFrameWithItsGlowMargins()
-        {
+            var input = Phone(412, 560);
+            var scene = HomeRing.For(input);
+            Assert.AreEqual(HomeRing.MinScaleFor(412), scene.Scale, 0.001f);
+            Assert.Greater(scene.ContentHeight, 560f, "scrolls instead of squeezing");
+            Assert.IsEmpty(HomeRing.Overlaps(scene));
+            Assert.AreEqual(scene.ContentHeight - input.BarClear, scene.MandirBase, 0.5f, "scrolled to the end, the Mandir sits on the bar");
+            Assert.AreEqual(1f, HomeRing.MinScaleFor(272), 0.001f, "a very narrow phone keeps the picture at 272 dp and scrolls");
+            Assert.AreEqual(1f, HomeRing.StatusScaleFor(412), 0.001f);
+            Assert.AreEqual(0.7f, HomeRing.StatusScaleFor(200), 0.001f, "the pills shrink with the scene, never below 70 %");
             var code = Source("Scripts/UI/Screens/HomeScreen.cs");
-            StringAssert.Contains("HomeRing.For(r.width, height, shown.Count)", code);
-            StringAssert.Contains("ring.RegisterCallback<GeometryChangedEvent>(_ => LayoutRing());", code, "re-laid out when the size changes (rotation, tablets)");
+            StringAssert.Contains("var scene = HomeRing.For(input);", code);
+            StringAssert.Contains("hubContent.style.height = scene.ContentHeight;", code);
+            StringAssert.Contains("background.Place(scene.Image, view.width, scene.ContentHeight);", code);
             StringAssert.Contains("featuredFrame.style.left = -HomeRing.FrameLeft * fw;", code);
-            StringAssert.Contains("min-height: 330px;", Source("UI/Resources/Screens/HomeHub.uss"), "= HomeRing.MinHeight: short screens scroll");
-            Assert.AreEqual(330f, HomeRing.MinHeight);
         }
 
+        [Test]
+        public void StatusPills_GoldUnderTheLabel_ShrinkWithTheScene()
+        {
+            var uss = Source("UI/Resources/Screens/HomeHub.uss");
+            StringAssert.Contains(".home-ring__under {", uss);
+            StringAssert.Contains("top: 90%;", uss, "= HomeRing.StatusTop: directly under the label in the picture");
+            Assert.AreEqual(0.90f, HomeRing.StatusTop, 0.0001f);
+            var status = uss.Substring(uss.IndexOf(".home-status {", StringComparison.Ordinal));
+            status = status.Substring(0, status.IndexOf('}'));
+            StringAssert.Contains("background-color: var(--color-festive-gold);", status, "a gold pill");
+            var code = Source("Scripts/UI/Screens/HomeScreen.cs");
+            StringAssert.Contains("item.Pill.AddToClassList(\"home-status\");", code);
+            StringAssert.Contains("if (icon.ComingSoon) SetText(item.Pill, \"home.soon_chip\");", code, "Soon is a pill under the label too");
+            StringAssert.Contains("spinStatus = item.Pill;", code, "Free Spin Ready! / Next spin in …");
+            StringAssert.Contains("item.Pill.style.fontSize = PillFont * pillScale;", code);
+            StringAssert.DoesNotContain("home-ring__soon", code + uss, "no chip on top of the icon any more");
+        }
+
+        [Test]
+        public void Logo_DarkBackgroundCopy_WhiteSatsang_OriginalKept_SoftDarkGlow()
+        {
+            Assert.AreEqual("Art/home/home_logo_dark_bg", HomeIcons.Logo, "Home shows the copy");
+            Assert.AreEqual("Art/home/home_logo", HomeIcons.LogoOriginal);
+            var copy = Path.Combine(HomeArtFolder, "home_logo_dark_bg.png");
+            var original = Path.Combine(HomeArtFolder, "home_logo.png");
+            Assert.AreEqual(6, PngColorType(copy), "transparency kept");
+            CollectionAssert.AreNotEqual(File.ReadAllBytes(original), File.ReadAllBytes(copy), "the copy is recoloured");
+            Assert.IsNotNull(Resources.Load<Texture2D>(HomeIcons.Logo));
+            Assert.IsTrue(File.Exists(Path.Combine(Repo, "docs/client-home-originals/make_logo_dark_bg.ps1")), "the one-time script is kept");
+            var code = Source("Scripts/UI/Screens/HomeScreen.cs");
+            StringAssert.Contains("logoShade.style.backgroundImage = new StyleBackground(HomeArt.LogoShade);", code);
+            Assert.Greater(AnimationConfig.HomeLogoShade.a, 0.3f, "dark enough to read on the bright parts");
+            Assert.Less(AnimationConfig.HomeLogoShade.a, 0.8f, "a soft glow, never a solid patch");
+            StringAssert.Contains("\"home_logo_dark_bg.png\"", Source("Editor/ArtImportSettings.cs"), "imported like the logo (1024)");
+        }
+
+        [Test]
+        public void TopBar_BiggerAvatar_PillsWithIcons_GreetingWithLinesAndSparkles()
+        {
+            var uss = Source("UI/Resources/Screens/HomeHub.uss");
+            StringAssert.Contains("width: 76px;", uss, "a bigger avatar frame");
+            var code = Source("Scripts/UI/Screens/HomeScreen.cs");
+            StringAssert.Contains("OnClick(\"rank-pill\", ComingSoon).Insert(0, new HomeGlyph(HomeGlyph.Kind.Trophy));", code);
+            StringAssert.Contains("streakPillButton.Insert(0, new HomeGlyph(HomeGlyph.Kind.Flame));", code);
+            StringAssert.Contains("new HomeGlyph(HomeGlyph.Kind.Sparkle)", code);
+            var root = Load("Screens/Home");
+            Assert.IsNotNull(root.Q("sparks-chip").Q(className: "art--spark"), "Sparks: the Spark icon");
+            var row = root.Q("greeting-row");
+            Assert.AreEqual(2, row.Query(className: "home-greeting__line").ToList().Count, "a gold line on both sides");
+            Assert.IsNotNull(row.Q("greeting-sparkle-left"));
+            Assert.IsNotNull(row.Q("greeting-sparkle-right"));
+            Assert.AreEqual(row, root.Q<Label>("greeting").parent);
+            StringAssert.Contains("font-size: var(--font-heading);", uss.Substring(uss.IndexOf(".home-greeting__text", StringComparison.Ordinal)), "large");
+        }
         // ---- Motion ----
 
         [Test]
@@ -248,7 +375,7 @@ namespace SatsangSpark.Tests
             var top = root.Q("profile-card");
             foreach (var name in new[] { "avatar-frame", "avatar-slot", "username", "badges", "music-button", "sparks-chip", "rank-pill", "streak-pill" })
                 Assert.IsNotNull(top.Q(name), name);
-            foreach (var name in new[] { "home-logo", "greeting", "ring", "featured-card", "featured-frame", "bottom-nav", "nav-bar", "nav-items",
+            foreach (var name in new[] { "home-logo", "logo-shade", "greeting", "greeting-row", "ring", "featured-card", "featured-frame", "nav-dock", "bottom-nav", "nav-bar", "nav-items",
                          "streak-popup", "more-sheet", "celebration-popup" })
                 Assert.IsNotNull(root.Q(name), name);
             Assert.AreEqual("#home.featured_title", root.Q("featured-card").Q<Label>(className: "home-featured__title").text);
@@ -262,7 +389,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("OnClick(\"rank-pill\", ComingSoon)", code);
             StringAssert.Contains("OnClick(\"music-button\", OpenMusic)", code);
             StringAssert.Contains("HomeGreeting.KeyFor(DateTime.Now)", code);
-            StringAssert.Contains("Root.Insert(0, new HomeBackground());", code);
+            StringAssert.Contains("hubContent.Insert(0, background);", code);
             StringAssert.Contains("public override bool FestiveBackground => false;", code);
         }
 
