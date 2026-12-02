@@ -55,6 +55,7 @@ namespace SatsangSpark.UI.Screens
 
         /// <summary>Top-bar pill texts at full size (dp; HomeHub.uss .home-pill__text, compact, .home-soon) and the greeting.</summary>
         const float PillTextFont = 15f, PillTextCompactFont = 13f, SoonFont = 11f, GreetingFontAbove = 22f, GreetingFontInside = 18f;
+        const string FramedClass = "home-ring__item--framed";
         const string FullClass = "home-pill__full", ShortClass = "home-pill__short", ShortPillClass = "home-pill--short";
 
         /// <summary>Status pill at full size (dp): height, font and side padding (× HomeRing.StatusScaleFor).</summary>
@@ -75,7 +76,7 @@ namespace SatsangSpark.UI.Screens
         AvatarImage avatar;
         AgeGroupBadge ageBadge;
         Label username, parentMode, greeting, sparksBalance, sparksOffline, streakPill, celebrationTitle, celebrationSparks;
-        Label streakNumber, homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, musicStatus;
+        Label homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, musicStatus;
         Button switchButton, sparksChip, claimButton, streakPillButton, featured;
         VisualElement streakDots;
         readonly List<RingItem> ringItems = new List<RingItem>();
@@ -128,7 +129,6 @@ namespace SatsangSpark.UI.Screens
             streakPillButton = OnClick("streak-pill", OpenStreak);
             streakPillButton.Insert(0, new HomeGlyph(HomeGlyph.Kind.Flame));
             streakPill = Q<Label>("streak-pill-text");
-            streakNumber = Q<Label>("streak-pill-number");
             // The pills' texts never wrap: the layout pass shrinks them a little instead (HomePills, FitPills).
             topPills = new[] { sparksChip, Q<Button>("rank-pill"), streakPillButton };
 
@@ -415,6 +415,8 @@ namespace SatsangSpark.UI.Screens
             button.Add(item.Picture);
             if (icon.Picture == null)
             {
+                // Like the client's icons: the round frame in the top part, our label under it (never over it).
+                button.AddToClassList(FramedClass);
                 var glyph = new HomeGlyph(HomeGlyph.Kind.News);
                 glyph.AddToClassList("home-ring__glyph");
                 button.Add(glyph);
@@ -603,6 +605,8 @@ namespace SatsangSpark.UI.Screens
             {
                 if (!item.Shown) continue;
                 Place(item.Button, scene.Icons[(int)item.Icon.Spot]);
+                if (item.Icon.Picture == null)   // News: our label under the frame, the size of the client's label text
+                    item.Button.Q<Label>(item.Icon.Name + "-label").style.fontSize = Mathf.Clamp(scene.IconSize * 0.11f, 9f, 13f);
                 if (item.Pill == null) continue;
                 float ph = PillHeight * pillScale;
                 item.Pill.style.height = ph;
@@ -736,7 +740,11 @@ namespace SatsangSpark.UI.Screens
                     if (!label.ClassListContains(ShortClass)) neededFull += width;
                     if (!label.ClassListContains(FullClass)) neededShort += width;
                 }
-                bool full = HomePills.Choose(room, neededFull, neededShort, out float scale);
+                // The streak always reads "3 Day Streak" (shrunk to fit), never the number alone.
+                float scale;
+                bool full = pill == streakPillButton
+                    ? HomePills.FitAlwaysFull(room, neededFull, out scale)
+                    : HomePills.Choose(room, neededFull, neededShort, out scale);
                 plan.Add(full ? 1f : 0f);
                 plan.Add(scale);
                 if (!apply) continue;
@@ -914,7 +922,6 @@ namespace SatsangSpark.UI.Screens
                 SetText(streakDays, "home.streak_none");
                 SetText(streakPill, "home.streak_pill_none");
             }
-            streakNumber.text = SparksText.Number(current);   // the short form on a very narrow screen: a number, no translation
             streakPillButton.tooltip = streakPill.text;
             RequestLayout();   // the streak text decides the pill's font (FitPills)
             int lit = StreakRules.LitDots(current);

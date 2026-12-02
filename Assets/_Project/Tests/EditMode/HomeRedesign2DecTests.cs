@@ -298,7 +298,6 @@ namespace SatsangSpark.Tests
             {
                 (Full: new[] { "1,250", "Sparks" }, Short: new[] { "1,250" }),
                 (Full: new[] { "Rank", "Soon" }, Short: new[] { "Rank" }),
-                (Full: new[] { "12 Day Streak" }, Short: new[] { "12" }),
             };
             foreach (var (w, _) in PhoneSizes)
             foreach (var fs in FontScales)
@@ -327,9 +326,8 @@ namespace SatsangSpark.Tests
                 foreach (var label in root.Q(pill).Query<Label>().ToList())
                     Assert.IsTrue(label.ClassListContains(TextFit.OptOutClass), pill + ": fitted by HomeScreen.FitPill (one line), not TextFit");
             var code = Source("Scripts/UI/Screens/HomeScreen.cs");
-            StringAssert.Contains("bool full = HomePills.Choose(room, neededFull, neededShort, out float scale);", code);
+            StringAssert.Contains(": HomePills.Choose(room, neededFull, neededShort, out scale);", code);
             StringAssert.Contains("pill.EnableInClassList(ShortPillClass, !full);", code);
-            Assert.IsTrue(root.Q<Label>("streak-pill-number").ClassListContains("home-pill__short"), "streak: the number alone when narrow");
             Assert.IsTrue(root.Q<Label>("sparks-unit").ClassListContains("home-pill__full"));
             StringAssert.Contains("FitPills(column, compact, plan, apply);", code, "fitted in the layout pass, never in a geometry callback");
         }
@@ -635,6 +633,66 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("switchButton.style.display = buttons.Switch", code, "Switch player only for a parent's child");
             StringAssert.Contains("BuildMode.DevOnly(OnClick(\"preview-button\"", code, "UI preview never in release builds");
             StringAssert.Contains("if (IsOpen(moreSheet)) { CloseMore(); return true; }", code, "Android Back closes the sheet first");
+        }
+
+        // ---- Streak label, News label (phone check, 2 Dec 2026) ----
+
+        [Test]
+        public void StreakPill_AlwaysTheFullText_OneLine_ShrunkLikeSparks()
+        {
+            // "3 Day Streak", never "3" alone: shrunk to fit its third of the row, on every test phone at every font scale.
+            float Need(string text, float fs) => text.Length * 0.58f * 15f * fs + 4f;
+            foreach (var (w, _) in PhoneSizes)
+            foreach (var fs in FontScales)
+            foreach (var text in new[] { "3 Day Streak", "12 Day Streak", "Start a streak" })
+            {
+                float available = (w - 16f - 3f * 8f) / 3f - 2f * 8f - 4f - 24f - 4f;
+                Assert.IsTrue(HomePills.FitAlwaysFull(available, Need(text, fs), out float scale), "always the full form");
+                Assert.LessOrEqual(Need(text, fs) * scale, available + 0.5f, $"{w} dp, font {fs}: \"{text}\" on one line ({scale:0.00})");
+                Assert.GreaterOrEqual(scale, HomePills.AlwaysFullMinScale);
+                if (fs == 1f && w >= 393f && text != "Start a streak") Assert.GreaterOrEqual(scale, 0.55f, $"{w} dp: \"{text}\" readable ({scale:0.00})");
+            }
+            Assert.AreEqual(1f, HomePills.FitAlwaysFull(120f, 100f, out float roomy) ? roomy : 0f, "fits: full size");
+            var root = Load("Screens/Home");
+            Assert.IsNull(root.Q<Label>("streak-pill-number"), "no number-only form any more");
+            Assert.IsFalse(root.Q<Label>("streak-pill-text").ClassListContains("home-pill__short"));
+            Assert.IsTrue(root.Q<Label>("streak-pill-text").ClassListContains(TextFit.OptOutClass), "fitted by FitPills, not TextFit");
+            var code = Source("Scripts/UI/Screens/HomeScreen.cs");
+            StringAssert.Contains("? HomePills.FitAlwaysFull(room, neededFull, out scale)", code);
+            StringAssert.Contains("pill == streakPillButton", code);
+            StringAssert.Contains("SetText(streakPill, \"home.streak_pill\", SparksText.Number(current));", code);
+            StringAssert.Contains("{0}", LocFile("gu")["home.streak_pill"], "Gujarati: the number + its words");
+        }
+
+        [Test]
+        public void NewsIcon_LabelUnderTheFrame_NeverOverIt()
+        {
+            var news = HomeIcons.Ring.Single(i => i.Name == HomeIcons.NewsName);
+            Assert.IsNull(news.Picture, "News draws its own frame + symbol");
+            Assert.IsTrue(news.ShowsOwnLabel);
+            var uss = Source("UI/Resources/Screens/HomeHub.uss");
+            string Rule(string selector)
+            {
+                int at = uss.IndexOf(selector + " {", StringComparison.Ordinal);
+                Assert.GreaterOrEqual(at, 0, selector);
+                return uss.Substring(at, uss.IndexOf('}', at) - at);
+            }
+            float Pct(string rule, string prop)
+            {
+                int at = rule.IndexOf("\n    " + prop + ":", StringComparison.Ordinal);
+                Assert.GreaterOrEqual(at, 0, prop);
+                var value = rule.Substring(at + prop.Length + 6).Split(';')[0].Trim().TrimEnd('%');
+                return float.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+            }
+            var picture = Rule(".home-ring__item--framed > .home-ring__picture");
+            var label = Rule(".home-ring__item--framed > .home-ring__label");
+            Assert.LessOrEqual(Pct(picture, "top") + Pct(picture, "height"), Pct(label, "top"), "the label starts below the frame");
+            StringAssert.Contains("bottom: auto;", label, "not pinned over the frame's bottom");
+            StringAssert.Contains("white-space: normal;", Rule(".home-ring__label"), "wraps at spaces (two lines at most)");
+            var code = Source("Scripts/UI/Screens/HomeScreen.cs");
+            StringAssert.Contains("button.AddToClassList(FramedClass);", code);
+            StringAssert.Contains("const string FramedClass = \"home-ring__item--framed\";", code);
+            StringAssert.Contains("style.fontSize = Mathf.Clamp(scene.IconSize * 0.11f, 9f, 13f);", code, "smaller font, like the client's labels");
         }
 
         // ---- Texts ----

@@ -41,7 +41,6 @@
                         <!-- The flame is drawn (HomeGlyph). -->
                         <ui:Button name="streak-pill" class="chip home-pill">
                             <ui:Label name="streak-pill-text" class="chip__text home-pill__text home-pill__full text-fit--off" />
-                            <ui:Label name="streak-pill-number" class="chip__text home-pill__text home-pill__short text-fit--off" />
                         </ui:Button>
                     </ui:VisualElement>
                     <!-- Offline: the cached balance is shown; this small note says so. -->

@@ -337,6 +337,34 @@
     white-space: normal;
 }
 
+/* News (no client picture): laid out like the client's icons — the round frame in the top two thirds, the label pill
+   under it (2 lines at most, HomeScreen sets a small font from the icon size), never over the frame. */
+.home-ring__item--framed > .home-ring__picture {
+    left: 18%;
+    top: 3%;
+    right: auto;
+    bottom: auto;
+    width: 64%;
+    height: 64%;
+}
+
+.home-ring__item--framed > .home-ring__glyph {
+    left: 37%;
+    top: 22%;
+    width: 26%;
+    height: 26%;
+}
+
+.home-ring__item--framed > .home-ring__label {
+    top: 67%;
+    bottom: auto;
+    left: 6%;
+    right: 6%;
+    min-height: 26%;
+    padding: 1px var(--space-xs);
+    border-radius: 12px;
+}
+
 /* Under the icon's label (top = HomeRing.StatusTop of the icon): a centred row wider than the icon, so a long pill
    ("Next spin in 23:59:59") stays centred under it. HomeScreen sets the top, height and font size (HomeRing.StatusScaleFor). */
 .home-ring__under {

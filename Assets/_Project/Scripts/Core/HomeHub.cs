@@ -167,10 +167,25 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>The font factor so that <paramref name="needed"/> (the pill's texts at full size) fits <paramref name="available"/>.</summary>
-        public static float FitScale(float available, float needed)
+        public static float FitScale(float available, float needed) => FitScale(available, needed, MinScale);
+
+        static float FitScale(float available, float needed, float min)
         {
             if (needed <= 0 || available <= 0 || needed <= available) return 1f;
-            return Math.Max(MinScale, (float)Math.Floor(available / needed * 0.98f * 100f) / 100f);
+            return Math.Max(min, (float)Math.Floor(available / needed * 0.98f * 100f) / 100f);
+        }
+
+        /// <summary>The streak pill's floor: it always shows "3 Day Streak", only an extreme size / font needs this little.</summary>
+        public const float AlwaysFullMinScale = 0.35f;
+
+        /// <summary>
+        /// A pill that always shows its full text ("3 Day Streak", client 2 Dec 2026: never the number alone), on one line:
+        /// shrunk to fit like the Sparks pill, never below <see cref="AlwaysFullMinScale"/>. Returns true (the full form).
+        /// </summary>
+        public static bool FitAlwaysFull(float available, float neededFull, out float scale)
+        {
+            scale = FitScale(available, neededFull, AlwaysFullMinScale);
+            return true;
         }
     }
 
