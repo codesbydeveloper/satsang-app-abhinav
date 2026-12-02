@@ -212,19 +212,20 @@
     white-space: normal;
 }
 
-/* "Good Morning, {name}": large, bold, white, between a gold line + sparkle on each side. */
+/* "Good Morning, {name}" inside the ring, under the logo: bold, white, between a gold line + sparkle on each side;
+   HomeScreen sets its width (the room between the side icons) and position. */
 .home-greeting {
     position: absolute;
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    padding: 0 var(--space-s);
+    padding: 0;
 }
 
 .home-greeting__text {
     flex-shrink: 1;
-    margin: 0 var(--space-s);
-    font-size: var(--font-heading);
+    margin: 0 var(--space-xs);
+    font-size: var(--font-body);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-on-navy);
     -unity-text-align: middle-center;
@@ -232,7 +233,7 @@
 }
 
 .home-greeting__line {
-    width: 28px;
+    width: 18px;
     height: 2px;
     flex-shrink: 0;
     border-radius: 1px;
@@ -241,8 +242,8 @@
 }
 
 .home-greeting__sparkle {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
     flex-shrink: 0;
     margin-left: var(--space-xs);
     margin-right: var(--space-xs);
@@ -468,6 +469,44 @@
     top: -6px;
     right: 2px;
 }
+/* ---- Short screens (16:9; HomeScreen.CompactClass): a compact top bar and the bottom bar on the screen edge, so the
+   ring's top icons fit below the bar and the Mandir stays whole above the bottom bar ---- */
+.home--compact .home-top__avatar-frame {
+    width: 60px;
+    height: 60px;
+}
+
+.home--compact .home__avatar.home-top__avatar,
+.home--compact .home__avatar.home-top__avatar > .avatar {
+    width: 48px;
+    height: 48px;
+}
+
+.home--compact .unity-button.home-tap.home-top__music {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+}
+
+.home--compact .unity-button.chip.home-pill {
+    min-height: 36px;
+    border-radius: 18px;
+}
+
+.home--compact .home-pill__text {
+    font-size: 13px;
+}
+
+.home--compact .home-pill > .home-pill__icon,
+.home--compact .home-pill > .home-glyph {
+    width: 20px;
+    height: 20px;
+}
+
+.home--compact .home-nav-dock {
+    padding-bottom: 0;
+}
+
 /* ---- Overlays (streak card, More, celebration) ---- */
 .home-overlay {
     position: absolute;

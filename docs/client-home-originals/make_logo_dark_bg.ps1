@@ -7,8 +7,9 @@
 param(
     [Parameter(Mandatory = $true)][string]$Source,
     [Parameter(Mandatory = $true)][string]$Target,
-    # The word "Satsang" in the 1774 x 887 logo (measured): right of the symbol, above "Spark".
-    [int]$Left = 700, [int]$Top = 120, [int]$Right = 1774, [int]$Bottom = 500
+    # The word "Satsang" in the 1774 x 887 logo (measured): right of the symbol, above "Spark", including the descender
+    # of the "g" (down to y 560; the blue leaves of the symbol start lower, at y ~600, and left of x 766).
+    [int]$Left = 700, [int]$Top = 120, [int]$Right = 1774, [int]$Bottom = 560
 )
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @"

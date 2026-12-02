@@ -11,10 +11,10 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// The game-style Home tab (client mockup + client art in Art/home, 2 Dec 2026; Milestone 2 chunk 2.3B logic kept).
     /// The scene (<see cref="HomeRing"/>, fix 2 Dec 2026): home_bg (<see cref="HomeBackground"/>, inside the scroll content,
-    /// no navy gradient over it) with the Mandir's base on the bottom bar's top edge, the ring icons on its gold ring, the
-    /// gold status pills under their labels, Featured Today in the ring's centre, the logo (white "Satsang") on a soft
-    /// dark glow and the greeting above; one screen on 18:9 / 20:9, everything shrinks evenly on shorter screens; the
-    /// bottom bar (home_bottom_bar) is fixed over the bottom. Top bar: the avatar in the client's
+    /// the only background: no navy gradient, no fill) drawn "cover" (centred, bottom-anchored, the overflow cropped), the
+    /// ring icons on its gold ring (same transform), the gold status pills under their labels, and inside the ring the
+    /// logo (white "Satsang", home_logo_dark_bg) on a soft dark glow, the greeting and Featured Today; one screen on
+    /// phones from 16:9 to 21:9; the bottom bar (home_bottom_bar) is fixed over the bottom. Top bar: the avatar in the client's
     /// frame, username, age group (from the server) and Music (→ Music &amp; sounds); pills: Sparks (→ My Sparks),
     /// Leaderboard rank (Coming Soon), Streak ("1 Day Streak" → the streak card: day dots, Claim, the gentle note). Logo
     /// + greeting by local time. The ring (<see cref="HomeRing"/>, never overlapping): Daily Spark Spin ("Free Spin
@@ -48,6 +48,9 @@ namespace SatsangSpark.UI.Screens
             public Label Pill;
             public bool Shown = true;
         }
+
+        /// <summary>Root class on short screens (16:9): the compact top bar and bottom bar (HomeHub.uss).</summary>
+        public const string CompactClass = "home--compact";
 
         /// <summary>Status pill at full size (dp): height, font and side padding (× HomeRing.StatusScaleFor).</summary>
         const float PillHeight = 22f, PillFont = 11f, PillPadding = 8f;
@@ -498,16 +501,17 @@ namespace SatsangSpark.UI.Screens
         static bool Shows(VisualElement e) => e != null && e.resolvedStyle.display != DisplayStyle.None && e.style.display != DisplayStyle.None;
 
         /// <summary>
-        /// Places the whole scene (HomeRing): home_bg with its Mandir on the bar's top edge, each icon on its spot of the
-        /// gold ring, the gold pills under their labels, Featured Today in the middle, the logo + greeting above. Runs
-        /// whenever a measured size changes (screen, top bar, greeting, a pill's text, the bar); cheap, no allocations
-        /// per frame. Everything shrinks together only when the screen is too short (HomeRing.Scene.Scale).
+        /// Places the whole scene (HomeRing): home_bg "cover" (centred, bottom-anchored, the overflow cropped), each icon
+        /// on its spot of the gold ring (the same transform), the gold pills under their labels, and inside the ring the
+        /// logo, the greeting and Featured Today. Runs whenever a measured size changes (screen, top bar, greeting, a
+        /// pill's text, the bar). Short screens (16:9) get the compact top bar (HomeRing.CompactTopBar).
         /// </summary>
         void LayoutScene()
         {
             if (Root?.panel == null || IsDestroyed) return;
             var view = scroll.contentViewport.layout;
             if (!Measured(view.width) || !Measured(view.height)) return;
+            Root.EnableInClassList(CompactClass, HomeRing.CompactTopBar(view.width, view.height));   // re-measured on the next pass
             var viewBounds = scroll.contentViewport.worldBound;
             var barBounds = bottomNav.worldBound;
             float topBottom = topBlock.layout.yMax;
@@ -530,9 +534,9 @@ namespace SatsangSpark.UI.Screens
             }
 
             var scene = HomeRing.For(input);
-            if (scene.Scale <= 0) return;
+            if (scene.Image.IsEmpty) return;
             hubContent.style.height = scene.ContentHeight;
-            background.Place(scene.Image, view.width, scene.ContentHeight);
+            background.Place(scene.Image);
 
             pillScale = scene.StatusScale;
             foreach (var item in ringItems)
@@ -561,10 +565,9 @@ namespace SatsangSpark.UI.Screens
             Place(homeLogo, logo);
             // The dark glow reaches a little past the logo (an ellipse, no edge).
             Place(logoShade, new HomeRing.Box(logo.X - logo.Width * 0.12f, logo.Y - logo.Height * 0.18f, logo.Width * 1.24f, logo.Height * 1.36f));
-            float column = Mathf.Min(view.width, HomeRing.Input.DefaultMaxWidth);
-            greetingRow.style.left = (view.width - column) / 2f;
-            greetingRow.style.width = column;
-            greetingRow.style.top = scene.GreetingTop;
+            greetingRow.style.left = scene.Greeting.X;   // inside the ring, as wide as the room between the side icons
+            greetingRow.style.width = scene.GreetingWidth;
+            greetingRow.style.top = scene.Greeting.Y;
         }
 
         static void Place(VisualElement e, HomeRing.Box b)
