@@ -201,7 +201,7 @@ namespace SatsangSpark.Tests
             foreach (var spot in HomeRing.Spots)
             {
                 Assert.GreaterOrEqual(HomeRing.Visible(I(spot)).X, -0.01f, spot + ": never cut off");
-                Assert.LessOrEqual(HomeRing.Visible(I(spot)).Right, 412.01f, spot);
+                Assert.LessOrEqual(HomeRing.Visible(I(spot)).Right, 412.01f, spot + ": never cut off");
             }
             Assert.AreEqual(HomeRing.Spot.TopLeft, HomeIcons.Ring.Single(i => i.Name == HomeIcons.SpinName).Spot);
             Assert.AreEqual(HomeRing.Spot.TopRight, HomeIcons.Ring.Single(i => i.Name == "challenge-button").Spot);
