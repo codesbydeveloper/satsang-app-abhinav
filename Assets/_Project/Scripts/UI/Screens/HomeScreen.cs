@@ -130,11 +130,7 @@ namespace SatsangSpark.UI.Screens
             var musicButton = OnClick("music-button", OpenMusic);
             musicButton.Add(new HomeGlyph(HomeGlyph.Kind.Music));
             musicButton.tooltip = Loc.Get("music.title");
-            sparksChip = OnClick("sparks-chip", () =>
-            {
-                if (IsExplore) AskSignUp();   // Explore Sparks are kept safe only in an account
-                else OpenMySparks();
-            });
+            sparksChip = OnClick("sparks-chip", OpenMySparks);
             sparksBalance = Q<Label>("sparks-balance");
             sparksOffline = Q<Label>("sparks-offline");
             OnClick("rank-pill", ComingSoon).Insert(0, new HomeGlyph(HomeGlyph.Kind.Trophy));
@@ -401,6 +397,11 @@ namespace SatsangSpark.UI.Screens
 
         void OpenMySparks()
         {
+            if (IsExplore)
+            {
+                AskSignUp();   // Explore Sparks are kept safe only in an account
+                return;
+            }
             var profile = App.Settings.ActiveProfile;
             if (profile != null) App.Screens.Push(new MySparksScreen(profile.id));
         }
@@ -678,6 +679,7 @@ namespace SatsangSpark.UI.Screens
             // Above the ring (tall phones) or inside it, between the side icons; the banner (Explore) right below it.
             var g = scene.Greeting;
             Place(greetingRow, new HomeRing.Box(g.X, g.Y, scene.GreetingWidth, greetHeight));
+            greetingRow.style.width = scene.GreetingWidth;   // inside the ring: the room between the side icons
             greeting.style.fontSize = greetSize;
             if (hasBanner)
                 Place(signupBanner, new HomeRing.Box(g.X, g.Y + (greetHeight > 0 ? greetHeight + HomeRing.HeroGap : 0f), scene.GreetingWidth, bannerHeight));

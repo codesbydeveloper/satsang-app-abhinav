@@ -19,4 +19,11 @@ namespace SatsangSpark.UI
     {
         public StartsHiddenLabel() { style.display = DisplayStyle.None; }
     }
+
+    /// <summary>A Button that starts hidden (e.g. the Explore sign-up banner on Home), like <see cref="StartsHidden"/>.</summary>
+    [UxmlElement]
+    public partial class StartsHiddenButton : Button
+    {
+        public StartsHiddenButton() { style.display = DisplayStyle.None; }
+    }
 }

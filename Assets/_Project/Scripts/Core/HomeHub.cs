@@ -222,7 +222,12 @@ namespace SatsangSpark.Core
     public static class HomeGreetingFit
     {
         public const int MaxLines = 2;
-        public const float MinScale = 0.7f;
+
+        /// <summary>
+        /// The smallest font factor (fix 3 Dec 2026: 0.7 let a long greeting in a narrow ring take a third line, e.g. 900 dp
+        /// of text in a 300 dp row). 0.55 (≈ 12 dp from 22) keeps even that within two lines; usual names stay near full size.
+        /// </summary>
+        public const float MinScale = 0.55f;
 
         /// <summary>
         /// The font size for a greeting <paramref name="oneLineWidthAtBase"/> wide on one line at <paramref name="baseSize"/>,
