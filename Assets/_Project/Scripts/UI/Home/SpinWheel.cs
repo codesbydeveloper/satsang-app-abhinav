@@ -86,9 +86,10 @@ namespace SatsangSpark.UI
             if (size <= 0 || float.IsNaN(size) || segments.Count == 0) return;
             var centre = contentRect.center;
             float inner = SpinLayout.SegmentRadius(size);
-            int digits = 1;
-            foreach (var n in numbers) digits = Math.Max(digits, n.Text.Length);
-            float font = SpinLayout.NumberSize(inner, segments.Count, digits);
+            // One size for all, so that every pair of neighbours keeps a clear gap ("100" next to "5" included).
+            var digits = new int[numbers.Count];
+            for (int i = 0; i < numbers.Count; i++) digits[i] = numbers[i].Text.Length;
+            float font = SpinLayout.NumberSizeFor(inner, digits);
             float labelRadius = inner * SpinLayout.NumberRadiusShare;
             for (int i = 0; i < numbers.Count; i++)
             {
@@ -392,7 +393,7 @@ namespace SatsangSpark.UI
                 c.style.translate = new Translate(Offsets[i].x * d, Offsets[i].y * d);
                 c.style.opacity = i == 0 ? ShadowOpacity : 1f;   // the drop shadow is softer than the outline
             }
-            ornament.style.width = font * 0.95f;
+            ornament.style.width = font * SpinLayout.OrnamentWidthShare;
             ornament.style.height = ornH;
             ornament.MarkDirtyRepaint();
         }
@@ -727,14 +728,20 @@ namespace SatsangSpark.UI
         public const float RimShare = 0.085f;            // rim width / wheel radius
         public const float HubShare = 0.24f;             // hub diameter / wheel size
         public const float GlowScale = 1.16f;            // the glow element / wheel size
-        public const float NumberRadiusShare = 0.62f;    // numbers are centred at this share of the coloured radius
+        /// <summary>Each number (digits + ornament) is centred in the middle of its segment at this share of the coloured
+        /// radius (polish, 3 Dec 2026: further out, away from the hub; 62–65 %).</summary>
+        public const float NumberRadiusShare = 0.64f;
+        /// <summary>The least clear space between two neighbouring numbers (their ink, outline included), in dp.</summary>
+        public const float NumberGap = 8f;
+        /// <summary>The ornament's width (em): under a single digit it is wider than the digit.</summary>
+        public const float OrnamentWidthShare = 0.95f;
+        /// <summary>The visible height of a number (em): digits' ink + ornament, with a little room for the outline.</summary>
+        public const float InkHeightEm = 1.1f;
         /// <summary>Numbers (3 Dec 2026, "like the mockup"): the digits' ink (~0.72 em tall) + the ornament fill about
         /// 45 % of the segment's radius.</summary>
         public const float NumberFill = 0.45f, DigitInkHeight = 0.72f;
         /// <summary>Digit width (Baloo Bhai 2 ExtraBold, em) and the box's line height (em).</summary>
         public const float DigitWidth = 0.56f, DigitsLineHeight = 1.15f, OrnamentShare = 0.3f;
-        /// <summary>An upright number may be this much wider than the chord at its centre (the segment widens outwards).</summary>
-        public const float ChordOverflow = 1.25f;
 
         /// <summary>The wheel a screen <paramref name="screenWidth"/> wide asks for, never wider than its column.</summary>
         public static float DesiredWheel(float screenWidth, float columnWidth) =>
@@ -798,23 +805,62 @@ namespace SatsangSpark.UI
         public static int LightCount(int segments) =>
             segments <= 0 ? 16 : segments * Mathf.CeilToInt(16f / segments);
 
-        /// <summary>
-        /// The numbers' font size (3 Dec 2026: about 2× the first design): digits + ornament fill about
-        /// <see cref="NumberFill"/> of the segment's radius, limited by the segment's width at the number (<see cref="ChordOverflow"/> × chord,
-        /// <paramref name="digits"/> characters) and by the room between the hub and the rim; 16 … 110.
-        /// </summary>
+        /// <summary>The font size for a wheel whose numbers all have <paramref name="digits"/> characters.</summary>
         public static float NumberSize(float segmentRadius, int count, int digits)
         {
+            var all = new int[Math.Max(0, count)];
+            for (int i = 0; i < all.Length; i++) all[i] = digits;
+            return NumberSizeFor(segmentRadius, all);
+        }
+
+        /// <summary>
+        /// The numbers' font size (one for the whole wheel; <paramref name="digits"/> = characters per segment, in wheel
+        /// order): big — digits + ornament fill about <see cref="NumberFill"/> of the segment's radius, clear of the hub
+        /// and the rim — but every two neighbours keep <see cref="NumberGap"/> between them (<see cref="MaxFontForGap"/>);
+        /// it shrinks only as far as that needs. 16 … 110.
+        /// </summary>
+        public static float NumberSizeFor(float segmentRadius, IReadOnlyList<int> digits)
+        {
+            int count = digits?.Count ?? 0;
             if (segmentRadius <= 0 || count <= 0) return 16f;
             float at = segmentRadius * NumberRadiusShare;
-            float chord = 2f * at * Mathf.Sin(Mathf.PI / Mathf.Max(2, count));
-            float byWidth = chord * ChordOverflow / InkEm(digits);
             float byFill = segmentRadius * NumberFill / (DigitInkHeight + OrnamentShare);
             // The block (digits + ornament) centred at 'at' stays between the hub and the rim.
             float hub = segmentRadius * 0.30f, rim = segmentRadius * 0.96f;
             float byBlock = 2f * Mathf.Min(at - hub, rim - at) / (DigitsLineHeight + OrnamentShare);
-            return Mathf.Clamp(Mathf.Min(byWidth, Mathf.Min(byFill, byBlock)), 16f, 110f);
+            float font = Mathf.Min(byFill, byBlock);
+            if (count >= 2)
+                for (int i = 0; i < count; i++)
+                    font = Mathf.Min(font, MaxFontForGap(at, count, digits[i], digits[(i + 1) % count]));
+            return Mathf.Clamp(font, 16f, 110f);
         }
+
+        /// <summary>
+        /// The largest font at which two neighbouring upright numbers (<paramref name="digitsA"/>, <paramref name="digitsB"/>
+        /// characters, centred <paramref name="at"/> dp from the middle, one segment apart) keep <see cref="NumberGap"/>
+        /// in every resting position of the wheel. Upright boxes are apart when they are apart sideways OR up/down, so for
+        /// each angle the better of the two counts; the wheel rests with a segment's middle or its edge under the pointer,
+        /// so the pair's middle direction is a multiple of half a segment.
+        /// </summary>
+        public static float MaxFontForGap(float at, int count, int digitsA, int digitsB)
+        {
+            if (count < 2) return float.MaxValue;
+            float step = 360f / count;
+            float distance = 2f * at * Mathf.Sin(Mathf.PI / count);
+            float widthEm = (InkWidthEm(digitsA) + InkWidthEm(digitsB)) / 2f;
+            float best = float.MaxValue;
+            for (int m = 0; m < 2 * count; m++)
+            {
+                float angle = m * step / 2f * Mathf.Deg2Rad;
+                float sideways = (distance * Mathf.Abs(Mathf.Cos(angle)) - NumberGap) / widthEm;
+                float upDown = (distance * Mathf.Abs(Mathf.Sin(angle)) - NumberGap) / InkHeightEm;
+                best = Mathf.Min(best, Mathf.Max(sideways, upDown));
+            }
+            return best;
+        }
+
+        /// <summary>A number's visible width (em): its digits with the outline, or the ornament under it if wider.</summary>
+        public static float InkWidthEm(int digits) => Mathf.Max(InkEm(digits), OrnamentWidthShare);
 
         static float InkEm(int digits) => DigitWidth * Mathf.Max(1, digits) + 0.2f;
 

@@ -280,49 +280,85 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(3, wheel.Query<SpinNumber>().ToList().Count, "an admin change redraws the numbers");
         }
 
-        [TestCase(2)]
-        [TestCase(4)]
-        [TestCase(6)]
-        [TestCase(8)]
-        [TestCase(12)]
-        public void Numbers_BigButInsideTheirSegment(int count)
+        // ---- Numbers centred in their segments with a clear gap (polish, 3 Dec 2026) ----
+
+        static IEnumerable<int[]> DigitPatterns(int count)
         {
-            float wheel = 360f;   // ≈ 88 % of a 412 dp phone
-            float radius = SpinLayout.SegmentRadius(wheel);
-            float hub = SpinLayout.HubSize(wheel) / 2f;
-            for (int digits = 1; digits <= 3; digits++)
-            {
-                float font = SpinLayout.NumberSize(radius, count, digits);
-                Assert.That(font, Is.InRange(16f, 110f));
-                float at = radius * SpinLayout.NumberRadiusShare;
-                float chord = 2f * at * Mathf.Sin(Mathf.PI / count);
-                if (font > 16f)
-                    Assert.LessOrEqual(SpinLayout.NumberWidth(font, digits), chord * SpinLayout.ChordOverflow + 0.01f, $"{count} × {digits} digits");
-                float block = font * (SpinLayout.DigitsLineHeight + SpinLayout.OrnamentShare);
-                Assert.GreaterOrEqual(at - block / 2f, hub, "clear of the hub");
-                Assert.LessOrEqual(at + block / 2f, radius, "inside the rim");
-            }
-            Assert.GreaterOrEqual(SpinLayout.NumberSize(radius, count, 2), SpinLayout.NumberSize(radius, 12, 2), "fewer segments: never smaller");
+            for (int d = 1; d <= 3; d++) yield return Enumerable.Repeat(d, count).ToArray();
+            // Mixed, like "100" next to "5" and "25" next to "20".
+            yield return Enumerable.Range(0, count).Select(i => i % 3 == 0 ? 3 : i % 3 == 1 ? 1 : 2).ToArray();
         }
 
         [Test]
-        public void Numbers_AboutTwiceTheFirstDesign_FillingAbout45PercentOfTheRadius()
+        public void Numbers_SitInTheMiddleOfTheirSegment_62To65PercentOut()
         {
-            float radius = SpinLayout.SegmentRadius(360f);
-            // The first design (3 Dec 2026, 1832bf3): min(chord-based, 0.22 × radius) → 8 segments of "10" ≈ 35.8.
-            const float firstDesign8x2 = 35.8f;
-            Assert.GreaterOrEqual(SpinLayout.NumberSize(radius, 8, 2), 2f * firstDesign8x2 - 2f, "8 segments of \"10\": about twice as big");
-            foreach (var count in new[] { 2, 4, 6, 8 })
+            Assert.That(SpinLayout.NumberRadiusShare, Is.InRange(0.62f, 0.65f));
+            var code = Source("Scripts/UI/Home/SpinWheel.cs");
+            StringAssert.Contains("float labelRadius = inner * SpinLayout.NumberRadiusShare;", code);
+            StringAssert.Contains("SpinRules.SegmentCentre(i, segments.Count)", code, "the middle of its segment");
+            StringAssert.Contains("SpinLayout.NumberSizeFor(inner, digits)", code, "sized from every neighbour pair");
+            StringAssert.Contains("ornament.style.width = font * SpinLayout.OrnamentWidthShare", code, "the ornament stays under each number, scaled");
+        }
+
+        [TestCase(300f)]
+        [TestCase(360f)]
+        [TestCase(440f)]
+        public void Numbers_NeighboursKeepAClearGap_InEveryRestingPosition(float wheel)
+        {
+            float radius = SpinLayout.SegmentRadius(wheel);
+            float at = radius * SpinLayout.NumberRadiusShare;
+            float hub = SpinLayout.HubSize(wheel) / 2f;
+            for (int count = 2; count <= 12; count++)
+            foreach (var digits in DigitPatterns(count))
+            {
+                float font = SpinLayout.NumberSizeFor(radius, digits);
+                Assert.That(font, Is.InRange(16f, 110f));
+                float block = font * (SpinLayout.DigitsLineHeight + SpinLayout.OrnamentShare);
+                Assert.GreaterOrEqual(at - block / 2f, hub, $"{count}: clear of the hub");
+                Assert.LessOrEqual(at + block / 2f, radius, $"{count}: inside the rim");
+                if (font <= 16f) continue;   // the smallest size: nothing left to shrink
+                float step = 360f / count;
+                // The wheel rests with a segment's middle (after a spin) or its edge (before one) under the pointer.
+                for (int m = 0; m < 2; m++)
+                for (int i = 0; i < count; i++)
+                {
+                    int j = (i + 1) % count;
+                    Vector2 P(int k) { float t = ((k + 0.5f) * step + m * step / 2f) * Mathf.Deg2Rad; return new Vector2(Mathf.Sin(t), -Mathf.Cos(t)) * at; }
+                    var d = P(j) - P(i);
+                    float w = (SpinLayout.InkWidthEm(digits[i]) + SpinLayout.InkWidthEm(digits[j])) / 2f * font;
+                    float h = SpinLayout.InkHeightEm * font;
+                    bool apart = Mathf.Abs(d.x) - w >= SpinLayout.NumberGap - 0.05f || Mathf.Abs(d.y) - h >= SpinLayout.NumberGap - 0.05f;
+                    Assert.IsTrue(apart, $"wheel {wheel}, {count} segments, {string.Join(",", digits)}: numbers {i} and {j} would touch");
+                }
+            }
+        }
+
+        [Test]
+        public void Numbers_Big_ShrinkOnlyAsFarAsTheGapNeeds()
+        {
+            float radius = SpinLayout.SegmentRadius(360f);   // ≈ 88 % of a 412 dp phone
+            float at = radius * SpinLayout.NumberRadiusShare;
+            float cap = radius * SpinLayout.NumberFill / (SpinLayout.DigitInkHeight + SpinLayout.OrnamentShare);
+            // Few segments: room for the full size (digits + ornament ≈ 45 % of the radius).
+            foreach (var count in new[] { 2, 4 })
             {
                 float font = SpinLayout.NumberSize(radius, count, 2);
-                float filled = font * (SpinLayout.DigitInkHeight + SpinLayout.OrnamentShare);
-                Assert.AreEqual(SpinLayout.NumberFill * radius, filled, 0.06f * radius, count + " segments: digits + ornament ≈ 45 % of the radius");
+                Assert.AreEqual(SpinLayout.NumberFill * radius, font * (SpinLayout.DigitInkHeight + SpinLayout.OrnamentShare), 0.06f * radius, count + " segments");
             }
-            Assert.Greater(SpinLayout.OutlineWidth(70f), 3.5f, "a thick outline at that size");
+            // More segments: exactly as small as the closest pair needs, never smaller.
+            foreach (var count in new[] { 6, 8, 10, 12 })
+            {
+                var digits = DigitPatterns(count).Last();
+                float needed = float.MaxValue;
+                for (int i = 0; i < count; i++)
+                    needed = Mathf.Min(needed, SpinLayout.MaxFontForGap(at, count, digits[i], digits[(i + 1) % count]));
+                Assert.AreEqual(Mathf.Clamp(Mathf.Min(needed, cap), 16f, 110f), SpinLayout.NumberSizeFor(radius, digits), 0.3f, count + " segments");
+            }
+            Assert.GreaterOrEqual(SpinLayout.NumberSize(radius, 8, 2), 40f, "8 segments of \"10\": still big and bold");
+            Assert.GreaterOrEqual(SpinLayout.NumberSize(radius, 4, 2), SpinLayout.NumberSize(radius, 12, 2), "fewer segments: never smaller");
+            Assert.Greater(SpinLayout.OutlineWidth(70f), 3.5f, "a thick outline");
             Assert.AreEqual(9, SpinNumber.Offsets.Length, "a drop shadow + an outline all round");
             Assert.Greater(SpinNumber.Offsets[0].y, 2f, "copy 0 = the drop shadow, below the digits");
-            Assert.That(SpinNumber.ShadowOpacity, Is.InRange(0.4f, 0.8f));
-            StringAssert.Contains("ornament.style.width = font * 0.95f", Source("Scripts/UI/Home/SpinWheel.cs"), "the ornament scales with the number");
         }
 
         [Test]
