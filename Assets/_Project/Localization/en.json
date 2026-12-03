@@ -856,6 +856,7 @@
   "spin.button": "Spin",
   "spin.result_title": "Wonderful!",
   "spin.next": "Next spin in {0}",
+  "spin.winners": "Today's {0} Spark winners:",
   "spin.not_available": "Your next spin is not ready yet.",
   "spin.load_error": "The wheel could not be loaded.",
   "streak.nothing": "There is no Streak Bonus to claim right now.",

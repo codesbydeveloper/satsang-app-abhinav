@@ -202,6 +202,49 @@
     margin: 0;
 }
 
+/* ---- Today's winners: a gold-bordered pill, trophy + italic gold title + names, one line (sizes fitted in code) ---- */
+.spin__winners {
+    flex-direction: row;
+    align-self: center;
+    align-items: center;
+    max-width: 100%;
+    min-height: 32px;
+    margin-top: var(--space-s);
+    padding: var(--space-xs) var(--space-m);
+    border-radius: 16px;
+    border-width: 1.5px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-navy-card);
+    overflow: hidden;
+}
+
+.spin__winners-icon {
+    width: 18px;
+    height: 18px;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.spin__winners-title,
+.spin__winners-names {
+    font-size: var(--font-spin-winners);
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.spin__winners-title {
+    -unity-font-style: bold-and-italic;
+    color: var(--color-festive-gold);
+    margin-right: 4px;
+}
+
+.spin__winners-names {
+    -unity-font-style: bold;
+    color: var(--color-on-navy);
+}
+
 /* ---- The Spin button: glossy orange (SpinArt.ButtonFill or Art/spin/button.png), gold border, spark lines ---- */
 .spin__button-row {
     flex-direction: row;

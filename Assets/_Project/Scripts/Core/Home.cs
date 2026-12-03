@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using SatsangSpark.Networking;
@@ -25,6 +26,66 @@ namespace SatsangSpark.Core
         public string nextAvailableAt;
         public string lastSpinAt;
         public List<SpinSegment> segments;
+    }
+
+    /// <summary>
+    /// GET /spin/winners/today: usernames only, of the profiles whose Daily Spin today (America/New_York game day) landed
+    /// on the wheel's highest reward (topReward), newest first, at most 5; [] when an admin switched the list off.
+    /// </summary>
+    public class SpinWinners
+    {
+        public int topReward;
+        public List<string> winners;
+    }
+
+    /// <summary>
+    /// The winners line under the countdown (3 Dec 2026): "Today's {topReward} Spark winners:" + usernames joined by
+    /// " • ", on one line. The font shrinks first (down to <see cref="MinScale"/>); if that is not enough only the first
+    /// <see cref="MaxShown"/> names + "+N" are shown (down to <see cref="MinScaleShort"/>). Hidden when nobody won.
+    /// </summary>
+    public static class SpinWinnersRules
+    {
+        public const string Separator = " • ";
+        public const int MaxShown = 3;
+        public const float MinScale = 0.8f, MinScaleShort = 0.7f, Step = 0.05f;
+
+        /// <summary>The usable names (blank ones dropped, trimmed), in the server's order.</summary>
+        public static List<string> Names(SpinWinners w) =>
+            w?.winners == null ? new List<string>()
+                : w.winners.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n.Trim()).ToList();
+
+        /// <summary>Shown only with at least one name and a reward to name (a failed request = null = hidden).</summary>
+        public static bool Visible(SpinWinners w) => w != null && w.topReward > 0 && Names(w).Count > 0;
+
+        /// <summary>The names part: the first <paramref name="shown"/> names, then " +N" for the rest.</summary>
+        public static string NamesText(IReadOnlyList<string> names, int shown)
+        {
+            if (names == null || names.Count == 0) return string.Empty;
+            shown = Math.Max(1, Math.Min(shown, names.Count));
+            var text = string.Join(Separator, names.Take(shown));
+            int more = names.Count - shown;
+            return more > 0 ? text + " +" + more.ToString(CultureInfo.InvariantCulture) : text;
+        }
+
+        /// <summary>
+        /// The names text and font scale for one line in <paramref name="room"/> dp; <paramref name="width"/> measures
+        /// the whole line (prefix + names) at a scale. All names at the largest scale that fits (≥ MinScale); else
+        /// MaxShown, MaxShown − 1 … 1 names + "+N" (≥ MinScaleShort); else one name + "+N" at MinScaleShort.
+        /// </summary>
+        public static (string names, float scale) Fit(IReadOnlyList<string> names, float room, Func<string, float, float> width)
+        {
+            int count = names?.Count ?? 0;
+            var all = NamesText(names, count);
+            for (float k = 1f; k >= MinScale - 0.001f; k -= Step)
+                if (width(all, k) <= room) return (all, k);
+            for (int shown = Math.Min(MaxShown, count - 1); shown >= 1; shown--)
+            {
+                var text = NamesText(names, shown);
+                for (float k = 1f; k >= MinScaleShort - 0.001f; k -= Step)
+                    if (width(text, k) <= room) return (text, k);
+            }
+            return (NamesText(names, 1), MinScaleShort);
+        }
     }
 
     /// <summary>POST /profiles/{id}/spin { transactionId } (201, or 200 with duplicate: true for the same id).</summary>
@@ -117,6 +178,8 @@ namespace SatsangSpark.Core
         Task<StreakView> ClaimStreak(long profileId, string transactionId);
         Task<NewsPage> GetNews(int page, int pageSize);
         Task<FeedbackResponse> SendFeedback(FeedbackRequest request);
+        /// <summary>GET /spin/winners/today (public, no login: Explore mode too).</summary>
+        Task<SpinWinners> GetSpinWinners();
     }
 
     // ---- Server time ----
@@ -526,6 +589,14 @@ namespace SatsangSpark.Core
                 return s;
             }
             catch (ApiException e) { Failed(profileId, e); return null; }
+            catch (Exception e) { UnityEngine.Debug.LogException(e); return null; }
+        }
+
+        /// <summary>Today's spin winners; null when the request fails (the line hides). Never throws, never marks offline.</summary>
+        public async Task<SpinWinners> SpinWinnersToday()
+        {
+            try { return await api.GetSpinWinners(); }
+            catch (ApiException) { return null; }
             catch (Exception e) { UnityEngine.Debug.LogException(e); return null; }
         }
 

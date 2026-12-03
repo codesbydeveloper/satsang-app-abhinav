@@ -26,7 +26,10 @@ namespace SatsangSpark.UI.Screens
         readonly long profileId;
         SpinWheel wheel;
         VisualElement loading, stage, result, error, glowSlot, wheelSlot, glossSlot, hubSlot, pointerSlot, statusPill, clock;
-        Label status, resultSparks;
+        Label status, resultSparks, winnersTitle, winnersNames;
+        VisualElement winnersPill;
+        SpinWinners winners;
+        int winnersAsked;
         Button spinButton;
         IVisualElementScheduledItem ticker, glowPulse;
         bool spinning, loadedOnce, asking, buttonIsImage;
@@ -49,6 +52,13 @@ namespace SatsangSpark.UI.Screens
             status = Q<Label>("status");
             statusPill = Q<VisualElement>("status-pill");
             resultSparks = Q<Label>("result-sparks");
+            winnersPill = Q<VisualElement>("winners-pill");
+            winnersTitle = Q<Label>("winners-title");
+            winnersNames = Q<Label>("winners-names");
+            var trophy = new HomeGlyph(HomeGlyph.Kind.Trophy);
+            trophy.style.width = Length.Percent(100);
+            trophy.style.height = Length.Percent(100);
+            Q<VisualElement>("winners-icon").Add(trophy);
             glowSlot = Q<VisualElement>("glow-slot");
             wheelSlot = Q<VisualElement>("wheel-slot");
             glossSlot = Q<VisualElement>("gloss-slot");
@@ -83,18 +93,20 @@ namespace SatsangSpark.UI.Screens
 
             OnClick("retry-button", Load);
             ApplyWheel(SpinLayout.WheelMin);
-            Root.RegisterCallback<GeometryChangedEvent>(_ => FitAboveMandir());
+            Root.RegisterCallback<GeometryChangedEvent>(_ => { FitAboveMandir(); FitWinners(); });
             // The button row moves when the header wraps, the compact look switches or the stage resizes: fit again
             // (it settles at once: FitWheel is exact and stops within a pixel).
             Q<VisualElement>("button-row").RegisterCallback<GeometryChangedEvent>(_ => FitAboveMandir());
             if (App.Home != null) App.Home.Changed += OnChanged;
             Loc.LanguageChanged += Render;
+            Loc.LanguageChanged += ShowWinners;
         }
 
         protected override void OnDestroy()
         {
             if (App.Home != null) App.Home.Changed -= OnChanged;
             Loc.LanguageChanged -= Render;
+            Loc.LanguageChanged -= ShowWinners;
             ticker?.Pause();
             glowPulse?.Pause();
             wheel?.Stop();
@@ -104,6 +116,7 @@ namespace SatsangSpark.UI.Screens
         {
             Render();   // the saved wheel at once
             Load();
+            LoadWinners();   // fresh each time the screen opens
             ticker ??= Root.schedule.Execute(Tick).Every(1000);
             ticker.Resume();
         }
@@ -223,6 +236,56 @@ namespace SatsangSpark.UI.Screens
             float target = SpinLayout.FitWheel(wheelSize, bottom, mandirTop, desired);
             if (Mathf.Abs(target - wheelSize) <= 1f) return;
             ApplyWheel(target);
+        }
+
+        // ---- Today's winners (GET /spin/winners/today) ----
+
+        /// <summary>The winners line at full size (dp; = --font-spin-winners in Theme.uss). It shrinks to fit one line.</summary>
+        public const float WinnersFont = 15f;
+        /// <summary>The pill's own width around the texts: padding 16 + 16, border 1.5 + 1.5, trophy 18 + 6, gap 4.</summary>
+        public const float WinnersChrome = 16f + 16f + 3f + 18f + 6f + 4f;
+
+        /// <summary>Asks the server; only the newest answer counts. A failure (null) or an empty list hides the line.</summary>
+        async void LoadWinners()
+        {
+            if (App.Home == null) return;
+            int ask = ++winnersAsked;
+            var w = await App.Home.SpinWinnersToday();
+            if (IsDestroyed || ask != winnersAsked) return;
+            winners = w;
+            ShowWinners();
+        }
+
+        void ShowWinners()
+        {
+            if (IsDestroyed || winnersPill == null) return;
+            bool visible = SpinWinnersRules.Visible(winners);
+            winnersPill.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!visible) return;
+            SetText(winnersTitle, "spin.winners", SparksText.Number(winners.topReward));
+            winnersNames.text = SpinWinnersRules.NamesText(SpinWinnersRules.Names(winners), int.MaxValue);
+            winnersPill.schedule.Execute(FitWinners);   // once the new texts have their style
+        }
+
+        /// <summary>
+        /// One line: the texts are measured once at their current size, scaled to <see cref="WinnersFont"/> (text width
+        /// grows with the font size), then <see cref="SpinWinnersRules.Fit"/> picks the font scale and how many names.
+        /// </summary>
+        void FitWinners()
+        {
+            if (IsDestroyed || winnersPill == null || winnersPill.resolvedStyle.display == DisplayStyle.None) return;
+            var names = SpinWinnersRules.Names(winners);
+            if (names.Count == 0) return;
+            float room = winnersPill.parent.contentRect.width - WinnersChrome;
+            if (float.IsNaN(room) || room <= 0f) return;
+            float Size(Label l) => l.resolvedStyle.fontSize > 0f ? l.resolvedStyle.fontSize : WinnersFont;
+            float Measure(Label l, string text) =>
+                l.MeasureTextSize(text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x * WinnersFont / Size(l);
+            float title = Measure(winnersTitle, winnersTitle.text);
+            var (text, scale) = SpinWinnersRules.Fit(names, room, (t, k) => (title + Measure(winnersNames, t)) * k);
+            winnersNames.text = text;
+            winnersTitle.style.fontSize = WinnersFont * scale;
+            winnersNames.style.fontSize = WinnersFont * scale;
         }
 
         // ---- Data ----
@@ -383,6 +446,7 @@ namespace SatsangSpark.UI.Screens
                 if (!AnimationConfig.ReduceMotion) Motion.Celebrate(hubSlot);   // the burst from the middle of the wheel
                 Motion.Celebrate(result);
                 App.PlaySound(SoundEffect.Reward);
+                LoadWinners();   // this spin may have joined them
                 Render();
             });
         }

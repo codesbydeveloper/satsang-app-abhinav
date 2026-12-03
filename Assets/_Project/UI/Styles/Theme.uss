@@ -56,6 +56,7 @@
     --color-spin-number-outline: #2A0E3A;                  /* their dark outline / shadow (= AnimationConfig.SpinNumberOutline) */
     --color-spin-disabled-text: rgba(255, 255, 255, 0.92); /* the disabled Spin button stays readable (the countdown explains it) */
     --font-spin-title: 36px;                               /* "Daily Spark Spin" in Baloo Bhai 2 */
+    --font-spin-winners: 15px;                             /* the winners line at full size (= DailySpinScreen.WinnersFont; it shrinks to fit) */
     --radius-brand-card: 24px;
     --brand-max-width: 480px;          /* Welcome / Explore: centred column on tablets and landscape */
     --font-display: 38px;              /* "Satsang Spark" on Splash and Welcome */

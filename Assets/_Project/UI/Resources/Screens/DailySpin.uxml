@@ -35,6 +35,13 @@
                 <ui:VisualElement name="clock-slot" class="spin__clock-slot" />
                 <ui:Label name="status" class="body text-center spin__status" />
             </ui:VisualElement>
+            <!-- Today's top winners (GET /spin/winners/today, usernames only): trophy + "Today's 50 Spark winners:" +
+                 names joined by " • ", one line (DailySpinScreen.FitWinners). Hidden when empty or the request fails. -->
+            <SatsangSpark.UI.StartsHidden name="winners-pill" class="spin__winners">
+                <ui:VisualElement name="winners-icon" class="spin__winners-icon" />
+                <ui:Label name="winners-title" class="spin__winners-title text-fit--off" />
+                <ui:Label name="winners-names" class="spin__winners-names text-fit--off" />
+            </SatsangSpark.UI.StartsHidden>
             <ui:VisualElement name="button-row" class="spin__button-row">
                 <ui:VisualElement name="rays-left" class="spin__rays-slot" />
                 <ui:Button name="spin-button" text="#spin.button" class="btn spin__button" />

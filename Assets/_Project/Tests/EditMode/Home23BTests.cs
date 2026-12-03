@@ -75,6 +75,8 @@ namespace SatsangSpark.Tests
             public Task<StreakView> ClaimStreak(long profileId, string transactionId) { ClaimIds.Add(transactionId); return ClaimWith(profileId, transactionId); }
             public Task<NewsPage> GetNews(int page, int pageSize) => NewsWith(page, pageSize);
             public Task<FeedbackResponse> SendFeedback(FeedbackRequest request) => Task.FromResult(new FeedbackResponse { id = 1, received = true });
+            public Func<Task<SpinWinners>> WinnersWith = () => Task.FromResult(new SpinWinners { topReward = 50, winners = new List<string>() });
+            public Task<SpinWinners> GetSpinWinners() => WinnersWith();
         }
 
         static Task<T> Fails<T>(long status, string code = "ERROR") =>

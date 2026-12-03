@@ -138,6 +138,10 @@ namespace SatsangSpark.Networking
         public Task<SatsangSpark.Core.NewsPage> GetNews(int page, int pageSize) =>
             api.Get<SatsangSpark.Core.NewsPage>($"/news?page={page}&pageSize={pageSize}", false);
 
+        /// <summary>GET /spin/winners/today (public: usernames only, cached 60 s by the server).</summary>
+        public Task<SatsangSpark.Core.SpinWinners> GetSpinWinners() =>
+            api.Get<SatsangSpark.Core.SpinWinners>("/spin/winners/today", false);
+
         /// <summary>GET /music (public: Explore mode too): the up to 3 featured background-music tracks (chunk 2.4A).</summary>
         public Task<SatsangSpark.Core.MusicList> GetMusic() => api.Get<SatsangSpark.Core.MusicList>("/music", false);
 
