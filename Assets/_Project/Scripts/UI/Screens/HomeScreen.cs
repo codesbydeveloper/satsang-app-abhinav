@@ -405,6 +405,9 @@ namespace SatsangSpark.UI.Screens
             if (profile != null) App.Screens.Push(new MySparksScreen(profile.id));
         }
 
+        /// <summary>The name in the greeting: the profile's username, or the Explore nickname (the user's own text).</summary>
+        string PlayerName => IsExplore ? App.Explore?.Current?.nickname : App.Settings.ActiveProfile?.username;
+
         internal static string ModeNameKey(string mode) => mode == UserSettings.Satsang ? "mode.satsang" : "mode.sanatan";
 
         // ---- Greeting ----
