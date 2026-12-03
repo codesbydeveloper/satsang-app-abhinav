@@ -7,6 +7,7 @@ using SatsangSpark.Core;
 using SatsangSpark.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Range = NUnit.Framework.RangeAttribute;
 
 namespace SatsangSpark.Tests
 {
