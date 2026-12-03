@@ -34,6 +34,10 @@ namespace SatsangSpark.UI
         /// <summary>Where the Mandir (with its glow and flag) starts in the picture (0 = top, 1 = bottom).</summary>
         public const float MandirTopV = 0.70f;
 
+        /// <summary>The tip of the Mandir's flag pole in the picture (measured in bg_festive.png, 941 × 1672: y ≈ 1195).
+        /// Nothing may cover the flag or the spire; the sky above it may be used (Daily Spin, 3 Dec 2026).</summary>
+        public const float FlagTopV = 1195f / 1672f;
+
         /// <summary>The Mandir part of the picture never takes more than this share of the screen height (landscape).</summary>
         public const float MandirMaxHeightShare = 0.5f;
 
@@ -49,6 +53,23 @@ namespace SatsangSpark.UI
         long elapsed;
         bool stillApplied;
         float mandirMaxShare = MandirMaxHeightShare;
+        float mandirDrop;
+
+        /// <summary>
+        /// How far (dp) the picture sits below its normal place on this screen, so the bottom of the Mandir is hidden
+        /// under the screen's bottom edge (Daily Spin, 3 Dec 2026; default 0: the Mandir is whole).
+        /// </summary>
+        public float MandirDrop
+        {
+            get => mandirDrop;
+            set
+            {
+                value = Mathf.Max(0f, value);
+                if (Mathf.Abs(value - mandirDrop) < 0.5f) return;
+                mandirDrop = value;
+                image.MarkDirtyRepaint();
+            }
+        }
 
         /// <summary>
         /// This screen's cap on the Mandir part's share of the height (default <see cref="MandirMaxHeightShare"/>).
@@ -183,7 +204,7 @@ namespace SatsangSpark.UI
         /// crops the picture's empty sky at the top. Only when the Mandir part would take more than
         /// <see cref="MandirMaxHeightShare"/> of the height (landscape, tablets) is the picture smaller, centred.
         /// </summary>
-        public static Rect ImageRect(float width, float height, float aspect, float mandirMaxShare = MandirMaxHeightShare)
+        public static Rect ImageRect(float width, float height, float aspect, float mandirMaxShare = MandirMaxHeightShare, float drop = 0f)
         {
             if (width <= 0 || height <= 0 || aspect <= 0) return Rect.zero;
             float w = width, h = width / aspect;
@@ -193,7 +214,14 @@ namespace SatsangSpark.UI
                 h = maxH;
                 w = h * aspect;
             }
-            return new Rect((width - w) / 2f, height - h, w, h);
+            return new Rect((width - w) / 2f, height - h + Mathf.Max(0f, drop), w, h);
+        }
+
+        /// <summary>The y of the flag's tip in the screen (<see cref="FlagTopV"/> of <see cref="ImageRect"/>).</summary>
+        public static float FlagTop(float width, float height, float aspect, float mandirMaxShare = MandirMaxHeightShare, float drop = 0f)
+        {
+            var r = ImageRect(width, height, aspect, mandirMaxShare, drop);
+            return r.y + r.height * FlagTopV;
         }
 
         /// <summary>The Mandir's part of <see cref="ImageRect"/> (from the flag down).</summary>
@@ -244,7 +272,7 @@ namespace SatsangSpark.UI
             var r = image.contentRect;
             var texture = ImageTexture;
             if (r.width <= 0 || r.height <= 0 || texture == null) return;
-            var m = ImageRect(r.width, r.height, Aspect, mandirMaxShare);
+            var m = ImageRect(r.width, r.height, Aspect, mandirMaxShare, mandirDrop);
             bool fadeTop = m.y > 0.5f, fadeSides = m.x > 0.5f;
             float[] us = { 0f, fadeSides ? SideFade : 0f, fadeSides ? 1f - SideFade : 1f, 1f };
             float[] vs = { 0f, fadeTop ? TopFade : 0f, 1f };

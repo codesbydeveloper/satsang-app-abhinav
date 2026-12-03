@@ -191,17 +191,24 @@ namespace SatsangSpark.UI
             float step = SpinRules.SegmentAngle(n);
             var palette = AnimationConfig.SpinPalette;
 
-            // The segments: solid rich colours (the gloss / radial shading is the fixed overlay above the wheel).
+            // The segments (3 Dec 2026, "richer and glossier like the mockup"): each its own colour with a strong radial
+            // gradient, bright near the hub and deep at the rim (SpinArt.SegmentShade). Painted as pies from the rim
+            // inwards, each a little smaller and lighter (drawn only when the size changes, never while turning).
             for (int i = 0; i < n; i++)
             {
                 // Painter2D angles: 0 = right, clockwise; segment 0 starts at the top (−90).
                 float a0 = -90f + i * step, a1 = a0 + step;
-                p.fillColor = palette[SpinRules.PaletteIndex(i, n, palette.Length)];
-                p.BeginPath();
-                p.MoveTo(c);
-                p.Arc(c, inner + 1f, new Angle(a0, AngleUnit.Degree), new Angle(a1, AngleUnit.Degree));
-                p.ClosePath();
-                p.Fill();
+                var colour = palette[SpinRules.PaletteIndex(i, n, palette.Length)];
+                for (int band = 0; band < SpinArt.ShadeBands; band++)
+                {
+                    float t = 1f - band / (float)SpinArt.ShadeBands;   // 1 at the rim … small near the centre
+                    p.fillColor = SpinArt.SegmentShade(colour, t);
+                    p.BeginPath();
+                    p.MoveTo(c);
+                    p.Arc(c, inner * t + (band == 0 ? 1f : 0f), new Angle(a0, AngleUnit.Degree), new Angle(a1, AngleUnit.Degree));
+                    p.ClosePath();
+                    p.Fill();
+                }
             }
 
             // Thin gold dividers from the hub to the rim (open strokes: never a ClosePath onto their own start).
@@ -315,14 +322,22 @@ namespace SatsangSpark.UI
 
     /// <summary>
     /// One upright Sparks number on the wheel: the digits in Baloo Bhai 2 ExtraBold (cream-gold), a dark outline made of
-    /// four offset copies plus a soft drop shadow (no reliance on text-outline support), and a small gold ornament under it.
+    /// a soft drop shadow, then eight offset copies all round (a thick outline like the client mockup, 3 Dec 2026; no
+    /// reliance on text-outline support), and a small gold ornament under it, all scaled with the font.
     /// </summary>
     public sealed class SpinNumber : VisualElement
     {
         readonly List<Label> copies = new List<Label>();
         readonly Label main;
         readonly SpinOrnament ornament;
-        static readonly Vector2[] Offsets = { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1), new Vector2(0, 2.2f) };
+        /// <summary>Copy 0 is the drop shadow (down, softer); copies 1–8 the outline around the digits (unit circle).</summary>
+        public static readonly Vector2[] Offsets =
+        {
+            new Vector2(0.35f, 2.4f),
+            new Vector2(1, 0), new Vector2(-1, 0), new Vector2(0, 1), new Vector2(0, -1),
+            new Vector2(0.71f, 0.71f), new Vector2(-0.71f, 0.71f), new Vector2(0.71f, -0.71f), new Vector2(-0.71f, -0.71f),
+        };
+        public const float ShadowOpacity = 0.6f;
 
         public string Text { get; }
 
@@ -358,7 +373,7 @@ namespace SatsangSpark.UI
         /// <summary>Centres the number (digits + ornament) on <paramref name="at"/> at font size <paramref name="font"/>.</summary>
         public void Place(Vector2 at, float font)
         {
-            float w = SpinLayout.NumberWidth(font, Text.Length);
+            float w = SpinLayout.NumberBoxWidth(font, Text.Length);
             float digitsH = font * SpinLayout.DigitsLineHeight;
             float ornH = SpinLayout.OrnamentHeight(font);
             float h = digitsH + ornH;
@@ -366,7 +381,7 @@ namespace SatsangSpark.UI
             style.top = at.y - h / 2f;
             style.width = w;
             style.height = h;
-            float d = Mathf.Max(1.2f, font * 0.055f);
+            float d = SpinLayout.OutlineWidth(font);
             main.style.fontSize = font;
             main.style.height = digitsH;
             for (int i = 0; i < copies.Count; i++)
@@ -375,7 +390,7 @@ namespace SatsangSpark.UI
                 c.style.fontSize = font;
                 c.style.height = digitsH;
                 c.style.translate = new Translate(Offsets[i].x * d, Offsets[i].y * d);
-                c.style.opacity = i == copies.Count - 1 ? 0.55f : 1f;   // the drop shadow is softer than the outline
+                c.style.opacity = i == 0 ? ShadowOpacity : 1f;   // the drop shadow is softer than the outline
             }
             ornament.style.width = font * 0.95f;
             ornament.style.height = ornH;
@@ -598,6 +613,25 @@ namespace SatsangSpark.UI
 
         static Texture2D gloss, glow, button;
 
+        /// <summary>Rings per segment for its radial gradient (enough that the steps never show at phone sizes).</summary>
+        public const int ShadeBands = 24;
+        /// <summary>How much lighter the segment is at the centre and how much deeper at the rim.</summary>
+        public const float ShadeLight = 0.42f, ShadeDeep = 0.45f;
+
+        /// <summary>
+        /// A segment's colour at <paramref name="t"/> (0 = centre, 1 = rim): bright and luminous near the hub, the pure
+        /// colour around the middle, deep towards the rim — a strong, smooth radial gradient like the client mockup.
+        /// </summary>
+        public static Color SegmentShade(Color colour, float t)
+        {
+            t = Mathf.Clamp01(t);
+            var light = Color.Lerp(colour, Color.white, ShadeLight);
+            var deep = Color.Lerp(colour, Color.black, ShadeDeep);
+            var c = t < 0.45f ? Color.Lerp(light, colour, Edge(0f, 0.45f, t)) : Color.Lerp(colour, deep, Edge(0.45f, 1f, t));
+            c.a = 1f;
+            return c;
+        }
+
         /// <summary>
         /// The fixed shading over the coloured part (light from above): a soft light centre, a gloss on the upper half
         /// and a gentle darkening towards the rim; transparent outside the circle.
@@ -610,10 +644,10 @@ namespace SatsangSpark.UI
             float d = Mathf.Sqrt(x * x + y * y);
             if (d > 1f) return Color.clear;
             float edge = Mathf.Clamp01((1f - d) * 128f);   // about one pixel of anti-aliasing
-            float centre = 0.16f * (1f - Edge(0f, 0.55f, d));
-            float sheen = 0.13f * Edge(0.15f, -0.75f, y);   // y = −1 at the top
+            float centre = 0.08f * (1f - Edge(0f, 0.5f, d));
+            float sheen = 0.20f * Edge(0.1f, -0.8f, y);   // y = −1 at the top: the gloss of the mockup
             float white = centre + sheen;
-            float dark = 0.30f * Edge(0.5f, 1f, d);
+            float dark = 0.22f * Edge(0.6f, 1f, d);
             float a = Mathf.Clamp01(white + dark);
             if (a <= 0f) return Color.clear;
             float k = white / (white + dark);
@@ -671,25 +705,36 @@ namespace SatsangSpark.UI
     }
 
     /// <summary>
-    /// Sizes of the Daily Spin (pure, tested): the wheel takes <see cref="WheelShare"/> of the screen width where the
-    /// header, wheel, countdown and Spin button still end above the Mandir; otherwise it shrinks only as far as needed.
+    /// Sizes of the Daily Spin (pure, tested). The wheel takes <see cref="WheelShare"/> of the screen width (target on
+    /// 18:9 and 20:9 phones, 3 Dec 2026). To make room the Mandir picture may sit lower on this screen (its bottom hidden
+    /// under the screen edge, at most <see cref="MaxDropShare"/> of the picture); the Spin button may reach into the
+    /// Mandir's sky but always ends <see cref="FlagGap"/> above the flag's tip. Only then does the wheel shrink (16:9).
     /// </summary>
     public static class SpinLayout
     {
         public const float WheelShare = 0.88f;
         public const float WheelMin = 200f, WheelMax = 520f;
-        /// <summary>Free space between the Spin button and the top of the Mandir (its flag).</summary>
-        public const float MandirGap = 8f;
-        /// <summary>Below this screen height (dp; 16:9 phones) the compact look (.spin--compact) and a smaller Mandir.</summary>
-        public const float CompactBelow = 800f;
-        public const float CompactMandirShare = 0.24f;
+        /// <summary>Free space between the Spin button (or the winners line) and the tip of the Mandir's flag.</summary>
+        public const float FlagGap = 8f;
+        /// <summary>The Mandir picture may sit at most this share of its own height lower (its bottom off screen).</summary>
+        public const float MaxDropShare = 0.10f;
+        /// <summary>Below this screen height (dp; 16:9 and 18:9 phones) the compact header (.spin--compact: no subtitle).</summary>
+        public const float CompactBelow = 900f;
         public const string CompactClass = "spin--compact";
+        /// <summary>The least gap between the header and the stage (the glow above the wheel never reaches the header).</summary>
+        public const float StageGap = 8f;
 
         public const float RimShare = 0.085f;            // rim width / wheel radius
         public const float HubShare = 0.24f;             // hub diameter / wheel size
         public const float GlowScale = 1.16f;            // the glow element / wheel size
-        public const float NumberRadiusShare = 0.64f;    // numbers sit at this share of the coloured radius
-        public const float DigitsLineHeight = 1.25f, DigitWidth = 0.6f;
+        public const float NumberRadiusShare = 0.62f;    // numbers are centred at this share of the coloured radius
+        /// <summary>Numbers (3 Dec 2026, "like the mockup"): the digits' ink (~0.72 em tall) + the ornament fill about
+        /// 45 % of the segment's radius.</summary>
+        public const float NumberFill = 0.45f, DigitInkHeight = 0.72f;
+        /// <summary>Digit width (Baloo Bhai 2 ExtraBold, em) and the box's line height (em).</summary>
+        public const float DigitWidth = 0.56f, DigitsLineHeight = 1.15f, OrnamentShare = 0.3f;
+        /// <summary>An upright number may be this much wider than the chord at its centre (the segment widens outwards).</summary>
+        public const float ChordOverflow = 1.25f;
 
         /// <summary>The wheel a screen <paramref name="screenWidth"/> wide asks for, never wider than its column.</summary>
         public static float DesiredWheel(float screenWidth, float columnWidth) =>
@@ -697,21 +742,33 @@ namespace SatsangSpark.UI
 
         /// <summary>
         /// The wheel size that puts the content's bottom (<paramref name="contentBottom"/>, measured at
-        /// <paramref name="currentWheel"/>) <see cref="MandirGap"/> above <paramref name="mandirTop"/>: it grows into free
+        /// <paramref name="currentWheel"/>) <see cref="FlagGap"/> above <paramref name="flagTop"/>: it grows into free
         /// space up to <paramref name="desired"/> and shrinks only as needed, never below <see cref="WheelMin"/>.
         /// </summary>
-        public static float FitWheel(float currentWheel, float contentBottom, float mandirTop, float desired)
+        public static float FitWheel(float currentWheel, float contentBottom, float flagTop, float desired)
         {
-            // The whole stage (wheel + the pointer's overhang) moves the content below it: fit the stage, then find the wheel.
-            float stage = StageHeight(currentWheel) - (contentBottom - (mandirTop - MandirGap));
+            // The whole stage (gap + pointer overhang + wheel) moves the content below it: fit the stage, then find the wheel.
+            float stage = StageHeight(currentWheel) - (contentBottom - (flagTop - FlagGap));
             return Mathf.Clamp(WheelForStage(stage), WheelMin, Mathf.Max(WheelMin, desired));
+        }
+
+        /// <summary>
+        /// The wheel and how far the Mandir picture sits lower (dp): first the picture moves down (up to
+        /// <see cref="MaxDropShare"/> of <paramref name="imageHeight"/>) so the wheel can have <paramref name="desired"/>;
+        /// only what is still missing shrinks the wheel. <paramref name="flagTop"/> = the flag's tip with no drop.
+        /// </summary>
+        public static (float wheel, float drop) Plan(float currentWheel, float contentBottom, float flagTop, float imageHeight, float desired)
+        {
+            float bottomAtDesired = contentBottom - StageHeight(currentWheel) + StageHeight(desired);
+            float drop = Mathf.Clamp(bottomAtDesired - (flagTop - FlagGap), 0f, MaxDropShare * Mathf.Max(0f, imageHeight));
+            return (FitWheel(currentWheel, contentBottom, flagTop + drop, desired), drop);
         }
 
         /// <summary>The wheel whose stage is <paramref name="stage"/> tall (the inverse of <see cref="StageHeight"/>).</summary>
         public static float WheelForStage(float stage)
         {
             float lo = 0f, hi = Mathf.Max(stage, 1f);
-            for (int i = 0; i < 30; i++)
+            for (int i = 0; i < 40; i++)
             {
                 float mid = (lo + hi) / 2f;
                 if (StageHeight(mid) > stage) hi = mid; else lo = mid;
@@ -721,9 +778,6 @@ namespace SatsangSpark.UI
 
         public static bool IsCompact(float screenHeight) => screenHeight < CompactBelow;
 
-        public static float MandirShareFor(float screenHeight) =>
-            IsCompact(screenHeight) ? CompactMandirShare : SetupBackground.MandirMaxHeightShare;
-
         public static float RimWidth(float wheel) => wheel / 2f * RimShare;
         public static float SegmentRadius(float wheel) => wheel / 2f - 2f - RimWidth(wheel);
         public static float HubSize(float wheel) => wheel * HubShare;
@@ -731,27 +785,45 @@ namespace SatsangSpark.UI
         public static float PointerHeight(float wheel) => PointerWidth(wheel) * 1.3f;
         /// <summary>The wheel's top in the stage: the pointer's head sits over the rim.</summary>
         public static float WheelTop(float wheel) => PointerHeight(wheel) * 0.42f;
-        public static float StageHeight(float wheel) => wheel + WheelTop(wheel);
+        /// <summary>How far the glow reaches above the stage box (it must stay clear of the header).</summary>
+        public static float GlowOverhang(float wheel) => Mathf.Max(0f, (wheel * GlowScale - wheel) / 2f - WheelTop(wheel));
+        /// <summary>The gap above the stage box: at least <see cref="StageGap"/>, more if the glow would reach the header.</summary>
+        public static float StageMargin(float wheel) => Mathf.Max(StageGap, GlowOverhang(wheel) + 2f);
+        /// <summary>The stage box (pointer overhang + wheel).</summary>
+        public static float StageBox(float wheel) => WheelTop(wheel) + wheel;
+        /// <summary>All the height the stage takes in the column: its top gap + its box.</summary>
+        public static float StageHeight(float wheel) => StageMargin(wheel) + StageBox(wheel);
 
         /// <summary>Gem lights on the rim: a whole number per segment, at least 16.</summary>
         public static int LightCount(int segments) =>
             segments <= 0 ? 16 : segments * Mathf.CeilToInt(16f / segments);
 
         /// <summary>
-        /// The numbers' font size: as big as the segment allows — limited by the chord at the numbers' radius (the text's
-        /// width, <paramref name="digits"/> characters) and by the radius itself — between 14 and 64.
+        /// The numbers' font size (3 Dec 2026: about 2× the first design): digits + ornament fill about
+        /// <see cref="NumberFill"/> of the segment's radius, limited by the segment's width at the number (<see cref="ChordOverflow"/> × chord,
+        /// <paramref name="digits"/> characters) and by the room between the hub and the rim; 16 … 110.
         /// </summary>
         public static float NumberSize(float segmentRadius, int count, int digits)
         {
-            if (segmentRadius <= 0 || count <= 0) return 14f;
+            if (segmentRadius <= 0 || count <= 0) return 16f;
             float at = segmentRadius * NumberRadiusShare;
             float chord = 2f * at * Mathf.Sin(Mathf.PI / Mathf.Max(2, count));
-            float byWidth = chord * 0.78f / (DigitWidth * Mathf.Max(1, digits) + 0.3f);
-            float byRadius = segmentRadius * 0.22f;
-            return Mathf.Clamp(Mathf.Min(byWidth, byRadius), 14f, 64f);
+            float byWidth = chord * ChordOverflow / InkEm(digits);
+            float byFill = segmentRadius * NumberFill / (DigitInkHeight + OrnamentShare);
+            // The block (digits + ornament) centred at 'at' stays between the hub and the rim.
+            float hub = segmentRadius * 0.30f, rim = segmentRadius * 0.96f;
+            float byBlock = 2f * Mathf.Min(at - hub, rim - at) / (DigitsLineHeight + OrnamentShare);
+            return Mathf.Clamp(Mathf.Min(byWidth, Mathf.Min(byFill, byBlock)), 16f, 110f);
         }
 
-        public static float NumberWidth(float font, int digits) => font * (DigitWidth * Mathf.Max(1, digits) + 0.6f);
-        public static float OrnamentHeight(float font) => Mathf.Max(8f, font * 0.3f);
+        static float InkEm(int digits) => DigitWidth * Mathf.Max(1, digits) + 0.2f;
+
+        /// <summary>The digits' ink width (with the outline) at <paramref name="font"/>.</summary>
+        public static float NumberWidth(float font, int digits) => font * InkEm(digits);
+        /// <summary>The number's box: a little wider than the ink so the thick outline is never clipped.</summary>
+        public static float NumberBoxWidth(float font, int digits) => NumberWidth(font, digits) + font * 0.3f;
+        public static float OrnamentHeight(float font) => Mathf.Max(8f, font * OrnamentShare);
+        /// <summary>The outline's thickness: thick, like the mockup.</summary>
+        public static float OutlineWidth(float font) => Mathf.Max(1.5f, font * 0.06f);
     }
 }

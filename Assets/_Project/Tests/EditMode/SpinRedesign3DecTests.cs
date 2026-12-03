@@ -34,82 +34,164 @@ namespace SatsangSpark.Tests
             return m.Groups[2].Value;
         }
 
-        // ---- 1. Size: ~88 % of the width, everything above the Mandir ----
+        // ---- 1. Size: 88 % of the width on 18:9 / 20:9 (3 Dec 2026), never over the flag, never over the header ----
 
-        // Heights (dp) of everything but the stage, estimated from DailySpin.uss / Theme.uss: safe area + header (back
-        // row 56, title 36 × 1.3, subtitle up to 2 lines, padding) + stage margin above; pill + button row + margins below.
+        // Heights (dp) of everything but the stage, estimated from DailySpin.uss / Theme.uss: safe area 24 + header (back
+        // row 56, title 34 / 30 × 1.3, padding 8 + 8, border 2 + 2, subtitle 4 + 2 lines only from 900 dp); below: the
+        // countdown pill (8 + 36), the winners line (8 + 32, when shown) and the button row (8 + 56).
         const float SafeTop = 24f;
-        const float HeaderTall = 56f + 47f + 50f + 32f + 4f, HeaderCompact = 56f + 47f + 16f;
-        const float BelowTall = 16f + 36f + 16f + 56f, BelowCompact = 8f + 36f + 8f + 56f;
+        const float HeaderTall = 56f + 44f + 16f + 4f + 52f, HeaderCompact = 56f + 39f + 16f + 4f;
+        const float Below = 8f + 36f + 8f + 56f, WinnersLine = 8f + 32f;
 
-        static (float wheel, float bottom, float mandirTop) Simulate(float width, float height)
+        struct Fit { public float wheel, bottom, flagTop, drop, imageHeight; }
+
+        static Fit Simulate(float width, float height, bool winners = false)
         {
-            bool compact = SpinLayout.IsCompact(height);
-            float above = SafeTop + (compact ? HeaderCompact + 8f : HeaderTall + 16f);
-            float below = compact ? BelowCompact : BelowTall;
+            float above = SafeTop + (SpinLayout.IsCompact(height) ? HeaderCompact : HeaderTall);
+            float below = Below + (winners ? WinnersLine : 0f);
             float column = Mathf.Min(width, 480f) - 32f;
-            var mandir = SetupBackground.MandirRect(width, height, SetupBackground.DefaultAspect, SpinLayout.MandirShareFor(height));
+            float share = SetupBackground.MandirMaxHeightShare;
+            var image = SetupBackground.ImageRect(width, height, SetupBackground.DefaultAspect, share);
+            float flagTop = SetupBackground.FlagTop(width, height, SetupBackground.DefaultAspect, share);
             float desired = SpinLayout.DesiredWheel(width, column);
-            float wheel = SpinLayout.WheelMin;   // as on the first layout (ApplyWheel(WheelMin) in OnCreate)
+            float wheel = SpinLayout.WheelMin, drop = 0f;   // as on the first layout (ApplyWheel(WheelMin) in OnCreate)
             for (int pass = 0; pass < 4; pass++)
             {
                 float bottom = above + SpinLayout.StageHeight(wheel) + below;
-                float next = SpinLayout.FitWheel(wheel, bottom, mandir.y, desired);
+                var (next, d) = SpinLayout.Plan(wheel, bottom, flagTop, image.height, desired);
+                drop = d;
                 if (Mathf.Abs(next - wheel) <= 1f) break;
                 wheel = next;
             }
-            return (wheel, above + SpinLayout.StageHeight(wheel) + below, mandir.y);
+            return new Fit
+            {
+                wheel = wheel, bottom = above + SpinLayout.StageHeight(wheel) + below, drop = drop, imageHeight = image.height,
+                flagTop = SetupBackground.FlagTop(width, height, SetupBackground.DefaultAspect, share, drop),
+            };
+        }
+
+        [TestCase(412f, 824f, false)]    // 18:9
+        [TestCase(360f, 720f, false)]    // 18:9
+        [TestCase(393f, 873f, false)]    // 20:9
+        [TestCase(412f, 915f, false)]    // 20:9
+        [TestCase(412f, 824f, true)]     // 18:9 with the winners line
+        [TestCase(412f, 915f, true)]     // 20:9 with the winners line
+        public void Wheel_88Percent_On18And20To9(float width, float height, bool winners)
+        {
+            var fit = Simulate(width, height, winners);
+            Assert.GreaterOrEqual(fit.wheel, width * 0.87f, $"{width}×{height}: the target 88 % (estimated layout)");
+            Assert.LessOrEqual(fit.bottom, fit.flagTop - SpinLayout.FlagGap + 1f, "never over the flag / spire");
+            Assert.LessOrEqual(fit.drop, SpinLayout.MaxDropShare * fit.imageHeight + 0.01f, "the Mandir only partly hidden");
         }
 
         [TestCase(360f, 640f)]    // 16:9
         [TestCase(412f, 732f)]    // 16:9
-        [TestCase(393f, 873f)]    // 20:9
-        [TestCase(412f, 915f)]    // 20:9
         [TestCase(412f, 961f)]    // 21:9
         [TestCase(360f, 840f)]    // 21:9
-        public void Wheel_Big_AndTheButtonEndsAboveTheMandir(float width, float height)
+        public void OtherRatios_FitAboveTheFlag_WheelSmallerOn16To9(float width, float height)
         {
-            var (wheel, bottom, mandirTop) = Simulate(width, height);
-            Assert.LessOrEqual(bottom, mandirTop - SpinLayout.MandirGap + 1f, $"{width}×{height}: the Spin button ends above the Mandir");
-            Assert.GreaterOrEqual(wheel, SpinLayout.WheelMin);
-            Assert.LessOrEqual(wheel, width * SpinLayout.WheelShare + 0.5f, "never more than 88 % of the width");
-            // Estimates (sim): 360×640 ≈ 56 %, 412×732 ≈ 66 %, 412×915 ≈ 76 %, 412×961 ≈ 87 %. The Mandir wins on short phones.
-            Assert.Greater(wheel, width * (SpinLayout.IsCompact(height) ? 0.55f : 0.65f), $"{width}×{height}: as big as the room allows");
+            foreach (var winners in new[] { false, true })
+            {
+                var fit = Simulate(width, height, winners);
+                Assert.LessOrEqual(fit.bottom, fit.flagTop - SpinLayout.FlagGap + 1f, $"{width}×{height}: never over the flag");
+                Assert.GreaterOrEqual(fit.wheel, SpinLayout.WheelMin);
+                Assert.LessOrEqual(fit.wheel, width * SpinLayout.WheelShare + 0.5f, "never more than 88 % of the width");
+                // Estimates: 360×640 ≈ 67 % (56 % with the winners line), 412×732 ≈ 76 % (66 %); 21:9 has room for 88 %.
+                Assert.Greater(fit.wheel, width * (height / width < 1.9f ? 0.55f : 0.85f), $"{width}×{height}");
+            }
         }
 
         [Test]
-        public void Wheel_88PercentOfTheWidth_WhereThereIsRoom()
+        public void Wheel_DesiredSize_CappedByColumnAndTablets()
         {
-            var (wheel, _, _) = Simulate(412f, 961f);   // 21:9
-            Assert.Greater(wheel, 412f * 0.86f);
             Assert.AreEqual(SpinLayout.WheelMax, SpinLayout.DesiredWheel(2000f, 2000f), "tablets: capped");
             Assert.AreEqual(300f, SpinLayout.DesiredWheel(412f, 300f), "never wider than the column");
             Assert.AreEqual(412f * 0.88f, SpinLayout.DesiredWheel(412f, 448f), 0.01f);
         }
 
         [Test]
+        public void Plan_MandirMovesDownFirst_ThenTheWheelShrinks()
+        {
+            const float flagTop = 700f, imageHeight = 700f, desired = 380f, below = 140f;   // drop cap = 70
+            float limit = flagTop - SpinLayout.FlagGap;
+            float BottomAt(float above, float wheel) => above + SpinLayout.StageHeight(wheel) + below;
+
+            // Room for the desired wheel: no drop.
+            var (w0, d0) = SpinLayout.Plan(200f, BottomAt(100f, 200f), flagTop, imageHeight, desired);
+            Assert.AreEqual(desired, w0, 0.05f);
+            Assert.AreEqual(0f, d0);
+
+            // A little short (< 70): only the picture moves down; the wheel keeps the desired size.
+            float above1 = limit - SpinLayout.StageHeight(desired) - below + 40f;   // 40 dp short
+            var (w1, d1) = SpinLayout.Plan(200f, BottomAt(above1, 200f), flagTop, imageHeight, desired);
+            Assert.AreEqual(40f, d1, 0.05f);
+            Assert.AreEqual(desired, w1, 0.05f);
+
+            // Very short (> 70): the picture moves the most it may, then the wheel shrinks to the flag.
+            float above2 = above1 + 60f;   // 100 dp short
+            var (w2, d2) = SpinLayout.Plan(200f, BottomAt(above2, 200f), flagTop, imageHeight, desired);
+            Assert.AreEqual(SpinLayout.MaxDropShare * imageHeight, d2, 0.05f);
+            Assert.Less(w2, desired);
+            Assert.AreEqual(limit + d2, BottomAt(above2, w2), 0.1f, "the content ends right above the flag");
+
+            // The same answer from any starting size (exact, no creeping).
+            var (w3, d3) = SpinLayout.Plan(320f, BottomAt(above2, 320f), flagTop, imageHeight, desired);
+            Assert.AreEqual(w2, w3, 0.05f);
+            Assert.AreEqual(d2, d3, 0.05f);
+        }
+
+        [Test]
         public void FitWheel_IsExact_FromAnyStartingSize()
         {
-            const float fixedHeight = 300f, mandirTop = 700f, desired = 400f;
-            float a = SpinLayout.FitWheel(200f, fixedHeight + SpinLayout.StageHeight(200f), mandirTop, desired);
-            float b = SpinLayout.FitWheel(380f, fixedHeight + SpinLayout.StageHeight(380f), mandirTop, desired);
+            const float fixedHeight = 300f, flagTop = 700f, desired = 400f;
+            float a = SpinLayout.FitWheel(200f, fixedHeight + SpinLayout.StageHeight(200f), flagTop, desired);
+            float b = SpinLayout.FitWheel(380f, fixedHeight + SpinLayout.StageHeight(380f), flagTop, desired);
             Assert.AreEqual(a, b, 0.05f, "one pass lands on the size (no creeping)");
-            Assert.AreEqual(mandirTop - SpinLayout.MandirGap, fixedHeight + SpinLayout.StageHeight(a), 0.1f);
+            Assert.AreEqual(flagTop - SpinLayout.FlagGap, fixedHeight + SpinLayout.StageHeight(a), 0.1f);
             Assert.AreEqual(desired, SpinLayout.FitWheel(200f, 400f, 2000f, desired), "free room: grows to the desired size only");
             Assert.AreEqual(SpinLayout.WheelMin, SpinLayout.FitWheel(300f, 2000f, 500f, desired), "never below the minimum");
             foreach (var w in new[] { 200f, 333f, 520f })
                 Assert.AreEqual(w, SpinLayout.WheelForStage(SpinLayout.StageHeight(w)), 0.01f);
         }
 
+        [TestCase(200f)]
+        [TestCase(300f)]
+        [TestCase(362.6f)]
+        [TestCase(520f)]
+        public void Stage_GlowNeverReachesTheHeader(float wheel)
+        {
+            Assert.GreaterOrEqual(SpinLayout.StageMargin(wheel), SpinLayout.GlowOverhang(wheel), "the glow stays below the header");
+            Assert.GreaterOrEqual(SpinLayout.StageMargin(wheel), SpinLayout.StageGap);
+            Assert.AreEqual(SpinLayout.StageMargin(wheel) + SpinLayout.StageBox(wheel), SpinLayout.StageHeight(wheel), 0.001f);
+            Assert.GreaterOrEqual(SpinLayout.WheelTop(wheel), 0f, "the pointer sits inside the stage box, under the header");
+        }
+
         [Test]
-        public void Screen_FitsAboveTheMandir_InCode()
+        public void Background_FlagTipAndDrop()
+        {
+            Assert.AreEqual(1195f / 1672f, SetupBackground.FlagTopV, 0.0001f, "the flag's tip in bg_festive.png");
+            Assert.Greater(SetupBackground.FlagTopV, SetupBackground.MandirTopV, "the flag lies inside the Mandir part");
+            var plain = SetupBackground.ImageRect(412f, 824f, SetupBackground.DefaultAspect);
+            var lower = SetupBackground.ImageRect(412f, 824f, SetupBackground.DefaultAspect, SetupBackground.MandirMaxHeightShare, 50f);
+            Assert.AreEqual(plain.y + 50f, lower.y, 0.01f, "the picture sits lower");
+            Assert.AreEqual(plain.size, lower.size, "same size: never stretched");
+            Assert.AreEqual(plain.y + plain.height * SetupBackground.FlagTopV, SetupBackground.FlagTop(412f, 824f, SetupBackground.DefaultAspect), 0.01f);
+            Assert.AreEqual(0f, SpinLayout.Plan(300f, 100f, 2000f, 700f, 300f).drop, "other screens / free room: the Mandir stays whole");
+        }
+
+        [Test]
+        public void Screen_FitsAboveTheFlag_InCode()
         {
             var screen = Source("Scripts/UI/Screens/DailySpinScreen.cs");
-            StringAssert.Contains("SpinLayout.FitWheel(wheelSize, bottom, mandirTop, desired)", screen);
-            StringAssert.Contains("SetupBackground.MandirRect(", screen);
-            StringAssert.Contains("background.MandirMaxShare = share", screen);
+            StringAssert.Contains("SpinLayout.Plan(wheelSize, bottom, flagTop, image.height, desired)", screen);
+            StringAssert.Contains("background.MandirDrop = drop", screen);
+            StringAssert.Contains("SetupBackground.FlagTop(", screen);
+            StringAssert.Contains("stage.style.marginTop = SpinLayout.StageMargin(size)", screen);
             StringAssert.Contains("SpinLayout.CompactClass", screen);
-            StringAssert.Contains(".spin--compact .spin__subtitle", Source("UI/Resources/Screens/DailySpin.uss"), "short phones: no subtitle");
+            var uss = Source("UI/Resources/Screens/DailySpin.uss");
+            StringAssert.Contains(".spin--compact .spin__subtitle", uss, "short phones: no subtitle");
+            StringAssert.Contains("font-size: var(--font-spin-title-compact)", uss);
+            StringAssert.DoesNotContain("MandirDrop", Source("Scripts/UI/Screens/CongratulationsScreen.cs"), "only this screen lowers the Mandir");
         }
 
         // ---- 2. Colours ----
@@ -188,9 +270,10 @@ namespace SatsangSpark.Tests
             {
                 Assert.AreEqual(SparksText.Number((i + 1) * 5), numbers[i].Text);
                 var labels = numbers[i].Query<Label>().ToList();
-                Assert.AreEqual(6, labels.Count, "4 outline copies + a shadow + the number");
+                Assert.AreEqual(SpinNumber.Offsets.Length + 1, labels.Count, "a shadow + 8 outline copies + the number");
+                Assert.AreEqual(10, labels.Count);
                 Assert.IsTrue(labels.All(l => l.text == numbers[i].Text));
-                Assert.AreEqual(5, labels.Count(l => l.ClassListContains(SpinWheel.OutlineClass)));
+                Assert.AreEqual(9, labels.Count(l => l.ClassListContains(SpinWheel.OutlineClass)));
                 Assert.IsNotNull(numbers[i].Q<SpinOrnament>(), "a small gold ornament under each number");
             }
             wheel.SetSegments(segments.Take(3).ToList());
@@ -199,22 +282,64 @@ namespace SatsangSpark.Tests
 
         [TestCase(2)]
         [TestCase(4)]
+        [TestCase(6)]
         [TestCase(8)]
         [TestCase(12)]
         public void Numbers_BigButInsideTheirSegment(int count)
         {
-            float wheel = 360f;
+            float wheel = 360f;   // ≈ 88 % of a 412 dp phone
             float radius = SpinLayout.SegmentRadius(wheel);
+            float hub = SpinLayout.HubSize(wheel) / 2f;
             for (int digits = 1; digits <= 3; digits++)
             {
                 float font = SpinLayout.NumberSize(radius, count, digits);
-                Assert.That(font, Is.InRange(14f, 64f));
+                Assert.That(font, Is.InRange(16f, 110f));
                 float at = radius * SpinLayout.NumberRadiusShare;
                 float chord = 2f * at * Mathf.Sin(Mathf.PI / count);
-                if (font > 14f) Assert.LessOrEqual(SpinLayout.NumberWidth(font, digits), chord, $"{count} × {digits} digits");
+                if (font > 16f)
+                    Assert.LessOrEqual(SpinLayout.NumberWidth(font, digits), chord * SpinLayout.ChordOverflow + 0.01f, $"{count} × {digits} digits");
+                float block = font * (SpinLayout.DigitsLineHeight + SpinLayout.OrnamentShare);
+                Assert.GreaterOrEqual(at - block / 2f, hub, "clear of the hub");
+                Assert.LessOrEqual(at + block / 2f, radius, "inside the rim");
             }
-            Assert.GreaterOrEqual(SpinLayout.NumberSize(radius, 8, 2), 28f, "8 segments of \"10\": big and bold");
             Assert.GreaterOrEqual(SpinLayout.NumberSize(radius, count, 2), SpinLayout.NumberSize(radius, 12, 2), "fewer segments: never smaller");
+        }
+
+        [Test]
+        public void Numbers_AboutTwiceTheFirstDesign_FillingAbout45PercentOfTheRadius()
+        {
+            float radius = SpinLayout.SegmentRadius(360f);
+            // The first design (3 Dec 2026, 1832bf3): min(chord-based, 0.22 × radius) → 8 segments of "10" ≈ 35.8.
+            const float firstDesign8x2 = 35.8f;
+            Assert.GreaterOrEqual(SpinLayout.NumberSize(radius, 8, 2), 2f * firstDesign8x2 - 2f, "8 segments of \"10\": about twice as big");
+            foreach (var count in new[] { 2, 4, 6, 8 })
+            {
+                float font = SpinLayout.NumberSize(radius, count, 2);
+                float filled = font * (SpinLayout.DigitInkHeight + SpinLayout.OrnamentShare);
+                Assert.AreEqual(SpinLayout.NumberFill * radius, filled, 0.06f * radius, count + " segments: digits + ornament ≈ 45 % of the radius");
+            }
+            Assert.Greater(SpinLayout.OutlineWidth(70f), 3.5f, "a thick outline at that size");
+            Assert.AreEqual(9, SpinNumber.Offsets.Length, "a drop shadow + an outline all round");
+            Assert.Greater(SpinNumber.Offsets[0].y, 2f, "copy 0 = the drop shadow, below the digits");
+            Assert.That(SpinNumber.ShadowOpacity, Is.InRange(0.4f, 0.8f));
+            StringAssert.Contains("ornament.style.width = font * 0.95f", Source("Scripts/UI/Home/SpinWheel.cs"), "the ornament scales with the number");
+        }
+
+        [Test]
+        public void Segments_StrongRadialGradient_BrightCentreDeepEdge()
+        {
+            foreach (var colour in AnimationConfig.SpinPalette)
+            {
+                Color.RGBToHSV(SpinArt.SegmentShade(colour, 0.25f), out _, out _, out float centre);
+                Color.RGBToHSV(SpinArt.SegmentShade(colour, 0.45f), out _, out _, out float middle);
+                Color.RGBToHSV(SpinArt.SegmentShade(colour, 1f), out _, out _, out float edge);
+                Assert.Greater(centre, middle, "brighter near the hub");
+                Assert.Greater(middle, edge + 0.2f, "clearly deeper at the rim");
+                Assert.AreEqual(colour, SpinArt.SegmentShade(colour, 0.45f), "the pure colour in between");
+                Assert.AreEqual(1f, SpinArt.SegmentShade(colour, 0f).a);
+            }
+            Assert.GreaterOrEqual(SpinArt.ShadeBands, 20, "smooth: no visible steps");
+            StringAssert.Contains("p.fillColor = SpinArt.SegmentShade(colour, t);", Source("Scripts/UI/Home/SpinWheel.cs"));
         }
 
         [Test]

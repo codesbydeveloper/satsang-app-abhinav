@@ -55,7 +55,8 @@
     --color-spin-number: #FFF3CC;                          /* Daily Spin numbers (= AnimationConfig.SpinNumber) */
     --color-spin-number-outline: #2A0E3A;                  /* their dark outline / shadow (= AnimationConfig.SpinNumberOutline) */
     --color-spin-disabled-text: rgba(255, 255, 255, 0.92); /* the disabled Spin button stays readable (the countdown explains it) */
-    --font-spin-title: 36px;                               /* "Daily Spark Spin" in Baloo Bhai 2 */
+    --font-spin-title: 34px;                               /* "Daily Spark Spin" in Baloo Bhai 2 */
+    --font-spin-title-compact: 30px;                       /* the same title below 900 dp height (.spin--compact) */
     --font-spin-winners: 15px;                             /* the winners line at full size (= DailySpinScreen.WinnersFont; it shrinks to fit) */
     --radius-brand-card: 24px;
     --brand-max-width: 480px;          /* Welcome / Explore: centred column on tablets and landscape */

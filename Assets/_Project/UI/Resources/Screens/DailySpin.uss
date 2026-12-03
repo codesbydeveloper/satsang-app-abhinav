@@ -12,8 +12,8 @@
 .brand-header.spin__header {
     border-width: 2px;
     border-color: var(--color-festive-gold);
-    padding-top: var(--space-m);
-    padding-bottom: var(--space-m);
+    padding-top: var(--space-s);      /* compact (3 Dec 2026): the room goes to the wheel */
+    padding-bottom: var(--space-s);
 }
 
 .screen--festive .brand-header.spin__header--image,
@@ -36,13 +36,13 @@
     white-space: normal;
 }
 
+/* Below 900 dp height (16:9, 18:9): no subtitle and a slightly smaller title (the wheel gets the room). */
 .spin--compact .spin__subtitle {
     display: none;
 }
 
-.spin--compact .brand-header.spin__header {
-    padding-top: var(--space-s);
-    padding-bottom: var(--space-s);
+.spin--compact .spin__title {
+    font-size: var(--font-spin-title-compact);
 }
 
 .spin__loading {
@@ -51,13 +51,9 @@
 }
 
 /* ---- The stage: width / height / positions of every slot are set in code (SpinLayout) ---- */
+/* Its top gap is set in code (SpinLayout.StageMargin: 8 dp, more only if the glow would reach the header). */
 .spin__stage {
     align-self: center;
-    margin-top: var(--space-m);
-}
-
-.spin--compact .spin__stage {
-    margin-top: var(--space-s);
 }
 
 .spin__glow,
@@ -171,16 +167,12 @@
     align-items: center;
     justify-content: center;
     min-height: 36px;
-    margin-top: var(--space-m);
+    margin-top: var(--space-s);
     padding: var(--space-xs) var(--space-m);
     border-radius: 18px;
     border-width: 1px;
     border-color: var(--color-chip-border-on-navy);
     background-color: var(--color-navy-card);
-}
-
-.spin--compact .spin__status-pill {
-    margin-top: var(--space-s);
 }
 
 .spin__clock-slot {
@@ -251,10 +243,6 @@
     align-self: stretch;   /* full width: it centres the Spin button */
     align-items: center;
     justify-content: center;
-    margin-top: var(--space-m);
-}
-
-.spin--compact .spin__button-row {
     margin-top: var(--space-s);
 }
 

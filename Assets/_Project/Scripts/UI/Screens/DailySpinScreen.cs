@@ -168,7 +168,8 @@ namespace SatsangSpark.UI.Screens
             wheelSize = size;
             float top = SpinLayout.WheelTop(size);
             stage.style.width = size;
-            stage.style.height = SpinLayout.StageHeight(size);
+            stage.style.height = SpinLayout.StageBox(size);
+            stage.style.marginTop = SpinLayout.StageMargin(size);   // the glow above the wheel never reaches the header
             const float x = 0f;
             // The glow is wider than the wheel but absolute: it overhangs without taking room (it is only light).
             float glow = size * SpinLayout.GlowScale;
@@ -204,9 +205,11 @@ namespace SatsangSpark.UI.Screens
         }
 
         /// <summary>
-        /// Grows the wheel to <see cref="SpinLayout.DesiredWheel"/> (~88 % of the width) and shrinks it only as far as
-        /// needed for the Spin button to end <see cref="SpinLayout.MandirGap"/> above the Mandir (layout positions only;
-        /// the next GeometryChanged measures again, it settles within a pixel).
+        /// Grows the wheel to <see cref="SpinLayout.DesiredWheel"/> (88 % of the width). To make room the Mandir picture
+        /// first sits lower (<see cref="SetupBackground.MandirDrop"/>, at most <see cref="SpinLayout.MaxDropShare"/> of
+        /// it, its bottom under the screen edge); the button may reach into the Mandir's sky but ends
+        /// <see cref="SpinLayout.FlagGap"/> above the flag's tip (<see cref="SetupBackground.FlagTopV"/>). Only what is still
+        /// missing shrinks the wheel (16:9). Layout positions only; it settles within a pixel (SpinLayout.Plan is exact).
         /// </summary>
         void FitAboveMandir()
         {
@@ -221,19 +224,21 @@ namespace SatsangSpark.UI.Screens
                 Root.schedule.Execute(FitAboveMandir).ExecuteLater(16);   // measure again once the compact sizes are laid out
                 return;
             }
-            float share = SpinLayout.MandirShareFor(r.height);
+            float share = SetupBackground.MandirMaxHeightShare;   // the full-width picture: it only moves down
             if (background != null) background.MandirMaxShare = share;
 
             var column = stage.parent;
             float columnWidth = column.contentRect.width;
             if (float.IsNaN(columnWidth) || columnWidth <= 0f) return;
             float desired = SpinLayout.DesiredWheel(r.width, columnWidth);
-            var mandir = SetupBackground.MandirRect(r.width, r.height, SetupBackground.ImageAspect, share);
-            float mandirTop = (background != null ? LayoutTopIn(background, Root) : 0f) + mandir.y;
+            var image = SetupBackground.ImageRect(r.width, r.height, SetupBackground.ImageAspect, share);
+            float flagTop = (background != null ? LayoutTopIn(background, Root) : 0f)
+                + SetupBackground.FlagTop(r.width, r.height, SetupBackground.ImageAspect, share);
             var row = Q<VisualElement>("button-row");
             float bottom = LayoutTopIn(row, Root) + row.layout.height;
             if (float.IsNaN(bottom)) return;
-            float target = SpinLayout.FitWheel(wheelSize, bottom, mandirTop, desired);
+            var (target, drop) = SpinLayout.Plan(wheelSize, bottom, flagTop, image.height, desired);
+            if (background != null) background.MandirDrop = drop;
             if (Mathf.Abs(target - wheelSize) <= 1f) return;
             ApplyWheel(target);
         }
