@@ -200,8 +200,9 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("color: var(--color-navy)", Rule(uss, ".congrats__greeting"), "\"Congratulations,\" in navy");
             StringAssert.Contains("color: var(--color-brand-orange)", Rule(uss, ".congrats__name"), "the name in orange");
             Assert.AreEqual(2, Regex.Matches(uss, Regex.Escape(Baloo)).Count, "nowhere else on this page");
+            // Since 3 Dec 2026 (client): also the Daily Spin title and wheel numbers (SpinRedesign3DecTests); nowhere else.
             foreach (var file in Directory.GetFiles(Path.Combine(Project, "UI"), "*.uss", SearchOption.AllDirectories))
-                if (!file.EndsWith("Congratulations.uss"))
+                if (!file.EndsWith("Congratulations.uss") && !file.EndsWith("DailySpin.uss"))
                     StringAssert.DoesNotContain("BalooBhai2", File.ReadAllText(file), file + ": nowhere else in the app");
             StringAssert.DoesNotContain("Baloo", Source("UI/Settings/PanelTextSettings.asset"), "never the app's default or fallback font");
         }

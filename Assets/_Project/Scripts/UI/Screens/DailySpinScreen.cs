@@ -10,22 +10,27 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Daily Spark Spin (Milestone 2, chunk 2.3B; contract 6.7 + 8.3), for the profile playing on this device. The wheel
-    /// shows the server's segments; Spin → POST /profiles/{id}/spin with a new transactionId (the SAME id again after a
-    /// network error, so the server pays once), then the wheel slows down onto the server's segmentIndex and shows "+X
-    /// Sparks added"; the balance refreshes. Not available: a countdown to the server's nextAvailableAt (server clock,
-    /// never the device's for the rule; at zero the server is asked again). Offline: the saved wheel and "Connect to the
-    /// internet". Reduce motion: the wheel does not turn, the result fades in.
+    /// Daily Spark Spin (Milestone 2, chunk 2.3B; contract 6.7 + 8.3; redesign from client feedback, 3 Dec 2026), for the
+    /// profile playing on this device. The wheel shows the server's segments; Spin → POST /profiles/{id}/spin with a new
+    /// transactionId (the SAME id again after a network error, so the server pays once), then the wheel slows down onto
+    /// the server's segmentIndex (rim lights twinkle, then flash, a celebration burst) and shows "+X Sparks added"; the
+    /// balance refreshes. Not available: a countdown pill to the server's nextAvailableAt (server clock, never the
+    /// device's for the rule; at zero the server is asked again). Offline: the saved wheel and "Connect to the internet".
+    /// Reduce motion: the wheel does not turn, no twinkle or burst, the result fades in.
+    /// Layout: the wheel takes <see cref="SpinLayout.WheelShare"/> of the width and shrinks only as far as needed for the
+    /// Spin button to end above the Mandir (<see cref="FitAboveMandir"/>, 16:9 – 21:9). The rim, hub, pointer, button and
+    /// header frame are drawn unless the client's pictures exist (<see cref="SpinArt"/>).
     /// </summary>
     public sealed class DailySpinScreen : AppScreen
     {
         readonly long profileId;
         SpinWheel wheel;
-        VisualElement loading, stage, result, error;
+        VisualElement loading, stage, result, error, glowSlot, wheelSlot, glossSlot, hubSlot, pointerSlot, statusPill, clock;
         Label status, resultSparks;
         Button spinButton;
-        IVisualElementScheduledItem ticker;
-        bool spinning, loadedOnce, asking;
+        IVisualElementScheduledItem ticker, glowPulse;
+        bool spinning, loadedOnce, asking, buttonIsImage;
+        float wheelSize;
 
         public DailySpinScreen(long profileId) { this.profileId = profileId; }
 
@@ -42,13 +47,46 @@ namespace SatsangSpark.UI.Screens
             result = Q<VisualElement>("result");
             error = Q<VisualElement>("error");
             status = Q<Label>("status");
+            statusPill = Q<VisualElement>("status-pill");
             resultSparks = Q<Label>("result-sparks");
+            glowSlot = Q<VisualElement>("glow-slot");
+            wheelSlot = Q<VisualElement>("wheel-slot");
+            glossSlot = Q<VisualElement>("gloss-slot");
+            hubSlot = Q<VisualElement>("hub-slot");
+            pointerSlot = Q<VisualElement>("pointer-slot");
+            foreach (var slot in new[] { glowSlot, glossSlot, hubSlot, pointerSlot }) slot.pickingMode = PickingMode.Ignore;
+
+            glowSlot.style.backgroundImage = new StyleBackground(SpinArt.Glow);
             wheel = new SpinWheel();
-            Q<VisualElement>("wheel-slot").Add(wheel);
-            Q<VisualElement>("pointer-slot").Add(new SpinPointer());
+            wheelSlot.Add(wheel);
+            glossSlot.style.backgroundImage = new StyleBackground(SpinArt.Gloss);
+            hubSlot.Add(new SpinHub());
+            pointerSlot.Add(new SpinPointer());
+            clock = new SpinClock();
+            Q<VisualElement>("clock-slot").Add(clock);
+            Q<VisualElement>("rays-left").Add(new SpinRays(left: true));
+            Q<VisualElement>("rays-right").Add(new SpinRays(left: false));
             Decorations.Apply(stage);   // the Spark logo in the hub
+            ApplyHeaderArt();
+
             spinButton = OnClick("spin-button", DoSpin);
+            var buttonImage = SpinArt.Image(SpinArt.Button);
+            buttonIsImage = buttonImage != null;
+            if (buttonIsImage)
+            {
+                spinButton.AddToClassList("spin__button--image");
+                spinButton.style.backgroundImage = new StyleBackground(buttonImage);
+                SetSlice(spinButton, SpinArt.ButtonSlice);
+            }
+            ApplyButtonLook();
+            result.RegisterCallback<PointerDownEvent>(_ => HideResult());
+
             OnClick("retry-button", Load);
+            ApplyWheel(SpinLayout.WheelMin);
+            Root.RegisterCallback<GeometryChangedEvent>(_ => FitAboveMandir());
+            // The button row moves when the header wraps, the compact look switches or the stage resizes: fit again
+            // (it settles at once: FitWheel is exact and stops within a pixel).
+            Q<VisualElement>("button-row").RegisterCallback<GeometryChangedEvent>(_ => FitAboveMandir());
             if (App.Home != null) App.Home.Changed += OnChanged;
             Loc.LanguageChanged += Render;
         }
@@ -58,6 +96,7 @@ namespace SatsangSpark.UI.Screens
             if (App.Home != null) App.Home.Changed -= OnChanged;
             Loc.LanguageChanged -= Render;
             ticker?.Pause();
+            glowPulse?.Pause();
             wheel?.Stop();
         }
 
@@ -69,10 +108,124 @@ namespace SatsangSpark.UI.Screens
             ticker.Resume();
         }
 
-        protected override void OnHide() => ticker?.Pause();
+        protected override void OnHide()
+        {
+            ticker?.Pause();
+            StopGlowPulse();
+        }
 
         SpinStatus Status => App.Home?.CachedSpin(profileId);
         bool Offline => App.Home != null && App.Home.IsOffline(profileId);
+
+        // ---- Art: the client's header frame (9-slice) instead of the drawn gold border ----
+
+        void ApplyHeaderArt()
+        {
+            var frame = SpinArt.Image(SpinArt.HeaderFrame);
+            if (frame == null) return;
+            var header = Q<VisualElement>("header");
+            header.RemoveFromClassList(BrandArt.NavyFillClass);
+            header.AddToClassList("spin__header--image");
+            header.style.backgroundImage = new StyleBackground(frame);
+            SetSlice(header, SpinArt.HeaderSlice);
+        }
+
+        static void SetSlice(VisualElement e, int px)
+        {
+            e.style.unitySliceLeft = px;
+            e.style.unitySliceRight = px;
+            e.style.unitySliceTop = px;
+            e.style.unitySliceBottom = px;
+        }
+
+        /// <summary>The glossy fill while the button can be tapped; the readable disabled colour (USS) otherwise.</summary>
+        void ApplyButtonLook()
+        {
+            if (buttonIsImage) { spinButton.style.opacity = spinButton.enabledSelf ? 1f : 0.7f; return; }
+            spinButton.style.backgroundImage = spinButton.enabledSelf
+                ? new StyleBackground(SpinArt.ButtonFill)
+                : new StyleBackground(StyleKeyword.None);
+        }
+
+        // ---- Layout: the wheel as big as the width asks, the button above the Mandir ----
+
+        /// <summary>Sizes every slot of the stage for a wheel <paramref name="size"/> dp wide (SpinLayout).</summary>
+        void ApplyWheel(float size)
+        {
+            wheelSize = size;
+            float top = SpinLayout.WheelTop(size);
+            stage.style.width = size;
+            stage.style.height = SpinLayout.StageHeight(size);
+            const float x = 0f;
+            // The glow is wider than the wheel but absolute: it overhangs without taking room (it is only light).
+            float glow = size * SpinLayout.GlowScale;
+            Place(glowSlot, -(glow - size) / 2f, top - (glow - size) / 2f, glow);
+            Place(wheelSlot, x, top, size);
+            float inner = SpinLayout.SegmentRadius(size) * 2f;
+            Place(glossSlot, x + (size - inner) / 2f, top + (size - inner) / 2f, inner);
+            float hub = SpinLayout.HubSize(size);
+            Place(hubSlot, x + (size - hub) / 2f, top + (size - hub) / 2f, hub);
+            var logo = hubSlot.Q(className: "spin-hub__logo");
+            if (logo != null) { logo.style.width = hub * 0.55f; logo.style.height = hub * 0.55f; }
+            float pw = SpinLayout.PointerWidth(size);
+            pointerSlot.style.left = x + (size - pw) / 2f;
+            pointerSlot.style.top = 0f;
+            pointerSlot.style.width = pw;
+            pointerSlot.style.height = SpinLayout.PointerHeight(size);
+            result.style.maxWidth = size * 0.8f;
+        }
+
+        static void Place(VisualElement e, float left, float top, float size)
+        {
+            e.style.left = left;
+            e.style.top = top;
+            e.style.width = size;
+            e.style.height = size;
+        }
+
+        static float LayoutTopIn(VisualElement e, VisualElement ancestor)
+        {
+            float y = 0f;
+            for (var v = e; v != null && v != ancestor; v = v.parent) y += v.layout.y;
+            return y;
+        }
+
+        /// <summary>
+        /// Grows the wheel to <see cref="SpinLayout.DesiredWheel"/> (~88 % of the width) and shrinks it only as far as
+        /// needed for the Spin button to end <see cref="SpinLayout.MandirGap"/> above the Mandir (layout positions only;
+        /// the next GeometryChanged measures again, it settles within a pixel).
+        /// </summary>
+        void FitAboveMandir()
+        {
+            if (IsDestroyed || stage.resolvedStyle.display == DisplayStyle.None) return;
+            var background = Root.Q<SetupBackground>();
+            var r = background != null ? background.contentRect : Root.contentRect;
+            if (float.IsNaN(r.height) || r.width <= 0f || r.height <= 0f) return;
+            bool compact = SpinLayout.IsCompact(r.height);
+            if (Root.ClassListContains(SpinLayout.CompactClass) != compact)
+            {
+                Root.EnableInClassList(SpinLayout.CompactClass, compact);
+                Root.schedule.Execute(FitAboveMandir).ExecuteLater(16);   // measure again once the compact sizes are laid out
+                return;
+            }
+            float share = SpinLayout.MandirShareFor(r.height);
+            if (background != null) background.MandirMaxShare = share;
+
+            var column = stage.parent;
+            float columnWidth = column.contentRect.width;
+            if (float.IsNaN(columnWidth) || columnWidth <= 0f) return;
+            float desired = SpinLayout.DesiredWheel(r.width, columnWidth);
+            var mandir = SetupBackground.MandirRect(r.width, r.height, SetupBackground.ImageAspect, share);
+            float mandirTop = (background != null ? LayoutTopIn(background, Root) : 0f) + mandir.y;
+            var row = Q<VisualElement>("button-row");
+            float bottom = LayoutTopIn(row, Root) + row.layout.height;
+            if (float.IsNaN(bottom)) return;
+            float target = SpinLayout.FitWheel(wheelSize, bottom, mandirTop, desired);
+            if (Mathf.Abs(target - wheelSize) <= 1f) return;
+            ApplyWheel(target);
+        }
+
+        // ---- Data ----
 
         void OnChanged(long id)
         {
@@ -103,8 +256,10 @@ namespace SatsangSpark.UI.Screens
             error.style.display = !hasWheel && loadedOnce ? DisplayStyle.Flex : DisplayStyle.None;
             if (hasWheel && !spinning) wheel.SetSegments(Ordered(s.segments));   // the server's wheel (an admin may change it)
 
-            spinButton.style.display = hasWheel ? DisplayStyle.Flex : DisplayStyle.None;
+            Q<VisualElement>("button-row").style.display = hasWheel ? DisplayStyle.Flex : DisplayStyle.None;
+            statusPill.style.display = hasWheel ? DisplayStyle.Flex : DisplayStyle.None;
             spinButton.SetEnabled(SpinRules.CanSpin(s, Offline, spinning));
+            ApplyButtonLook();
             ShowStatus();
         }
 
@@ -114,21 +269,30 @@ namespace SatsangSpark.UI.Screens
         void ShowStatus()
         {
             var s = Status;
-            if (spinning || s == null) { status.text = string.Empty; return; }
-            if (s.available)
+            bool counting = false;
+            if (spinning || s == null) status.text = string.Empty;
+            else if (s.available)
             {
                 if (Offline) SetText(status, "home.connect");
                 else status.text = string.Empty;
-                return;
             }
-            var left = SpinRules.Remaining(s.nextAvailableAt, App.Home.ServerNow);
-            if (left <= TimeSpan.Zero)
+            else
             {
-                status.text = string.Empty;
-                if (!Offline && !asking) Load();   // the server decides that a new spin is available
-                return;
+                var left = SpinRules.Remaining(s.nextAvailableAt, App.Home.ServerNow);
+                if (left <= TimeSpan.Zero)
+                {
+                    status.text = string.Empty;
+                    if (!Offline && !asking) Load();   // the server decides that a new spin is available
+                }
+                else
+                {
+                    SetText(status, "spin.next", SpinRules.Countdown(left));
+                    counting = true;
+                }
             }
-            SetText(status, "spin.next", SpinRules.Countdown(left));
+            // The pill keeps its room while empty (nothing jumps); the clock only beside a countdown.
+            statusPill.style.visibility = string.IsNullOrEmpty(status.text) ? Visibility.Hidden : Visibility.Visible;
+            clock.parent.style.display = counting ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         void Tick()
@@ -138,6 +302,32 @@ namespace SatsangSpark.UI.Screens
             if (s != null && !s.available) ShowStatus();
         }
 
+        void HideResult()
+        {
+            if (result.style.display == DisplayStyle.None) return;
+            Motion.FadeOut(result, AnimationConfig.Fade, () => result.style.display = DisplayStyle.None);
+        }
+
+        /// <summary>The soft glow breathes while the wheel turns (opacity only; none with reduce motion).</summary>
+        void StartGlowPulse()
+        {
+            StopGlowPulse();
+            if (AnimationConfig.ReduceMotion) return;
+            float started = Time.realtimeSinceStartup;
+            glowPulse = glowSlot.schedule.Execute(() =>
+            {
+                float t = Time.realtimeSinceStartup - started;
+                glowSlot.style.opacity = 0.75f + 0.25f * Mathf.Sin(t * 9f);
+            }).Every(AnimationConfig.CongratsTick);
+        }
+
+        void StopGlowPulse()
+        {
+            glowPulse?.Pause();
+            glowPulse = null;
+            if (glowSlot != null) glowSlot.style.opacity = 1f;
+        }
+
         async void DoSpin()
         {
             var s = Status;
@@ -145,7 +335,9 @@ namespace SatsangSpark.UI.Screens
             spinning = true;
             result.style.display = DisplayStyle.None;
             spinButton.SetEnabled(false);
+            ApplyButtonLook();
             status.text = string.Empty;
+            statusPill.style.visibility = Visibility.Hidden;
             var busy = BusyButton.Show(spinButton);
             SpinResult r;
             try { r = await App.Home.Spin(profileId); }   // a retry after a network error sends the same transactionId
@@ -179,13 +371,16 @@ namespace SatsangSpark.UI.Screens
             int index = r?.segmentIndex ?? 0;
             int reward = r?.reward ?? 0;
             App.PlaySound(SoundEffect.Spin);
+            StartGlowPulse();
             wheel.SpinTo(index, () =>
             {
                 spinning = false;
+                StopGlowPulse();
                 if (IsDestroyed) return;
                 SetText(resultSparks, SparksText.AddedKey, SparksText.Number(reward));
                 result.style.display = DisplayStyle.Flex;
                 Motion.FadeIn(result);
+                if (!AnimationConfig.ReduceMotion) Motion.Celebrate(hubSlot);   // the burst from the middle of the wheel
                 Motion.Celebrate(result);
                 App.PlaySound(SoundEffect.Reward);
                 Render();

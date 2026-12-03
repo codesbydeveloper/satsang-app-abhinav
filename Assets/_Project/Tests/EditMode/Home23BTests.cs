@@ -185,11 +185,14 @@ namespace SatsangSpark.Tests
         [TestCase(2)]
         [TestCase(5)]
         [TestCase(8)]
+        [TestCase(9)]
         [TestCase(11)]
         public void WheelColours_NeverTwoNeighboursAlike(int count)
         {
+            // Redesign 3 Dec 2026: the rich palette cycles (SpinRedesign3DecTests covers 2–12 and the palette itself).
+            int size = SatsangSpark.UI.AnimationConfig.SpinPalette.Length;
             for (int i = 0; i < count; i++)
-                Assert.AreNotEqual(SpinRules.ColourIndex(i, count), SpinRules.ColourIndex((i + 1) % count, count), $"{i} / {count}");
+                Assert.AreNotEqual(SpinRules.PaletteIndex(i, count, size), SpinRules.PaletteIndex((i + 1) % count, count, size), $"{i} / {count}");
         }
 
         [Test]
@@ -287,7 +290,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("_ = Context.RefreshSparks();", Source("Scripts/Core/AppBootstrap.cs"));
 
             var root = Load("Screens/DailySpin");
-            foreach (var name in new[] { "stage", "wheel-slot", "pointer-slot", "result", "result-sparks", "status", "spin-button", "error", "retry-button" })
+            foreach (var name in new[] { "stage", "glow-slot", "wheel-slot", "gloss-slot", "hub-slot", "pointer-slot", "result", "result-sparks", "status-pill", "status", "spin-button", "error", "retry-button" })
                 Assert.IsNotNull(root.Q(name), name);
             Assert.AreEqual(DisplayStyle.None, root.Q("result").style.display.value, "no result before a spin");
             Assert.AreEqual("#spin.button", root.Q<Button>("spin-button").text);

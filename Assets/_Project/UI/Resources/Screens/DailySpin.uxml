@@ -1,33 +1,45 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="DailySpin.uss" />
-    <!-- Daily Spark Spin (Milestone 2, chunk 2.3B): the server's wheel (GET /profiles/{id}/spin), Spin → POST with a
-         transactionId, the wheel slows down onto the server's segmentIndex, then "+X Sparks added". Not available: the
-         countdown to nextAvailableAt (server time). Offline: "Connect to the internet". -->
+    <!-- Daily Spark Spin (Milestone 2, chunk 2.3B; redesign 3 Dec 2026): the server's wheel (GET /profiles/{id}/spin),
+         Spin → POST with a transactionId, the wheel slows down onto the server's segmentIndex, then "+X Sparks added".
+         Not available: the countdown to nextAvailableAt (server time) in a pill with a clock. Offline: "Connect to the
+         internet". The wheel takes ~88 % of the width and shrinks only so the Spin button ends above the Mandir
+         (DailySpinScreen.FitAboveMandir). Pieces drawn in code, each replaceable by Art/spin/<name>.png (SpinArt). -->
     <ui:ScrollView name="scroll" class="screen__scroll">
-        <ui:VisualElement class="screen__content screen__content--brand spin__content">
-            <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:Label text="#spin.title" class="title text-center" />
-                <ui:Label text="#spin.subtitle" class="body text-center text-secondary" />
+        <ui:VisualElement name="content" class="screen__content screen__content--brand spin__content">
+            <ui:VisualElement name="header" class="brand-header brand-fill-navy spin__header">
+                <ui:Label text="#spin.title" class="title text-center spin__title" />
+                <ui:Label text="#spin.subtitle" class="body text-center text-secondary spin__subtitle" />
             </ui:VisualElement>
 
             <ui:VisualElement name="loading" class="spark-loader spin__loading" />
-            <!-- The wheel (SpinWheel, drawn in code) under the fixed pointer. -->
+            <!-- Back to front: the soft glow, the turning wheel, the fixed gloss, the hub, the jewel pointer, the win. -->
             <ui:VisualElement name="stage" class="spin__stage no-stagger">
+                <ui:VisualElement name="glow-slot" class="spin__glow" />
                 <ui:VisualElement name="wheel-slot" class="spin__wheel-slot" />
+                <ui:VisualElement name="gloss-slot" class="spin__gloss" />
+                <ui:VisualElement name="hub-slot" class="spin__hub-slot" />
                 <ui:VisualElement name="pointer-slot" class="spin__pointer-slot" />
+                <!-- The win, over the middle of the wheel: "Wonderful!" + "+X Sparks added" (a tap hides it). -->
+                <SatsangSpark.UI.StartsHidden name="result" class="card spin__result">
+                    <ui:Label text="#spin.result_title" class="heading text-center spin__result-title" />
+                    <ui:VisualElement class="chip chip--sparks spin__result-sparks">
+                        <ui:VisualElement class="art art--spark chip__icon" />
+                        <ui:Label name="result-sparks" class="chip__text" />
+                    </ui:VisualElement>
+                </SatsangSpark.UI.StartsHidden>
             </ui:VisualElement>
 
-            <!-- The win: "Wonderful!" + "+X Sparks added". -->
-            <SatsangSpark.UI.StartsHidden name="result" class="card spin__result">
-                <ui:Label text="#spin.result_title" class="heading text-center spin__result-title" />
-                <ui:VisualElement class="chip chip--sparks spin__result-sparks">
-                    <ui:VisualElement class="art art--spark chip__icon" />
-                    <ui:Label name="result-sparks" class="chip__text" />
-                </ui:VisualElement>
-            </SatsangSpark.UI.StartsHidden>
-
-            <ui:Label name="status" class="body text-center spin__status" />
-            <ui:Button name="spin-button" text="#spin.button" class="btn spin__button" />
+            <!-- The countdown pill (clock + "Next spin in 23:59:59"); keeps its room while empty so nothing jumps. -->
+            <ui:VisualElement name="status-pill" class="spin__status-pill">
+                <ui:VisualElement name="clock-slot" class="spin__clock-slot" />
+                <ui:Label name="status" class="body text-center spin__status" />
+            </ui:VisualElement>
+            <ui:VisualElement name="button-row" class="spin__button-row">
+                <ui:VisualElement name="rays-left" class="spin__rays-slot" />
+                <ui:Button name="spin-button" text="#spin.button" class="btn spin__button" />
+                <ui:VisualElement name="rays-right" class="spin__rays-slot" />
+            </ui:VisualElement>
             <SatsangSpark.UI.StartsHidden name="error" class="card spin__error">
                 <ui:Label name="error-text" text="#spin.load_error" class="body text-center spin__error-text" />
                 <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />

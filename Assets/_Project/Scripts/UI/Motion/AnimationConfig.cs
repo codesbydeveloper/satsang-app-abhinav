@@ -112,6 +112,23 @@ namespace SatsangSpark.UI
         public static readonly Color HomeLogoShade = new Color(0.02f, 0.02f, 0.12f, 0.55f);   // the soft dark glow behind the Home logo (centre alpha)
         public static readonly Color HomeGold = CongratsGold;             // status pills, sparkles, greeting lines (= --color-festive-gold)
 
+        // ---- Daily Spark Spin wheel (client feedback, 3 Dec 2026; SpinWheel / SpinArt) ----
+        /// <summary>Segment colours in wheel order, cycled for any count (2–12; <c>SpinRules.PaletteIndex</c>): rich and
+        /// distinct — purple, orange, blue, magenta, teal, royal blue, green, red.</summary>
+        public static readonly Color[] SpinPalette =
+        {
+            Hex("#7B2FBE"), Hex("#F27A1A"), Hex("#1E7FE0"), Hex("#D42A8C"), Hex("#119E9A"), Hex("#2E4BC9"), Hex("#3FA535"), Hex("#D8322E"),
+        };
+        public static readonly Color SpinGoldDark = Hex("#B07415");        // rim base, hub outer ring, outlines of gold shapes
+        public static readonly Color SpinGoldLight = Hex("#FFF0B8");       // rim highlight, lit gem lights
+        public static readonly Color SpinNumber = Hex("#FFF3CC");          // the Sparks numbers (cream-gold)
+        public static readonly Color SpinNumberOutline = Hex("#2A0E3A");   // their dark outline / shadow
+        public static readonly Color SpinRuby = Hex("#D7263D");            // the jewel in the pointer
+        public const float SpinGlowAlpha = 0.55f;                          // the soft outer glow's strongest alpha (at the rim)
+        public const int SpinTwinkle = 130;                                // rim lights swap while the wheel turns (ms)
+        public const int SpinFlash = 220;                                  // after it stops: the lights flash this often …
+        public const int SpinFlashCount = 6;                               // … this many times (reduce motion: none)
+
         /// <summary>Orange selection glow on navy (language cards, Sign Up card).</summary>
         public static readonly Color BrandGlow = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, 0.70f);
 

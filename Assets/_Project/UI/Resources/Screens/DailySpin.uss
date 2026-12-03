@@ -1,24 +1,76 @@
-/* Daily Spark Spin (Milestone 2, chunk 2.3B). The wheel's colours are drawn in code from AnimationConfig; sizes and
-   texts here use Theme.uss variables only. The wheel fits the column (max 320) and stays square. */
+/* Daily Spark Spin (Milestone 2, chunk 2.3B; redesign 3 Dec 2026). The wheel, hub, pointer, gloss, glow, rays and
+   clock are drawn in code (SpinWheel.cs, colours from AnimationConfig); every size of the stage is set in code from
+   SpinLayout (DailySpinScreen.ApplyWheel). Colours and sizes here use Theme.uss variables only. The numbers and the
+   title use Baloo Bhai 2 ExtraBold (client, 3 Dec 2026; like the Congratulations name). */
+
+.spin__content {
+    align-items: stretch;
+}
+
+/* ---- Header: a gold-framed box with a bigger, stylish title (Art/spin/header_frame.png replaces the frame) ---- */
+.screen--festive .brand-header.spin__header,
+.brand-header.spin__header {
+    border-width: 2px;
+    border-color: var(--color-festive-gold);
+    padding-top: var(--space-m);
+    padding-bottom: var(--space-m);
+}
+
+.screen--festive .brand-header.spin__header--image,
+.brand-header.spin__header--image {
+    border-width: 0;
+    background-color: var(--color-transparent);
+    -unity-background-image-tint-color: var(--color-on-navy);
+}
+
+.spin__title {
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    -unity-font-style: normal;
+    font-size: var(--font-spin-title);
+    color: var(--color-festive-gold);
+    white-space: normal;
+}
+
+.spin__subtitle {
+    margin-top: var(--space-xs);
+    white-space: normal;
+}
+
+.spin--compact .spin__subtitle {
+    display: none;
+}
+
+.spin--compact .brand-header.spin__header {
+    padding-top: var(--space-s);
+    padding-bottom: var(--space-s);
+}
 
 .spin__loading {
     align-self: center;
     margin: var(--space-l) 0;
 }
 
+/* ---- The stage: width / height / positions of every slot are set in code (SpinLayout) ---- */
 .spin__stage {
     align-self: center;
-    width: 300px;
-    height: 324px;
     margin-top: var(--space-m);
 }
 
-.spin__wheel-slot {
+.spin--compact .spin__stage {
+    margin-top: var(--space-s);
+}
+
+.spin__glow,
+.spin__wheel-slot,
+.spin__gloss,
+.spin__hub-slot,
+.spin__pointer-slot {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 24px;
-    height: 300px;
+}
+
+.spin__glow,
+.spin__gloss {
+    background-size: 100% 100%;
 }
 
 .spin-wheel {
@@ -26,46 +78,62 @@
     height: 100%;
 }
 
-.spin-wheel__label {
+.spin-wheel__rim-image,
+.spin-wheel__lights {
     position: absolute;
-    font-size: var(--font-body);
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    -unity-text-align: middle-center;
-    color: var(--color-on-navy);
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
 }
 
-.spin-wheel__label--dark {
-    color: var(--color-navy);
+.spin-wheel__rim-image {
+    background-size: 100% 100%;
 }
 
-.spin-wheel__hub {
+/* One upright number: digits (outline copies under the main label) + the small gold ornament. */
+.spin-wheel__number {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 72px;
-    height: 72px;
-    translate: -50% -50%;
-    border-radius: var(--radius-circle);
-    border-width: 3px;
-    border-color: var(--color-festive-gold);
-    background-color: var(--color-navy-deep);
     align-items: center;
     justify-content: center;
 }
 
-.spin-wheel__logo {
-    width: 52px;
-    height: 52px;
+.spin-wheel__digits-stack {
+    align-self: stretch;
 }
 
-/* The fixed pointer at the top, over the wheel's rim. */
-.spin__pointer-slot {
+.spin-wheel__digits {
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    -unity-font-style: normal;
+    -unity-text-align: middle-center;
+    color: var(--color-spin-number);
+    white-space: nowrap;
+    margin: 0;
+    padding: 0;
+}
+
+.spin-wheel__digits--outline {
     position: absolute;
-    top: 8px;
-    left: 50%;
-    width: 32px;
-    height: 34px;
-    translate: -50% 0;
+    left: 0;
+    right: 0;
+    top: 0;
+    color: var(--color-spin-number-outline);
+}
+
+.spin-wheel__ornament {
+    flex-shrink: 0;
+}
+
+.spin-hub {
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+}
+
+.spin-hub--image,
+.spin-pointer--image {
+    background-size: 100% 100%;
 }
 
 .spin-pointer {
@@ -73,14 +141,22 @@
     height: 100%;
 }
 
-.spin__result {
+/* ---- The win over the middle of the wheel ---- */
+.card.spin__result {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    translate: -50% -50%;
+    min-width: 200px;
     align-items: center;
-    margin-top: var(--space-m);
+    border-width: 2px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-navy-deep);
 }
 
 .spin__result-title {
     white-space: normal;
-    color: var(--color-on-navy);
+    color: var(--color-festive-gold);
 }
 
 .chip.spin__result-sparks {
@@ -88,14 +164,95 @@
     margin-top: var(--space-s);
 }
 
-.spin__status {
+/* ---- Countdown pill: a small clock + the time; keeps its room while empty (visibility only) ---- */
+.spin__status-pill {
+    flex-direction: row;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
     margin-top: var(--space-m);
-    white-space: normal;
-    color: var(--color-on-navy);
+    padding: var(--space-xs) var(--space-m);
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    background-color: var(--color-navy-card);
 }
 
-.spin__button {
+.spin--compact .spin__status-pill {
+    margin-top: var(--space-s);
+}
+
+.spin__clock-slot {
+    width: 18px;
+    height: 18px;
+    margin-right: var(--space-s);
+    flex-shrink: 0;
+}
+
+.spin__clock {
+    width: 100%;
+    height: 100%;
+}
+
+.spin__status {
+    white-space: normal;
+    color: var(--color-on-navy);
+    -unity-font-style: bold;
+    margin: 0;
+}
+
+/* ---- The Spin button: glossy orange (SpinArt.ButtonFill or Art/spin/button.png), gold border, spark lines ---- */
+.spin__button-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
     margin-top: var(--space-m);
+}
+
+.spin--compact .spin__button-row {
+    margin-top: var(--space-s);
+}
+
+.spin__rays-slot {
+    width: 30px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.spin__rays {
+    width: 100%;
+    height: 100%;
+}
+
+.unity-button.btn.spin__button,
+.unity-button.btn.spin__button:hover,
+.unity-button.btn.spin__button:focus,
+.unity-button.btn.spin__button:hover:focus {
+    align-self: center;
+    flex-grow: 1;
+    max-width: 320px;
+    margin: 0 var(--space-s);
+    border-width: 2px;
+    border-color: var(--color-festive-gold);
+    background-size: 100% 100%;
+    font-size: var(--font-heading);
+}
+
+.unity-button.btn.spin__button--image,
+.unity-button.btn.spin__button--image:hover,
+.unity-button.btn.spin__button--image:focus,
+.unity-button.btn.spin__button--image:hover:focus {
+    border-width: 0;
+    background-color: var(--color-transparent);
+}
+
+/* Disabled (countdown, offline): opaque faded orange, white text that is still easy to read; no muddy fade. */
+.screen--navy .unity-button.btn.spin__button:disabled,
+.screen--navy .unity-button.btn.spin__button:hover:disabled {
+    opacity: 1;
+    background-color: var(--color-disabled-on-navy);
+    color: var(--color-spin-disabled-text);
 }
 
 .spin__error {

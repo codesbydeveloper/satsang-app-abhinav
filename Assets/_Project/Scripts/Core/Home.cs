@@ -178,14 +178,24 @@ namespace SatsangSpark.Core
             return (int)Math.Floor(Mod(-rotation, 360f) / SegmentAngle(count)) % count;
         }
 
-        /// <summary>Segment colours: alternate 0 / 1; with an odd count the last one is 2 (never two neighbours alike).</summary>
         /// <summary>
         /// A wheel label's own rotation (degrees, 0–360) so it reads horizontally on screen: the opposite of the wheel's.
         /// Label + wheel always add up to a whole turn, so no number is ever upside down.
         /// </summary>
         public static float LabelRotation(float wheelRotation) => Mod(-wheelRotation, 360f);
 
-        public static int ColourIndex(int index, int count) => count % 2 == 1 && index == count - 1 && count > 1 ? 2 : index % 2;
+        /// <summary>
+        /// Segment colour (3 Dec 2026): the palette in order, cycled for any count. Never two neighbours alike, the last
+        /// and the first included: when the cycle would put the first colour last, the last takes the palette's middle one.
+        /// </summary>
+        public static int PaletteIndex(int index, int count, int paletteSize)
+        {
+            if (paletteSize <= 0) return 0;
+            int i = index % paletteSize;
+            if (count > 2 && index == count - 1 && i == 0 && paletteSize > 2)
+                i = paletteSize / 2 == (index - 1) % paletteSize ? paletteSize / 2 + 1 : paletteSize / 2;
+            return i;
+        }
 
         /// <summary>Time left until the server's nextAvailableAt, never negative; unknown → zero.</summary>
         public static TimeSpan Remaining(string nextAvailableAt, DateTime serverNowUtc)
