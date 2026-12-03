@@ -120,7 +120,7 @@ namespace SatsangSpark.Tests
             StringAssert.DoesNotContain("IconHalo", File.ReadAllText(Path.Combine(Application.dataPath, "_Project/Scripts/UI/Art/ShadowLayer.cs")));
 
             var screens = Path.Combine(Application.dataPath, "_Project/UI/Resources/Screens");
-            StringAssert.DoesNotContain("icon-halo-card", File.ReadAllText(Path.Combine(screens, "ExploreHome.uxml")));
+            StringAssert.DoesNotContain("icon-halo-card", File.ReadAllText(Path.Combine(screens, "Home.uxml")), "Explore Home = Home.uxml since 3 Dec 2026");
             StringAssert.DoesNotContain("brand-glow", File.ReadAllText(Path.Combine(screens, "ExploreInfo.uxml")), "no disc behind the compass");
             StringAssert.Contains("brand-glow-card", File.ReadAllText(Path.Combine(screens, "Welcome.uxml")), "the Sign Up card keeps its selection glow");
         }

@@ -28,6 +28,10 @@ namespace SatsangSpark.UI.Screens
     /// saved data, Spin / Claim wait for the internet. A parent in parent mode has no active profile: the top bar and the
     /// spin are hidden. Icons whose picture already shows its (English) label hide our own label
     /// (<see cref="HomeIcons.Icon.TextInImage"/>, one flag per icon).
+    /// Explore mode (<see cref="ExploreHomeScreen"/>, 3 Dec 2026) is this same screen with <see cref="IsExplore"/>: the
+    /// device's Explore profile (avatar, nickname, "Explore mode" chip), the local Explore Sparks, no Streak pill, the
+    /// orange sign-up banner under the greeting, a small lock on what needs an account (Daily Spin, Invite Friends,
+    /// Dressup → the sign-up prompt), Donate behind the parental gate, More = Explore Settings (<see cref="ExploreHomeRules"/>).
     /// </summary>
     public class HomeScreen : AppScreen
     {
@@ -77,7 +81,8 @@ namespace SatsangSpark.UI.Screens
         AgeGroupBadge ageBadge;
         Label username, parentMode, greeting, sparksBalance, sparksOffline, streakPill, celebrationTitle, celebrationSparks;
         Label homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, musicStatus;
-        Button switchButton, sparksChip, claimButton, streakPillButton, featured;
+        Button switchButton, sparksChip, claimButton, streakPillButton, featured, signupBanner;
+        Label exploreChip, signupBannerText;
         VisualElement streakDots;
         readonly List<RingItem> ringItems = new List<RingItem>();
         readonly List<NavItem> navItems = new List<NavItem>();
@@ -87,6 +92,9 @@ namespace SatsangSpark.UI.Screens
         bool claiming;
 
         protected override string UxmlPath => "Screens/Home";
+
+        /// <summary>Explore mode (no account, the profile on this device only): <see cref="ExploreHomeScreen"/>.</summary>
+        protected virtual bool IsExplore => false;
 
         public override bool AutoBackArrow => false;   // a root / end screen: no back arrow (client, 16 Nov 2026)
 
@@ -122,13 +130,22 @@ namespace SatsangSpark.UI.Screens
             var musicButton = OnClick("music-button", OpenMusic);
             musicButton.Add(new HomeGlyph(HomeGlyph.Kind.Music));
             musicButton.tooltip = Loc.Get("music.title");
-            sparksChip = OnClick("sparks-chip", OpenMySparks);
+            sparksChip = OnClick("sparks-chip", () =>
+            {
+                if (IsExplore) AskSignUp();   // Explore Sparks are kept safe only in an account
+                else OpenMySparks();
+            });
             sparksBalance = Q<Label>("sparks-balance");
             sparksOffline = Q<Label>("sparks-offline");
             OnClick("rank-pill", ComingSoon).Insert(0, new HomeGlyph(HomeGlyph.Kind.Trophy));
             streakPillButton = OnClick("streak-pill", OpenStreak);
             streakPillButton.Insert(0, new HomeGlyph(HomeGlyph.Kind.Flame));
             streakPill = Q<Label>("streak-pill-text");
+            exploreChip = Q<Label>("explore-chip");
+            ageBadge.style.display = IsExplore ? DisplayStyle.None : DisplayStyle.Flex;
+            exploreChip.style.display = IsExplore ? DisplayStyle.Flex : DisplayStyle.None;
+            // Explore: the streak needs an account, so the row has two pills (Sparks, Rank), each half of it.
+            streakPillButton.style.display = ExploreHomeRules.ShowsStreakPill(IsExplore) ? DisplayStyle.Flex : DisplayStyle.None;
             // The pills' texts never wrap: the layout pass shrinks them a little instead (HomePills, FitPills).
             topPills = new[] { sparksChip, Q<Button>("rank-pill"), streakPillButton };
 
@@ -145,6 +162,10 @@ namespace SatsangSpark.UI.Screens
             Q<VisualElement>("greeting-sparkle-left").Add(new HomeGlyph(HomeGlyph.Kind.Sparkle));
             Q<VisualElement>("greeting-sparkle-right").Add(new HomeGlyph(HomeGlyph.Kind.Sparkle));
             greeting = Q<Label>("greeting");
+            // Explore: "Create a free account to save your progress — get 100 Sparks" under the greeting → Sign Up (as before).
+            signupBanner = OnClick("signup-banner", OpenSignUp);
+            signupBannerText = Q<Label>("signup-banner-text");
+            signupBanner.style.display = IsExplore ? DisplayStyle.Flex : DisplayStyle.None;
             parentMode = Q<Label>("parent-mode");
             homeOffline = Q<Label>("home-offline");
 
@@ -207,9 +228,9 @@ namespace SatsangSpark.UI.Screens
             celebrationSparks = Q<Label>("student-celebration-sparks");
             OnClick("student-celebration-ok", DismissCelebration);
 
-            PullToRefresh.Attach(scroll, () =>   // pull down: fresh balance, spin, streak and news
+            PullToRefresh.Attach(scroll, () =>   // pull down: fresh balance, spin, streak and news (Explore: the news)
             {
-                _ = App.RefreshSparks();
+                if (!IsExplore) _ = App.RefreshSparks();
                 RefreshHome();
             });
 
@@ -217,6 +238,7 @@ namespace SatsangSpark.UI.Screens
             App.Settings.ModeChanged += Refresh;
             App.ProfilesRefreshed += OnProfilesRefreshed;   // also after the app returns to the foreground
             if (App.Sparks != null) App.Sparks.Changed += OnSparksChanged;
+            if (App.Explore != null) App.Explore.Changed += OnExploreChanged;   // nickname, avatar, Explore Sparks
             if (App.Home != null)
             {
                 App.Home.Changed += OnHomeChanged;
@@ -230,6 +252,7 @@ namespace SatsangSpark.UI.Screens
             App.Settings.ModeChanged -= Refresh;
             App.ProfilesRefreshed -= OnProfilesRefreshed;
             if (App.Sparks != null) App.Sparks.Changed -= OnSparksChanged;
+            if (App.Explore != null) App.Explore.Changed -= OnExploreChanged;
             if (App.Home != null)
             {
                 App.Home.Changed -= OnHomeChanged;
@@ -248,9 +271,12 @@ namespace SatsangSpark.UI.Screens
             App.Audio?.SetHomeShowing(true);   // soft music only when "Music on Home" is switched on (default off)
             SelectTab(TabHome);               // back from Dress Up / More: Home is the tab again
             Refresh();                      // the cached values at once
-            _ = App.RefreshProfiles();      // then the server's (student status, sparksBalance …)
-            _ = App.RefreshSparks();        // and the playing profile's balance (Milestone 2)
-            RefreshHome();
+            if (!IsExplore)
+            {
+                _ = App.RefreshProfiles();  // then the server's (student status, sparksBalance …)
+                _ = App.RefreshSparks();    // and the playing profile's balance (Milestone 2)
+            }
+            RefreshHome();                  // Explore: the news only (no profile on the server)
             ticker ??= Root.schedule.Execute(Tick).Every(1000);
             ticker.Resume();
         }
@@ -302,7 +328,8 @@ namespace SatsangSpark.UI.Screens
             catch (Exception e) { Debug.LogException(e); }
         }
 
-        long PlayingId => App.Settings.ActiveProfile?.id ?? 0;
+        /// <summary>The server profile playing here; 0 in the parent area and in Explore mode (no account).</summary>
+        long PlayingId => IsExplore ? 0 : App.Settings.ActiveProfile?.id ?? 0;
 
         bool Visible => !IsDestroyed && Root?.panel != null;
 
@@ -311,9 +338,14 @@ namespace SatsangSpark.UI.Screens
             if (Visible) Refresh();
         }
 
+        void OnExploreChanged()
+        {
+            if (IsExplore && Visible) Refresh();
+        }
+
         void OnSparksChanged(long profileId)
         {
-            if (!Visible) return;
+            if (!Visible || IsExplore) return;
             if (App.Settings.ActiveProfile?.id == profileId) ShowSparks(App.Settings.ActiveProfile);
         }
 
@@ -324,6 +356,11 @@ namespace SatsangSpark.UI.Screens
 
         void Refresh()
         {
+            if (IsExplore)
+            {
+                RefreshExplore();
+                return;
+            }
             var profile = App.Settings.ActiveProfile;
             bool hasProfile = profile != null;
             var buttons = HomeButtons.For(App.Settings.IsParent, hasProfile);
@@ -377,7 +414,7 @@ namespace SatsangSpark.UI.Screens
             var key = HomeGreeting.KeyFor(DateTime.Now);
             if (!force && key == greetingKey) return;
             greetingKey = key;
-            var name = App.Settings.ActiveProfile?.username;
+            var name = PlayerName;
             greetingRow.style.display = string.IsNullOrEmpty(name) ? DisplayStyle.None : DisplayStyle.Flex;   // lines + sparkles too
             if (!string.IsNullOrEmpty(name)) SetText(greeting, key, name);
             RequestLayout();
@@ -445,6 +482,7 @@ namespace SatsangSpark.UI.Screens
                 button.Add(item.Under);
             }
 
+            if (IsExplore && ExploreHomeRules.NeedsAccount(icon.Name)) AddLock(button, "home-ring__lock");
             BrandArt.Apply(button);
             button.clicked += () =>
             {
@@ -458,6 +496,7 @@ namespace SatsangSpark.UI.Screens
         void OnRingTap(HomeIcons.Icon icon)
         {
             if (icon.ComingSoon) { ComingSoon(); return; }
+            if (IsExplore && ExploreHomeRules.NeedsAccount(icon.Name)) { AskSignUp(); return; }   // Spin, Invite
             switch (icon.Name)
             {
                 case HomeIcons.SpinName: OpenSpin(); break;
@@ -573,10 +612,13 @@ namespace SatsangSpark.UI.Screens
             bool hasGreeting = greetingRow.style.display != DisplayStyle.None && !string.IsNullOrEmpty(greeting.text);
             float aboveWidth = column - 2f * HomeRing.SideMargin;
             GreetingFor(aboveWidth, GreetingFontAbove, hasGreeting, out float greetSize, out float greetHeight);
+            // Explore: the sign-up banner right under the greeting; the scene keeps room for both (one block).
+            bool hasBanner = signupBanner.style.display != DisplayStyle.None;
+            float bannerHeight = BannerHeightFor(aboveWidth, hasBanner);
             var input = new HomeRing.Input
             {
                 Width = w, Height = h, BarClear = barHeight, TopBottom = topBottom,
-                GreetingHeight = greetHeight, StatusHeight = PillHeight,
+                GreetingHeight = HomeLayout.Stack(greetHeight, bannerHeight), StatusHeight = PillHeight,
             };
             float pillScale = HomeRing.StatusScaleFor(column);
             foreach (var item in ringItems)
@@ -587,15 +629,18 @@ namespace SatsangSpark.UI.Screens
                 input.StatusWidth[i] = pill ? TextWidth(item.Pill.text, PillFont) + 2f * PillPadding : 0f;
             }
             var scene = HomeRing.For(input);
-            if (!scene.HeroAbove && hasGreeting)
+            if (!scene.HeroAbove && (hasGreeting || hasBanner))
             {
                 // Inside the ring: the narrower row and the smaller font; plan once more with that height.
-                GreetingFor(scene.GreetingWidth, GreetingFontInside, true, out greetSize, out greetHeight);
-                input.GreetingHeight = greetHeight;
+                GreetingFor(scene.GreetingWidth, GreetingFontInside, hasGreeting, out greetSize, out greetHeight);
+                bannerHeight = BannerHeightFor(scene.GreetingWidth, hasBanner);
+                input.GreetingHeight = HomeLayout.Stack(greetHeight, bannerHeight);
                 scene = HomeRing.For(input);
             }
             if (scene.Image.IsEmpty) return null;
             Add(plan, scene, greetSize);
+            plan.Add(greetHeight);
+            plan.Add(bannerHeight);
             if (!apply) return plan;
 
             hubContent.style.height = scene.ContentHeight;
@@ -627,9 +672,12 @@ namespace SatsangSpark.UI.Screens
             Place(homeLogo, logo);
             // The dark glow reaches a little past the logo (an ellipse, no edge).
             Place(logoShade, new HomeRing.Box(logo.X - logo.Width * 0.12f, logo.Y - logo.Height * 0.18f, logo.Width * 1.24f, logo.Height * 1.36f));
-            Place(greetingRow, scene.Greeting);   // above the ring (tall phones) or inside it, between the side icons
-            greetingRow.style.width = scene.GreetingWidth;
+            // Above the ring (tall phones) or inside it, between the side icons; the banner (Explore) right below it.
+            var g = scene.Greeting;
+            Place(greetingRow, new HomeRing.Box(g.X, g.Y, scene.GreetingWidth, greetHeight));
             greeting.style.fontSize = greetSize;
+            if (hasBanner)
+                Place(signupBanner, new HomeRing.Box(g.X, g.Y + (greetHeight > 0 ? greetHeight + HomeRing.HeroGap : 0f), scene.GreetingWidth, bannerHeight));
 
             appliedPlan = plan;
             VerifyNextFrame();
@@ -720,16 +768,24 @@ namespace SatsangSpark.UI.Screens
             height = HomeLayout.GreetingHeight(oneLine * size / baseSize, available, size);
         }
 
+        /// <summary>The Explore banner's height at <paramref name="width"/> (computed from its text, never read back); 0 when hidden.</summary>
+        float BannerHeightFor(float width, bool shown) =>
+            shown ? HomeLayout.BannerHeight(TextWidth(signupBannerText.text, HomeLayout.BannerFont), width) : 0f;
+
         /// <summary>
         /// The pills' texts on one line: each pill is a third of the row (HomeLayout.PillWidth); the full form shrunk to
         /// ≥ 75 %, else the short form (the number next to its icon) — HomePills.Choose. Texts measured, nothing read back.
         /// </summary>
         void FitPills(float column, bool compact, List<float> plan, bool apply)
         {
-            float room = HomeLayout.PillTextRoom(column, compact);
+            int shown = 0;
+            foreach (var pill in topPills)
+                if (pill.style.display != DisplayStyle.None) shown++;
+            float room = HomeLayout.PillTextRoom(column, compact, shown);   // Explore: two pills, each half of the row
             float textSize = compact ? PillTextCompactFont : PillTextFont;
             foreach (var pill in topPills)
             {
+                if (pill.style.display == DisplayStyle.None) continue;
                 float neededFull = 0f, neededShort = 0f;
                 var labels = pill.Query<Label>().ToList();
                 foreach (var label in labels)
@@ -801,6 +857,7 @@ namespace SatsangSpark.UI.Screens
                 SetText(soon, "home.soon_chip");
                 button.Add(soon);
             }
+            if (IsExplore && ExploreHomeRules.NeedsAccount(icon.Name)) AddLock(button, "home-nav__lock");
             BrandArt.Apply(button);
             button.clicked += () =>
             {
@@ -815,6 +872,8 @@ namespace SatsangSpark.UI.Screens
         void OnTab(HomeIcons.Icon icon)
         {
             if (icon.ComingSoon) { ComingSoon(); return; }   // Learn, Play: the selection stays on Home
+            if (IsExplore && ExploreHomeRules.NeedsAccount(icon.Name)) { AskSignUp(); return; }   // Dressup needs an account
+            if (IsExplore && icon.Name == TabMore) { App.Screens.Push(new ExploreSettingsScreen()); return; }   // More = Explore Settings
             switch (icon.Name)
             {
                 case TabHome:
@@ -1084,6 +1143,56 @@ namespace SatsangSpark.UI.Screens
             item.Button.tooltip = items.Count > 0 ? NewsRules.Text(items[0].title, NewsLanguage) : Loc.Get("home.section_news");
         }
 
+        // ---- Explore mode (3 Dec 2026) ----
+
+        /// <summary>
+        /// Explore: the device's Explore profile (nothing from the server): avatar, nickname, the "Explore mode" chip, the
+        /// local Explore Sparks; every ring icon is shown (Spin and Invite with a lock), no spin status, no student card.
+        /// </summary>
+        void RefreshExplore()
+        {
+            ShowLabels();
+            ShowNews();
+            ShowMusic();
+            var profile = App.Explore?.Current;
+            if (profile == null) return;   // left Explore mode: Settings has already moved on to Welcome
+            profileCard.style.display = DisplayStyle.Flex;
+            parentMode.style.display = DisplayStyle.None;
+            homeOffline.style.display = DisplayStyle.None;
+            sparksOffline.style.display = DisplayStyle.None;
+            ShowRingItems(hasProfile: true, DonateRules.Shows(App.Config?.donateUrl));
+            ShowSpinStatus();   // no server profile: no status pill, no glow
+            username.text = profile.nickname;   // the user's own text, not a translation
+            avatar.Set(profile.avatarId);
+            sparksBalance.text = SparksText.Number(ExploreHomeRules.Sparks(profile));   // earned − spent on this device
+            sparksChip.tooltip = Loc.Get("sparks.chip_label");
+            ShowGreeting(force: true);
+            RequestLayout();
+        }
+
+        /// <summary>Sign Up from Explore (the existing flow: About You, then the Explore data is carried over).</summary>
+        void OpenSignUp() => App.Screens.Push(new AboutYouScreen());
+
+        /// <summary>Explore: something that needs an account was tapped → "Create a free account" (Sign Up / Not now).</summary>
+        async void AskSignUp()
+        {
+            bool signUp = await App.Shell.Confirm(Loc.Get("explore.locked_title"), Loc.Get("explore.locked_message"),
+                Loc.Get("explore.locked_signup"), Loc.Get("explore.locked_later"));
+            if (signUp && !IsDestroyed) OpenSignUp();
+        }
+
+        /// <summary>The small lock on an icon that needs an account in Explore mode (a navy disc with the gold edge).</summary>
+        static void AddLock(VisualElement button, string placeClass)
+        {
+            var badge = new VisualElement { pickingMode = PickingMode.Ignore };
+            badge.AddToClassList("home-lock");
+            badge.AddToClassList(placeClass);
+            var art = new ArtElement("lock", 0) { pickingMode = PickingMode.Ignore };
+            art.AddToClassList("home-lock__art");
+            badge.Add(art);
+            button.Add(badge);
+        }
+
         // ---- Invite, Donate ----
 
         /// <summary>Invite Friends (the account's referral): a child playing shares the parent's code only after the PIN.</summary>
@@ -1106,7 +1215,9 @@ namespace SatsangSpark.UI.Screens
             {
                 if (!AppLinks.Open(url)) App.Shell.Toast(Loc.Get("legal.unavailable"));
             }
-            if (!DonateRules.NeedsPin(App.Settings.IsParent, App.Settings.ActiveProfile)) Open();
+            // Explore: no account and no known age → the parental gate, like the web links in Explore Settings.
+            if (IsExplore) App.Screens.Push(new ParentalGateScreen(Open));
+            else if (!DonateRules.NeedsPin(App.Settings.IsParent, App.Settings.ActiveProfile)) Open();
             else AskPin("pin.title_donate", Open);
         }
 

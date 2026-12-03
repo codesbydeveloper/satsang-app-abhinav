@@ -65,10 +65,10 @@ namespace SatsangSpark.Tests
             var signUp = root.Q<Button>("signup-button");
             Assert.IsNotNull(signUp.Q(className: "art--spark-white"));
             Assert.IsNull(signUp.Q(className: "spark-badge"), "no dark circle on the orange button");
-            var home = Load("Screens/ExploreHome");
+            var home = Load("Screens/Home");   // Explore Home = the game-style Home since 3 Dec 2026
             Assert.IsNotNull(home.Q<Button>("signup-banner").Q(className: "art--spark-white"));
             Assert.IsNull(home.Q<Button>("signup-banner").Q(className: "spark-badge"));
-            Assert.IsNotNull(home.Q<Button>("sparks-tile").Q(className: "art--spark-white"));
+            Assert.IsNull(home.Q("sparks-tile"), "the old Sparks / Leaderboard tiles are gone (the Sparks pill instead)");
         }
 
         // ---- 10) Info screen last ----

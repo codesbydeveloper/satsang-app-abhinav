@@ -102,7 +102,7 @@ namespace SatsangSpark.Tests
         public void Logo_OnLargeSlots_SparkOnSmallIcons()
         {
             // The "You've earned 100 Sparks" screen left the Sign Up flow on 3 Nov 2026 (the +100 is on Congratulations).
-            foreach (var screen in new[] { "Splash", "Welcome", "Language", "Home", "ExploreHome", "ParentHome", "AgeGate" })
+            foreach (var screen in new[] { "Splash", "Welcome", "Language", "Home", "ParentHome", "AgeGate" })   // Explore Home = Home.uxml since 3 Dec 2026
                 StringAssert.Contains("art--logo", Source($"UI/Resources/Screens/{screen}.uxml"), screen + " large mark");
             // Congratulations shows the mascot since 3 Nov 2026 (client mockup), with the Spark in its "+100 Sparks" chip.
             StringAssert.Contains("art--mascot", Source("UI/Resources/Screens/Congratulations.uxml"));
@@ -114,7 +114,7 @@ namespace SatsangSpark.Tests
             var info = Source("UI/Resources/Screens/ExploreInfo.uxml");
             StringAssert.Contains("art--spark-white explore-benefit__glyph", info, "Explore info list icon: the client's white Spark (18 Nov 2026)");
             StringAssert.Contains("explore-info__signup-spark", info, "the Sign Up button's Spark");
-            StringAssert.Contains("art--spark-white explore-banner__icon", Source("UI/Resources/Screens/ExploreHome.uxml"), "the banner icon: white Spark on the orange, no circle");
+            StringAssert.Contains("art--spark-white explore-banner__icon", Source("UI/Resources/Screens/Home.uxml"), "the Explore banner icon: white Spark on the orange, no circle");
             StringAssert.Contains("new ArtElement(\"spark\", 0)", Source("Scripts/UI/Art/AmbientBackground.cs"), "loading");
             StringAssert.Contains("new ArtElement(\"spark\", 0)", Source("Scripts/UI/Forms.cs"), "busy buttons");
             StringAssert.Contains("SmallSuffix", Source("Scripts/UI/Art/ArtLibrary.cs"));

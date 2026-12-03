@@ -20,7 +20,10 @@
                         </ui:VisualElement>
                         <ui:VisualElement class="home-top__who">
                             <ui:Label name="username" class="home-top__name" />
-                            <ui:VisualElement name="badges" class="home__badges home-top__badges" />
+                            <ui:VisualElement name="badges" class="home__badges home-top__badges">
+                                <!-- Explore mode (ExploreHomeScreen): this chip instead of the age group (added in code). -->
+                                <ui:Label name="explore-chip" text="#explore.chip" class="chip chip--explore home-top__explore text-fit--off" style="display: none;" />
+                            </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:Button name="music-button" class="home-tap home-top__music" />
                     </ui:VisualElement>
@@ -62,6 +65,13 @@
                 <ui:VisualElement name="greeting-sparkle-right" class="home-greeting__sparkle" />
                 <ui:VisualElement class="home-greeting__line" />
             </ui:VisualElement>
+            <!-- Explore mode only (ExploreHomeScreen): a slim orange banner right under the greeting → Sign Up. Placed by
+                 HomeScreen (its height from the text: HomeLayout.BannerHeight). The client's white Spark, no circle. -->
+            <ui:Button name="signup-banner" class="explore-banner home-explore-banner brand-fill-orange" style="display: none;">
+                <ui:VisualElement class="art art--spark-white explore-banner__icon" />
+                <ui:Label name="signup-banner-text" text="#explore.banner" class="explore-banner__text text-fit--off" />
+                <ui:VisualElement class="art art--chevron explore-banner__chevron" />
+            </ui:Button>
 
             <!-- The ring: the icons on home_bg's gold ring around Featured Today (HomeRing; never overlapping). -->
             <ui:VisualElement name="ring" class="home-ring">

@@ -449,9 +449,11 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(DisplayStyle.None, news.Q("offline-note").style.display.value);
             Assert.IsNotNull(Load("Screens/NewsDetail").Q<Label>("body"));
 
-            var explore = Load("Screens/ExploreHome");
-            Assert.IsNotNull(explore.Q<Button>("news-card"), "Explore mode shows News");
-            StringAssert.Contains("App.Screens.Push(new NewsScreen())", Source("Scripts/UI/Screens/ExploreHomeScreen.cs"));
+            // Explore Home = the game-style Home since 3 Dec 2026: the News icon on the ring, no lock (public).
+            Assert.IsTrue(HomeIcons.Ring.Any(i => i.Name == HomeIcons.NewsName), "Explore mode shows News");
+            Assert.IsFalse(ExploreHomeRules.NeedsAccount(HomeIcons.NewsName));
+            Assert.IsTrue(typeof(SatsangSpark.UI.Screens.HomeScreen).IsAssignableFrom(typeof(SatsangSpark.UI.Screens.ExploreHomeScreen)));
+            StringAssert.Contains("case HomeIcons.NewsName: App.Screens.Push(new NewsScreen()); break;", Source("Scripts/UI/Screens/HomeScreen.cs"));
         }
 
         // ---- Feedback ----

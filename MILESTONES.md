@@ -302,3 +302,12 @@
 - [ ] Unity Test Runner green; phone test (16:9, 18:9, 19.5:9, 20:9, 21:9, tablet portrait + landscape, en + gu, reduce motion): ring spacing, bar alignment, spin popup once
 - [ ] Gujarati review by the client of the new Home texts (written by us; list in `HomeRedesign2DecTests.GujaratiNeedsClientReview`)
 - [ ] From the client: text-free versions of the ring / bar icons (the pictures show English only), a News & Updates icon, and the mockup file for the repo (`docs/`)
+
+### Explore Home – the game-style Home in Explore mode (app `main`, client, 3 Dec 2026; no backend change)
+- [x] `ExploreHomeScreen` is now `HomeScreen` with `IsExplore` (same `Home.uxml`, `HomeHub.uss`, `HomeRing`; no copy): client background, logo + greeting, icons on the gold ring, Featured Today, bottom bar; the old `ExploreHome.uxml` / `.uss` and the cards "Sparks – Milestone 2", "Leaderboard – Milestone 2" and the coming-soon card are removed (`explore.coming_m2*` texts deleted)
+- [x] Top bar: avatar, nickname, "Explore mode" chip; Sparks pill = the local Explore Sparks (earned − spent on the device, `ExploreHomeRules.Sparks`); Rank = Soon; no Streak pill (it needs an account; the two pills share the row)
+- [x] Slim orange banner under the greeting: "Create a free account to save your progress — get 100 Sparks" → Sign Up (About You, as before); the scene keeps room for greeting + banner (`HomeLayout.BannerHeight` / `Stack`)
+- [x] Ring: Daily Spin and Invite Friends (and the Dressup tab) need an account → a small lock, a tap opens "Create a free account" (Sign Up / Not now); News works as before; Donate opens behind the parental gate (no account, age unknown; same as the web links in Explore Settings); Quizzes, Puzzles, Daily Challenge, Featured Today = Soon; More = Explore Settings
+- [x] Texts en + gu (`explore.locked_*`); EditMode tests `ExploreHome3DecTests` (+ `Home23BTests`, `NewsGujarati27NovTests`, `ExploreSparkInfo18NovTests`, `StartupFixTests`, `ClientFeedbackTests`, `DesignMotionTests` updated); not compiled or run here (Unity Test Runner to do)
+- [ ] Unity Test Runner green; phone test in Explore mode (18:9, 20:9, 16:9, en + gu): banner under the greeting, locks, the sign-up prompt, two pills
+- [ ] Gujarati review by the client of the new Explore Home texts (list in `ExploreHome3DecTests.GujaratiNeedsClientReview`)

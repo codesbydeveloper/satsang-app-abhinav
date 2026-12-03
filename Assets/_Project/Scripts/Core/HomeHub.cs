@@ -86,7 +86,10 @@ namespace SatsangSpark.Core
             new Icon("nav-more", Folder + "nav_more", "home.nav_more", textInImage: true),
         };
 
-        public const string DonateName = "donate-button", SpinName = "spin-button", NewsName = "news-button";
+        public const string DonateName = "donate-button", SpinName = "spin-button", NewsName = "news-button", InviteName = "invite-button";
+
+        /// <summary>The bottom bar's Dress Up tab (= HomeScreen.TabDressUp).</summary>
+        public const string DressUpTab = "nav-dressup";
 
         /// <summary>The ring icons shown now (Donate only while /meta/config has a donateUrl).</summary>
         public static List<Icon> RingShown(bool showsDonate)
@@ -107,6 +110,32 @@ namespace SatsangSpark.Core
         public static string KeyFor(int hour) => hour >= 5 && hour < 12 ? Morning : hour >= 12 && hour < 17 ? Afternoon : Evening;
 
         public static string KeyFor(DateTime localNow) => KeyFor(localNow.Hour);
+    }
+
+    /// <summary>
+    /// The game-style Home in Explore mode (client, 3 Dec 2026; ExploreHomeScreen = HomeScreen with IsExplore): what needs
+    /// an account (a small lock, a tap opens the sign-up prompt), the local Explore Sparks, no Streak pill. News stays
+    /// public; Quizzes, Puzzles, Daily Challenge, Featured Today and Rank are Coming Soon as on the signed-in Home; Donate
+    /// opens behind the parental gate (no account, age unknown); More = Explore Settings.
+    /// </summary>
+    public static class ExploreHomeRules
+    {
+        /// <summary>Daily Spin, Invite Friends (the account's referral) and Dress Up (server purchases) need an account.</summary>
+        public static bool NeedsAccount(string name) =>
+            name == HomeIcons.SpinName || name == HomeIcons.InviteName || name == HomeIcons.DressUpTab;
+
+        /// <summary>The streak is counted on the server for a profile: no Streak pill in Explore mode.</summary>
+        public static bool ShowsStreakPill(bool explore) => !explore;
+
+        /// <summary>The Sparks pill in Explore: earned on this device minus spent on this device (never below 0).</summary>
+        public static int Sparks(ExploreProgress p)
+        {
+            if (p == null) return 0;
+            long total = 0;
+            if (p.sparks != null) foreach (var s in p.sparks) total += Math.Max(0, s?.amount ?? 0);
+            if (p.purchases != null) foreach (var b in p.purchases) total -= Math.Max(0, b?.sparks ?? 0);
+            return (int)Math.Max(0, Math.Min(int.MaxValue, total));
+        }
     }
 
     /// <summary>
@@ -249,12 +278,37 @@ namespace SatsangSpark.Core
         public static float NameWidth(float column, bool compact) =>
             column - 2f * SidePadding - (compact ? AvatarFrameCompact : AvatarFrame) - NameGap - (compact ? MusicButtonCompact : MusicButton);
 
-        /// <summary>Each of the three pills: a third of the row (minus their margins).</summary>
-        public static float PillWidth(float column) => (column - 2f * SidePadding - 3f * 2f * PillMargin) / 3f;
+        /// <summary>Each pill: an equal share of the row (minus their margins); three pills, two in Explore mode (no Streak).</summary>
+        public static float PillWidth(float column, int count = 3)
+        {
+            count = Math.Max(1, count);
+            return (column - 2f * SidePadding - count * 2f * PillMargin) / count;
+        }
 
         /// <summary>The room for a pill's texts next to its icon.</summary>
-        public static float PillTextRoom(float column, bool compact) =>
-            PillWidth(column) - 2f * PillPadding - 2f * PillBorder - (compact ? PillIconCompact : PillIcon) - PillIconGap;
+        public static float PillTextRoom(float column, bool compact, int count = 3) =>
+            PillWidth(column, count) - 2f * PillPadding - 2f * PillBorder - (compact ? PillIconCompact : PillIcon) - PillIconGap;
+
+        // ---- The Explore sign-up banner under the greeting (HomeHub.uss .home-explore-banner; keep in step) ----
+        public const float BannerFont = 14f, BannerPadX = 12f, BannerPadY = 8f, BannerIcon = 22f, BannerIconGap = 8f;
+        public const float BannerChevron = 16f, BannerChevronGap = 6f, BannerMinHeight = 40f, BannerMaxLines = 3f;
+
+        /// <summary>
+        /// The banner's height for its text (<paramref name="oneLineWidth"/> = the text on one line at <see cref="BannerFont"/>)
+        /// in a banner <paramref name="width"/> wide: as many lines as the words need (≤ <see cref="BannerMaxLines"/>),
+        /// never below <see cref="BannerMinHeight"/> (a slim, easy tap target).
+        /// </summary>
+        public static float BannerHeight(float oneLineWidth, float width)
+        {
+            float room = width - 2f * BannerPadX - BannerIcon - BannerIconGap - BannerChevron - BannerChevronGap;
+            if (room <= 0f || oneLineWidth <= 0f) return BannerMinHeight;
+            float lines = Math.Min(BannerMaxLines, (float)Math.Ceiling(oneLineWidth / (room * 0.9f)));   // wrapping at spaces wastes part of a line
+            return Math.Max(BannerMinHeight, lines * BannerFont * LineHeight + 2f * BannerPadY);
+        }
+
+        /// <summary>The greeting and (Explore) the banner below it as one block for the scene: heights + the gap between.</summary>
+        public static float Stack(float greeting, float banner) =>
+            greeting > 0f && banner > 0f ? greeting + HomeRing.HeroGap + banner : greeting + banner;
 
         /// <summary>The greeting's height: one line when it fits, else two (HomeGreetingFit keeps it to two).</summary>
         public static float GreetingHeight(float oneLineAtSize, float available, float size) =>

@@ -641,3 +641,110 @@
     margin: 2px 0 0 var(--space-m);
     color: var(--color-on-navy-secondary);
 }
+
+/* ---- Explore mode (ExploreHomeScreen, 3 Dec 2026) ---- */
+
+/* "Explore mode" in the top bar, in the place of the age-group chip (same size, orange text). */
+.home-top__badges > .chip--explore {
+    margin: 2px 0 0 0;
+    min-height: 24px;
+    padding: 0 var(--space-s);
+    border-radius: 12px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* The slim sign-up banner under the greeting: placed by HomeScreen (left / top / width / height; HomeLayout.Banner*
+   are these sizes: keep in step). */
+.unity-button.explore-banner.home-explore-banner,
+.unity-button.explore-banner.home-explore-banner:hover,
+.unity-button.explore-banner.home-explore-banner:focus,
+.unity-button.explore-banner.home-explore-banner:hover:focus,
+.unity-button.explore-banner.home-explore-banner:active,
+.unity-button.explore-banner.home-explore-banner:hover:active {
+    position: absolute;
+    flex-direction: row;
+    align-items: center;
+    margin: 0;
+    padding: 8px 12px 8px 12px;
+    border-radius: 20px;
+    border-width: 1px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-brand-orange);
+}
+
+.home-explore-banner > .explore-banner__icon {
+    width: 22px;
+    height: 22px;
+    margin-right: 8px;
+}
+
+.home-explore-banner > .explore-banner__text {
+    font-size: 14px;
+    white-space: normal;
+}
+
+.home-explore-banner > .explore-banner__chevron {
+    width: 16px;
+    height: 16px;
+    margin-left: 6px;
+}
+
+/* The small lock on what needs an account in Explore mode: a navy disc with the gold edge at the badge's top-right. */
+.home-lock {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    border-width: 1px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-navy-card);
+    align-items: center;
+    justify-content: center;
+}
+
+.home-lock__art {
+    width: 16px;
+    height: 16px;
+}
+
+.home-ring__lock {
+    top: 10%;
+    right: 12%;
+}
+
+.home-nav__lock {
+    top: 4%;
+    right: 14%;
+    width: 18px;
+    height: 18px;
+    border-radius: 9px;
+}
+
+.home-nav__lock > .home-lock__art {
+    width: 12px;
+    height: 12px;
+}
+
+.unity-button.explore-banner.home-explore-banner {
+    transition-property: scale;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.explore-banner.home-explore-banner:active,
+.unity-button.explore-banner.home-explore-banner:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.home-explore-banner > .explore-banner__icon,
+.home-explore-banner > .explore-banner__chevron {
+    flex-shrink: 0;
+}
+
+.home-explore-banner > .explore-banner__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    color: var(--color-on-navy);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-left;
+}

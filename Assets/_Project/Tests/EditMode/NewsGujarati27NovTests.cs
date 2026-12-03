@@ -60,7 +60,9 @@ namespace SatsangSpark.Tests
         [Test]
         public void Screens_UseAppLanguage_AndRedrawWhenItChanges()
         {
-            var screens = new[] { "HomeScreen.cs", "NewsScreen.cs", "NewsDetailScreen.cs", "ExploreHomeScreen.cs" };
+            // Explore Home is the same HomeScreen since 3 Dec 2026 (ExploreHomeScreen only switches it to Explore mode).
+            StringAssert.Contains("class ExploreHomeScreen : HomeScreen", Source("Scripts/UI/Screens/ExploreHomeScreen.cs"));
+            var screens = new[] { "HomeScreen.cs", "NewsScreen.cs", "NewsDetailScreen.cs" };
             foreach (var name in screens)
             {
                 var src = Source("Scripts/UI/Screens/" + name);
@@ -71,7 +73,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("NewsLanguage => Loc.Language", Source("Scripts/UI/Screens/HomeScreen.cs"));
             StringAssert.Contains("var language = Loc.Language", Source("Scripts/UI/Screens/NewsDetailScreen.cs"));
             StringAssert.Contains("string Language => Loc.Language", Source("Scripts/UI/Screens/NewsScreen.cs"));
-            StringAssert.Contains("NewsRules.Text(items[0].title, Loc.Language)", Source("Scripts/UI/Screens/ExploreHomeScreen.cs"));
+            StringAssert.Contains("NewsRules.Text(items[0].title, NewsLanguage)", Source("Scripts/UI/Screens/HomeScreen.cs"), "Explore Home too");
         }
     }
 }
