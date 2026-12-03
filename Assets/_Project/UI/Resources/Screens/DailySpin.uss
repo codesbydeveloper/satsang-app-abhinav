@@ -205,6 +205,7 @@
 /* ---- The Spin button: glossy orange (SpinArt.ButtonFill or Art/spin/button.png), gold border, spark lines ---- */
 .spin__button-row {
     flex-direction: row;
+    align-self: stretch;   /* full width: it centres the Spin button */
     align-items: center;
     justify-content: center;
     margin-top: var(--space-m);
@@ -229,9 +230,11 @@
 .unity-button.btn.spin__button:hover,
 .unity-button.btn.spin__button:focus,
 .unity-button.btn.spin__button:hover:focus {
-    align-self: center;
-    flex-grow: 1;
+    /* Its own width (never sized by its text: a filled button has a ShadowLayer child); the full-width row centres it
+       between the spark lines (justify-content: center), it shrinks on narrow screens. */
+    width: 80%;
     max-width: 320px;
+    flex-shrink: 1;
     margin: 0 var(--space-s);
     border-width: 2px;
     border-color: var(--color-festive-gold);
