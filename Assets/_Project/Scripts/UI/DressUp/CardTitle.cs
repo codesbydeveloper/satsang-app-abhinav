@@ -198,7 +198,7 @@ namespace SatsangSpark.UI
         {
             var r = label.contentRect;
             if (r.width <= 0 || string.IsNullOrEmpty(label.text)) return;
-            float measured = label.MeasureTextSize(label.text, r.width, MeasureMode.Exactly, 0, MeasureMode.Undefined).y;
+            float measured = label.MeasureTextSize(label.text, r.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y;
             var s = label.resolvedStyle;
             float padding = s.paddingTop + s.paddingBottom + s.borderTopWidth + s.borderBottomWidth;
             float min = DressUpDesign.TextMinHeight(measured, padding, label.layout.height);
