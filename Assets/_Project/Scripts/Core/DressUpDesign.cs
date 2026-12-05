@@ -62,7 +62,19 @@ namespace SatsangSpark.Core
         /// <summary>Not in Version 1: shown at the end of the column with a lock (a tap says "Coming soon!").</summary>
         public static readonly string[] LockedRail = { "backgrounds", "effects" };
 
-        public static string LockedLabelKey(string key) => "dressup.rail_" + key;
+        /// <summary>
+        /// The label key of a locked entry: full literal keys only (LocalizationTests checks every key in code exists in
+        /// en + gu). The server's categories show the server's name, so only the locked entries need keys.
+        /// </summary>
+        public static string LockedLabelKey(string key)
+        {
+            switch (key)
+            {
+                case "backgrounds": return "dressup.rail_backgrounds";
+                case "effects": return "dressup.rail_effects";
+                default: return "home.coming_soon_chip";   // a future entry without its own text yet
+            }
+        }
 
         /// <summary>The idol's categories in the mockup's order, then the locked future entries.</summary>
         public static List<RailEntry> Rail(DressUpIdol idol)

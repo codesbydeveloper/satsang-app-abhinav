@@ -174,7 +174,7 @@ namespace SatsangSpark.UI.Screens
                 rail.Clear();
                 strip.Clear();
                 allItems.Clear();
-                categoryTitle.text = "";
+                categoryTitle.text = string.Empty;   // no idol: no category title (nothing to translate)
                 empty.style.display = DisplayStyle.Flex;
                 saveButton.SetEnabled(false);
                 downloadButton.SetEnabled(false);
@@ -264,7 +264,7 @@ namespace SatsangSpark.UI.Screens
             strip.Clear();
             allItems.Clear();
             var c = DressUpRules.Categories(idol).Find(x => x.key == category);
-            categoryTitle.text = c == null ? "" : DressUpRules.Text(c.name, Loc.Language);   // server text
+            categoryTitle.text = c == null ? string.Empty : DressUpRules.Text(c.name, Loc.Language);   // server text
             categoryIcon.Clear();
             if (c != null)
             {
