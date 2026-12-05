@@ -142,6 +142,27 @@ namespace SatsangSpark.Core
             var d = local.Value;
             return SatsangSpark.UI.DatePicker.Format(d) + ", " + d.ToString("HH:mm", CultureInfo.InvariantCulture);
         }
+
+        /// <summary>
+        /// "2 Dec 2026, 17:22" (short month in English; Gujarati has no common short forms, so its full month) in the
+        /// device's local time; "" if unreadable. The Previous Shangars rows (one line, 5 Dec 2026).
+        /// </summary>
+        public static string ShortDate(string serverTime) => ShortDate(ApiTime.ToLocal(serverTime));
+
+        public static string ShortDate(DateTime? local)
+        {
+            if (local == null) return "";
+            var d = local.Value;
+            return d.Day.ToString(CultureInfo.InvariantCulture) + " " + Loc.Get(ShortMonthKeys[d.Month - 1]) + " "
+                + d.Year.ToString(CultureInfo.InvariantCulture) + ", " + d.ToString("HH:mm", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Full literal keys (LocalizationTests checks that every key in code exists in en + gu).</summary>
+        public static readonly string[] ShortMonthKeys =
+        {
+            "month_short.1", "month_short.2", "month_short.3", "month_short.4", "month_short.5", "month_short.6",
+            "month_short.7", "month_short.8", "month_short.9", "month_short.10", "month_short.11", "month_short.12",
+        };
     }
 
     // ---- Cache (shown first; offline = cached) ----

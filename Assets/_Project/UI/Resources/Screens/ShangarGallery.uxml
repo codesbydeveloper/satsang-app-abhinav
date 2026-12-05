@@ -1,17 +1,17 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="DressUp.uss" />
     <!-- Previous Shangars (Dress Up redesign, 5 Dec 2026, contract mockup docs/dressup-mockup-thakorji-gallery.png): the
-         saved looks, newest first, as rows on one cream panel (built by ShangarGalleryScreen: round picture, name, date +
-         time, green Download, red Delete), and the footer quote with a lotus. -->
+         saved looks, newest first, as rows on one cream panel (built by ShangarGalleryScreen: round picture, name (≤ 2 tight lines), date +
+         time (one line), green Download, red Delete), and the footer quote with a lotus. -->
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content dressup-page">
-            <ui:VisualElement name="top-bar" class="dressup-topbar no-stagger">
-                <ui:VisualElement class="dressup-topbar__titles">
-                    <ui:Label text="#dressup.gallery_title" class="gallery__title" />
-                    <ui:Label text="#dressup.gallery_subtitle" class="gallery__subtitle" />
-                </ui:VisualElement>
+            <!-- One row: the back arrow (inserted first by AppScreen: BackArrowHost) and the title on ONE line, its font
+                 shrunk to fit (TightLines, line height 1.1; 5 Dec 2026: it wrapped with a huge gap). The subtitle below. -->
+            <ui:VisualElement name="top-bar" class="dressup-topbar gallery__topbar no-stagger">
+                <ui:VisualElement name="title-slot" class="dressup-topbar__titles gallery__title-slot" />
                 <ui:VisualElement class="dressup-topbar__balance" />
             </ui:VisualElement>
+            <ui:Label text="#dressup.gallery_subtitle" class="gallery__subtitle" />
             <ui:Label name="count" class="dressup__note" />
             <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.gallery_offline" class="dressup__note" />
             <SatsangSpark.UI.StartsHiddenLabel name="empty" text="#dressup.gallery_empty" class="dressup-panel gallery__empty" />

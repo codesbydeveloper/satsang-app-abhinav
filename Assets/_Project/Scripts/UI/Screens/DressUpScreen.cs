@@ -169,6 +169,7 @@ namespace SatsangSpark.UI.Screens
             var text = new Label { pickingMode = PickingMode.Ignore };
             text.AddToClassList("dressup-card__text");
             SetText(text, DressUpDesign.DescriptionKey(idol.key));
+            FullHeightText.Keep(text);   // every line keeps its room: the ornament below never covers the last one
             body.Add(text);
             var ornament = new VisualElement { pickingMode = PickingMode.Ignore };
             ornament.AddToClassList("dressup-card__ornament");

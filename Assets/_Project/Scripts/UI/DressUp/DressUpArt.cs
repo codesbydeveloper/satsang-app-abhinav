@@ -422,6 +422,10 @@ namespace SatsangSpark.UI
     /// Polish (5 Dec 2026, Unity screenshots): the lines were Painter2D strokes 1.5 px wide on a half pixel, which some
     /// GPUs drew as short dashes with gaps. Now each line is one solid mesh strip (<see cref="LineStrip"/>): two quads
     /// with vertex alpha, no stroke, no seams.
+    /// Symmetry (5 Dec 2026, phone screenshot: the left side was a long line slanting into the lotus, the right a short
+    /// straight one): the lotus (Painter2D paths) is now its own child element, so no painted path ever shares a mesh
+    /// with the lines, and both lines come from ONE mirrored function (<see cref="Mirror"/>): the same length, the same
+    /// y, horizontal, fading towards the outer ends, centred on the lotus.
     /// </summary>
     public sealed class DressUpOrnament : VisualElement
     {
@@ -433,56 +437,115 @@ namespace SatsangSpark.UI
         /// <summary>Share of each line (from its outer end) over which it fades in from transparent.</summary>
         public const float FadeShare = 0.55f;
 
+        /// <summary>The lines' height in the element, in element heights (the lotus' middle).</summary>
+        public const float LineY = 0.62f;
+
+        /// <summary>Shorter lines than this are not drawn (only the lotus: a narrow element).</summary>
+        public const float MinLine = 4f;
+
         /// <summary>Line thickness: thin, at least 1.5 px.</summary>
         public static float Thickness(float height) => Mathf.Max(1.5f, height * 0.09f);
 
         static readonly ushort[] StripIndices = { 0, 1, 4, 4, 3, 0, 1, 2, 5, 5, 4, 1 };   // clockwise, as SetupBackground
 
+        /// <summary>One horizontal line: from <see cref="Outer"/> (faded) to <see cref="Inner"/> (next to the lotus) at <see cref="Y"/>.</summary>
+        public struct Side
+        {
+            public float Inner, Outer, Y;
+            public float Length => Mathf.Abs(Outer - Inner);
+            public override string ToString() => $"{Outer:0.##} → {Inner:0.##} @ {Y:0.##}";
+        }
+
+        readonly VisualElement lotus;
+
         public DressUpOrnament()
         {
             AddToClassList(ClassName);
             pickingMode = PickingMode.Ignore;
-            generateVisualContent += Draw;
-            RegisterCallback<CustomStyleResolvedEvent>(_ => MarkDirtyRepaint());
+            lotus = new VisualElement { pickingMode = PickingMode.Ignore };
+            lotus.style.position = Position.Absolute;
+            lotus.generateVisualContent += DrawLotus;
+            Add(lotus);
+            generateVisualContent += DrawLines;
+            RegisterCallback<CustomStyleResolvedEvent>(_ => { MarkDirtyRepaint(); lotus.MarkDirtyRepaint(); });
+            RegisterCallback<GeometryChangedEvent>(_ => PlaceLotus());
         }
 
-        void Draw(MeshGenerationContext mgc)
+        /// <summary>The lotus: a square as tall as the element, centred (absolute: never moves the layout).</summary>
+        void PlaceLotus()
         {
             var r = contentRect;
             if (r.width <= 0 || r.height <= 0) return;
-            var color = resolvedStyle.color;
             float s = r.height;
-            float cx = Mathf.Round(r.center.x);
+            lotus.style.left = r.center.x - s / 2f;
+            lotus.style.top = r.yMin;
+            lotus.style.width = s;
+            lotus.style.height = s;
+        }
+
+        void DrawLotus(MeshGenerationContext mgc)
+        {
+            var r = lotus.contentRect;
+            if (r.width <= 0 || r.height <= 0) return;
             var p = mgc.painter2D;
-            p.fillColor = color;
-            DressUpArt.Lotus(p, new Rect(cx - s / 2f, r.yMin, s, s));
+            p.fillColor = resolvedStyle.color;
+            DressUpArt.Lotus(p, new Rect(0f, 0f, r.width, r.height));
+        }
+
+        /// <summary>
+        /// The two lines of an ornament filling <paramref name="r"/>: <see cref="Mirror"/> of the same values with
+        /// sign −1 (left) and +1 (right). False when they would be too short (only the lotus). Public for tests.
+        /// </summary>
+        public static bool Sides(Rect r, out Side left, out Side right)
+        {
+            float s = r.height;
+            float cx = r.center.x;
+            float half = r.width / 2f;
             float gap = s * LotusGap;
-            if (cx - gap < r.xMin + 4f) return;   // only the lotus (a narrow element)
-            float thick = Thickness(s);
-            float y = r.yMin + s * 0.62f;
-            LineStrip(mgc, r.xMin, cx - gap, y, thick, color, fadeAtStart: true);
-            LineStrip(mgc, cx + gap, r.xMax, y, thick, color, fadeAtStart: false);
+            float y = r.yMin + s * LineY;
+            left = Mirror(cx, gap, half, y, -1);
+            right = Mirror(cx, gap, half, y, +1);
+            return half - gap >= MinLine;
+        }
+
+        /// <summary>One side, mirrored around <paramref name="cx"/> by <paramref name="sign"/> (−1 left, +1 right).</summary>
+        public static Side Mirror(float cx, float gap, float half, float y, int sign) =>
+            new Side { Inner = cx + sign * gap, Outer = cx + sign * half, Y = y };
+
+        void DrawLines(MeshGenerationContext mgc)
+        {
+            var r = contentRect;
+            if (r.width <= 0 || r.height <= 0) return;
+            if (!Sides(r, out var left, out var right)) return;
+            var color = resolvedStyle.color;
+            float thick = Thickness(r.height);
+            foreach (var side in new[] { left, right }) LineStrip(mgc, side, thick, color);
         }
 
         /// <summary>The alpha along a line at <paramref name="t"/> (0 = outer end, 1 = next to the lotus). Public for tests.</summary>
         public static float AlphaAt(float t) => Mathf.Clamp01(t / FadeShare);
 
-        /// <summary>One continuous horizontal strip from x0 to x1: two quads (outer fade, solid part), vertex alpha only.</summary>
-        static void LineStrip(MeshGenerationContext mgc, float x0, float x1, float y, float thick, Color color, bool fadeAtStart)
+        /// <summary>
+        /// One straight horizontal strip for either side: three columns from the outer end (t 0, transparent) through
+        /// t = <see cref="FadeShare"/> to the lotus (t 1), always emitted left to right, vertex alpha only.
+        /// </summary>
+        static void LineStrip(MeshGenerationContext mgc, Side side, float thick, Color color)
         {
-            if (x1 - x0 < 1f) return;
-            float mid = fadeAtStart ? x0 + (x1 - x0) * FadeShare : x1 - (x1 - x0) * FadeShare;
-            float[] xs = { x0, mid, x1 };
-            float[] alphas = fadeAtStart ? new[] { 0f, 1f, 1f } : new[] { 1f, 1f, 0f };
-            float top = y - thick / 2f, bottom = y + thick / 2f;
+            if (side.Length < 1f) return;
+            float[] ts = { 0f, FadeShare, 1f };
+            if (side.Outer > side.Inner) ts = new[] { 1f, FadeShare, 0f };   // the right side: same strip, mirrored
+            float top = side.Y - thick / 2f, bottom = side.Y + thick / 2f;
             var md = mgc.Allocate(6, StripIndices.Length);
             for (int row = 0; row < 2; row++)
             for (int col = 0; col < 3; col++)
+            {
+                float t = ts[col];
                 md.SetNextVertex(new Vertex
                 {
-                    position = new Vector3(xs[col], row == 0 ? top : bottom, Vertex.nearZ),
-                    tint = new Color(color.r, color.g, color.b, color.a * alphas[col]),
+                    position = new Vector3(side.Outer + (side.Inner - side.Outer) * t, row == 0 ? top : bottom, Vertex.nearZ),
+                    tint = new Color(color.r, color.g, color.b, color.a * AlphaAt(t)),
                 });
+            }
             md.SetAllIndices(StripIndices);
         }
     }

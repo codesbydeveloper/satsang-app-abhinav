@@ -145,6 +145,114 @@ namespace SatsangSpark.Core
             return new TitlePlan { Lines = 2, Size = baseSize * Math.Max(two, TitleMinScale), First = a, Second = b };
         }
 
+        // ---- Tight lines: no overlaps, no clipped text (phone screenshots, 5 Dec 2026) ----
+
+        /// <summary>The Shringar title's size and its fixed line box (DressUp.uss .dressup-hero__title: 40 px × 1.1 = 44 px).</summary>
+        public const float HeroTitleSize = 40f;
+
+        /// <summary>The Previous Shangars title: one line, its font shrunk to fit (down to this share of the size).</summary>
+        public const float GalleryTitleMinScale = 0.55f;
+
+        /// <summary>A saved look's name in its row: at most two lines, each this many font sizes tall (Gujarati marks fit).</summary>
+        public const int RowNameLines = 2;
+        public const float RowNameLineHeight = 1.15f;
+
+        /// <summary>The row's "2 Dec 2026, 17:22": one line, shrunk down to this share of the size before "…".</summary>
+        public const float RowDateMinScale = 0.75f;
+
+        public const string Ellipsis = "…";
+
+        /// <summary>The font size that fits <paramref name="text"/> on one line: the base size, else smaller (≥ min share).</summary>
+        public static float FitOneLine(string text, Func<string, float> widthAtBase, float available, float baseSize, float minScale)
+        {
+            if (available <= 0 || widthAtBase == null || string.IsNullOrEmpty(text)) return baseSize;
+            float full = widthAtBase(text);
+            if (full <= available) return baseSize;
+            return baseSize * Math.Max(minScale, available / full);
+        }
+
+        /// <summary>
+        /// Wraps <paramref name="text"/> into at most <paramref name="maxLines"/> lines of <paramref name="available"/>
+        /// width (word by word; a word wider than a line is cut by text elements, so Gujarati letters never split from
+        /// their marks). What does not fit ends the last line with "…". <paramref name="width"/> measures at the shown size.
+        /// </summary>
+        public static List<string> WrapLines(string text, Func<string, float> width, float available, int maxLines)
+        {
+            var lines = new List<string>();
+            text = (text ?? "").Trim();
+            if (text.Length == 0 || maxLines <= 0) return lines;
+            if (available <= 0 || width == null) { lines.Add(text); return lines; }
+            var words = text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            string current = "";
+            for (int i = 0; i < words.Length; i++)
+            {
+                string attempt = current.Length == 0 ? words[i] : current + " " + words[i];
+                if (width(attempt) <= available) { current = attempt; continue; }
+                if (current.Length > 0)
+                {
+                    if (lines.Count == maxLines - 1) { lines.Add(WithEllipsis(attempt, width, available)); return lines; }
+                    lines.Add(current);
+                    current = "";
+                    i--;   // the word starts the next line
+                    continue;
+                }
+                // One word wider than a whole line.
+                if (lines.Count == maxLines - 1)
+                {
+                    string rest = string.Join(" ", words, i, words.Length - i);
+                    lines.Add(WithEllipsis(rest, width, available));
+                    return lines;
+                }
+                var (head, tail) = Cut(words[i], width, available);
+                lines.Add(head);
+                words[i] = tail;
+                i--;
+            }
+            if (current.Length > 0) lines.Add(current);
+            return lines;
+        }
+
+        /// <summary><paramref name="s"/> if it fits, else as many text elements as fit followed by "…".</summary>
+        public static string WithEllipsis(string s, Func<string, float> width, float available)
+        {
+            if (width(s) <= available) return s;
+            var parts = Elements(s);
+            for (int n = parts.Count - 1; n > 0; n--)
+            {
+                string candidate = string.Concat(parts.GetRange(0, n)).TrimEnd() + Ellipsis;
+                if (width(candidate) <= available) return candidate;
+            }
+            return Ellipsis;
+        }
+
+        static (string head, string tail) Cut(string word, Func<string, float> width, float available)
+        {
+            var parts = Elements(word);
+            int n = 1;
+            while (n < parts.Count && width(string.Concat(parts.GetRange(0, n + 1))) <= available) n++;
+            return (string.Concat(parts.GetRange(0, n)), string.Concat(parts.GetRange(n, parts.Count - n)));
+        }
+
+        static List<string> Elements(string s)
+        {
+            var list = new List<string>();
+            var e = StringInfo.GetTextElementEnumerator(s);
+            while (e.MoveNext()) list.Add((string)e.Current);
+            return list;
+        }
+
+        /// <summary>
+        /// The min height a wrapping text needs so its last line is never covered (the Shringar card description):
+        /// the text measured at its real width plus its padding, rounded up, with 2 px slack; −1 when the box is already
+        /// tall enough (nothing to change: no layout loop).
+        /// </summary>
+        public static float TextMinHeight(float measuredText, float padding, float currentHeight)
+        {
+            if (measuredText <= 0) return -1f;
+            float need = (float)Math.Ceiling(measuredText + padding) + 2f;
+            return currentHeight + 0.5f >= need ? -1f : need;
+        }
+
         // ---- The category column: every button reachable (polish, 5 Dec 2026) ----
 
         public const float RailCircleMax = 46f, RailCircleMin = 32f;

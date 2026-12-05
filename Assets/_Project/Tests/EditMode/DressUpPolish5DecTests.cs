@@ -41,8 +41,8 @@ namespace SatsangSpark.Tests
             StringAssert.DoesNotContain("Stroke()", code, "strokes drew dashes on some GPUs");
             StringAssert.DoesNotContain("lineWidth", code);
             StringAssert.Contains("mgc.Allocate(6, StripIndices.Length)", code, "one solid strip per side");
-            StringAssert.Contains("LineStrip(mgc, r.xMin, cx - gap, y, thick, color, fadeAtStart: true);", code);
-            StringAssert.Contains("LineStrip(mgc, cx + gap, r.xMax, y, thick, color, fadeAtStart: false);", code);
+            StringAssert.Contains("foreach (var side in new[] { left, right }) LineStrip(mgc, side, thick, color);", code,
+                "both sides from one mirrored function (DressUpSymmetry5DecTests)");
             StringAssert.Contains("DressUpArt.Lotus(p,", code, "a small lotus in the centre");
         }
 

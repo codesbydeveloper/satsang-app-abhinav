@@ -255,7 +255,7 @@ namespace SatsangSpark.Tests
             var code = Source("Scripts/UI/Screens/ShangarGalleryScreen.cs");
             StringAssert.Contains("IconButton(\"download\", DressUpGlyph.Kind.Download, \"dressup.download\")", code);
             StringAssert.Contains("IconButton(\"delete\", DressUpGlyph.Kind.Trash, \"dressup.delete\")", code);
-            StringAssert.Contains("SparksText.Date(s.createdAt)", code, "date + time");
+            StringAssert.Contains("SparksText.ShortDate(s.createdAt)", code, "date + time on one line (DressUpSymmetry5DecTests)");
             var uss = Source("UI/Resources/Screens/DressUp.uss");
             StringAssert.IsMatch(@"\.shangar-row__pic \{[^}]*border-radius: 32px;", uss, "round picture (64 dp)");
             StringAssert.Contains("border-color: var(--color-dressup-green);", uss);

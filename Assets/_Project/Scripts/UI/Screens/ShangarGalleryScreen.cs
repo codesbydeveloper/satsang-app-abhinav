@@ -15,11 +15,15 @@ namespace SatsangSpark.UI.Screens
     /// date and time, a green Download (the look rendered at the full canvas size as PNG and saved to the phone's
     /// gallery; works offline when the pictures are on the device) and a red Delete (confirm; online only). Footer:
     /// "Every Shangar is a memory of your love." with a lotus.
+    /// Phone screenshots (5 Dec 2026): the back arrow and the title share one row, the title on one line (font shrunk to
+    /// fit, line height 1.1); in each row the name takes at most two tight lines and the date + time one line
+    /// ("2 Dec 2026, 17:22"); the buttons keep their size (<see cref="TightLines"/>).
     /// </summary>
     public sealed class ShangarGalleryScreen : AppScreen
     {
         readonly long profileId;
         VisualElement list, topBar;
+        TightLines title;
         Label count, empty, offline;
         bool working;
 
@@ -44,6 +48,8 @@ namespace SatsangSpark.UI.Screens
             count = Q<Label>("count");
             empty = Q<Label>("empty");
             offline = Q<Label>("offline");
+            title = new TightLines("gallery__title", "gallery__title-line", 1, DressUpDesign.TitleLineHeight, DressUpDesign.GalleryTitleMinScale);
+            Q<VisualElement>("title-slot").Add(title);
             Q<VisualElement>("footer-lotus").Add(new DressUpOrnament());
             Q<VisualElement>("footer-ornament").Add(new DressUpOrnament());
             if (App.DressUp != null)
@@ -80,6 +86,7 @@ namespace SatsangSpark.UI.Screens
             if (IsDestroyed) return;
             var state = App.DressUp?.CachedState(profileId);
             var shangars = DressUpRules.Gallery(state);
+            title.Text = Loc.Get("dressup.gallery_title");
             SetText(count, "dressup.gallery_count", SparksText.Number(shangars.Count), SparksText.Number(DressUpRules.MaxShangars(state)));
             empty.style.display = shangars.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
             offline.style.display = Offline ? DisplayStyle.Flex : DisplayStyle.None;
@@ -113,15 +120,16 @@ namespace SatsangSpark.UI.Screens
 
             var text = new VisualElement();
             text.AddToClassList("shangar-row__text");
-            var title = new Label();
-            title.AddToClassList("shangar-row__title");
+            // The name: at most two tight lines, then "…".
+            var name = new TightLines("shangar-row__title", "shangar-row__title-line", DressUpDesign.RowNameLines, DressUpDesign.RowNameLineHeight);
             var given = ShangarNames.Shown(s, App.DressUp?.ShangarName(profileId, s.id));   // the server's name, else the device copy
-            if (given != null) title.text = given;   // the user's own words, no translation
-            else if (idol != null) SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
-            else SetText(title, "dressup.title");
-            text.Add(title);
-            var date = new Label { text = SparksText.Date(s.createdAt) };   // "5 May 2026, 14:05", local time
-            date.AddToClassList("shangar-row__date");
+            if (given != null) name.Text = given;   // the user's own words, no translation
+            else if (idol != null) name.Text = Loc.Get("dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
+            else name.Text = Loc.Get("dressup.title");
+            text.Add(name);
+            // "2 Dec 2026, 17:22" (local time) on one line, shrunk a little if needed.
+            var date = new TightLines("shangar-row__date", "shangar-row__date-line", 1, DressUpDesign.RowNameLineHeight, DressUpDesign.RowDateMinScale)
+                { Text = SparksText.ShortDate(s.createdAt) };
             text.Add(date);
             row.Add(text);
 

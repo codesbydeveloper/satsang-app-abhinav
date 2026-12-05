@@ -119,22 +119,36 @@
 
 /* ============================================================ Shringar (choice) ============================================================ */
 
+/* Title → ornament → subtitle, stacked with fixed gaps, never overlapping (phone screenshot 5 Dec 2026: the ornament
+   covered the title and the subtitle, and the subtitle was cut on small screens). Nothing shrinks and nothing depends on
+   the screen height, so 16:9 to 21:9 look the same. */
 .dressup-hero {
+    flex-shrink: 0;
     align-items: center;
     margin-bottom: var(--space-m);
 }
 
+/* One line in a fixed 1.1 line box (40 px × 1.1 = 44 px; DressUpDesign.HeroTitleSize): Baloo's own very tall line
+   spacing no longer decides where the ornament goes. */
 .dressup-hero__title {
+    flex-shrink: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0;
     font-size: 40px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
     color: var(--color-navy);
     -unity-text-align: middle-center;
+    white-space: nowrap;
+    overflow: visible;
 }
 
+/* Its own height, a fixed gap above (8 px) and below (10 px). */
 .dressup-hero__ornament {
+    flex-shrink: 0;
     width: 150px;
     height: 20px;
-    margin: 2px 0 var(--space-s) 0;
+    margin: 8px 0 10px 0;
     color: var(--color-dressup-gold);
 }
 
@@ -147,12 +161,17 @@
     flex-grow: 1;
 }
 
+/* As wide as the page (at most 360 px): it used to be 360 px wide even on narrower phones, so its ends were cut. */
 .dressup-hero__subtitle {
+    flex-shrink: 0;
+    width: 100%;
+    max-width: 360px;
+    margin: 0;
+    padding: 0 var(--space-xs);
     font-size: 16px;
     color: var(--color-dressup-text-soft);
     -unity-text-align: middle-center;
     white-space: normal;
-    max-width: 360px;
 }
 
 .dressup-cards {
@@ -1086,18 +1105,37 @@
 
 /* ============================================================ Previous Shangars ============================================================ */
 
+/* The back arrow and the title in one row; the title on ONE line, its font shrunk to fit (TightLines, line height 1.1;
+   phone screenshot 5 Dec 2026: "Previous / Shangars" wrapped with a huge gap). */
+.gallery__title-slot {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    justify-content: center;
+}
+
 .gallery__title {
+    width: 100%;
     font-size: 30px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
     color: var(--color-dressup-maroon);
+}
+
+.gallery__title-line {
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
     -unity-text-align: middle-center;
-    white-space: normal;
+    overflow: visible;
 }
 
 .gallery__subtitle {
+    flex-shrink: 0;
+    margin: 0;
     font-size: 15px;
     color: var(--color-dressup-text-soft);
     -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 .gallery__empty {
@@ -1148,23 +1186,36 @@
     margin-top: -4px;
 }
 
+/* Name (at most two tight lines, then "…") and date + time (one line): TightLines. The text column takes what is left
+   (min-width 0), so the buttons never shrink. */
 .shangar-row__text {
     flex-grow: 1;
     flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
 }
 
 .shangar-row__title {
+    width: 100%;
     font-size: 17px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-dressup-maroon);
-    white-space: normal;
 }
 
 .shangar-row__date {
+    width: 100%;
     margin-top: 2px;
     font-size: 13px;
     color: var(--color-dressup-text-soft);
-    white-space: normal;
+}
+
+.shangar-row__title-line,
+.shangar-row__date-line {
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    overflow: visible;
 }
 
 /* Download (green) and Delete (red): outlined square icon buttons, 48 dp. */
@@ -1175,6 +1226,8 @@
 .unity-button.shangar-row__button:active {
     width: 48px;
     height: 48px;
+    min-width: 48px;
+    min-height: 48px;
     flex-shrink: 0;
     margin: 0 0 0 var(--space-s);
     padding: 0;
