@@ -213,11 +213,22 @@
     padding: var(--space-s) var(--space-xs) var(--space-s) 14px;
 }
 
+/* "Thakorji Shangar": two one-line labels (CardTitle, DressUpDesign.FitTitle): one line when it fits, else two tight
+   lines; each line is 1.1 × its font size tall (set in code), so Baloo's tall line spacing leaves no gap.
+   The size = DressUpDesign.CardTitleSize. */
 .dressup-card__title {
+    flex-shrink: 0;
     font-size: 23px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
     color: var(--color-dressup-maroon);
-    white-space: normal;
+}
+
+.dressup-card__title-line {
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    overflow: visible;
 }
 
 .dressup-card--blue .dressup-card__title {
@@ -486,7 +497,34 @@
 
 .dressing__rail .unity-scroll-view__content-container {
     align-items: center;
-    padding: 2px 0;
+    padding: 2px 0 24px 0;   /* the last button scrolls clear of the fade */
+}
+
+/* More buttons below (DressingScreen.UpdateRailFade): a soft cream fade over the column's bottom with a small chevron.
+   Taps pass through (picking-mode Ignore). Hidden until the column is measured. */
+.dressing__rail-fade {
+    display: none;
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 76px;
+    height: 40px;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 2px;
+    border-bottom-left-radius: 14px;
+    border-bottom-right-radius: 14px;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+.dressing__rail-fade-chevron {
+    width: 16px;
+    height: 16px;
+    color: var(--color-dressup-maroon);
+}
+
+.dressing--compact .dressing__rail-fade {
+    width: 68px;
 }
 
 /* One category: a round tile with the icon, the name under it. Open = orange ring + gold fill; locked = grey + lock. */

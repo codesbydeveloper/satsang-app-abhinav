@@ -26,6 +26,10 @@
             </ui:VisualElement>
             <!-- The categories as round buttons, top to bottom (built by DressingScreen; locked future ones last). -->
             <ui:ScrollView name="rail" class="dressing__rail" />
+            <!-- More buttons below: a soft cream fade with a chevron (DressingScreen.UpdateRailFade); taps pass through. -->
+            <ui:VisualElement name="rail-fade" picking-mode="Ignore" class="dressing__rail-fade">
+                <ui:VisualElement name="rail-fade-chevron" picking-mode="Ignore" class="dressing__rail-fade-chevron" />
+            </ui:VisualElement>
             <ui:Button name="save-button" class="dressing__save">
                 <ui:VisualElement name="save-icon" class="dressing__save-icon" />
                 <ui:Label text="#dressup.save" class="dressing__save-text" />

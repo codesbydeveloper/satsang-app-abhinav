@@ -30,7 +30,7 @@ namespace SatsangSpark.UI.Screens
         readonly long profileId;
         readonly string idolKey;
         ShangarPreview preview;
-        VisualElement topBar, rail, strip, allItems, allBox, previewSlot, saveSheet, categoryIcon, viewAllChevron;
+        VisualElement topBar, rail, railFade, strip, allItems, allBox, previewSlot, saveSheet, categoryIcon, viewAllChevron;
         Label title, sparksBalance, offline, missing, empty, categoryTitle, viewAllText;
         Button saveButton, downloadButton, viewAll;
         FormField nameField;
@@ -68,6 +68,15 @@ namespace SatsangSpark.UI.Screens
             missing = Q<Label>("missing");
             empty = Q<Label>("empty");
             rail = Q<VisualElement>("rail");
+            railFade = Q<VisualElement>("rail-fade");
+            railFade.style.backgroundImage = new StyleBackground(RailFade.Texture);
+            Q<VisualElement>("rail-fade-chevron").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.ChevronDown));
+            rail.RegisterCallback<GeometryChangedEvent>(_ => SizeRail());
+            if (rail is ScrollView railScroll)
+            {
+                railScroll.verticalScroller.valueChanged += _ => UpdateRailFade();
+                railScroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => UpdateRailFade());
+            }
             strip = Q<VisualElement>("strip");
             allItems = Q<VisualElement>("all-items");
             allBox = Q<VisualElement>("all-items-box");
@@ -255,6 +264,57 @@ namespace SatsangSpark.UI.Screens
                 rail.Add(button);
             }
             Decorations.Apply(rail);
+            railCount = -1;   // new buttons: size them again
+            SizeRail();
+        }
+
+        // ---- Every category reachable (polish, 5 Dec 2026): buttons sized from the column's height, else it scrolls ----
+
+        int railCount = -1;
+        float railHeight = -1f;
+
+        /// <summary>
+        /// Sizes the round buttons so all of them fit the column (46 → 32 dp circles, smaller labels); if even the smallest
+        /// do not fit (most phones with 10 entries), the column scrolls and a soft fade at its bottom shows there is more.
+        /// The column has fixed edges (absolute), so resizing its buttons never changes its own height: no layout loop.
+        /// </summary>
+        void SizeRail()
+        {
+            if (IsDestroyed) return;
+            float h = rail.resolvedStyle.height;
+            int count = rail.childCount;
+            if (float.IsNaN(h) || h <= 0) return;
+            if (count == railCount && Mathf.Abs(h - railHeight) < 0.5f) { UpdateRailFade(); return; }
+            railCount = count;
+            railHeight = h;
+            var size = DressUpDesign.RailFor(h, count);
+            foreach (var button in rail.Children())
+            {
+                button.style.width = size.Width;
+                button.style.marginBottom = size.Gap;
+                var circle = button.Q(className: "dressing-cat__circle");
+                if (circle != null)
+                {
+                    circle.style.width = size.Circle;
+                    circle.style.height = size.Circle;
+                    circle.style.borderTopLeftRadius = circle.style.borderTopRightRadius =
+                        circle.style.borderBottomLeftRadius = circle.style.borderBottomRightRadius = size.Circle / 2f;
+                }
+                var icon = button.Q(className: "dressing-cat__icon");
+                if (icon != null) { icon.style.width = size.Icon; icon.style.height = size.Icon; }
+                var label = button.Q<Label>(className: "dressing-cat__label");
+                if (label != null) label.style.fontSize = size.Font;
+            }
+            UpdateRailFade();
+        }
+
+        /// <summary>The fade (with a small chevron) shows while there are buttons below the visible part.</summary>
+        void UpdateRailFade()
+        {
+            if (railFade == null || !(rail is ScrollView sv)) return;
+            float max = sv.contentContainer.layout.height - sv.contentViewport.layout.height;
+            bool more = !float.IsNaN(max) && max > 2f && sv.scrollOffset.y < max - 2f;
+            railFade.style.display = more ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // ---- The items: strip (or all of them with "View all") ----

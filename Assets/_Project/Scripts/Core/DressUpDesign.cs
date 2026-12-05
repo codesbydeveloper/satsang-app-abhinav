@@ -102,6 +102,88 @@ namespace SatsangSpark.Core
             return null;
         }
 
+        // ---- Card titles ("Thakorji Shangar"): one line when possible, else two tight lines (polish, 5 Dec 2026) ----
+
+        /// <summary>The card title's size in DressUp.uss (.dressup-card__title, dp).</summary>
+        public const float CardTitleSize = 23f;
+
+        /// <summary>Line height of the card title, in font sizes (Baloo's own spacing is much taller).</summary>
+        public const float TitleLineHeight = 1.1f;
+
+        /// <summary>One line is kept down to this share of the size; below it the title goes to two lines.</summary>
+        public const float TitleOneLineMin = 0.8f;
+
+        /// <summary>Never smaller than this share of the size.</summary>
+        public const float TitleMinScale = 0.6f;
+
+        public struct TitlePlan
+        {
+            public int Lines;
+            public float Size;
+            public string First, Second;   // Second is null for one line
+
+            public override string ToString() => Lines + " × " + Size.ToString("0.#", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// Fits a card title into <paramref name="available"/> dp: one line at ≥ 80 % of <paramref name="baseSize"/>, else
+        /// two lines split at the last space (each line fitted, ≥ 60 %). <paramref name="widthAtBase"/> measures a text at
+        /// the base size.
+        /// </summary>
+        public static TitlePlan FitTitle(string text, Func<string, float> widthAtBase, float available, float baseSize)
+        {
+            text = (text ?? "").Trim();
+            if (available <= 0 || widthAtBase == null) return new TitlePlan { Lines = 1, Size = baseSize, First = text };
+            float full = widthAtBase(text);
+            float one = full <= 0 ? 1f : Math.Min(1f, available / full);
+            int split = text.LastIndexOf(' ');
+            if (one >= TitleOneLineMin || split <= 0)
+                return new TitlePlan { Lines = 1, Size = baseSize * Math.Max(one, TitleMinScale), First = text };
+            string a = text.Substring(0, split).Trim(), b = text.Substring(split + 1).Trim();
+            float wide = Math.Max(widthAtBase(a), widthAtBase(b));
+            float two = wide <= 0 ? 1f : Math.Min(1f, available / wide);
+            return new TitlePlan { Lines = 2, Size = baseSize * Math.Max(two, TitleMinScale), First = a, Second = b };
+        }
+
+        // ---- The category column: every button reachable (polish, 5 Dec 2026) ----
+
+        public const float RailCircleMax = 46f, RailCircleMin = 32f;
+
+        public struct RailSizes
+        {
+            public float Circle, Icon, Font, Gap, Width;
+            public bool Scrolls;   // even the smallest buttons do not all fit: the column scrolls (fade at the bottom)
+
+            public override string ToString() => Circle.ToString("0", CultureInfo.InvariantCulture) + (Scrolls ? " scrolls" : "");
+        }
+
+        public static float RailFont(float circle) => Math.Max(8.5f, Math.Min(10f, circle * 0.22f));
+
+        public static float RailGap(float circle) => circle >= 40f ? 6f : 3f;
+
+        /// <summary>One button's height: circle + label (1.5 lines on average: "Special Effects" wraps) + padding + gap.</summary>
+        public static float RailEntryHeight(float circle) => circle + RailFont(circle) * 1.3f * 1.5f + 8f + RailGap(circle);
+
+        /// <summary>
+        /// The biggest buttons (46 → 32 dp circles) that let all <paramref name="count"/> entries fit into
+        /// <paramref name="height"/>; if even 32 dp does not fit, the smallest size and the column scrolls.
+        /// </summary>
+        public static RailSizes RailFor(float height, int count)
+        {
+            float c = RailCircleMax;
+            bool scrolls = false;
+            if (count > 0 && height > 0)
+            {
+                while (c > RailCircleMin && count * RailEntryHeight(c) > height) c -= 1f;
+                scrolls = count * RailEntryHeight(c) > height;
+            }
+            return new RailSizes
+            {
+                Circle = c, Icon = (float)Math.Round(c * 0.65f), Font = RailFont(c), Gap = RailGap(c),
+                Width = Math.Max(60f, c + 26f), Scrolls = scrolls,
+            };
+        }
+
         /// <summary>Below this height (dp) the dressing screen tightens: smaller rail buttons, item cards and title (16:9).</summary>
         public const float CompactHeight = 720f;
 

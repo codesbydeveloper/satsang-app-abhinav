@@ -163,9 +163,8 @@ namespace SatsangSpark.UI.Screens
 
             var body = new VisualElement { pickingMode = PickingMode.Ignore };
             body.AddToClassList("dressup-card__body");
-            var title = new Label { pickingMode = PickingMode.Ignore };
-            title.AddToClassList("dressup-card__title");
-            SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
+            // One line when it fits, else two tight lines (Baloo's own line spacing is too tall: CardTitle).
+            var title = new CardTitle { Text = Loc.Get("dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language)) };
             body.Add(title);
             var text = new Label { pickingMode = PickingMode.Ignore };
             text.AddToClassList("dressup-card__text");

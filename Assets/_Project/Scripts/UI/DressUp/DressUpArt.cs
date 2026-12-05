@@ -416,12 +416,27 @@ namespace SatsangSpark.UI
     }
 
     /// <summary>
-    /// The gold ornament under titles and inside the idol cards (mockup): a thin line, a small lotus, a thin line. The
-    /// colour is the element's USS <c>color</c> (gold; Krishna's card: blue). The lotus is as tall as the element.
+    /// The gold ornament under titles, inside the idol cards and in the Previous Shangars footer (mockups): one clean
+    /// continuous line on each side, thin and fading out towards its outer end, and a small lotus in the centre. The colour
+    /// is the element's USS <c>color</c> (gold; Krishna's card: blue); the lotus is as tall as the element.
+    /// Polish (5 Dec 2026, Unity screenshots): the lines were Painter2D strokes 1.5 px wide on a half pixel, which some
+    /// GPUs drew as short dashes with gaps. Now each line is one solid mesh strip (<see cref="LineStrip"/>): two quads
+    /// with vertex alpha, no stroke, no seams.
     /// </summary>
     public sealed class DressUpOrnament : VisualElement
     {
         public const string ClassName = "dressup-ornament";
+
+        /// <summary>Gap between the lotus and each line, in lotus heights.</summary>
+        public const float LotusGap = 0.8f;
+
+        /// <summary>Share of each line (from its outer end) over which it fades in from transparent.</summary>
+        public const float FadeShare = 0.55f;
+
+        /// <summary>Line thickness: thin, at least 1.5 px.</summary>
+        public static float Thickness(float height) => Mathf.Max(1.5f, height * 0.09f);
+
+        static readonly ushort[] StripIndices = { 0, 1, 4, 4, 3, 0, 1, 2, 5, 5, 4, 1 };   // clockwise, as SetupBackground
 
         public DressUpOrnament()
         {
@@ -435,27 +450,70 @@ namespace SatsangSpark.UI
         {
             var r = contentRect;
             if (r.width <= 0 || r.height <= 0) return;
-            var p = mgc.painter2D;
             var color = resolvedStyle.color;
             float s = r.height;
             float cx = Mathf.Round(r.center.x);
-            var lotus = new Rect(cx - s / 2f, r.yMin, s, s);
+            var p = mgc.painter2D;
             p.fillColor = color;
-            DressUpArt.Lotus(p, lotus);
-            float gap = s * 0.75f;
-            if (cx - gap < r.xMin + 2f) return;   // only the lotus (a narrow element)
-            p.strokeColor = color;
-            p.lineWidth = 1.5f;
-            p.lineCap = LineCap.Round;
-            float y = Mathf.Round(r.yMin + s * 0.62f) + 0.5f;
-            p.BeginPath();
-            p.MoveTo(new Vector2(r.xMin, y));
-            p.LineTo(new Vector2(cx - gap, y));
-            p.Stroke();
-            p.BeginPath();
-            p.MoveTo(new Vector2(cx + gap, y));
-            p.LineTo(new Vector2(r.xMax, y));
-            p.Stroke();
+            DressUpArt.Lotus(p, new Rect(cx - s / 2f, r.yMin, s, s));
+            float gap = s * LotusGap;
+            if (cx - gap < r.xMin + 4f) return;   // only the lotus (a narrow element)
+            float thick = Thickness(s);
+            float y = r.yMin + s * 0.62f;
+            LineStrip(mgc, r.xMin, cx - gap, y, thick, color, fadeAtStart: true);
+            LineStrip(mgc, cx + gap, r.xMax, y, thick, color, fadeAtStart: false);
+        }
+
+        /// <summary>The alpha along a line at <paramref name="t"/> (0 = outer end, 1 = next to the lotus). Public for tests.</summary>
+        public static float AlphaAt(float t) => Mathf.Clamp01(t / FadeShare);
+
+        /// <summary>One continuous horizontal strip from x0 to x1: two quads (outer fade, solid part), vertex alpha only.</summary>
+        static void LineStrip(MeshGenerationContext mgc, float x0, float x1, float y, float thick, Color color, bool fadeAtStart)
+        {
+            if (x1 - x0 < 1f) return;
+            float mid = fadeAtStart ? x0 + (x1 - x0) * FadeShare : x1 - (x1 - x0) * FadeShare;
+            float[] xs = { x0, mid, x1 };
+            float[] alphas = fadeAtStart ? new[] { 0f, 1f, 1f } : new[] { 1f, 1f, 0f };
+            float top = y - thick / 2f, bottom = y + thick / 2f;
+            var md = mgc.Allocate(6, StripIndices.Length);
+            for (int row = 0; row < 2; row++)
+            for (int col = 0; col < 3; col++)
+                md.SetNextVertex(new Vertex
+                {
+                    position = new Vector3(xs[col], row == 0 ? top : bottom, Vertex.nearZ),
+                    tint = new Color(color.r, color.g, color.b, color.a * alphas[col]),
+                });
+            md.SetAllIndices(StripIndices);
+        }
+    }
+
+    /// <summary>The soft fade at the bottom of the category column while more buttons are below (polish, 5 Dec 2026).</summary>
+    public static class RailFade
+    {
+        static Texture2D texture;
+
+        /// <summary>Cream from transparent (top) to almost opaque (bottom), 1 × 32, made once.</summary>
+        public static Texture2D Texture
+        {
+            get
+            {
+                if (texture != null) return texture;
+                const int h = 32;
+                texture = new Texture2D(1, h, TextureFormat.RGBA32, false)
+                {
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear,
+                    hideFlags = HideFlags.HideAndDontSave,
+                };
+                var c = AnimationConfig.DressUpCream;
+                for (int y = 0; y < h; y++)
+                {
+                    float t = y / (h - 1f);   // texture row 0 = bottom (opaque), the top row transparent
+                    texture.SetPixel(0, y, new Color(c.r, c.g, c.b, 0.95f * (1f - t * t)));
+                }
+                texture.Apply(false, true);
+                return texture;
+            }
         }
     }
 }
