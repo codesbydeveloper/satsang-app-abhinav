@@ -1,55 +1,70 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="DressUp.uss" />
-    <!-- Dress Up (Milestone 2, chunk 2.5B; contract 6.1): festive. The idols from GET /dressup/idols (tiles built by
-         DressUpScreen), Previous Shangars, and the future sections as greyed Coming Soon tiles. -->
+    <!-- Shringar (Dress Up redesign, 5 Dec 2026, contract mockup docs/dressup-mockup-select.png): warm cream page,
+         "Shringar" with a gold lotus ornament, one big card per idol from GET /dressup/idols (built by DressUpScreen:
+         picture left, title, text, ornament, Open), the future-themes note, Previous Shangars, and the future sections as
+         small locked Coming Soon tiles. -->
     <ui:ScrollView name="scroll" class="screen__scroll">
-        <ui:VisualElement class="screen__content screen__content--brand">
-            <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:Label text="#dressup.title" class="title text-center" />
-                <ui:Label text="#dressup.subtitle" class="body text-center text-secondary" />
-            </ui:VisualElement>
-
-            <!-- The playing profile's balance (items are bought with Sparks). -->
-            <ui:VisualElement class="dressup__bar no-stagger">
-                <ui:VisualElement class="chip chip--sparks dressup__sparks">
-                    <ui:VisualElement class="art art--spark chip__icon" />
-                    <ui:Label name="sparks-balance" class="chip__text" />
+        <ui:VisualElement class="screen__content dressup-page">
+            <!-- Back arrow (inserted first by AppScreen: BackArrowHost), the app name, the playing profile's Sparks. -->
+            <ui:VisualElement name="top-bar" class="dressup-topbar no-stagger">
+                <ui:VisualElement class="dressup-topbar__brand">
+                    <ui:VisualElement class="art art--logo dressup-topbar__logo" />
+                    <ui:Label text="#app.name" class="dressup-topbar__app" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dressup-sparks">
+                    <ui:VisualElement class="art art--spark dressup-sparks__icon" />
+                    <ui:Label name="sparks-balance" class="dressup-sparks__text" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.offline" class="small text-center dressup__note" />
 
-            <ui:Label text="#dressup.choose" class="section-label" />
+            <ui:VisualElement class="dressup-hero">
+                <ui:Label text="#dressup.shringar_title" class="dressup-hero__title" />
+                <ui:VisualElement name="title-ornament" class="dressup-hero__ornament" />
+                <ui:Label text="#dressup.shringar_subtitle" class="dressup-hero__subtitle" />
+            </ui:VisualElement>
+            <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.offline" class="dressup__note" />
+
             <ui:VisualElement name="loading" class="spark-loader dressup__loading" />
-            <ui:VisualElement name="idol-grid" class="dressup__grid" />
-            <SatsangSpark.UI.StartsHidden name="error" class="card dressup__error">
-                <ui:Label name="error-text" text="#dressup.load_error" class="body text-center dressup__error-text" />
+            <ui:VisualElement name="idol-grid" class="dressup-cards" />
+            <SatsangSpark.UI.StartsHidden name="error" class="dressup-panel dressup__error">
+                <ui:Label name="error-text" text="#dressup.load_error" class="dressup__error-text" />
                 <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />
             </SatsangSpark.UI.StartsHidden>
 
-            <ui:Button name="previous-button" text="#dressup.previous" class="btn btn--secondary dressup__previous" />
+            <ui:VisualElement class="dressup-future">
+                <ui:VisualElement name="future-icon" class="dressup-future__icon" />
+                <ui:Label text="#dressup.future_note" class="dressup-future__text" />
+            </ui:VisualElement>
 
-            <!-- Not in Version 1 (contract): greyed tiles, a tap says "Coming soon!". -->
-            <ui:Label text="#dressup.more_soon" class="section-label" />
-            <ui:VisualElement class="dressup__grid">
-                <ui:Button name="soon-backgrounds" class="card dressup-soon">
-                    <ui:VisualElement class="art art--lotus dressup-soon__icon" />
+            <ui:Button name="previous-button" class="dressup-link">
+                <ui:VisualElement name="previous-icon" class="dressup-link__icon" />
+                <ui:Label text="#dressup.previous" class="dressup-link__text" />
+                <ui:VisualElement name="previous-chevron" class="dressup-link__chevron" />
+            </ui:Button>
+
+            <!-- Not in Version 1 (contract): small locked tiles, a tap says "Coming soon!". -->
+            <ui:Label text="#dressup.more_soon" class="dressup-section" />
+            <ui:VisualElement class="dressup-soon-row">
+                <ui:Button name="soon-backgrounds" class="dressup-soon">
+                    <ui:VisualElement name="soon-backgrounds-icon" class="dressup-soon__icon" />
                     <ui:Label text="#dressup.soon_backgrounds" class="dressup-soon__title" />
-                    <ui:Label text="#home.coming_soon_chip" class="chip dressup-soon__chip" />
+                    <ui:VisualElement class="art art--lock dressup-soon__lock" />
                 </ui:Button>
-                <ui:Button name="soon-shorts" class="card dressup-soon">
+                <ui:Button name="soon-shorts" class="dressup-soon">
                     <ui:VisualElement class="art art--comingsoon dressup-soon__icon" />
                     <ui:Label text="#dressup.soon_shorts" class="dressup-soon__title" />
-                    <ui:Label text="#home.coming_soon_chip" class="chip dressup-soon__chip" />
+                    <ui:VisualElement class="art art--lock dressup-soon__lock" />
                 </ui:Button>
-                <ui:Button name="soon-abhishek" class="card dressup-soon">
+                <ui:Button name="soon-abhishek" class="dressup-soon">
                     <ui:VisualElement class="art art--lotus dressup-soon__icon" />
                     <ui:Label text="#dressup.soon_abhishek" class="dressup-soon__title" />
-                    <ui:Label text="#home.coming_soon_chip" class="chip dressup-soon__chip" />
+                    <ui:VisualElement class="art art--lock dressup-soon__lock" />
                 </ui:Button>
-                <ui:Button name="soon-dhyan" class="card dressup-soon">
+                <ui:Button name="soon-dhyan" class="dressup-soon">
                     <ui:VisualElement class="art art--logo dressup-soon__icon" />
                     <ui:Label text="#dressup.soon_dhyan" class="dressup-soon__title" />
-                    <ui:Label text="#home.coming_soon_chip" class="chip dressup-soon__chip" />
+                    <ui:VisualElement class="art art--lock dressup-soon__lock" />
                 </ui:Button>
             </ui:VisualElement>
         </ui:VisualElement>

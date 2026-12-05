@@ -6,33 +6,47 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Dress Up (Milestone 2, chunk 2.5B; contract 6.1), opened from the Home "Dress Up" card for the profile playing on
-    /// this device. Festive. Choose the idol (Thakorji Shangar / Krishna Shangar, from the server's catalogue, the base
-    /// picture as the tile) → <see cref="DressingScreen"/>; "Previous Shangars" → <see cref="ShangarGalleryScreen"/>; the
-    /// future sections (Backgrounds, 10-Second Shorts, Abhishek, Dhyan) are greyed "Coming Soon" tiles. Offline: the
-    /// saved catalogue and pictures; the first opening needs the internet. Closing Dress Up frees its textures.
+    /// Shringar (Dress Up, Milestone 2, chunk 2.5B; contract 6.1; redesign 5 Dec 2026 after the contract mockup
+    /// docs/dressup-mockup-select.png), opened from the Home "Dressup" tab for the profile playing on this device. Warm
+    /// cream page: "Shringar" with a gold ornament and a subtitle; one big card per idol from the server's catalogue
+    /// (Thakorji warm cream / gold, Krishna soft blue: the idol's picture on the left (the client's card_&lt;idol&gt;.png
+    /// when present, else the idol's base with the look being dressed), title, short text, ornament, "Open &gt;") →
+    /// <see cref="DressingScreen"/>; "More Shringar themes coming in future updates."; Previous Shangars →
+    /// <see cref="ShangarGalleryScreen"/>; the future sections (Backgrounds, 10-Second Shorts, Abhishek, Dhyan) as small
+    /// locked Coming Soon tiles. Offline: the saved catalogue and pictures; the first opening needs the internet. Closing
+    /// Dress Up frees its textures.
     /// </summary>
     public sealed class DressUpScreen : AppScreen
     {
-        VisualElement idolGrid, loading, error;
+        VisualElement idolGrid, loading, error, topBar;
         Label offline, errorText, sparksBalance;
 
         protected override string UxmlPath => "Screens/DressUp";
 
-        protected override ScreenLook Look => ScreenLook.Navy;
+        protected override ScreenLook Look => ScreenLook.Default;
 
-        public override bool FestiveBackground => true;
+        /// <summary>The mockup's warm cream page, not the festive night sky (redesign, 5 Dec 2026).</summary>
+        public override bool FestiveBackground => false;
+
+        protected override VisualElement BackArrowHost => topBar;
 
         long ProfileId => App.Settings.ActiveProfile?.id ?? 0;
 
         protected override void OnCreate()
         {
+            Root.AddToClassList("dressup-screen");
+            topBar = Q<VisualElement>("top-bar");
             idolGrid = Q<VisualElement>("idol-grid");
             loading = Q<VisualElement>("loading");
             error = Q<VisualElement>("error");
             errorText = Q<Label>("error-text");
             offline = Q<Label>("offline");
             sparksBalance = Q<Label>("sparks-balance");
+            Q<VisualElement>("title-ornament").Add(new DressUpOrnament());
+            Q<VisualElement>("future-icon").Add(Glyph(DressUpGlyph.Kind.Megaphone));
+            Q<VisualElement>("previous-icon").Add(Glyph(DressUpGlyph.Kind.History));
+            Q<VisualElement>("previous-chevron").Add(Glyph(DressUpGlyph.Kind.ChevronRight));
+            Q<VisualElement>("soon-backgrounds-icon").Add(Glyph(DressUpGlyph.Kind.Backgrounds));
             OnClick("retry-button", Load);
             OnClick("previous-button", () => App.Screens.Push(new ShangarGalleryScreen(ProfileId)));
             foreach (var soon in new[] { "soon-backgrounds", "soon-shorts", "soon-abhishek", "soon-dhyan" })
@@ -44,6 +58,14 @@ namespace SatsangSpark.UI.Screens
             }
             if (App.Sparks != null) App.Sparks.Changed += OnSparksChanged;
             Loc.LanguageChanged += Render;
+        }
+
+        /// <summary>A drawn symbol filling its slot (size and colour from the slot's USS).</summary>
+        internal static DressUpGlyph Glyph(DressUpGlyph.Kind kind)
+        {
+            var g = new DressUpGlyph(kind);
+            g.style.flexGrow = 1;
+            return g;
         }
 
         protected override void OnDestroy()
@@ -114,28 +136,61 @@ namespace SatsangSpark.UI.Screens
             foreach (var idol in idols)
             {
                 if (idol == null || string.IsNullOrEmpty(idol.key)) continue;
-                var tile = new Button { name = "idol-" + idol.key };
-                tile.AddToClassList("card");
-                tile.AddToClassList("dressup-idol");
-                var pic = new VisualElement { pickingMode = PickingMode.Ignore };
-                pic.AddToClassList("dressup-idol__pic");
-                if (App.DressUpImages != null)
-                {
-                    var preview = new ShangarPreview(App.DressUpImages, thumbnails: true, maxHeight: 0);
-                    pic.Add(preview);
-                    var saved = ProfileId > 0 && App.DressUp != null ? App.DressUp.Look(ProfileId, idol.key) : new Dictionary<string, long>();
-                    preview.Show(idol, saved);   // the look being dressed (or just the base)
-                }
-                tile.Add(pic);
-                var title = new Label { pickingMode = PickingMode.Ignore };
-                title.AddToClassList("dressup-idol__title");
-                SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
-                tile.Add(title);
-                var key = idol.key;
-                tile.clicked += () => App.Screens.Push(new DressingScreen(ProfileId, key));
-                idolGrid.Add(tile);
+                idolGrid.Add(Card(idol));
             }
-            Decorations.Apply(idolGrid);   // card shadows
+            Decorations.Apply(idolGrid);   // text fitting for the new labels
+        }
+
+        /// <summary>One idol card (mockup): picture | title, text, ornament, "Open &gt;". The whole card opens the idol.</summary>
+        Button Card(DressUpIdol idol)
+        {
+            var card = new Button { name = "idol-" + idol.key };
+            card.AddToClassList("dressup-card");
+            card.AddToClassList(DressUpDesign.ThemeClass(idol.key));
+
+            var pic = new VisualElement { pickingMode = PickingMode.Ignore };
+            pic.AddToClassList("dressup-card__pic");
+            var picture = DressUpArt.Picture(DressUpDesign.CardImage(idol.key));
+            if (picture != null) pic.style.backgroundImage = new StyleBackground(picture);   // the client's card picture
+            else if (App.DressUpImages != null)
+            {
+                var preview = new ShangarPreview(App.DressUpImages, thumbnails: true, maxHeight: 0);
+                pic.Add(preview);
+                var saved = ProfileId > 0 && App.DressUp != null ? App.DressUp.Look(ProfileId, idol.key) : new Dictionary<string, long>();
+                preview.Show(idol, saved);   // the idol's base with the look being dressed
+            }
+            card.Add(pic);
+
+            var body = new VisualElement { pickingMode = PickingMode.Ignore };
+            body.AddToClassList("dressup-card__body");
+            var title = new Label { pickingMode = PickingMode.Ignore };
+            title.AddToClassList("dressup-card__title");
+            SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
+            body.Add(title);
+            var text = new Label { pickingMode = PickingMode.Ignore };
+            text.AddToClassList("dressup-card__text");
+            SetText(text, DressUpDesign.DescriptionKey(idol.key));
+            body.Add(text);
+            var ornament = new VisualElement { pickingMode = PickingMode.Ignore };
+            ornament.AddToClassList("dressup-card__ornament");
+            ornament.Add(new DressUpOrnament());
+            body.Add(ornament);
+            var open = new VisualElement { pickingMode = PickingMode.Ignore };
+            open.AddToClassList("dressup-card__open");
+            var openText = new Label { pickingMode = PickingMode.Ignore };
+            openText.AddToClassList("dressup-card__open-text");
+            SetText(openText, "dressup.open");
+            open.Add(openText);
+            var chevron = Glyph(DressUpGlyph.Kind.ChevronRight);
+            chevron.style.flexGrow = 0;
+            chevron.AddToClassList("dressup-card__open-chevron");
+            open.Add(chevron);
+            body.Add(open);
+            card.Add(body);
+
+            var key = idol.key;
+            card.clicked += () => App.Screens.Push(new DressingScreen(ProfileId, key));
+            return card;
         }
     }
 }

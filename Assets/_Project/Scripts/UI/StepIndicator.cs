@@ -101,9 +101,20 @@ namespace SatsangSpark.UI
         public const int RepeatGuardMs = 450;
 
         /// <param name="labelKey">The button's accessible name (profile setup: "setup.back", client 16 Nov 2026).</param>
-        public static void AttachTo(VisualElement root, Action onTap, string labelKey = "common.back")
+        public const string InlineClass = "back-arrow--inline";
+
+        /// <param name="host">A screen's own top bar (Dress Up redesign, 5 Dec 2026): the arrow is its first child, in the
+        /// row like the mockups, instead of the header / scroll row.</param>
+        public static void AttachTo(VisualElement root, Action onTap, string labelKey = "common.back", VisualElement host = null)
         {
             if (root == null) return;
+            if (host != null)
+            {
+                var inline = Create(onTap, light: false, labelKey);
+                inline.AddToClassList(InlineClass);
+                host.Insert(0, inline);
+                return;
+            }
             var headers = root.Query(className: "brand-header").ToList();
             if (headers.Count == 0)
             {

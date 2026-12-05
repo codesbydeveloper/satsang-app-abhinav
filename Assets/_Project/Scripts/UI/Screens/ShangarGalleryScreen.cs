@@ -9,14 +9,17 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Previous Shangars (chunk 2.5B): the playing profile's saved looks, newest first. Each card: the look drawn from its
-    /// layers (thumbnails), the idol, the save date, Download (the look rendered at the full canvas size as PNG and saved
-    /// to the phone's gallery; works offline when the pictures are on the device) and Delete (confirm; online only).
+    /// Previous Shangars (chunk 2.5B; redesign 5 Dec 2026 after the contract mockup docs/dressup-mockup-thakorji-gallery.png):
+    /// the playing profile's saved looks, newest first, as rows on one cream panel. Each row: the look drawn from its
+    /// layers (thumbnails) in a round frame, the name given at Save (kept on this device; else "{Idol} Shangar"), the
+    /// date and time, a green Download (the look rendered at the full canvas size as PNG and saved to the phone's
+    /// gallery; works offline when the pictures are on the device) and a red Delete (confirm; online only). Footer:
+    /// "Every Shangar is a memory of your love." with a lotus.
     /// </summary>
     public sealed class ShangarGalleryScreen : AppScreen
     {
         readonly long profileId;
-        VisualElement list;
+        VisualElement list, topBar;
         Label count, empty, offline;
         bool working;
 
@@ -24,18 +27,25 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/ShangarGallery";
 
-        protected override ScreenLook Look => ScreenLook.Navy;
+        protected override ScreenLook Look => ScreenLook.Default;
 
-        public override bool FestiveBackground => true;
+        /// <summary>The mockup's warm cream page (redesign, 5 Dec 2026), not the festive night sky.</summary>
+        public override bool FestiveBackground => false;
+
+        protected override VisualElement BackArrowHost => topBar;
 
         bool Offline => App.DressUp == null || App.DressUp.IsOffline(profileId);
 
         protected override void OnCreate()
         {
+            Root.AddToClassList("dressup-screen");
+            topBar = Q<VisualElement>("top-bar");
             list = Q<VisualElement>("list");
             count = Q<Label>("count");
             empty = Q<Label>("empty");
             offline = Q<Label>("offline");
+            Q<VisualElement>("footer-lotus").Add(new DressUpOrnament());
+            Q<VisualElement>("footer-ornament").Add(new DressUpOrnament());
             if (App.DressUp != null)
             {
                 App.DressUp.StateChanged += OnStateChanged;
@@ -74,57 +84,68 @@ namespace SatsangSpark.UI.Screens
             empty.style.display = shangars.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
             offline.style.display = Offline ? DisplayStyle.Flex : DisplayStyle.None;
             list.Clear();
+            list.style.display = shangars.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             var catalog = App.DressUp?.Catalog;
-            foreach (var s in shangars) list.Add(Card(s, DressUpRules.Idol(catalog, s.idol)));
+            for (int i = 0; i < shangars.Count; i++)
+            {
+                var s = shangars[i];
+                var row = Row(s, DressUpRules.Idol(catalog, s.idol));
+                if (i == shangars.Count - 1) row.AddToClassList("shangar-row--last");
+                list.Add(row);
+            }
+            Decorations.Apply(list);   // art slots and text fitting for the new rows
         }
 
-        VisualElement Card(Shangar s, DressUpIdol idol)
+        VisualElement Row(Shangar s, DressUpIdol idol)
         {
-            var card = new VisualElement { name = "shangar-" + s.id.ToString(CultureInfo.InvariantCulture) };
-            card.AddToClassList("card");
-            card.AddToClassList("shangar-card");
+            var row = new VisualElement { name = "shangar-" + s.id.ToString(CultureInfo.InvariantCulture) };
+            row.AddToClassList("shangar-row");
 
             var pic = new VisualElement();
-            pic.AddToClassList("shangar-card__pic");
+            pic.AddToClassList("shangar-row__pic");
             if (idol != null && App.DressUpImages != null)
             {
                 var preview = new ShangarPreview(App.DressUpImages, thumbnails: true, maxHeight: 0);
                 pic.Add(preview);
                 preview.Show(idol, s.items);
             }
-            card.Add(pic);
+            row.Add(pic);
 
             var text = new VisualElement();
-            text.AddToClassList("shangar-card__text");
+            text.AddToClassList("shangar-row__text");
             var title = new Label();
-            title.AddToClassList("shangar-card__title");
-            if (idol != null) SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
+            title.AddToClassList("shangar-row__title");
+            var given = App.DressUp?.ShangarName(profileId, s.id);
+            if (given != null) title.text = given;   // the user's own words, no translation
+            else if (idol != null) SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
             else SetText(title, "dressup.title");
             text.Add(title);
-            var date = new Label();
-            date.AddToClassList("shangar-card__date");
-            SetText(date, "dressup.saved_on", SparksText.Date(s.createdAt));
+            var date = new Label { text = SparksText.Date(s.createdAt) };   // "5 May 2026, 14:05", local time
+            date.AddToClassList("shangar-row__date");
             text.Add(date);
+            row.Add(text);
 
-            var download = new Button { name = "download" };
-            download.AddToClassList("btn");
-            download.AddToClassList("shangar-card__download");
-            SetText(download, "dressup.download");
+            var download = IconButton("download", DressUpGlyph.Kind.Download, "dressup.download");
             download.SetEnabled(idol != null);
             download.clicked += () => Download(s, idol, download);
-            text.Add(download);
+            row.Add(download);
 
-            var delete = new Button { name = "delete" };
-            delete.AddToClassList("btn");
-            delete.AddToClassList("btn--text");
-            delete.AddToClassList("btn--danger-text");
-            SetText(delete, "dressup.delete");
+            var delete = IconButton("delete", DressUpGlyph.Kind.Trash, "dressup.delete");
+            delete.AddToClassList("shangar-row__button--delete");
             delete.clicked += () => Delete(s);
-            text.Add(delete);
+            row.Add(delete);
+            return row;
+        }
 
-            card.Add(text);
-            Decorations.Apply(card);
-            return card;
+        /// <summary>An outlined square icon button; its text is only the accessible name (the tooltip).</summary>
+        static Button IconButton(string name, DressUpGlyph.Kind kind, string labelKey)
+        {
+            var button = new Button { name = name, tooltip = Loc.Get(labelKey) };
+            button.AddToClassList("shangar-row__button");
+            var icon = new DressUpGlyph(kind);
+            icon.AddToClassList("shangar-row__icon");
+            button.Add(icon);
+            return button;
         }
 
         async void Download(Shangar s, DressUpIdol idol, Button button)

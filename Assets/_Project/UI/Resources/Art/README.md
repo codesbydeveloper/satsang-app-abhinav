@@ -9,3 +9,10 @@ that also appears at 16–28 dp; ArtLibrary picks the copy by the slot size (the
 The final logo (client, 30 Oct 2026): `logo.png` 1024, the layered Spark, transparent and trimmed. Large slots
 only (Splash, Language, Welcome, Congratulations, Sparks reward, empty states). It does not fall back to the
 simple Spark. Small icons keep `spark.png` 512, `spark-small.png` 128 (≤ 40 dp) and `spark-tiny.png` 64 (≤ 20 dp).
+
+Dress Up (redesign 5 Dec 2026, contract mockups `docs/dressup-mockup-*.png`): optional client pictures in `dressup/`,
+each replacing the drawn placeholder when present (`Core/DressUpDesign.cs`, `UI/DressUp/DressUpArt.cs`):
+`dressup/stage_bg.png` (the temple arch behind the idol, portrait, about 1080 × 1600, opaque, shown with "cover"),
+`dressup/card_thakorji.png` / `dressup/card_krishna.png` (the picture on the Shringar cards, about 3 : 4, rounded
+corners are added by the app), `dressup/icons/<category>.png` (category buttons, 256 × 256 transparent: upper_wear,
+lower_wear, shoes, earrings, bracelets, headwear, accessories, flute, backgrounds, effects).

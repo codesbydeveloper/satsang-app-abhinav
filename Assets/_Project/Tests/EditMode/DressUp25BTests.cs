@@ -531,7 +531,7 @@ namespace SatsangSpark.Tests
         // ---- Screens, texts ----
 
         [Test]
-        public void Screens_Festive_HomeCard_ComingSoonTiles()
+        public void Screens_HomeCard_ComingSoonTiles()
         {
             // Since the game-style Home (2 Dec 2026) Dress Up is the "Dressup" tab of the bottom bar (HomeIcons.Nav).
             Assert.IsTrue(HomeIcons.Nav.Any(i => i.Name == "nav-dressup" && !i.ComingSoon), "the Dressup tab opens Dress Up");
@@ -548,9 +548,10 @@ namespace SatsangSpark.Tests
             Assert.IsNotNull(Load("Screens/Dressing").Q<VisualElement>("preview-slot"));
             Assert.IsNotNull(Load("Screens/ShangarGallery").Q<VisualElement>("list"));
             StringAssert.Contains("opacity: 0.55", Source("UI/Resources/Screens/DressUp.uss"), "Coming Soon tiles are greyed");
-            StringAssert.Contains("flex-wrap: wrap", Source("UI/Resources/Screens/DressUp.uss"), "tabs wrap: never a sideways scroll");
+            // Redesign 5 Dec 2026 (contract mockups): the warm cream pages of the mockups, no festive night sky; the
+            // categories are a vertical column and the items one sideways strip (DressUpRedesign5DecTests).
             foreach (var s in new[] { "DressUp", "Dressing", "ShangarGallery" })
-                StringAssert.Contains("public override bool FestiveBackground => true;", Source($"Scripts/UI/Screens/{s}Screen.cs"), s);
+                StringAssert.Contains("public override bool FestiveBackground => false;", Source($"Scripts/UI/Screens/{s}Screen.cs"), s);
         }
 
         [Test]

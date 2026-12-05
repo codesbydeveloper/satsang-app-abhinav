@@ -481,6 +481,7 @@ namespace SatsangSpark.Core
         {
             public Dictionary<long, DressUpState> states = new Dictionary<long, DressUpState>();
             public Dictionary<string, Dictionary<string, long>> looks = new Dictionary<string, Dictionary<string, long>>();
+            public Dictionary<string, string> names = new Dictionary<string, string>();   // "profileId:shangarId" → the name given at Save (device only)
         }
 
         readonly IKeyValueStore store;
@@ -498,6 +499,7 @@ namespace SatsangSpark.Core
                 data ??= new Data();
                 data.states ??= new Dictionary<long, DressUpState>();
                 data.looks ??= new Dictionary<string, Dictionary<string, long>>();
+                data.names ??= new Dictionary<string, string>();
                 return data;
             }
         }
@@ -521,6 +523,27 @@ namespace SatsangSpark.Core
             if (profileId <= 0 || string.IsNullOrEmpty(idol)) return;
             D.looks[LookKey(profileId, idol)] = look == null ? new Dictionary<string, long>() : look.ToDictionary(p => p.Key, p => p.Value);
             Save();
+        }
+
+        static string NameKey(long profileId, long shangarId) =>
+            profileId.ToString(CultureInfo.InvariantCulture) + ":" + shangarId.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>The name given to a saved Shangar on this device (null: none; the row then says "{Idol} Shangar").</summary>
+        public string Name(long profileId, long shangarId) =>
+            D.names.TryGetValue(NameKey(profileId, shangarId), out var n) ? n : null;
+
+        public void PutName(long profileId, long shangarId, string name)
+        {
+            if (profileId <= 0 || shangarId <= 0) return;
+            name = ShangarNames.Clean(name);
+            if (name == null) { RemoveName(profileId, shangarId); return; }
+            D.names[NameKey(profileId, shangarId)] = name;
+            Save();
+        }
+
+        public void RemoveName(long profileId, long shangarId)
+        {
+            if (D.names.Remove(NameKey(profileId, shangarId))) Save();
         }
 
         public void Clear()
@@ -698,8 +721,11 @@ namespace SatsangSpark.Core
             StateChanged?.Invoke(profileId);
         }
 
-        /// <summary>POST …/dressup/shangars: saves the look (online only). Throws ApiException.</summary>
-        public async Task<Shangar> Save(long profileId, string idol, IReadOnlyDictionary<string, long> items)
+        /// <summary>
+        /// POST …/dressup/shangars: saves the look (online only). Throws ApiException. The optional <paramref name="name"/>
+        /// (redesign, 5 Dec 2026) is kept on this device only (the backend stores no name yet).
+        /// </summary>
+        public async Task<Shangar> Save(long profileId, string idol, IReadOnlyDictionary<string, long> items, string name = null)
         {
             ShangarResponse r;
             try { r = await api.SaveShangar(profileId, new ShangarRequest { idol = idol, items = items.ToDictionary(p => p.Key, p => p.Value) }); }
@@ -718,6 +744,7 @@ namespace SatsangSpark.Core
                 s.shangars.RemoveAll(x => x == null || x.id == saved.id);
                 s.shangars.Insert(0, saved);
                 Cache.Put(profileId, s);
+                Cache.PutName(profileId, saved.id, name);
                 StateChanged?.Invoke(profileId);
             }
             return saved;
@@ -735,11 +762,15 @@ namespace SatsangSpark.Core
             Reached(profileId);
             var s = CachedState(profileId);
             if (s?.shangars != null && s.shangars.RemoveAll(x => x == null || x.id == shangarId) > 0) Cache.Put(profileId, s);
+            Cache.RemoveName(profileId, shangarId);
             StateChanged?.Invoke(profileId);
         }
 
         /// <summary>The look being dressed (kept on the device per profile and idol, so it comes back offline too).</summary>
         public Dictionary<string, long> Look(long profileId, string idol) => Cache.Look(profileId, idol);
+
+        /// <summary>The name given to a saved Shangar on this device, or null.</summary>
+        public string ShangarName(long profileId, long shangarId) => Cache.Name(profileId, shangarId);
 
         public void KeepLook(long profileId, string idol, IReadOnlyDictionary<string, long> look) => Cache.PutLook(profileId, idol, look);
 

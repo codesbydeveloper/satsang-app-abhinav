@@ -58,6 +58,32 @@
     --font-spin-title: 34px;                               /* "Daily Spark Spin" in Baloo Bhai 2 */
     --font-spin-title-compact: 30px;                       /* the same title below 900 dp height (.spin--compact) */
     --font-spin-winners: 15px;                             /* the winners line at full size (= DailySpinScreen.WinnersFont; it shrinks to fit) */
+    /* Dress Up redesign (5 Dec 2026, contract mockups docs/dressup-mockup-*.png): warm cream / gold. The five drawn
+       colours = AnimationConfig.DressUp* (DressUpRedesign5DecTests). */
+    --color-dressup-bg: #FFF4E2;                           /* the Dress Up screens' page */
+    --color-dressup-cream: #FFF8EC;                        /* panels, rows, rail tiles (= AnimationConfig.DressUpCream) */
+    --color-dressup-gold: #C8902E;                         /* ornaments, borders, icon accents (= AnimationConfig.DressUpGold) */
+    --color-dressup-gold-light: #F6DE9C;                   /* soft gold highlights (= AnimationConfig.DressUpGoldLight) */
+    --color-dressup-maroon: #6B1F1A;                       /* titles, drawn icons (= AnimationConfig.DressUpMaroon) */
+    --color-dressup-blue: #2F7FD8;                         /* Krishna's Open button, ornament (= AnimationConfig.DressUpBlue) */
+    --color-dressup-blue-pressed: #2367B5;
+    --color-dressup-blue-soft: #EAF3FD;                    /* Krishna's card */
+    --color-dressup-blue-edge: #BFD8F3;
+    --color-dressup-warm-soft: #FFF0D2;                    /* Thakorji's card */
+    --color-dressup-warm-edge: #F0D49A;
+    --color-dressup-button-warm: #D9962A;                  /* Thakorji's Open button (gold-orange) */
+    --color-dressup-button-warm-pressed: #B97C1C;
+    --color-dressup-text: #4A2E1E;                         /* body text on cream */
+    --color-dressup-text-soft: #7A5C48;
+    --color-dressup-green: #2E8B57;                        /* Download icon button, "Owned" / "Free" */
+    --color-dressup-red: #C9473B;                          /* Delete icon button */
+    --color-dressup-note: #EFE9FB;                         /* "More Shringar themes …" note */
+    --color-dressup-note-text: #4B3A8C;
+    --color-dressup-rail: rgba(255, 248, 236, 0.94);       /* the category buttons over the stage */
+    --color-dressup-locked: #E6E0D8;                       /* locked rail entries and the 10-Second Shorts button */
+    --color-dressup-locked-text: #8C8279;
+    --color-dressup-edge: #EBD3A6;                         /* thin warm borders of panels and cards */
+    --color-dressup-shadow: rgba(107, 31, 26, 0.10);
     --radius-brand-card: 24px;
     --brand-max-width: 480px;          /* Welcome / Explore: centred column on tablets and landscape */
     --font-display: 38px;              /* "Satsang Spark" on Splash and Welcome */
@@ -2323,6 +2349,18 @@
 .back-arrow__icon {
     width: 24px;
     height: 24px;
+}
+
+/* In a screen's own top bar (Dress Up, 5 Dec 2026: BackArrow host): in the row, not floating. */
+.unity-button.back-arrow.back-arrow--inline,
+.unity-button.back-arrow.back-arrow--inline:hover,
+.unity-button.back-arrow.back-arrow--inline:focus,
+.unity-button.back-arrow.back-arrow--inline:hover:focus,
+.unity-button.back-arrow.back-arrow--inline:active {
+    position: relative;
+    left: 0;
+    top: 0;
+    flex-shrink: 0;
 }
 
 /* A navy header with the back arrow (phone test 5 Nov 2026): the arrow has its own row at the top, so the title (or the

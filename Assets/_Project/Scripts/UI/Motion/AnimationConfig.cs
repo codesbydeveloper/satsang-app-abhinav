@@ -142,6 +142,18 @@ namespace SatsangSpark.UI
         // category tabs and the first row of items stay in view on a phone.
         public const float DressUpPreviewMaxHeight = 380f;
 
+        // Dress Up redesign (5 Dec 2026, contract mockups docs/dressup-mockup-*.png): warm cream / gold panels. The same
+        // codes as the Theme.uss --color-dressup-* variables (DressUpRedesign5DecTests).
+        public static readonly Color DressUpGold = Hex("#C8902E");         // --color-dressup-gold: ornaments, icon accents, borders
+        public static readonly Color DressUpGoldLight = Hex("#F6DE9C");    // --color-dressup-gold-light: arch light, highlights
+        public static readonly Color DressUpMaroon = Hex("#6B1F1A");       // --color-dressup-maroon: titles, drawn icons
+        public static readonly Color DressUpBlue = Hex("#2F7FD8");         // --color-dressup-blue: Krishna's button and ornament
+        public static readonly Color DressUpCream = Hex("#FFF8EC");        // --color-dressup-cream: panels
+        public static readonly Color DressUpStageTop = Hex("#F4E2BF");     // the drawn temple stage: wall at the top
+        public static readonly Color DressUpStageBottom = Hex("#D8B072");  // … and the floor
+        public static readonly Color DressUpArchGlow = Hex("#FFF7E2");     // the soft light inside the arch
+        public static readonly Color DressUpPillar = Hex("#E7C88C");       // the pillars beside the arch
+
         /// <summary>Strength of the large-logo glow at <paramref name="distance01"/> (0 centre, 1 edge): a smooth
         /// fall-off from <see cref="LogoGlowPeak"/> to exactly 0, with no flat (solid) part.</summary>
         public static float LogoHaloAlpha(float distance01)

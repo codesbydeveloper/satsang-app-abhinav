@@ -1,16 +1,26 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="DressUp.uss" />
-    <!-- Previous Shangars (chunk 2.5B): the saved looks, newest first (cards built by ShangarGalleryScreen). -->
+    <!-- Previous Shangars (Dress Up redesign, 5 Dec 2026, contract mockup docs/dressup-mockup-thakorji-gallery.png): the
+         saved looks, newest first, as rows on one cream panel (built by ShangarGalleryScreen: round picture, name, date +
+         time, green Download, red Delete), and the footer quote with a lotus. -->
     <ui:ScrollView name="scroll" class="screen__scroll">
-        <ui:VisualElement class="screen__content screen__content--brand">
-            <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:Label text="#dressup.gallery_title" class="title text-center" />
-                <ui:Label text="#dressup.gallery_subtitle" class="body text-center text-secondary" />
+        <ui:VisualElement class="screen__content dressup-page">
+            <ui:VisualElement name="top-bar" class="dressup-topbar no-stagger">
+                <ui:VisualElement class="dressup-topbar__titles">
+                    <ui:Label text="#dressup.gallery_title" class="gallery__title" />
+                    <ui:Label text="#dressup.gallery_subtitle" class="gallery__subtitle" />
+                </ui:VisualElement>
+                <ui:VisualElement class="dressup-topbar__balance" />
             </ui:VisualElement>
-            <ui:Label name="count" class="small text-center dressup__note" />
-            <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.gallery_offline" class="small text-center dressup__note" />
-            <SatsangSpark.UI.StartsHiddenLabel name="empty" text="#dressup.gallery_empty" class="body text-center dressup__note" />
+            <ui:Label name="count" class="dressup__note" />
+            <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.gallery_offline" class="dressup__note" />
+            <SatsangSpark.UI.StartsHiddenLabel name="empty" text="#dressup.gallery_empty" class="dressup-panel gallery__empty" />
             <ui:VisualElement name="list" class="shangar-list" />
+            <ui:VisualElement class="gallery__footer">
+                <ui:VisualElement name="footer-lotus" class="gallery__lotus" />
+                <ui:Label text="#dressup.gallery_quote" class="gallery__quote" />
+                <ui:VisualElement name="footer-ornament" class="gallery__ornament" />
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

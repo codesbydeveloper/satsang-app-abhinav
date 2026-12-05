@@ -96,7 +96,7 @@ namespace SatsangSpark.UI
         {
             if (backArrowAttached) return;
             backArrowAttached = true;
-            BackArrow.AttachTo(Root, GoBack, BackArrowLabelKey);
+            BackArrow.AttachTo(Root, GoBack, BackArrowLabelKey, BackArrowHost);
         }
 
         /// <summary>
@@ -144,6 +144,12 @@ namespace SatsangSpark.UI
         /// the root screens (Home, Who is playing?, Welcome, Explore Home, Splash, Farewell, Age gate, Offline, Update).
         /// </summary>
         public virtual bool AutoBackArrow => true;
+
+        /// <summary>
+        /// A screen's own top bar that holds the back arrow as its first child (Dress Up screens, 5 Dec 2026). Null: the
+        /// arrow goes into the navy header or its own row at the top of the scrolling content.
+        /// </summary>
+        protected virtual VisualElement BackArrowHost => null;
 
         /// <summary>The back arrow's accessible name (profile setup steps: "setup.back").</summary>
         protected virtual string BackArrowLabelKey => "common.back";

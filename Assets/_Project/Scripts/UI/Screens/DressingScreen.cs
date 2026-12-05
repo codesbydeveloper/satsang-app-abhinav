@@ -10,23 +10,32 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Dressing one idol (chunk 2.5B). The big preview stacks the base and one item per category in the server's layer
-    /// order (<see cref="ShangarPreview"/>). Category tabs (names in the app language: Gujarati from the catalogue), then
-    /// the category's items: an owned / free item → tap to wear, tap again to take it off; a locked item shows its price →
-    /// "Buy X for N Sparks?" → POST …/buy with a transactionId (the same id again after a network error, so the server
-    /// charges once) → the balance updates and the item is worn. Not enough Sparks: the balance and how to earn them (the
-    /// Daily Spin). Save Shangar → POST …/shangars. Offline: owned items still work from the device's pictures; buying and
-    /// saving wait for the internet. Only the profile playing here can buy or save (403 PROFILE_NOT_ACTIVE otherwise).
+    /// Dressing one idol (chunk 2.5B; redesign 5 Dec 2026 after the contract mockups docs/dressup-mockup-krishna.png and
+    /// -thakorji-gallery.png). One screen: the top bar (back, the idol's title in Baloo Bhai 2 with a small ornament, the
+    /// Sparks pill); the stage, most of the screen: the temple arch (the client's Art/dressup/stage_bg.png, else drawn),
+    /// the idol LARGE (<see cref="ShangarPreview"/>: the base and one item per category in the server's layer order), the
+    /// categories as a column of round buttons on the right (<see cref="DressUpDesign.Rail"/>; locked Backgrounds /
+    /// Special Effects say "Coming soon!"), Save Shangar at the bottom-left; the bottom panel: the open category's title
+    /// with "View all", a sideways strip of item cards (thumbnail, name, Spark price or Owned / Free, lock, worn = orange
+    /// border), then Previous Shangars, Download Image (the look being dressed, full canvas size) and 10-Second Shorts
+    /// (locked, Coming Soon).
+    /// Items: an owned / free item → tap to wear, tap again to take it off; a locked item → "Buy X for N Sparks?" →
+    /// POST …/buy with a transactionId (the same id again after a network error, so the server charges once) → the
+    /// balance updates and the item is worn. Not enough Sparks: the balance and how to earn them (the Daily Spin). Save
+    /// Shangar → an optional name (kept on this device) → POST …/shangars. Offline: owned items still work from the
+    /// device's pictures; buying and saving wait for the internet. Only the profile playing here can buy or save.
     /// </summary>
     public sealed class DressingScreen : AppScreen
     {
         readonly long profileId;
         readonly string idolKey;
         ShangarPreview preview;
-        VisualElement tabs, grid;
-        Label title, sparksBalance, offline, missing, empty;
-        Button saveButton;
+        VisualElement topBar, rail, strip, allItems, allBox, previewSlot, saveSheet, categoryIcon, viewAllChevron;
+        Label title, sparksBalance, offline, missing, empty, categoryTitle, viewAllText;
+        Button saveButton, downloadButton, viewAll;
+        FormField nameField;
         string category;
+        bool expanded;
         Dictionary<string, long> look = new Dictionary<string, long>();
         bool busy;
 
@@ -38,9 +47,12 @@ namespace SatsangSpark.UI.Screens
 
         protected override string UxmlPath => "Screens/Dressing";
 
-        protected override ScreenLook Look => ScreenLook.Navy;
+        protected override ScreenLook Look => ScreenLook.Default;
 
-        public override bool FestiveBackground => true;
+        /// <summary>The idol stands in its own temple arch (redesign, 5 Dec 2026), not on the festive night sky.</summary>
+        public override bool FestiveBackground => false;
+
+        protected override VisualElement BackArrowHost => topBar;
 
         DressUpIdol Idol => DressUpRules.Idol(App.DressUp?.Catalog, idolKey);
         DressUpState State => App.DressUp?.CachedState(profileId);
@@ -48,21 +60,54 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
+            Root.AddToClassList("dressup-screen");
+            topBar = Q<VisualElement>("top-bar");
             title = Q<Label>("title");
             sparksBalance = Q<Label>("sparks-balance");
             offline = Q<Label>("offline");
             missing = Q<Label>("missing");
             empty = Q<Label>("empty");
-            tabs = Q<VisualElement>("tabs");
-            grid = Q<VisualElement>("item-grid");
+            rail = Q<VisualElement>("rail");
+            strip = Q<VisualElement>("strip");
+            allItems = Q<VisualElement>("all-items");
+            allBox = Q<VisualElement>("all-items-box");
+            previewSlot = Q<VisualElement>("preview-slot");
+            saveSheet = Q<VisualElement>("save-sheet");
+            categoryIcon = Q<VisualElement>("category-icon");
+            categoryTitle = Q<Label>("category-title");
+            viewAllText = Q<Label>("view-all-text");
+            viewAllChevron = Q<VisualElement>("view-all-chevron");
+
+            Q<VisualElement>("title-ornament").Add(new DressUpOrnament());
+            Q<VisualElement>("sheet-ornament").Add(new DressUpOrnament());
+            Q<VisualElement>("save-icon").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Heart));
+            Q<VisualElement>("previous-icon").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.History));
+            Q<VisualElement>("download-icon").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Download));
+            DressUpArt.ApplyStage(Q<VisualElement>("stage"));
+
             if (App.DressUpImages != null)
             {
                 preview = new ShangarPreview(App.DressUpImages, thumbnails: false, maxHeight: AnimationConfig.DressUpPreviewMaxHeight);
                 preview.Updated += () => { if (!IsDestroyed) missing.style.display = preview.Missing ? DisplayStyle.Flex : DisplayStyle.None; };
-                Q<VisualElement>("preview-slot").Add(preview);
+                previewSlot.Add(preview);
+                // The idol as tall as the stage allows (the slot has fixed edges: its size never depends on the preview).
+                previewSlot.RegisterCallback<GeometryChangedEvent>(_ => FitPreview());
             }
+            // 16:9 and other short screens: smaller rail, cards and title (only classes change, never the root's size).
+            Root.RegisterCallback<GeometryChangedEvent>(_ => Root.EnableInClassList("dressing--compact", DressUpDesign.Compact(Root.resolvedStyle.height)));
+
             saveButton = OnClick("save-button", Save);
+            downloadButton = OnClick("download-button", DownloadLook);
+            viewAll = OnClick("view-all", ToggleViewAll);
             OnClick("previous-button", () => App.Screens.Push(new ShangarGalleryScreen(profileId)));
+            OnClick("shorts-button", () => App.Shell.Toast(Loc.Get("home.coming_soon_toast")));
+
+            nameField = new FormField(Root, "shangar-name", FieldKind.Text);
+            nameField.Field.textEdition.maxLength = ShangarNames.MaxLength;
+            nameField.Submit = ConfirmSave;
+            OnClick("save-confirm", ConfirmSave);
+            OnClick("save-cancel", CloseSaveSheet);
+
             look = App.DressUp?.Look(profileId, idolKey) ?? new Dictionary<string, long>();
             if (App.DressUp != null)
             {
@@ -71,6 +116,13 @@ namespace SatsangSpark.UI.Screens
             }
             if (App.Sparks != null) App.Sparks.Changed += OnSparksChanged;
             Loc.LanguageChanged += Render;
+        }
+
+        void FitPreview()
+        {
+            if (preview == null || IsDestroyed) return;
+            float h = previewSlot.resolvedStyle.height;
+            if (!float.IsNaN(h) && h > 0) preview.MaxHeight = h;
         }
 
         protected override void OnDestroy()
@@ -92,6 +144,16 @@ namespace SatsangSpark.UI.Screens
             PrefetchOwned();
         }
 
+        protected override void OnHide() => CloseSaveSheet();
+
+        /// <summary>Android Back with the Save sheet open closes the sheet.</summary>
+        public override bool OnBack()
+        {
+            if (saveSheet.style.display != DisplayStyle.Flex) return false;
+            CloseSaveSheet();
+            return true;
+        }
+
         void OnStateChanged(long id)
         {
             if (id == profileId && !IsDestroyed) Render();
@@ -109,22 +171,26 @@ namespace SatsangSpark.UI.Screens
             if (idol == null)
             {
                 SetText(title, "dressup.title");
-                tabs.Clear();
-                grid.Clear();
+                rail.Clear();
+                strip.Clear();
+                allItems.Clear();
+                categoryTitle.text = "";
                 empty.style.display = DisplayStyle.Flex;
                 saveButton.SetEnabled(false);
+                downloadButton.SetEnabled(false);
                 return;
             }
             SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
             var categories = DressUpRules.Categories(idol);
-            if (category == null || categories.TrueForAll(c => c.key != category)) category = categories.Count > 0 ? categories[0].key : null;
+            if (category == null || categories.TrueForAll(c => c.key != category)) category = DressUpDesign.FirstCategory(idol);
             look = DressUpRules.SaveItems(idol, look);   // only this idol's categories, items it still has
             preview?.Show(idol, look);
-            BuildTabs(categories);
-            BuildGrid(idol);
+            BuildRail(idol);
+            BuildItems(idol);
             ShowSparks();
             offline.style.display = Offline ? DisplayStyle.Flex : DisplayStyle.None;
             saveButton.SetEnabled(DressUpRules.CanSave(idol, look, Offline, busy));
+            downloadButton.SetEnabled(!busy);
         }
 
         void ShowSparks()
@@ -144,33 +210,85 @@ namespace SatsangSpark.UI.Screens
             }
         }
 
-        void BuildTabs(List<DressUpCategory> categories)
+        // ---- The category column ----
+
+        void BuildRail(DressUpIdol idol)
         {
-            tabs.Clear();
-            foreach (var c in categories)
+            rail.Clear();
+            foreach (var entry in DressUpDesign.Rail(idol))
             {
-                var tab = new Button { name = "tab-" + c.key, text = DressUpRules.Text(c.name, Loc.Language) };   // server text
-                tab.AddToClassList("dressup-tab");
-                tab.EnableInClassList("dressup-tab--selected", c.key == category);
-                tab.EnableInClassList("dressup-tab--worn", look.ContainsKey(c.key));
-                var key = c.key;
-                tab.clicked += () =>
+                var button = new Button { name = "cat-" + entry.Key };
+                button.AddToClassList("dressing-cat");
+                button.EnableInClassList("dressing-cat--selected", !entry.Locked && entry.Key == category);
+                button.EnableInClassList("dressing-cat--worn", !entry.Locked && look.ContainsKey(entry.Key));
+                button.EnableInClassList("dressing-cat--locked", entry.Locked);
+                var circle = new VisualElement { pickingMode = PickingMode.Ignore };
+                circle.AddToClassList("dressing-cat__circle");
+                var icon = DressUpArt.CategoryIcon(entry.Key);
+                icon.AddToClassList("dressing-cat__icon");
+                circle.Add(icon);
+                if (entry.Locked)
+                {
+                    var lockIcon = new ArtElement("lock", 0) { pickingMode = PickingMode.Ignore };
+                    lockIcon.AddToClassList("dressing-cat__lock");
+                    circle.Add(lockIcon);
+                }
+                var worn = new VisualElement { pickingMode = PickingMode.Ignore };
+                worn.AddToClassList("dressing-cat__worn");
+                circle.Add(worn);
+                button.Add(circle);
+                var label = new Label { pickingMode = PickingMode.Ignore };
+                label.AddToClassList("dressing-cat__label");
+                if (entry.Locked) SetText(label, entry.LabelKey);
+                else label.text = DressUpRules.Text(entry.Category.name, Loc.Language);   // server text
+                button.Add(label);
+                var key = entry.Key;
+                if (entry.Locked) button.clicked += () => App.Shell.Toast(Loc.Get("home.coming_soon_toast"));
+                else button.clicked += () =>
                 {
                     if (category == key) return;
                     category = key;
                     Render();
+                    if (strip is ScrollView s) s.scrollOffset = Vector2.zero;   // a new category starts at its first item
+                    if (allItems is ScrollView a) a.scrollOffset = Vector2.zero;
                 };
-                tabs.Add(tab);
+                rail.Add(button);
             }
+            Decorations.Apply(rail);
         }
 
-        void BuildGrid(DressUpIdol idol)
+        // ---- The items: strip (or all of them with "View all") ----
+
+        void BuildItems(DressUpIdol idol)
         {
-            grid.Clear();
+            strip.Clear();
+            allItems.Clear();
             var c = DressUpRules.Categories(idol).Find(x => x.key == category);
+            categoryTitle.text = c == null ? "" : DressUpRules.Text(c.name, Loc.Language);   // server text
+            categoryIcon.Clear();
+            if (c != null)
+            {
+                var icon = DressUpArt.CategoryIcon(c.key);
+                icon.style.flexGrow = 1;
+                categoryIcon.Add(icon);
+            }
             var items = DressUpRules.Items(c);
             empty.style.display = items.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            foreach (var item in items) grid.Add(Tile(idol, c.key, item));
+            viewAll.style.display = items.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            var target = expanded ? allItems : strip;
+            foreach (var item in items) target.Add(Tile(idol, c.key, item));
+            strip.style.display = !expanded && items.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            allBox.style.display = expanded && items.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            SetText(viewAllText, expanded ? "dressup.show_less" : "dressup.view_all");
+            viewAllChevron.Clear();
+            viewAllChevron.Add(DressUpScreen.Glyph(expanded ? DressUpGlyph.Kind.ChevronDown : DressUpGlyph.Kind.ChevronRight));
+            Decorations.Apply(target);
+        }
+
+        void ToggleViewAll()
+        {
+            expanded = !expanded;
+            Render();
         }
 
         Button Tile(DressUpIdol idol, string categoryKey, DressUpItem item)
@@ -204,22 +322,25 @@ namespace SatsangSpark.UI.Screens
 
             var label = new Label(name) { pickingMode = PickingMode.Ignore };   // server text
             label.AddToClassList("dressup-item__name");
+            label.AddToClassList("text-fit--off");   // one line, "…" when long
             tile.Add(label);
 
             var tag = new VisualElement { pickingMode = PickingMode.Ignore };
-            tag.AddToClassList("chip");
             tag.AddToClassList("dressup-item__tag");
             var tagText = new Label { pickingMode = PickingMode.Ignore };
-            tagText.AddToClassList("chip__text");
+            tagText.AddToClassList("dressup-item__price");
             if (state == DressUpItemState.Locked)
             {
-                tag.AddToClassList("chip--sparks");
-                var spark = new ArtElement("spark", 0);
-                spark.AddToClassList("chip__icon");
+                var spark = new ArtElement("spark", 0) { pickingMode = PickingMode.Ignore };
+                spark.AddToClassList("dressup-item__spark");
                 tag.Add(spark);
                 tagText.text = SparksText.Number(item.price);   // a number, no translation
             }
-            else SetText(tagText, DressUpRules.IsFree(item) ? "dressup.free" : "dressup.owned");
+            else
+            {
+                tagText.AddToClassList("dressup-item__price--owned");
+                SetText(tagText, DressUpRules.IsFree(item) ? "dressup.free" : "dressup.owned");
+            }
             tag.Add(tagText);
             tile.Add(tag);
 
@@ -316,7 +437,37 @@ namespace SatsangSpark.UI.Screens
             if (earn && !IsDestroyed) App.Screens.Push(new DailySpinScreen(profileId));
         }
 
-        async void Save()
+        // ---- Save Shangar (optional name) ----
+
+        /// <summary>Save Shangar: first the optional name (the sheet), then <see cref="ConfirmSave"/>.</summary>
+        void Save()
+        {
+            var idol = Idol;
+            if (App.DressUp == null || !DressUpRules.CanSave(idol, look, Offline, busy))
+            {
+                if (Offline) App.Shell.Toast(Loc.Get("dressup.connect"));
+                return;
+            }
+            nameField.SetValue("");
+            saveSheet.style.display = DisplayStyle.Flex;
+            Motion.PopIn(saveSheet.Q(className: "dressing__sheet"));   // the name is optional: no keyboard until the field is tapped
+        }
+
+        void CloseSaveSheet()
+        {
+            if (saveSheet == null || saveSheet.style.display != DisplayStyle.Flex) return;
+            SoftKeyboard.Dismiss(Root);
+            saveSheet.style.display = DisplayStyle.None;
+        }
+
+        void ConfirmSave()
+        {
+            var name = ShangarNames.Clean(nameField.Value);   // optional; kept on this device only
+            CloseSaveSheet();
+            SaveNow(name);
+        }
+
+        async void SaveNow(string name)
         {
             var idol = Idol;
             if (App.DressUp == null || !DressUpRules.CanSave(idol, look, Offline, busy))
@@ -326,10 +477,10 @@ namespace SatsangSpark.UI.Screens
             }
             busy = true;
             saveButton.SetEnabled(false);
-            var spinner = BusyButton.Show(saveButton);
+            var loading = App.Shell.Loading();
             try
             {
-                await App.DressUp.Save(profileId, idol.key, DressUpRules.SaveItems(idol, look));
+                await App.DressUp.Save(profileId, idol.key, DressUpRules.SaveItems(idol, look), name);
                 if (IsDestroyed) return;
                 App.PlaySound(SoundEffect.Reward);
                 App.Shell.Toast(Loc.Get("dressup.saved"));
@@ -345,6 +496,38 @@ namespace SatsangSpark.UI.Screens
             {
                 Debug.LogException(e);
                 App.Shell.Toast(Loc.Get("common.error"));
+            }
+            finally
+            {
+                loading.Dispose();
+                busy = false;
+                if (!IsDestroyed) Render();
+            }
+        }
+
+        // ---- Download Image: the look being dressed, without saving it ----
+
+        async void DownloadLook()
+        {
+            var idol = Idol;
+            if (busy || idol == null || App.DressUpImages == null) return;
+            busy = true;
+            downloadButton.SetEnabled(false);
+            var spinner = BusyButton.Show(downloadButton);
+            try
+            {
+                var result = await ShangarRenderer.Render(App.DressUpImages, idol, DressUpRules.SaveItems(idol, look));   // full canvas size
+                if (IsDestroyed) return;
+                if (result.MissingLayer) { App.Shell.Toast(Loc.Get("dressup.download_offline")); return; }
+                // Android 10+ / iOS: the gallery; Android 8–9 (or a failed gallery save): the share sheet, no permission.
+                var saved = PhotoGallery.Save(result.Png, DressUpDesign.LookFileName(idol.key, DateTime.Now), Loc.Get("dressup.share_title"));
+                var message = GalleryRules.MessageKey(saved);
+                if (message != null) App.Shell.Toast(Loc.Get(message));
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                if (!IsDestroyed) App.Shell.Toast(Loc.Get("dressup.download_failed"));
             }
             finally
             {

@@ -22,7 +22,7 @@ namespace SatsangSpark.UI
 
         readonly DressUpImages images;
         readonly bool thumbnails;
-        readonly float maxHeight;
+        float maxHeight;
         readonly VisualElement stage;
         readonly Dictionary<string, VisualElement> layerElements = new Dictionary<string, VisualElement>();
         readonly Dictionary<string, string> shownFile = new Dictionary<string, string>();
@@ -47,6 +47,21 @@ namespace SatsangSpark.UI
             stage.AddToClassList(UssClass + "__stage");
             Add(stage);
             RegisterCallback<GeometryChangedEvent>(_ => Fit());
+        }
+
+        /// <summary>
+        /// The tallest the preview may be (0 = no limit). The dressing screen (redesign, 5 Dec 2026) sets it to the stage's
+        /// height, so the idol fills most of the screen on every phone.
+        /// </summary>
+        public float MaxHeight
+        {
+            get => maxHeight;
+            set
+            {
+                if (Math.Abs(maxHeight - value) < 0.5f) return;
+                maxHeight = value;
+                Fit();
+            }
         }
 
         /// <summary>Shows <paramref name="look"/> ({ categoryKey: itemId }) on <paramref name="forIdol"/>.</summary>

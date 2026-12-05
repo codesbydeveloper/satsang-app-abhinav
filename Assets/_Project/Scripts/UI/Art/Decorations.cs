@@ -179,6 +179,12 @@ namespace SatsangSpark.UI
         public const string ClassName = "app-scroll";
 
         /// <summary>
+        /// The one exception to "vertical only" (Dress Up item strip, contract mockup 5 Dec 2026): a ScrollView with this
+        /// class scrolls sideways (a strip of cards), still without scroll bars. Never for a screen's main content.
+        /// </summary>
+        public const string HorizontalClass = "app-scroll--horizontal";
+
+        /// <summary>
         /// Vertical only, no scroll bars at all (phone test 5 Nov 2026: Sign Up, Settings, Parent area …); scrolling
         /// works by touch (elastic, clamped with reduce motion) and the mouse wheel in the editor.
         /// </summary>
@@ -186,7 +192,7 @@ namespace SatsangSpark.UI
         {
             if (scroll.ClassListContains(ClassName)) return;
             scroll.AddToClassList(ClassName);
-            scroll.mode = ScrollViewMode.Vertical;
+            scroll.mode = scroll.ClassListContains(HorizontalClass) ? ScrollViewMode.Horizontal : ScrollViewMode.Vertical;
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.elasticity = 0.12f;

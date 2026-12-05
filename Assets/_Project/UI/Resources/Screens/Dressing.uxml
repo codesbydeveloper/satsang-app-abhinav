@@ -1,35 +1,83 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="DressUp.uss" />
-    <!-- Dressing one idol (chunk 2.5B): the big preview (layers stacked in the server's layer order, built in code),
-         category tabs, the category's items (owned / free: wear; locked: the price → buy), Save Shangar. -->
-    <ui:ScrollView name="scroll" class="screen__scroll">
-        <ui:VisualElement class="screen__content screen__content--brand">
-            <ui:VisualElement class="brand-header brand-fill-navy">
-                <ui:Label name="title" text="#dressup.title" class="title text-center" />
-                <ui:Label text="#dressup.hint" class="body text-center text-secondary" />
+    <!-- Dressing one idol (Dress Up redesign, 5 Dec 2026, contract mockups docs/dressup-mockup-krishna.png and
+         -thakorji-gallery.png). One screen, nothing scrolls but the strips: the top bar (back, the idol's title with an
+         ornament, Sparks); the stage (most of the screen: temple arch, the idol LARGE, the category column on the right,
+         Save Shangar on the left); the bottom panel (category title + View all, a sideways strip of item cards, then
+         Previous Shangars / Download Image / 10-Second Shorts (locked)). -->
+    <ui:VisualElement name="dressing" class="dressing">
+        <ui:VisualElement name="top-bar" class="dressing__topbar">
+            <ui:VisualElement class="dressing__heading">
+                <ui:Label name="title" text="#dressup.title" class="dressing__title" />
+                <ui:VisualElement name="title-ornament" class="dressing__ornament" />
             </ui:VisualElement>
-
-            <ui:VisualElement class="dressup__bar no-stagger">
-                <ui:VisualElement class="chip chip--sparks dressup__sparks">
-                    <ui:VisualElement class="art art--spark chip__icon" />
-                    <ui:Label name="sparks-balance" class="chip__text" />
-                </ui:VisualElement>
+            <ui:VisualElement class="dressup-sparks">
+                <ui:VisualElement class="art art--spark dressup-sparks__icon" />
+                <ui:Label name="sparks-balance" class="dressup-sparks__text" />
             </ui:VisualElement>
-
-            <!-- The preview (ShangarPreview): the canvas' shape, as wide as the column, at most 380 tall. -->
-            <ui:VisualElement name="preview-slot" class="card dressup-stage" />
-            <SatsangSpark.UI.StartsHiddenLabel name="missing" text="#dressup.missing" class="small text-center dressup__note" />
-
-            <!-- Category tabs (wrap onto more rows: never a sideways scroll). -->
-            <ui:VisualElement name="tabs" class="dressup-tabs no-stagger" />
-            <ui:VisualElement class="card dressup-items">
-                <ui:VisualElement name="item-grid" class="dressup-items__grid" />
-                <SatsangSpark.UI.StartsHiddenLabel name="empty" text="#dressup.empty_category" class="small text-center dressup__note" />
-            </ui:VisualElement>
-
-            <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.offline" class="small text-center dressup__note" />
-            <ui:Button name="save-button" text="#dressup.save" class="btn dressup__save" />
-            <ui:Button name="previous-button" text="#dressup.previous" class="btn btn--secondary dressup__previous" />
         </ui:VisualElement>
-    </ui:ScrollView>
+
+        <ui:VisualElement name="stage" class="dressing__stage">
+            <!-- The preview (ShangarPreview): as tall as the stage allows, standing on the platform. -->
+            <ui:VisualElement name="preview-slot" class="dressing__preview" />
+            <ui:VisualElement class="dressing__notes">
+                <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.offline" class="dressing__note" />
+                <SatsangSpark.UI.StartsHiddenLabel name="missing" text="#dressup.missing" class="dressing__note" />
+            </ui:VisualElement>
+            <!-- The categories as round buttons, top to bottom (built by DressingScreen; locked future ones last). -->
+            <ui:ScrollView name="rail" class="dressing__rail" />
+            <ui:Button name="save-button" class="dressing__save">
+                <ui:VisualElement name="save-icon" class="dressing__save-icon" />
+                <ui:Label text="#dressup.save" class="dressing__save-text" />
+            </ui:Button>
+        </ui:VisualElement>
+
+        <ui:VisualElement name="panel" class="dressing__panel">
+            <ui:VisualElement class="dressing__panel-head">
+                <ui:VisualElement name="category-icon" class="dressing__category-icon" />
+                <ui:Label name="category-title" class="dressing__category" />
+                <ui:Button name="view-all" class="dressing__view-all">
+                    <ui:Label name="view-all-text" text="#dressup.view_all" class="dressing__view-all-text" />
+                    <ui:VisualElement name="view-all-chevron" class="dressing__view-all-chevron" />
+                </ui:Button>
+            </ui:VisualElement>
+            <!-- The category's items: one sideways strip; "View all" shows them all in rows instead. -->
+            <ui:ScrollView name="strip" class="dressing__strip app-scroll--horizontal" />
+            <SatsangSpark.UI.StartsHidden name="all-items-box" class="dressing__all-box">
+                <ui:ScrollView name="all-items" class="dressing__all" />
+            </SatsangSpark.UI.StartsHidden>
+            <SatsangSpark.UI.StartsHiddenLabel name="empty" text="#dressup.empty_category" class="dressing__empty" />
+
+            <ui:VisualElement class="dressing__actions">
+                <ui:Button name="previous-button" class="dressing__action dressing__action--previous">
+                    <ui:VisualElement name="previous-icon" class="dressing__action-icon" />
+                    <ui:Label text="#dressup.previous" class="dressing__action-text" />
+                </ui:Button>
+                <ui:Button name="download-button" class="dressing__action dressing__action--download">
+                    <ui:VisualElement name="download-icon" class="dressing__action-icon" />
+                    <ui:Label text="#dressup.download_image" class="dressing__action-text" />
+                </ui:Button>
+                <ui:Button name="shorts-button" class="dressing__action dressing__action--locked">
+                    <ui:VisualElement class="art art--lock dressing__action-icon" />
+                    <ui:VisualElement class="dressing__action-texts">
+                        <ui:Label text="#dressup.soon_shorts" class="dressing__action-text" />
+                        <ui:Label text="#home.coming_soon_chip" class="dressing__action-sub" />
+                    </ui:VisualElement>
+                </ui:Button>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Save Shangar: an optional name (kept on this device), then Save. Near the top: the keyboard never covers it. -->
+        <SatsangSpark.UI.StartsHidden name="save-sheet" class="dressing__sheet-scrim">
+            <ui:VisualElement class="dressing__sheet">
+                <ui:Label text="#dressup.save" class="dressing__sheet-title" />
+                <ui:VisualElement name="sheet-ornament" class="dressing__sheet-ornament" />
+                <ui:Label text="#dressup.save_name_label" class="field-label dressing__sheet-label" />
+                <ui:TextField name="shangar-name" placeholder-text="#dressup.save_name_hint" class="input dressing__sheet-input" />
+                <ui:Label text="#dressup.save_name_note" class="dressing__sheet-note" />
+                <ui:Button name="save-confirm" text="#dressup.save_confirm" class="btn dressing__sheet-save" />
+                <ui:Button name="save-cancel" text="#common.cancel" class="btn btn--text" />
+            </ui:VisualElement>
+        </SatsangSpark.UI.StartsHidden>
+    </ui:VisualElement>
 </ui:UXML>

@@ -1,20 +1,90 @@
-/* Dress Up (Milestone 2, chunk 2.5B): the idol choice, the dressing screen and Previous Shangars. Festive background,
-   translucent navy cards (Theme.uss .screen--festive). Values from Theme.uss variables only. */
+/* Dress Up (Milestone 2, chunk 2.5B; redesign 5 Dec 2026 after the contract mockups docs/dressup-mockup-*.png):
+   Shringar (the idol choice), the dressing screen and Previous Shangars. Warm cream / gold panels, maroon titles in
+   Baloo Bhai 2, drawn ornaments and icons (DressUpArt) until the client's pictures arrive. Values from Theme.uss
+   variables only. */
 
-.dressup__bar {
-    flex-direction: row;
-    justify-content: flex-end;
-    margin-top: var(--space-s);
+/* ================================================================ Shared ================================================================ */
+
+.dressup-screen {
+    background-color: var(--color-dressup-bg);
 }
 
-.chip.dressup__sparks {
+.dressup-page {
+    padding-top: var(--space-s);
+}
+
+/* Top bar: back arrow (inline, AppScreen.BackArrowHost), centre, Sparks pill. */
+.dressup-topbar {
+    flex-direction: row;
+    align-items: center;
+    min-height: 52px;
+    margin-bottom: var(--space-s);
+}
+
+.dressup-topbar__brand {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.dressup-topbar__logo {
+    width: 30px;
+    height: 30px;
+    margin-right: var(--space-xs);
+}
+
+.dressup-topbar__app {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-navy);
+    white-space: nowrap;
+}
+
+.dressup-topbar__titles {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: center;
+}
+
+/* Keeps the titles centred opposite the 44 dp back arrow. */
+.dressup-topbar__balance {
+    width: 44px;
+    flex-shrink: 0;
+}
+
+/* The playing profile's Sparks: a soft gold pill, the Spark, the number. */
+.dressup-sparks {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
     min-height: 36px;
-    padding: 0 var(--space-m);
+    padding: 0 12px 0 6px;
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: var(--color-dressup-warm-edge);
+    background-color: var(--color-dressup-warm-soft);
+}
+
+.dressup-sparks__icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 6px;
+}
+
+.dressup-sparks__text {
+    font-size: 15px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-dressup-text);
+    white-space: nowrap;
 }
 
 .dressup__note {
-    margin-top: var(--space-s);
-    color: var(--color-on-navy-secondary);
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    color: var(--color-dressup-text-soft);
+    -unity-text-align: middle-center;
     white-space: normal;
 }
 
@@ -23,98 +93,1107 @@
     margin: var(--space-l) 0;
 }
 
+.dressup-panel {
+    padding: var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-dressup-cream);
+}
+
 .dressup__error {
     margin-top: var(--space-s);
 }
 
 .dressup__error-text {
+    font-size: var(--font-body);
+    color: var(--color-dressup-text);
+    -unity-text-align: middle-center;
     white-space: normal;
     margin-bottom: var(--space-m);
 }
 
-.dressup__previous,
-.dressup__save {
-    margin-top: var(--space-m);
+.dressup-img {
+    -unity-background-scale-mode: scale-to-fit;
 }
 
-/* Two tiles per row (idols, Coming Soon), equal width. */
-.dressup__grid {
+/* ============================================================ Shringar (choice) ============================================================ */
+
+.dressup-hero {
+    align-items: center;
+    margin-bottom: var(--space-m);
+}
+
+.dressup-hero__title {
+    font-size: 40px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    color: var(--color-navy);
+    -unity-text-align: middle-center;
+}
+
+.dressup-hero__ornament {
+    width: 150px;
+    height: 20px;
+    margin: 2px 0 var(--space-s) 0;
+    color: var(--color-dressup-gold);
+}
+
+.dressup-hero__ornament > .dressup-ornament,
+.dressing__ornament > .dressup-ornament,
+.dressing__sheet-ornament > .dressup-ornament,
+.gallery__ornament > .dressup-ornament,
+.gallery__lotus > .dressup-ornament,
+.dressup-card__ornament > .dressup-ornament {
+    flex-grow: 1;
+}
+
+.dressup-hero__subtitle {
+    font-size: 16px;
+    color: var(--color-dressup-text-soft);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    max-width: 360px;
+}
+
+.dressup-cards {
+    margin-top: var(--space-xs);
+}
+
+/* An idol card: picture left (~45 %), title, text, ornament, Open. Thakorji warm cream / gold, Krishna soft blue. */
+.unity-button.dressup-card,
+.unity-button.dressup-card:hover,
+.unity-button.dressup-card:focus,
+.unity-button.dressup-card:hover:focus,
+.unity-button.dressup-card:active {
+    flex-direction: row;
+    align-items: stretch;
+    margin: 0 0 var(--space-m) 0;
+    padding: 10px;
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-dressup-warm-edge);
+    background-color: var(--color-dressup-warm-soft);
+    transition-property: scale;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.dressup-card:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.unity-button.dressup-card.dressup-card--blue,
+.unity-button.dressup-card.dressup-card--blue:hover,
+.unity-button.dressup-card.dressup-card--blue:focus,
+.unity-button.dressup-card.dressup-card--blue:active {
+    border-color: var(--color-dressup-blue-edge);
+    background-color: var(--color-dressup-blue-soft);
+}
+
+.dressup-card__pic {
+    width: 45%;
+    min-height: 190px;
+    flex-shrink: 0;
+    justify-content: flex-end;
+    border-radius: 16px;
+    border-width: 2px;
+    border-color: var(--color-dressup-gold-light);
+    background-color: var(--color-dressup-cream);
+    overflow: hidden;
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.dressup-card--blue .dressup-card__pic {
+    border-color: var(--color-dressup-blue-edge);
+}
+
+.dressup-card__body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    justify-content: center;
+    padding: var(--space-s) var(--space-xs) var(--space-s) 14px;
+}
+
+.dressup-card__title {
+    font-size: 23px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    white-space: normal;
+}
+
+.dressup-card--blue .dressup-card__title {
+    color: var(--color-navy);
+}
+
+.dressup-card__text {
+    margin-top: var(--space-xs);
+    font-size: 14px;
+    color: var(--color-dressup-text-soft);
+    white-space: normal;
+}
+
+.dressup-card__ornament {
+    height: 16px;
+    margin: 10px var(--space-m) 12px var(--space-m);
+    color: var(--color-dressup-gold);
+}
+
+.dressup-card--blue .dressup-card__ornament {
+    color: var(--color-dressup-blue);
+}
+
+.dressup-card__open {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 48px;
+    border-radius: 24px;
+    background-color: var(--color-dressup-button-warm);
+}
+
+.dressup-card--blue .dressup-card__open {
+    background-color: var(--color-dressup-blue);
+}
+
+.unity-button.dressup-card:active .dressup-card__open {
+    background-color: var(--color-dressup-button-warm-pressed);
+}
+
+.unity-button.dressup-card.dressup-card--blue:active .dressup-card__open {
+    background-color: var(--color-dressup-blue-pressed);
+}
+
+.dressup-card__open-text {
+    font-size: 19px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-on-primary);
+}
+
+.dressup-card__open-chevron {
+    width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    color: var(--color-on-primary);
+}
+
+/* "More Shringar themes coming in future updates." (soft lavender, megaphone). */
+.dressup-future {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px var(--space-m);
+    border-radius: 16px;
+    background-color: var(--color-dressup-note);
+}
+
+.dressup-future__icon {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    margin-right: 10px;
+    color: var(--color-dressup-note-text);
+}
+
+.dressup-future__text {
+    flex-shrink: 1;
+    font-size: 14px;
+    color: var(--color-dressup-note-text);
+    white-space: normal;
+}
+
+/* Previous Shangars: a quiet row with the history symbol. */
+.unity-button.dressup-link,
+.unity-button.dressup-link:hover,
+.unity-button.dressup-link:focus,
+.unity-button.dressup-link:hover:focus,
+.unity-button.dressup-link:active {
+    flex-direction: row;
+    align-items: center;
+    min-height: 52px;
+    margin: var(--space-m) 0 0 0;
+    padding: 0 var(--space-m);
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-dressup-cream);
+}
+
+.unity-button.dressup-link:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.dressup-link__icon {
+    width: 24px;
+    height: 24px;
+    margin-right: 10px;
+    color: var(--color-dressup-maroon);
+}
+
+.dressup-link__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 16px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    white-space: normal;
+}
+
+.dressup-link__chevron {
+    width: 18px;
+    height: 18px;
+    color: var(--color-dressup-maroon);
+}
+
+.dressup-section {
+    margin: var(--space-l) 0 var(--space-s) var(--space-xs);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-dressup-text-soft);
+}
+
+/* Future sections: small greyed tiles with a lock, four in a row (two rows when narrow). */
+.dressup-soon-row {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: space-between;
 }
 
-/* An idol tile: the base (or the look being dressed) from thumbnails + "Thakorji Shangar". */
-.unity-button.card.dressup-idol,
-.unity-button.card.dressup-idol:hover,
-.unity-button.card.dressup-idol:focus,
-.unity-button.card.dressup-idol:hover:focus {
-    width: 48%;
-    margin: var(--space-s) 0 0 0;
-    padding: var(--space-s);
-    flex-direction: column;
-    align-items: stretch;
-    border-radius: var(--radius-card);
-}
-
-.unity-button.card.dressup-idol:active,
-.unity-button.card.dressup-idol:hover:active {
-    scale: var(--motion-press-scale) var(--motion-press-scale);
-    border-color: var(--color-brand-orange);
-}
-
-.dressup-idol__pic {
-    border-radius: var(--radius-input);
-    background-color: var(--color-cream);
-    overflow: hidden;
-}
-
-.dressup-idol__title {
-    margin-top: var(--space-s);
-    font-size: var(--font-body);
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    -unity-text-align: middle-center;
-    color: var(--color-on-navy);
-    white-space: normal;
-}
-
-/* Coming Soon tiles: greyed, a tap says "Coming soon!". */
-.unity-button.card.dressup-soon,
-.unity-button.card.dressup-soon:hover,
-.unity-button.card.dressup-soon:focus,
-.unity-button.card.dressup-soon:hover:focus,
-.unity-button.card.dressup-soon:active {
-    width: 48%;
-    min-height: 120px;
-    margin: var(--space-s) 0 0 0;
-    padding: var(--space-m) var(--space-s);
-    flex-direction: column;
+.unity-button.dressup-soon,
+.unity-button.dressup-soon:hover,
+.unity-button.dressup-soon:focus,
+.unity-button.dressup-soon:hover:focus,
+.unity-button.dressup-soon:active {
+    width: 23.5%;
+    min-width: 72px;
+    min-height: 92px;
+    margin: 0 0 var(--space-s) 0;
+    padding: 10px 4px 8px 4px;
     align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-card);
+    justify-content: flex-start;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-dressup-locked);
     opacity: 0.55;
 }
 
 .dressup-soon__icon {
-    width: 40px;
-    height: 40px;
-    margin-bottom: var(--space-s);
+    width: 32px;
+    height: 32px;
+    margin-bottom: 6px;
+    color: var(--color-dressup-text-soft);
 }
 
 .dressup-soon__title {
-    font-size: var(--font-body);
+    font-size: 12px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-dressup-text);
     -unity-text-align: middle-center;
-    color: var(--color-on-navy);
     white-space: normal;
 }
 
-.chip.dressup-soon__chip {
-    margin-top: var(--space-xs);
-    background-color: var(--color-navy-card);
+.dressup-soon__lock {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 16px;
+    height: 16px;
+}
+
+/* ================================================================ Dressing ================================================================ */
+
+.dressing {
+    flex-grow: 1;
+    width: 100%;
+    max-width: var(--content-max-width);
+    align-self: center;
+    background-color: var(--color-dressup-bg);
+}
+
+.dressing__topbar {
+    flex-direction: row;
+    align-items: center;
+    min-height: 56px;
+    padding: 4px var(--space-s);
+}
+
+.dressing__heading {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: center;
+}
+
+.dressing__title {
+    font-size: 28px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.dressing__ornament {
+    width: 140px;
+    height: 14px;
+    color: var(--color-dressup-gold);
+}
+
+/* The stage: the arch picture (DressUpArt.ApplyStage), the idol, the column and Save. Takes all free height. */
+.dressing__stage {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 200px;
+    margin: 0 var(--space-s);
+    border-radius: var(--radius-card);
     border-width: 1px;
-    border-color: var(--color-chip-border-on-navy);
-    color: var(--color-orange-glow);
+    border-color: var(--color-dressup-edge);
+    overflow: hidden;
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.dressing__preview {
+    position: absolute;
+    left: 0;
+    right: 80px;
+    top: 6px;
+    bottom: 4%;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.dressing__notes {
+    position: absolute;
+    left: var(--space-s);
+    right: 84px;
+    top: var(--space-s);
+}
+
+.dressing__note {
+    align-self: flex-start;
+    margin-bottom: var(--space-xs);
+    padding: 4px 10px;
+    border-radius: 12px;
+    background-color: var(--color-dressup-rail);
+    font-size: 12px;
+    color: var(--color-dressup-text);
+    white-space: normal;
+}
+
+.dressing__rail {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    bottom: 4px;
+    width: 76px;
+}
+
+.dressing__rail .unity-scroll-view__content-container {
+    align-items: center;
+    padding: 2px 0;
+}
+
+/* One category: a round tile with the icon, the name under it. Open = orange ring + gold fill; locked = grey + lock. */
+.unity-button.dressing-cat,
+.unity-button.dressing-cat:hover,
+.unity-button.dressing-cat:focus,
+.unity-button.dressing-cat:hover:focus,
+.unity-button.dressing-cat:active {
+    width: 72px;
+    margin: 0 0 6px 0;
+    padding: 4px 2px;
+    align-items: center;
+    border-width: 0;
+    border-radius: 14px;
+    background-color: var(--color-dressup-rail);
+    transition-property: scale;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.dressing-cat:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.dressing-cat__circle {
+    width: 46px;
+    height: 46px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 23px;
+    border-width: 2px;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-dressup-cream);
+    transition-property: border-color, background-color;
+    transition-duration: var(--motion-select);
+}
+
+.dressing-cat__icon {
+    width: 30px;
+    height: 30px;
+    color: var(--color-dressup-maroon);
+}
+
+.dressing-cat__label {
+    margin-top: 2px;
+    font-size: 10px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-dressup-text);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.dressing-cat--selected .dressing-cat__circle {
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-dressup-gold-light);
+}
+
+.dressing-cat--selected .dressing-cat__label {
+    color: var(--color-dressup-maroon);
+}
+
+/* A category with an item worn: a small gold dot. */
+.dressing-cat__worn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: var(--color-dressup-gold);
+    display: none;
+}
+
+.dressing-cat--worn .dressing-cat__worn {
+    display: flex;
+}
+
+.dressing-cat--locked .dressing-cat__circle {
+    background-color: var(--color-dressup-locked);
+    border-color: var(--color-dressup-locked);
+}
+
+.dressing-cat--locked .dressing-cat__icon {
+    color: var(--color-dressup-locked-text);
+    opacity: 0.6;
+}
+
+.dressing-cat--locked .dressing-cat__label {
+    color: var(--color-dressup-locked-text);
+}
+
+.dressing-cat__lock {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+}
+
+/* Save Shangar: a soft cream tile at the stage's bottom-left (the mockup's "Previous Shangars" tile spot). */
+.unity-button.dressing__save,
+.unity-button.dressing__save:hover,
+.unity-button.dressing__save:focus,
+.unity-button.dressing__save:hover:focus,
+.unity-button.dressing__save:active {
+    position: absolute;
+    left: var(--space-s);
+    bottom: var(--space-s);
+    width: 92px;
+    margin: 0;
+    padding: 8px 4px;
+    align-items: center;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-dressup-rail);
+}
+
+.unity-button.dressing__save:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.unity-button.dressing__save:disabled {
+    opacity: 0.5;
+}
+
+.dressing__save-icon {
+    width: 26px;
+    height: 26px;
+    color: var(--color-dressup-red);
+}
+
+.dressing__save-text {
+    margin-top: 2px;
+    font-size: 12px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* The bottom panel. */
+.dressing__panel {
+    flex-shrink: 0;
+    margin: var(--space-s) var(--space-s) 0 var(--space-s);
+    padding: var(--space-s) 0 var(--space-s) 0;
+    border-top-left-radius: var(--radius-card);
+    border-top-right-radius: var(--radius-card);
+    border-width: 1px;
+    border-bottom-width: 0;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-dressup-cream);
+}
+
+.dressing__panel-head {
+    flex-direction: row;
+    align-items: center;
+    padding: 0 var(--space-s) 0 var(--space-m);
+    min-height: 32px;
+}
+
+.dressing__category-icon {
+    width: 22px;
+    height: 22px;
+    margin-right: 6px;
+    color: var(--color-dressup-maroon);
+}
+
+.dressing__category {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 18px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.unity-button.dressing__view-all,
+.unity-button.dressing__view-all:hover,
+.unity-button.dressing__view-all:focus,
+.unity-button.dressing__view-all:hover:focus,
+.unity-button.dressing__view-all:active {
+    flex-direction: row;
+    align-items: center;
+    min-height: 36px;
+    margin: 0;
+    padding: 0 var(--space-s);
+    border-width: 0;
+    background-color: var(--color-transparent);
+}
+
+.dressing__view-all-text {
+    font-size: 14px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    white-space: nowrap;
+}
+
+.dressing__view-all-chevron {
+    width: 14px;
+    height: 14px;
+    margin-left: 4px;
+    color: var(--color-dressup-maroon);
+}
+
+/* The sideways strip (ScrollStyle: horizontal, no bars). */
+.dressing__strip {
+    height: 128px;
+    flex-shrink: 0;
+}
+
+.dressing__strip .unity-scroll-view__content-container {
+    flex-direction: row;
+    padding: 4px var(--space-s);
+}
+
+.dressing__all-box {
+    max-height: 300px;
+}
+
+.dressing__all .unity-scroll-view__content-container {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    padding: 4px var(--space-s);
+}
+
+.dressing__empty {
+    margin: var(--space-m);
+    font-size: var(--font-small);
+    color: var(--color-dressup-text-soft);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* An item card: thumbnail, name, price (Spark + number) or Owned / Free; lock on locked; worn = orange border. */
+.unity-button.dressup-item,
+.unity-button.dressup-item:hover,
+.unity-button.dressup-item:focus,
+.unity-button.dressup-item:hover:focus,
+.unity-button.dressup-item:active {
+    width: 84px;
+    flex-shrink: 0;
+    margin: 0 6px 6px 0;
+    padding: 4px 4px 6px 4px;
+    align-items: center;
+    border-radius: 14px;
+    border-width: 2px;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-surface);
+    transition-property: scale, border-color;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.dressup-item:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.unity-button.dressup-item.dressup-item--worn,
+.unity-button.dressup-item.dressup-item--worn:hover,
+.unity-button.dressup-item.dressup-item--worn:focus,
+.unity-button.dressup-item.dressup-item--worn:active {
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-dressup-warm-soft);
+}
+
+.dressup-item__pic {
+    width: 72px;
+    height: 64px;
+    overflow: hidden;
+    border-radius: 10px;
+    background-color: var(--color-dressup-cream);
+    align-items: center;
+}
+
+.dressup-item__thumb {
+    width: 64px;
+}
+
+/* The faint base under the item shows where it sits; only the item is at full strength. */
+.dressup-item__thumb .shangar-preview__layer--base {
+    opacity: 0.25;
+}
+
+.dressup-item--locked .dressup-item__thumb {
+    opacity: 0.75;
+}
+
+.dressup-item__check {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--motion-select);
+}
+
+.dressup-item--worn .dressup-item__check {
+    opacity: 1;
+}
+
+.dressup-item__lock {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 18px;
+    height: 18px;
+}
+
+.dressup-item__name {
+    width: 100%;
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--color-dressup-text);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dressup-item__tag {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+}
+
+.dressup-item__spark {
+    width: 15px;
+    height: 15px;
+    margin-right: 3px;
+}
+
+.dressup-item__price {
+    font-size: 14px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-dressup-text);
+}
+
+.dressup-item__price.dressup-item__price--owned {
+    font-size: 12px;
+    color: var(--color-dressup-green);
+}
+
+/* The three buttons under the strip. */
+.dressing__actions {
+    flex-direction: row;
+    padding: var(--space-s) var(--space-s) 0 var(--space-s);
+}
+
+.unity-button.dressing__action,
+.unity-button.dressing__action:hover,
+.unity-button.dressing__action:focus,
+.unity-button.dressing__action:hover:focus,
+.unity-button.dressing__action:active {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    margin: 0 3px;
+    padding: 4px 6px;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-surface);
+    transition-property: scale;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.dressing__action:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.unity-button.dressing__action.dressing__action--download,
+.unity-button.dressing__action.dressing__action--download:hover,
+.unity-button.dressing__action.dressing__action--download:focus,
+.unity-button.dressing__action.dressing__action--download:active {
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-brand-orange);
+}
+
+.unity-button.dressing__action.dressing__action--download:active {
+    background-color: var(--color-primary-pressed);
+}
+
+.unity-button.dressing__action.dressing__action--locked,
+.unity-button.dressing__action.dressing__action--locked:hover,
+.unity-button.dressing__action.dressing__action--locked:focus,
+.unity-button.dressing__action.dressing__action--locked:active {
+    border-color: var(--color-dressup-locked);
+    background-color: var(--color-dressup-locked);
+}
+
+.dressing__action-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    margin-right: 6px;
+    color: var(--color-dressup-maroon);
+}
+
+.dressing__action--download .dressing__action-icon {
+    color: var(--color-on-primary);
+}
+
+.dressing__action-texts {
+    flex-shrink: 1;
+}
+
+.dressing__action-text {
+    flex-shrink: 1;
+    font-size: 12px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    white-space: normal;
+}
+
+.dressing__action--download .dressing__action-text {
+    color: var(--color-on-primary);
+}
+
+.dressing__action--locked .dressing__action-text {
+    color: var(--color-dressup-locked-text);
+}
+
+/* Busy (BusyButton): the breathing Spark alone. */
+.btn--busy > .dressing__action-icon,
+.btn--busy > .dressing__action-text {
+    opacity: 0;
+}
+
+.unity-button.dressing__action.btn--busy:disabled {
+    opacity: 1;
+}
+
+.dressing__action-sub {
+    font-size: 10px;
+    color: var(--color-dressup-locked-text);
+    white-space: normal;
+}
+
+/* Save sheet: a cream card near the top over a dim backdrop. */
+.dressing__sheet-scrim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    padding: 12% var(--space-m) 0 var(--space-m);
+    background-color: var(--color-scrim);
+}
+
+.dressing__sheet {
+    width: 100%;
+    max-width: 420px;
+    padding: var(--space-m) var(--space-m) var(--space-s) var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-dressup-cream);
+}
+
+.dressing__sheet-title {
+    font-size: 24px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    -unity-text-align: middle-center;
+}
+
+.dressing__sheet-ornament {
+    width: 120px;
+    height: 14px;
+    align-self: center;
+    margin-bottom: var(--space-xs);
+    color: var(--color-dressup-gold);
+}
+
+.dressing__sheet-label {
+    color: var(--color-dressup-text-soft);
+}
+
+.dressing__sheet-note {
+    margin: var(--space-xs) var(--space-xs) var(--space-m) var(--space-xs);
+    font-size: 12px;
+    color: var(--color-dressup-text-soft);
+    white-space: normal;
+}
+
+/* 16:9 and other short screens (DressUpDesign.Compact): smaller title, rail, cards and panel. */
+.dressing--compact .dressing__topbar {
+    min-height: 48px;
+}
+
+.dressing--compact .dressing__title {
+    font-size: 23px;
+}
+
+.dressing--compact .dressing__ornament {
+    height: 10px;
+}
+
+.dressing--compact .unity-button.dressing-cat {
+    width: 64px;
+    margin-bottom: 4px;
+}
+
+.dressing--compact .dressing-cat__circle {
+    width: 38px;
+    height: 38px;
+    border-radius: 19px;
+}
+
+.dressing--compact .dressing-cat__icon {
+    width: 24px;
+    height: 24px;
+}
+
+.dressing--compact .dressing__rail {
+    width: 68px;
+}
+
+.dressing--compact .dressing__preview {
+    right: 70px;
+}
+
+.dressing--compact .dressing__strip {
+    height: 112px;
+}
+
+.dressing--compact .dressup-item__pic {
+    height: 52px;
+}
+
+.dressing--compact .dressup-item__thumb {
+    width: 52px;
+}
+
+.dressing--compact .unity-button.dressing__action {
+    min-height: 44px;
+}
+
+.dressing--compact .dressing__all-box {
+    max-height: 220px;
+}
+
+/* ============================================================ Previous Shangars ============================================================ */
+
+.gallery__title {
+    font-size: 30px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.gallery__subtitle {
+    font-size: 15px;
+    color: var(--color-dressup-text-soft);
+    -unity-text-align: middle-center;
+}
+
+.gallery__empty {
+    margin-top: var(--space-m);
+    font-size: var(--font-body);
+    color: var(--color-dressup-text);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* The rows on one cream panel, thin dividers. */
+.shangar-list {
+    margin-top: var(--space-s);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-dressup-cream);
+    overflow: hidden;
+}
+
+.shangar-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px;
+    border-bottom-width: 1px;
+    border-color: var(--color-dressup-edge);
+}
+
+.shangar-row--last {
+    border-bottom-width: 0;
+}
+
+.shangar-row__pic {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    margin-right: 12px;
+    border-radius: 32px;
+    border-width: 2px;
+    border-color: var(--color-dressup-gold-light);
+    background-color: var(--color-dressup-warm-soft);
+    overflow: hidden;
+    align-items: center;
+}
+
+.shangar-row__pic > .shangar-preview {
+    width: 120%;
+    margin-top: -4px;
+}
+
+.shangar-row__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.shangar-row__title {
+    font-size: 17px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    white-space: normal;
+}
+
+.shangar-row__date {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--color-dressup-text-soft);
+    white-space: normal;
+}
+
+/* Download (green) and Delete (red): outlined square icon buttons, 48 dp. */
+.unity-button.shangar-row__button,
+.unity-button.shangar-row__button:hover,
+.unity-button.shangar-row__button:focus,
+.unity-button.shangar-row__button:hover:focus,
+.unity-button.shangar-row__button:active {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    margin: 0 0 0 var(--space-s);
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    border-width: 1.5px;
+    border-color: var(--color-dressup-green);
+    background-color: var(--color-surface);
+    color: var(--color-dressup-green);
+}
+
+.unity-button.shangar-row__button.shangar-row__button--delete,
+.unity-button.shangar-row__button.shangar-row__button--delete:hover,
+.unity-button.shangar-row__button.shangar-row__button--delete:focus,
+.unity-button.shangar-row__button.shangar-row__button--delete:active {
+    border-color: var(--color-dressup-red);
+    color: var(--color-dressup-red);
+}
+
+.unity-button.shangar-row__button:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.unity-button.shangar-row__button:disabled {
+    opacity: 0.4;
+}
+
+.shangar-row__icon {
+    width: 24px;
+    height: 24px;
+}
+
+.unity-button.shangar-row__button.btn--busy .shangar-row__icon {
+    display: none;
+}
+
+.unity-button.dressing__action:disabled {
+    opacity: 0.5;
+}
+
+.gallery__footer {
+    align-items: center;
+    margin: var(--space-l) 0 var(--space-m) 0;
+}
+
+.gallery__lotus {
+    width: 40px;
+    height: 32px;
+    color: var(--color-dressup-gold);
+}
+
+.gallery__quote {
+    margin-top: var(--space-s);
+    font-size: 17px;
+    -unity-font-style: italic;
+    color: var(--color-dressup-maroon);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    max-width: 300px;
+}
+
+.gallery__ornament {
+    width: 200px;
+    height: 14px;
+    margin-top: var(--space-s);
+    color: var(--color-dressup-gold);
 }
 
 /* ---- The layered preview (ShangarPreview): the stage keeps the canvas' shape, centred; every layer fills it. ---- */
@@ -135,202 +1214,4 @@
     width: 100%;
     height: 100%;
     -unity-background-scale-mode: stretch-to-fill;
-}
-
-/* The big preview on the dressing screen: a soft cream panel, like the avatar panel. */
-.card.dressup-stage {
-    margin-top: var(--space-s);
-    padding: var(--space-s);
-    background-color: var(--color-cream);
-    border-color: var(--color-festive-gold);
-}
-
-/* Category tabs: pills that wrap onto more rows (never a sideways scroll). */
-.dressup-tabs {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-top: var(--space-m);
-}
-
-.unity-button.dressup-tab,
-.unity-button.dressup-tab:hover,
-.unity-button.dressup-tab:focus,
-.unity-button.dressup-tab:hover:focus {
-    min-height: 44px;
-    margin: 0 var(--space-s) var(--space-s) 0;
-    padding: 0 var(--space-m);
-    border-radius: var(--radius-button);
-    border-width: 1px;
-    border-color: var(--color-chip-border-on-navy);
-    background-color: var(--color-navy-card);
-    color: var(--color-on-navy);
-    font-size: var(--font-small);
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    white-space: nowrap;
-}
-
-.unity-button.dressup-tab:active,
-.unity-button.dressup-tab:hover:active {
-    background-color: var(--color-navy-pressed);
-    scale: var(--motion-press-scale) var(--motion-press-scale);
-}
-
-/* A category with an item worn: a gold edge. The open one: orange fill. */
-.unity-button.dressup-tab--worn,
-.unity-button.dressup-tab--worn:hover,
-.unity-button.dressup-tab--worn:focus {
-    border-color: var(--color-festive-gold);
-}
-
-.unity-button.dressup-tab--selected,
-.unity-button.dressup-tab--selected:hover,
-.unity-button.dressup-tab--selected:focus,
-.unity-button.dressup-tab--selected:active {
-    background-color: var(--color-brand-orange);
-    border-color: var(--color-brand-orange);
-    color: var(--color-on-primary);
-}
-
-/* ---- The item grid: 4 per row, on a cream panel. ---- */
-.card.dressup-items {
-    padding: var(--space-s) var(--space-xs);
-    background-color: var(--color-cream);
-    border-color: var(--color-festive-gold);
-}
-
-.dressup-items__grid {
-    flex-direction: row;
-    flex-wrap: wrap;
-}
-
-.unity-button.dressup-item,
-.unity-button.dressup-item:hover,
-.unity-button.dressup-item:focus,
-.unity-button.dressup-item:hover:focus,
-.unity-button.dressup-item:active {
-    width: 25%;
-    margin: 0 0 var(--space-s) 0;
-    padding: 0 var(--space-xs);
-    border-width: 0;
-    background-color: var(--color-transparent);
-    flex-direction: column;
-    align-items: center;
-    transition-property: scale;
-    transition-duration: var(--motion-press);
-}
-
-.unity-button.dressup-item:active {
-    scale: var(--motion-press-scale) var(--motion-press-scale);
-}
-
-.dressup-item__pic {
-    width: 100%;
-    padding: 2px;
-    border-radius: var(--radius-input);
-    border-width: 2px;
-    border-color: var(--color-peach);
-    background-color: var(--color-surface);
-    transition-property: border-color;
-    transition-duration: var(--motion-select);
-}
-
-/* The faint base under the item shows where it sits; only the item is at full strength. */
-.dressup-item__thumb .shangar-preview__layer--base {
-    opacity: 0.25;
-}
-
-.dressup-item--worn .dressup-item__pic {
-    border-color: var(--color-brand-orange);
-}
-
-.dressup-item__check {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    width: 22px;
-    height: 22px;
-    opacity: 0;
-    transition-property: opacity;
-    transition-duration: var(--motion-select);
-}
-
-.dressup-item--worn .dressup-item__check {
-    opacity: 1;
-}
-
-.dressup-item__lock {
-    position: absolute;
-    bottom: 4px;
-    right: 4px;
-    width: 18px;
-    height: 18px;
-}
-
-.dressup-item--locked .dressup-item__thumb {
-    opacity: 0.7;
-}
-
-.dressup-item__name {
-    margin-top: var(--space-xs);
-    font-size: var(--font-small);
-    color: var(--color-text);
-    -unity-text-align: middle-center;
-    white-space: normal;
-}
-
-.chip.dressup-item__tag {
-    margin-top: 2px;
-    padding: 0 var(--space-s);
-    flex-direction: row;
-    align-items: center;
-}
-
-.dressup-item__tag .chip__text {
-    font-size: var(--font-small);
-}
-
-.dressup-item__tag .chip__icon {
-    width: 14px;
-    height: 14px;
-}
-
-/* ---- Previous Shangars ---- */
-.shangar-list {
-    margin-top: var(--space-s);
-}
-
-.card.shangar-card {
-    flex-direction: row;
-    align-items: center;
-    margin-top: var(--space-s);
-    padding: var(--space-s);
-}
-
-.shangar-card__pic {
-    width: 112px;
-    flex-shrink: 0;
-    margin-right: var(--space-m);
-    padding: var(--space-xs);
-    border-radius: var(--radius-input);
-    background-color: var(--color-cream);
-    overflow: hidden;
-}
-
-.shangar-card__text {
-    flex-grow: 1;
-    flex-shrink: 1;
-}
-
-.shangar-card__title {
-    font-size: var(--font-body);
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    color: var(--color-on-navy);
-    white-space: normal;
-}
-
-.shangar-card__date {
-    margin-bottom: var(--space-s);
-    font-size: var(--font-small);
-    color: var(--color-on-navy-secondary);
-    white-space: normal;
 }
