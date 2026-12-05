@@ -213,6 +213,7 @@ namespace SatsangSpark.Tests
             var uss = Source("UI/Resources/Screens/DressUp.uss");
             StringAssert.IsMatch(@"\.dressing__rail \.unity-scroll-view__content-container \{[^}]*padding: 2px 0 24px 0;", uss, "the last button clears the fade");
             var tex = RailFade.Texture;
+            Assert.IsTrue(tex.isReadable, "generated readable (tiny), so its pixels can be checked");
             Assert.Greater(tex.GetPixel(0, 0).a, 0.9f, "opaque at the bottom");
             Assert.Less(tex.GetPixel(0, tex.height - 1).a, 0.05f, "transparent at the top");
         }

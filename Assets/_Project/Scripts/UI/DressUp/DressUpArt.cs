@@ -511,7 +511,7 @@ namespace SatsangSpark.UI
                     float t = y / (h - 1f);   // texture row 0 = bottom (opaque), the top row transparent
                     texture.SetPixel(0, y, new Color(c.r, c.g, c.b, 0.95f * (1f - t * t)));
                 }
-                texture.Apply(false, true);
+                texture.Apply(false, false);   // kept readable: 1 × 32 px, and the tests read its pixels
                 return texture;
             }
         }
