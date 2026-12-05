@@ -200,7 +200,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(-1f, DressUpDesign.TextMinHeight(60f, 0f, 62f), "already tall enough: no change (no layout loop)");
             Assert.AreEqual(-1f, DressUpDesign.TextMinHeight(0f, 0f, 0f), "not measured yet");
             var code = Source("Scripts/UI/DressUp/CardTitle.cs");
-            StringAssert.Contains("label.MeasureTextSize(label.text, r.width, VisualElement.MeasureMode., 0, MeasureMode.Undefined)", code, "measured at its real width");
+            StringAssert.Contains("label.MeasureTextSize(label.text, r.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined)", code, "measured at its real width");
             StringAssert.Contains("if (min > 0) label.style.minHeight = min;", code);
         }
 
