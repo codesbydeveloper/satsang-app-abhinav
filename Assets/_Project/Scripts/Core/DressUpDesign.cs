@@ -108,13 +108,17 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
-    /// The optional name of a saved Shangar ("Janmashtami Special"; 5 Dec 2026). The backend stores no name yet, so the
-    /// name stays on this device with the profile's Dress Up data (secure storage, removed with the Shangar, at log out
-    /// and account deletion). Without a name the row says "{Idol} Shangar".
+    /// The optional name of a saved Shangar ("Janmashtami Special"; 5 Dec 2026). Sent with POST …/shangars and stored on
+    /// the server (backend b95b38a: ≤ 40, 400 SHANGAR_NAME_BLOCKED for a blocked word); the row shows the server's name.
+    /// A copy on this device (secure storage) is only the fallback when the server's Shangar has no name (e.g. saved
+    /// before the backend had names). Without any name the row says "{Idol} Shangar".
     /// </summary>
     public static class ShangarNames
     {
         public const int MaxLength = 40;
+
+        /// <summary>The name a row shows: the server's, else the device copy, else null ("{Idol} Shangar").</summary>
+        public static string Shown(Shangar shangar, string deviceName) => Clean(shangar?.name) ?? Clean(deviceName);
 
         /// <summary>Trimmed, one line, inner spaces collapsed, at most <see cref="MaxLength"/>; empty → null.</summary>
         public static string Clean(string raw)

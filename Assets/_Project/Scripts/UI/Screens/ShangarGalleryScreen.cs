@@ -11,7 +11,7 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// Previous Shangars (chunk 2.5B; redesign 5 Dec 2026 after the contract mockup docs/dressup-mockup-thakorji-gallery.png):
     /// the playing profile's saved looks, newest first, as rows on one cream panel. Each row: the look drawn from its
-    /// layers (thumbnails) in a round frame, the name given at Save (kept on this device; else "{Idol} Shangar"), the
+    /// layers (thumbnails) in a round frame, the name given at Save (the server's; the device copy only as a fallback; else "{Idol} Shangar"), the
     /// date and time, a green Download (the look rendered at the full canvas size as PNG and saved to the phone's
     /// gallery; works offline when the pictures are on the device) and a red Delete (confirm; online only). Footer:
     /// "Every Shangar is a memory of your love." with a lotus.
@@ -115,7 +115,7 @@ namespace SatsangSpark.UI.Screens
             text.AddToClassList("shangar-row__text");
             var title = new Label();
             title.AddToClassList("shangar-row__title");
-            var given = App.DressUp?.ShangarName(profileId, s.id);
+            var given = ShangarNames.Shown(s, App.DressUp?.ShangarName(profileId, s.id));   // the server's name, else the device copy
             if (given != null) title.text = given;   // the user's own words, no translation
             else if (idol != null) SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
             else SetText(title, "dressup.title");

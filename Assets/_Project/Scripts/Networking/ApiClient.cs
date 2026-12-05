@@ -59,6 +59,9 @@ namespace SatsangSpark.Networking
         /// <summary>The settings every API response is read with (tests check timestamps survive unchanged).</summary>
         public static T Deserialize<T>(string json) => JsonConvert.DeserializeObject<T>(json, Json);
 
+        /// <summary>The request body exactly as sent (nulls left out, so an optional field that is null is not sent).</summary>
+        public static string Serialize(object body) => JsonConvert.SerializeObject(body, Json);
+
         public ITokenStore Tokens { get; }
         public event Action SessionExpired;           // refresh failed: show the login screen
         public event Action AccountGone;              // 401 ACCOUNT_DELETED: tokens cleared, show the farewell screen
@@ -102,7 +105,7 @@ namespace SatsangSpark.Networking
             req.downloadHandler = new DownloadHandlerBuffer();
             if (body != null)
             {
-                req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(body, Json)));
+                req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(Serialize(body)));
                 req.SetRequestHeader("Content-Type", "application/json");
             }
             req.SetRequestHeader("X-App-Version", Application.version);

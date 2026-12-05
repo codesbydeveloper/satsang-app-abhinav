@@ -22,7 +22,7 @@ namespace SatsangSpark.UI.Screens
     /// Items: an owned / free item → tap to wear, tap again to take it off; a locked item → "Buy X for N Sparks?" →
     /// POST …/buy with a transactionId (the same id again after a network error, so the server charges once) → the
     /// balance updates and the item is worn. Not enough Sparks: the balance and how to earn them (the Daily Spin). Save
-    /// Shangar → an optional name (kept on this device) → POST …/shangars. Offline: owned items still work from the
+    /// Shangar → an optional name → POST …/shangars (the server keeps it; a blocked word → the sheet opens again). Offline: owned items still work from the
     /// device's pictures; buying and saving wait for the internet. Only the profile playing here can buy or save.
     /// </summary>
     public sealed class DressingScreen : AppScreen
@@ -462,7 +462,7 @@ namespace SatsangSpark.UI.Screens
 
         void ConfirmSave()
         {
-            var name = ShangarNames.Clean(nameField.Value);   // optional; kept on this device only
+            var name = ShangarNames.Clean(nameField.Value);   // optional; sent to the server
             CloseSaveSheet();
             SaveNow(name);
         }
@@ -477,6 +477,7 @@ namespace SatsangSpark.UI.Screens
             }
             busy = true;
             saveButton.SetEnabled(false);
+            string reopenWith = null;
             var loading = App.Shell.Loading();
             try
             {
@@ -491,6 +492,7 @@ namespace SatsangSpark.UI.Screens
                 if (!e.IsNetwork) Debug.LogWarning($"DressUp: save refused ({e.Status} {e.Code})");
                 if (e.Code == "PROFILE_NOT_ACTIVE") _ = App.RefreshProfiles();
                 if (!IsDestroyed) App.Shell.Toast(Loc.Get(DressUpRules.ErrorKey(e), DressUpRules.MaxShangars(State)));
+                if (!IsDestroyed && e.Code == "SHANGAR_NAME_BLOCKED") reopenWith = name ?? "";   // the sheet again, the name kept
             }
             catch (Exception e)
             {
@@ -502,6 +504,11 @@ namespace SatsangSpark.UI.Screens
                 loading.Dispose();
                 busy = false;
                 if (!IsDestroyed) Render();
+            }
+            if (reopenWith != null && !IsDestroyed)
+            {
+                Save();   // the name sheet again (after busy is cleared)
+                nameField.SetValue(reopenWith);
             }
         }
 

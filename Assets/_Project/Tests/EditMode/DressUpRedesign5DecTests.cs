@@ -164,7 +164,7 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void SaveWithName_KeptOnThisDevice_NeverSent_RemovedWithTheShangar()
+        public void SaveWithName_DeviceFallback_RemovedWithTheShangar()
         {
             var api = new Api();
             var secure = new MemoryStore();
@@ -176,8 +176,8 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("Diwali Look", dress.ShangarName(7, named.id));
             Assert.IsNull(dress.ShangarName(7, plain.id), "no name: the row says \"{Idol} Shangar\"");
             Assert.IsNull(dress.ShangarName(8, named.id), "per profile");
-            Assert.IsNull(typeof(ShangarRequest).GetField("name"), "the backend stores no name: never sent");
-            Assert.AreEqual(new DressUpCache(secure).Name(7, named.id), "Diwali Look", "kept in secure storage (restart)");
+            Assert.AreEqual("Diwali Look", api.Saved[0].name, "sent to the server, cleaned (ShangarNameServer5DecTests)");
+            Assert.AreEqual(new DressUpCache(secure).Name(7, named.id), "Diwali Look", "the server answered without a name: device fallback kept (restart)");
 
             dress.Delete(7, named.id).Wait();
             Assert.IsNull(dress.ShangarName(7, named.id), "deleted with the Shangar");
@@ -186,7 +186,7 @@ namespace SatsangSpark.Tests
             Assert.IsNull(dress.ShangarName(7, plain.id), "log out / account deletion: gone");
 
             StringAssert.Contains("App.DressUp.Save(profileId, idol.key, DressUpRules.SaveItems(idol, look), name)", Source("Scripts/UI/Screens/DressingScreen.cs"));
-            StringAssert.Contains("App.DressUp?.ShangarName(profileId, s.id)", Source("Scripts/UI/Screens/ShangarGalleryScreen.cs"));
+            StringAssert.Contains("ShangarNames.Shown(s, App.DressUp?.ShangarName(profileId, s.id))", Source("Scripts/UI/Screens/ShangarGalleryScreen.cs"));
         }
 
         // ---- Screens ----

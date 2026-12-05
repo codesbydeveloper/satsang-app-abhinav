@@ -91,6 +91,7 @@ namespace SatsangSpark.Core
         public long id;
         public string idol;
         public Dictionary<string, long> items;
+        public string name;          // the player's name for it (server, since backend b95b38a); null = unnamed
         public string createdAt;
     }
 
@@ -120,6 +121,7 @@ namespace SatsangSpark.Core
     {
         public string idol;
         public Dictionary<string, long> items;
+        public string name;          // optional (backend b95b38a): ≤ 40, null = unnamed (null is not sent: ApiClient ignores nulls)
     }
 
     public class ShangarResponse
@@ -416,6 +418,7 @@ namespace SatsangSpark.Core
                 case "ITEM_NOT_FOUND": return "dressup.item_unavailable";
                 case "ITEM_NOT_OWNED": return "dressup.item_not_owned";
                 case "SHANGAR_LIMIT": return "dressup.limit";
+                case "SHANGAR_NAME_BLOCKED": return "dressup.name_blocked";
                 case "IDOL_NOT_FOUND":
                 case "CATEGORY_NOT_FOUND":
                 case "ITEM_CATEGORY_MISMATCH": return "dressup.item_unavailable";
@@ -728,7 +731,8 @@ namespace SatsangSpark.Core
         public async Task<Shangar> Save(long profileId, string idol, IReadOnlyDictionary<string, long> items, string name = null)
         {
             ShangarResponse r;
-            try { r = await api.SaveShangar(profileId, new ShangarRequest { idol = idol, items = items.ToDictionary(p => p.Key, p => p.Value) }); }
+            name = ShangarNames.Clean(name);   // sent to the server (null: unnamed, not sent)
+            try { r = await api.SaveShangar(profileId, new ShangarRequest { idol = idol, items = items.ToDictionary(p => p.Key, p => p.Value), name = name }); }
             catch (ApiException e)
             {
                 Failed(profileId, e);
@@ -744,7 +748,10 @@ namespace SatsangSpark.Core
                 s.shangars.RemoveAll(x => x == null || x.id == saved.id);
                 s.shangars.Insert(0, saved);
                 Cache.Put(profileId, s);
-                Cache.PutName(profileId, saved.id, name);
+                // The server's name is the one shown (kept in the cached state, so offline too). The device copy is only a
+                // fallback for a server that answered without it.
+                if (string.IsNullOrWhiteSpace(saved.name)) Cache.PutName(profileId, saved.id, name);
+                else Cache.RemoveName(profileId, saved.id);
                 StateChanged?.Invoke(profileId);
             }
             return saved;
