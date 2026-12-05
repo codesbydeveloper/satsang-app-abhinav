@@ -206,9 +206,13 @@
     border-color: var(--color-dressup-blue-edge);
 }
 
+/* Title, description, ornament, Open, top to bottom; the body takes the width beside the picture (flex-basis 0) and
+   its own content height (nothing in it shrinks: the card grows instead). */
 .dressup-card__body {
     flex-grow: 1;
     flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
     justify-content: center;
     padding: var(--space-s) var(--space-xs) var(--space-s) 14px;
 }
@@ -235,7 +239,11 @@
     color: var(--color-navy);
 }
 
+/* The description always gets its full height (client screenshot 5 Dec 2026: the ornament covered its last line).
+   It never shrinks and is measured at the body's own width (width 100 %), so a wrapped line is never lost. */
 .dressup-card__text {
+    flex-shrink: 0;
+    width: 100%;
     margin-top: var(--space-xs);
     font-size: 14px;
     color: var(--color-dressup-text-soft);
@@ -243,8 +251,9 @@
 }
 
 .dressup-card__ornament {
+    flex-shrink: 0;
     height: 16px;
-    margin: 10px var(--space-m) 12px var(--space-m);
+    margin: var(--space-s) var(--space-m) 12px var(--space-m);   /* a small gap below the description */
     color: var(--color-dressup-gold);
 }
 
@@ -253,6 +262,7 @@
 }
 
 .dressup-card__open {
+    flex-shrink: 0;
     flex-direction: row;
     align-items: center;
     justify-content: center;

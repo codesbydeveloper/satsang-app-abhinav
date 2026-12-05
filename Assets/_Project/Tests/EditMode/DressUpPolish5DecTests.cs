@@ -123,6 +123,43 @@ namespace SatsangSpark.Tests
             StringAssert.IsMatch(@"\.dressup-card__title-line \{[^}]*white-space: nowrap;", uss);
         }
 
+        // ---- 4. Card description never clipped (the ornament covered its last line) ----
+
+        static string Rule(string uss, string selector)
+        {
+            int at = uss.IndexOf(selector + " {", StringComparison.Ordinal);
+            Assert.GreaterOrEqual(at, 0, selector);
+            return uss.Substring(at, uss.IndexOf('}', at) - at);
+        }
+
+        [Test]
+        public void CardText_FullHeight_DividerBelowWithAGap_ThenOpen()
+        {
+            var uss = Source("UI/Resources/Screens/DressUp.uss");
+            foreach (var selector in new[] { ".dressup-card__title", ".dressup-card__text", ".dressup-card__ornament", ".dressup-card__open" })
+                StringAssert.Contains("flex-shrink: 0;", Rule(uss, selector), selector + " never shrinks: the card grows instead");
+            var text = Rule(uss, ".dressup-card__text");
+            StringAssert.Contains("width: 100%;", text, "measured at the body's own width: no wrapped line lost");
+            StringAssert.Contains("white-space: normal;", text, "wraps (English and Gujarati), never cut");
+            StringAssert.DoesNotContain("height:", text, "no fixed height");
+            StringAssert.DoesNotContain("overflow: hidden", text);
+            var ornament = Rule(uss, ".dressup-card__ornament");
+            StringAssert.Contains("margin: var(--space-s) var(--space-m) 12px var(--space-m);", ornament, "a small gap below the description");
+            StringAssert.DoesNotContain("position: absolute", ornament, "in the flow, below the text: never over it");
+            var body = Rule(uss, ".dressup-card__body");
+            StringAssert.Contains("flex-basis: 0;", body);
+            StringAssert.Contains("min-width: 0;", body);
+
+            // Order in the card body: title, description, ornament, Open.
+            var code = Source("Scripts/UI/Screens/DressUpScreen.cs");
+            int title = code.IndexOf("body.Add(title);", StringComparison.Ordinal);
+            int desc = code.IndexOf("body.Add(text);", StringComparison.Ordinal);
+            int orn = code.IndexOf("body.Add(ornament);", StringComparison.Ordinal);
+            int open = code.IndexOf("body.Add(open);", StringComparison.Ordinal);
+            Assert.That(title > 0 && title < desc && desc < orn && orn < open, "title → description → ornament → Open");
+            Assert.IsFalse(Regex.IsMatch(Rule(uss, ".dressup-card__pic"), @"(?<![-\w])height:\s*\d"), "the picture never fixes the card's height");
+        }
+
         // ---- 3. Category rail ----
 
         [Test]
