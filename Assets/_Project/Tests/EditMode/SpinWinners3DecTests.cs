@@ -181,8 +181,7 @@ namespace SatsangSpark.Tests
         static string Rule(string uss, string head)
         {
             // At the start of a line: the rule itself, never a longer selector that ends the same (".spin--short .a {").
-            int i = uss.IndexOf("
-" + head, StringComparison.Ordinal);
+            int i = uss.IndexOf("\n" + head, StringComparison.Ordinal);
             if (i < 0)   // a rule shared with other selectors: ".a,\n.b {"
             {
                 var m = Regex.Match(uss, Regex.Escape(head.TrimEnd('{', ' ')) + @"\s*,[^{]*\{");
