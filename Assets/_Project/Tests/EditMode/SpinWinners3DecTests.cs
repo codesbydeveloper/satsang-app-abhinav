@@ -170,6 +170,7 @@ namespace SatsangSpark.Tests
 
             var uss = Source("UI/Resources/Screens/DailySpin.uss");
             StringAssert.Contains("border-color: var(--color-festive-gold)", Rule(uss, ".spin__winners {"), "gold border");
+            StringAssert.DoesNotContain("border", Rule(uss, ".spin--short .spin__winners {"), "short screens: only the spacing changes, the gold border stays");
             var title = Rule(uss, ".spin__winners-title {");
             StringAssert.Contains("-unity-font-style: bold-and-italic", title, "italic");
             StringAssert.Contains("color: var(--color-festive-gold)", title, "gold");
@@ -179,7 +180,9 @@ namespace SatsangSpark.Tests
 
         static string Rule(string uss, string head)
         {
-            int i = uss.IndexOf(head, StringComparison.Ordinal);
+            // At the start of a line: the rule itself, never a longer selector that ends the same (".spin--short .a {").
+            int i = uss.IndexOf("
+" + head, StringComparison.Ordinal);
             if (i < 0)   // a rule shared with other selectors: ".a,\n.b {"
             {
                 var m = Regex.Match(uss, Regex.Escape(head.TrimEnd('{', ' ')) + @"\s*,[^{]*\{");
