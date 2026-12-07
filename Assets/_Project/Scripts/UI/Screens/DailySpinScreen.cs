@@ -17,8 +17,8 @@ namespace SatsangSpark.UI.Screens
     /// device's for the rule; at zero the server is asked again). Offline: the saved wheel and "Connect to the internet".
     /// Reduce motion: the wheel does not turn, no twinkle or burst, the result fades in.
     /// Layout: the wheel takes <see cref="SpinLayout.WheelShare"/> of the width and shrinks only as far as needed for the
-    /// Spin button to end above the Mandir (<see cref="FitAboveMandir"/>, 16:9 – 21:9). The rim, pointer, button and
-    /// header frame are drawn unless the client's pictures exist (<see cref="SpinArt"/>).
+    /// Spin button to end above the Mandir (<see cref="FitAboveMandir"/>, 16:9 – 21:9). The rim, pointer and
+    /// button are drawn unless the client's pictures exist (<see cref="SpinArt"/>).
     /// </summary>
     public sealed class DailySpinScreen : AppScreen
     {
@@ -42,6 +42,8 @@ namespace SatsangSpark.UI.Screens
 
         public override bool FestiveBackground => true;
 
+        protected override VisualElement BackArrowHost => Q<VisualElement>("back-slot");
+
         protected override void OnCreate()
         {
             loading = Q<VisualElement>("loading");
@@ -62,7 +64,7 @@ namespace SatsangSpark.UI.Screens
             wheelSlot = Q<VisualElement>("wheel-slot");
             hubSlot = Q<VisualElement>("hub-slot");
             pointerSlot = Q<VisualElement>("pointer-slot");
-            foreach (var slot in new[] { glowSlot, hubSlot, pointerSlot }) slot.pickingMode = PickingMode.Ignore;
+            foreach (var slot in new[] { stage, glowSlot, wheelSlot, hubSlot, pointerSlot }) slot.pickingMode = PickingMode.Ignore;   // never over the back arrow's tap area
 
             glowSlot.style.backgroundImage = new StyleBackground(SpinArt.Glow);
             wheel = new SpinWheel();
@@ -74,9 +76,7 @@ namespace SatsangSpark.UI.Screens
             Q<VisualElement>("rays-left").Add(new SpinRays(left: true));
             Q<VisualElement>("rays-right").Add(new SpinRays(left: false));
             title = Q<VisualElement>("title-logo");
-            title.pickingMode = PickingMode.Ignore;   // its empty corner reaches into the back arrow's row
             title.style.backgroundImage = new StyleBackground(SpinArt.Image(SpinArt.Title));
-            ApplyHeaderArt();
 
             spinButton = OnClick("spin-button", DoSpin);
             var buttonImage = SpinArt.Image(SpinArt.Button);
@@ -128,19 +128,6 @@ namespace SatsangSpark.UI.Screens
 
         SpinStatus Status => App.Home?.CachedSpin(profileId);
         bool Offline => App.Home != null && App.Home.IsOffline(profileId);
-
-        // ---- Art: the client's header frame (9-slice) instead of the drawn gold border ----
-
-        void ApplyHeaderArt()
-        {
-            var frame = SpinArt.Image(SpinArt.HeaderFrame);
-            if (frame == null) return;
-            var header = Q<VisualElement>("header");
-            header.RemoveFromClassList(BrandArt.NavyFillClass);
-            header.AddToClassList("spin__header--image");
-            header.style.backgroundImage = new StyleBackground(frame);
-            SetSlice(header, SpinArt.HeaderSlice);
-        }
 
         static void SetSlice(VisualElement e, int px)
         {
@@ -199,16 +186,14 @@ namespace SatsangSpark.UI.Screens
             return y;
         }
 
-        /// <summary>The title picture: ~80 % of the screen width, aspect kept, tucked up beside the back arrow (SpinLayout).</summary>
-        void FitTitle(float screenWidth)
+        /// <summary>The title picture, aspect kept: at most 9 % of the screen height, so the wheel stays big (SpinLayout).</summary>
+        void FitTitle(float screenWidth, float screenHeight)
         {
-            float inner = title.parent.contentRect.width;
-            if (float.IsNaN(inner) || inner <= 0f) return;
-            float width = SpinLayout.TitleWidth(screenWidth, inner);
-            float height = width / SpinLayout.TitleAspect;
+            float row = title.parent.contentRect.width;
+            if (float.IsNaN(row) || row <= 0f || float.IsNaN(screenHeight)) return;
+            float width = SpinLayout.TitleWidth(screenWidth, screenHeight, row);
             title.style.width = width;
-            title.style.height = height;
-            title.style.marginTop = -height * SpinLayout.TitleTuck;
+            title.style.height = width / SpinLayout.TitleAspect;
         }
 
         /// <summary>
@@ -221,14 +206,16 @@ namespace SatsangSpark.UI.Screens
         void FitAboveMandir()
         {
             if (IsDestroyed) return;
-            FitTitle(Root.contentRect.width);   // widths only, also while loading; a new height moves the button row, which fits again
+            FitTitle(Root.contentRect.width, Root.contentRect.height);   // screen size only, also while loading; a new height moves the button row, which fits again
             if (stage.resolvedStyle.display == DisplayStyle.None) return;
             var background = Root.Q<SetupBackground>();
             var r = background != null ? background.contentRect : Root.contentRect;
             if (float.IsNaN(r.height) || r.width <= 0f || r.height <= 0f) return;
             bool compact = SpinLayout.IsCompact(r.height);
-            if (Root.ClassListContains(SpinLayout.CompactClass) != compact)
+            bool isShort = SpinLayout.IsShort(r.width, r.height);
+            if (Root.ClassListContains(SpinLayout.CompactClass) != compact || Root.ClassListContains(SpinLayout.ShortClass) != isShort)
             {
+                Root.EnableInClassList(SpinLayout.ShortClass, isShort);
                 Root.EnableInClassList(SpinLayout.CompactClass, compact);
                 Root.schedule.Execute(FitAboveMandir).ExecuteLater(16);   // measure again once the compact sizes are laid out
                 return;

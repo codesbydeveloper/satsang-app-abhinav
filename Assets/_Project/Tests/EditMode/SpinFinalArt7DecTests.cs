@@ -120,10 +120,15 @@ namespace SatsangSpark.Tests
             int At(string name) => stage.IndexOf(stage.Q(name));
             Assert.Less(At("wheel-slot"), At("hub-slot"), "the hub is a sibling on top: it never turns");
             Assert.Less(At("hub-slot"), At("pointer-slot"));
-            Assert.AreSame(root.Q("header"), root.Q("title-logo").parent);
+            Assert.AreSame(root.Q("title-row"), root.Q("title-logo").parent);
             Assert.That(SpinLayout.HubShare * 0.89f, Is.InRange(0.23f, 0.27f), "the visible ring is about a quarter of the wheel");
-            Assert.AreEqual(412f * 0.8f, SpinLayout.TitleWidth(412f, 344f), 0.01f);
-            Assert.AreEqual(300f, SpinLayout.TitleWidth(412f, 300f), "never wider than the header");
+            foreach (var (w, h) in new[] { (360f, 640f), (360f, 720f), (412f, 915f) })
+            {
+                float title = SpinLayout.TitleWidth(w, h, w - 32f);
+                Assert.AreEqual(h * 0.09f, title / SpinLayout.TitleAspect, 0.01f, $"{w}×{h}: 9 % of the height");
+                Assert.LessOrEqual(title, w * 0.8f);
+            }
+            Assert.AreEqual(300f - 104f, SpinLayout.TitleWidth(412f, 915f, 300f), "never touches the arrow");
         }
     }
 }

@@ -8,8 +8,13 @@
          (7 Dec 2026), the light-up ring, pointer and button are drawn (SpinArt). -->
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement name="content" class="screen__content screen__content--brand spin__content">
-            <ui:VisualElement name="header" class="brand-header brand-fill-navy spin__header">
-                <ui:VisualElement name="title-logo" class="spin__title-logo" />
+            <ui:VisualElement name="header" class="spin__header">
+                <!-- No box (7 Dec 2026): the back arrow's slot, the title picture centred, the same width free on the right. -->
+                <ui:VisualElement name="title-row" class="spin__title-row">
+                    <ui:VisualElement name="back-slot" class="spin__back-slot" />
+                    <ui:VisualElement name="title-logo" class="spin__title-logo" />
+                    <ui:VisualElement class="spin__back-slot" />
+                </ui:VisualElement>
                 <ui:Label text="#spin.subtitle" class="body text-center text-secondary spin__subtitle" />
             </ui:VisualElement>
 

@@ -6,25 +6,21 @@
     align-items: stretch;
 }
 
-/* ---- Header: a gold-framed box with the title picture (Art/spin/header_frame.png replaces the frame) ---- */
-.screen--festive .brand-header.spin__header,
-.brand-header.spin__header {
-    border-width: 2px;
-    border-color: var(--color-festive-gold);
-    padding-top: var(--space-s);      /* compact (3 Dec 2026): the room goes to the wheel */
-    padding-bottom: var(--space-s);
+/* ---- Header: no box; one row with the back arrow (44 dp), the title picture in the middle, 44 dp free on the right ---- */
+.spin__title-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
 }
 
-.screen--festive .brand-header.spin__header--image,
-.brand-header.spin__header--image {
-    border-width: 0;
-    background-color: var(--color-transparent);
-    -unity-background-image-tint-color: var(--color-on-navy);
+.spin__back-slot {
+    width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
 }
 
-/* Width, height and top margin are set in code (DailySpinScreen.FitTitle). */
+/* Width and height are set in code (DailySpinScreen.FitTitle). */
 .spin__title-logo {
-    align-self: center;
     flex-shrink: 0;
     background-size: contain;
 }
@@ -32,11 +28,44 @@
 .spin__subtitle {
     margin-top: var(--space-xs);
     white-space: normal;
+    color: var(--color-on-navy-secondary);
 }
 
 /* Below 900 dp height (16:9, 18:9): no subtitle (the wheel gets the room). */
+.spin--compact .spin__content {
+    padding-top: var(--space-s);
+}
+
 .spin--compact .spin__subtitle {
     display: none;
+}
+
+/* Short screens (height / width below 1.9, e.g. 16:9): tight gaps, so the wheel keeps at least 80 % of the width. The
+   pointer reaches up into the empty middle under the title's arch. */
+.spin--short .spin__content {
+    padding-top: var(--space-xs);
+}
+
+.spin--short .spin__header {
+    margin-bottom: -16px;
+}
+
+.spin--short .spin__status-pill {
+    min-height: 30px;
+    margin-top: var(--space-xs);
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.spin--short .spin__winners {
+    min-height: 28px;
+    margin-top: var(--space-xs);
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.spin--short .spin__button-row {
+    margin-top: var(--space-xs);
 }
 
 .spin__loading {

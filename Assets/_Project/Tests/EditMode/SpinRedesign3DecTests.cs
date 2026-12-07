@@ -15,7 +15,7 @@ namespace SatsangSpark.Tests
     /// Daily Spin redesign (client feedback, 3 Dec 2026): a much bigger wheel (~88 % of the width, shrunk only so the
     /// Spin button ends above the Mandir on 16:9 – 21:9), a thick gold rim with gem lights that twinkle during the spin and
     /// flash after it, a jewel pointer, a soft glow; a glossy gold-bordered Spin button with spark lines that stays
-    /// readable when disabled; the header in a gold frame; the countdown in a pill with a clock. Reduce motion respected.
+    /// readable when disabled; the countdown in a pill with a clock. Reduce motion respected.
     /// Since 7 Dec 2026 the segments, hub and title are the client's pictures (SpinFinalArt7DecTests).
     /// </summary>
     public class SpinRedesign3DecTests
@@ -33,21 +33,24 @@ namespace SatsangSpark.Tests
 
         // ---- 1. Size: 88 % of the width on 18:9 / 20:9 (3 Dec 2026), never over the flag, never over the header ----
 
-        // Heights (dp) of everything but the stage, estimated from DailySpin.uss / Theme.uss: safe area 24 + header (back
-        // row 56, the title picture (TitleShare of the width, tucked up), padding 8 + 8, border 2 + 2, subtitle 4 + 2 lines only from 900 dp); below: the
-        // countdown pill (8 + 36), the winners line (8 + 32, when shown) and the button row (8 + 56).
-        const float SafeTop = 24f;
-        const float HeaderCompact = 56f + 16f + 4f, HeaderTall = HeaderCompact + 52f;
+        // Heights (dp) of everything but the stage, estimated from DailySpin.uss / Theme.uss. Above: the status bar 24, the
+        // content's top padding, the title (at least the arrow's 44), the subtitle (4 + 2 lines, only from 900 dp). Below:
+        // the countdown pill, the winners line (when shown) and the button row (56), each with its top gap.
+        const float StatusBar = 24f, Subtitle = 4f + 48f;
         const float Below = 8f + 36f + 8f + 56f, WinnersLine = 8f + 32f;
+        // .spin--short: tighter, and the pointer reaches 16 dp up under the title's arch.
+        const float ShortTuck = 16f, ShortBelow = 4f + 30f + 4f + 56f, ShortWinnersLine = 4f + 28f;
 
         struct Fit { public float wheel, bottom, flagTop, drop, imageHeight; }
 
         static Fit Simulate(float width, float height, bool winners = false)
         {
-            float above = SafeTop + (SpinLayout.IsCompact(height) ? HeaderCompact : HeaderTall)
-                + SpinLayout.TitleWidth(width, Mathf.Min(width, 480f) - 68f) / SpinLayout.TitleAspect * (1f - SpinLayout.TitleTuck);
-            float below = Below + (winners ? WinnersLine : 0f);
+            bool compact = SpinLayout.IsCompact(height), isShort = SpinLayout.IsShort(width, height);
             float column = Mathf.Min(width, 480f) - 32f;
+            float above = StatusBar + (isShort ? 4f : compact ? 8f : 24f)
+                + Mathf.Max(44f, SpinLayout.TitleWidth(width, height, column) / SpinLayout.TitleAspect)
+                + (compact ? 0f : Subtitle) - (isShort ? ShortTuck : 0f);
+            float below = isShort ? ShortBelow + (winners ? ShortWinnersLine : 0f) : Below + (winners ? WinnersLine : 0f);
             float share = SetupBackground.MandirMaxHeightShare;
             var image = SetupBackground.ImageRect(width, height, SetupBackground.DefaultAspect, share);
             float flagTop = SetupBackground.FlagTop(width, height, SetupBackground.DefaultAspect, share);
@@ -68,6 +71,8 @@ namespace SatsangSpark.Tests
             };
         }
 
+        [TestCase(360f, 720f, false)]    // 18:9
+        [TestCase(360f, 720f, true)]     // 18:9 with the winners line
         [TestCase(412f, 824f, false)]    // 18:9
         [TestCase(393f, 873f, false)]    // 20:9
         [TestCase(412f, 915f, false)]    // 20:9
@@ -81,12 +86,11 @@ namespace SatsangSpark.Tests
         }
 
         [TestCase(360f, 640f)]    // 16:9
-        [TestCase(360f, 720f)]    // 18:9 (since 7 Dec 2026 the taller title picture takes some room here)
         [TestCase(412f, 824f)]    // 18:9
         [TestCase(412f, 732f)]    // 16:9
         [TestCase(412f, 961f)]    // 21:9
         [TestCase(360f, 840f)]    // 21:9
-        public void OtherRatios_FitAboveTheFlag_WheelSmallerOn16To9(float width, float height)
+        public void OtherRatios_FitAboveTheFlag_WheelAtLeast80Percent(float width, float height)
         {
             foreach (var winners in new[] { false, true })
             {
@@ -94,10 +98,7 @@ namespace SatsangSpark.Tests
                 Assert.LessOrEqual(fit.bottom, fit.flagTop - SpinLayout.FlagGap + 1f, $"{width}×{height}: never over the flag");
                 Assert.GreaterOrEqual(fit.wheel, SpinLayout.WheelMin);
                 Assert.LessOrEqual(fit.wheel, width * SpinLayout.WheelShare + 0.5f, "never more than 88 % of the width");
-                // Estimates: 360×640 ≈ 61 % (50 % with the winners line), 412×732 ≈ 68 % (59 %); 360×720 ≈ 82 % (72 %),
-                // 412×824 = 88 % (80 %); 21:9 has room for 88 %.
-                float ratio = height / width;
-                Assert.Greater(fit.wheel, width * (ratio < 1.9f ? 0.45f : ratio < 2.1f ? 0.65f : 0.85f), $"{width}×{height}");
+                Assert.GreaterOrEqual(fit.wheel, width * 0.80f, $"{width}×{height}, winners {winners}: at least 80 % everywhere");
             }
         }
 
@@ -189,6 +190,10 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("stage.style.marginTop = SpinLayout.StageMargin(size)", screen);
             StringAssert.Contains("SpinLayout.CompactClass", screen);
             var uss = Source("UI/Resources/Screens/DailySpin.uss");
+            StringAssert.Contains("SpinLayout.IsShort(r.width, r.height)", screen);
+            StringAssert.Contains("margin-bottom: -16px", Rule(uss, ".spin--short .spin__header"), "= ShortTuck");
+            StringAssert.Contains("min-height: 30px", Rule(uss, ".spin--short .spin__status-pill"), "= ShortBelow");
+            StringAssert.Contains("min-height: 28px", Rule(uss, ".spin--short .spin__winners"), "= ShortWinnersLine");
             StringAssert.Contains(".spin--compact .spin__subtitle", uss, "short phones: no subtitle");
             StringAssert.DoesNotContain("MandirDrop", Source("Scripts/UI/Screens/CongratulationsScreen.cs"), "only this screen lowers the Mandir");
         }
@@ -259,12 +264,25 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void Header_GoldFrame_Countdown_InAPillWithAClock()
+        public void Header_NoBox_Countdown_InAPillWithAClock()
         {
             var uss = Source("UI/Resources/Screens/DailySpin.uss");
-            StringAssert.Contains("border-color: var(--color-festive-gold)", Rule(uss, ".screen--festive .brand-header.spin__header"));
             var root = Load("Screens/DailySpin");
-            Assert.IsTrue(root.Q("header").ClassListContains("spin__header"));
+            var header = root.Q("header");
+            Assert.AreEqual(new[] { "spin__header" }, header.GetClasses().ToArray(), "no navy card, no gold frame behind the title");
+            Assert.IsNull(root.Q(className: "brand-header"));
+            StringAssert.DoesNotContain("brand-header", uss);
+            var row = root.Q("title-row");
+            Assert.AreEqual(3, row.childCount, "arrow slot, title, the same width free: the title is centred");
+            Assert.AreEqual("back-slot", row[0].name);
+            Assert.AreEqual("title-logo", row[1].name);
+            var rowRule = Rule(uss, ".spin__title-row");
+            StringAssert.Contains("align-items: center", rowRule, "the arrow is vertically centred with the title");
+            StringAssert.Contains("justify-content: space-between", rowRule);
+            StringAssert.Contains("width: 44px", Rule(uss, ".spin__back-slot"), "the same tap area");
+            var code = Source("Scripts/UI/Screens/DailySpinScreen.cs");
+            StringAssert.Contains("BackArrowHost => Q<VisualElement>(\"back-slot\")", code);
+            StringAssert.Contains("new[] { stage, glowSlot, wheelSlot, hubSlot, pointerSlot }", code, "the wheel never takes the arrow's taps");
             var pill = root.Q("status-pill");
             Assert.IsNotNull(pill.Q("clock-slot"));
             Assert.AreSame(pill, root.Q("status").parent, "the countdown sits in the pill");
@@ -277,7 +295,7 @@ namespace SatsangSpark.Tests
         [Test]
         public void Art_EveryPieceReplaceableByAPicture()
         {
-            CollectionAssert.AreEquivalent(new[] { "rim", "pointer", "button", "header_frame" }, SpinArt.Replaceable);
+            CollectionAssert.AreEquivalent(new[] { "rim", "pointer", "button" }, SpinArt.Replaceable);
             Assert.AreEqual("Art/spin/", SpinArt.Folder);
             foreach (var name in SpinArt.Replaceable)
             {
@@ -289,7 +307,6 @@ namespace SatsangSpark.Tests
                 StringAssert.Contains(use, wheel);
             var screen = Source("Scripts/UI/Screens/DailySpinScreen.cs");
             StringAssert.Contains("SpinArt.Image(SpinArt.Button)", screen);
-            StringAssert.Contains("SpinArt.Image(SpinArt.HeaderFrame)", screen);
         }
     }
 }

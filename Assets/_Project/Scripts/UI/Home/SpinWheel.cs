@@ -371,11 +371,11 @@ namespace SatsangSpark.UI
         /// <summary>All eight segments in one picture / the centre hub / the title.</summary>
         public const string Wheel = "spin_wheel_full", Hub = "spin_center_ring", Title = "spin_title_logo";
         public static readonly string[] Final = { Wheel, Hub, Title };
-        public const string Rim = "rim", Pointer = "pointer", Button = "button", HeaderFrame = "header_frame";
-        public static readonly string[] Replaceable = { Rim, Pointer, Button, HeaderFrame };
+        public const string Rim = "rim", Pointer = "pointer", Button = "button";
+        public static readonly string[] Replaceable = { Rim, Pointer, Button };
 
-        /// <summary>9-slice borders (texture pixels) for the stretched pictures: the button and the header frame.</summary>
-        public const int ButtonSlice = 40, HeaderSlice = 48;
+        /// <summary>9-slice border (texture pixels) for the stretched button picture.</summary>
+        public const int ButtonSlice = 40;
 
         /// <summary>The client's picture, or null when it is not in the project (then the drawn version is used).</summary>
         public static Texture2D Image(string name) => HomeArt.Load(Folder + name);
@@ -432,7 +432,7 @@ namespace SatsangSpark.UI
     public static class SpinLayout
     {
         public const float WheelShare = 0.88f;
-        public const float WheelMin = 160f, WheelMax = 520f;
+        public const float WheelMin = 200f, WheelMax = 520f;
         /// <summary>Free space between the Spin button (or the winners line) and the tip of the Mandir's flag.</summary>
         public const float FlagGap = 8f;
         /// <summary>The Mandir picture may sit at most this share of its own height lower (its bottom off screen).</summary>
@@ -446,13 +446,19 @@ namespace SatsangSpark.UI
         public const float RimShare = 0.085f;            // rim width / wheel radius
         /// <summary>Hub element / wheel size. The ring fills ~89 % of its picture, so it shows at ~25 % of the wheel.</summary>
         public const float HubShare = 0.28f;
-        /// <summary>The title picture: ~80 % of the screen width, width / height of the file, and the share of its height
-        /// that moves up into the back arrow's row (the arch leaves that corner empty, so it never touches the arrow).</summary>
-        public const float TitleShare = 0.80f, TitleAspect = 3f, TitleTuck = 0.35f;
+        /// <summary>The title picture: at most this share of the screen's width and height (the wheel comes first), and
+        /// the file's width / height.</summary>
+        public const float TitleShare = 0.80f, TitleMaxHeight = 0.09f, TitleAspect = 3f;
+        /// <summary>The title's row: the back arrow's 44 dp on both sides and a little air next to the picture.</summary>
+        public const float TitleSide = 44f + 8f;
+        /// <summary>Below this height / width (16:9 phones) the tight gaps of .spin--short.</summary>
+        public const float ShortBelow = 1.9f;
+        public const string ShortClass = "spin--short";
         public const float GlowScale = 1.16f;            // the glow element / wheel size
 
-        /// <summary>The title's width: <see cref="TitleShare"/> of the screen, never wider than the header's inside.</summary>
-        public static float TitleWidth(float screenWidth, float headerInner) => Mathf.Min(screenWidth * TitleShare, headerInner);
+        /// <summary>The title's width on a screen; <paramref name="row"/> = the width of its row, arrow included.</summary>
+        public static float TitleWidth(float screenWidth, float screenHeight, float row) =>
+            Mathf.Max(0f, Mathf.Min(screenWidth * TitleShare, Mathf.Min(row - 2f * TitleSide, screenHeight * TitleMaxHeight * TitleAspect)));
 
         /// <summary>The wheel a screen <paramref name="screenWidth"/> wide asks for, never wider than its column.</summary>
         public static float DesiredWheel(float screenWidth, float columnWidth) =>
@@ -494,6 +500,7 @@ namespace SatsangSpark.UI
             return lo;
         }
 
+        public static bool IsShort(float screenWidth, float screenHeight) => screenHeight < screenWidth * ShortBelow;
         public static bool IsCompact(float screenHeight) => screenHeight < CompactBelow;
 
         public static float RimWidth(float wheel) => wheel / 2f * RimShare;
