@@ -165,38 +165,6 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(0f, Mathf.DeltaAngle(-target, centre), 0.01f, "the middle of the segment, not its edge");
         }
 
-        [TestCase(0f)]
-        [TestCase(90f)]
-        [TestCase(180f)]
-        [TestCase(225.5f)]
-        [TestCase(-45f)]
-        [TestCase(1980f)]
-        public void WheelLabels_AlwaysUpright_WhileSpinningAndAfter(float wheel)
-        {
-            float label = SpinRules.LabelRotation(wheel);
-            Assert.That(label, Is.InRange(0f, 360f));
-            Assert.AreEqual(0f, Mathf.DeltaAngle(0f, wheel + label), 0.01f, "label + wheel = upright on screen (never upside down)");
-
-            var code = Source("Scripts/UI/Home/SpinWheel.cs");
-            var setRotation = code.Substring(code.IndexOf("public void SetRotation"));
-            StringAssert.Contains("KeepLabelsUpright();", setRotation.Substring(0, setRotation.IndexOf('}')), "every frame of the spin");
-            StringAssert.Contains("SpinRules.LabelRotation(Rotation)", code);
-            StringAssert.DoesNotContain("new Rotate(new Angle(deg, AngleUnit.Degree))", code, "no label turned with its segment");
-        }
-
-        [TestCase(2)]
-        [TestCase(5)]
-        [TestCase(8)]
-        [TestCase(9)]
-        [TestCase(11)]
-        public void WheelColours_NeverTwoNeighboursAlike(int count)
-        {
-            // Redesign 3 Dec 2026: the rich palette cycles (SpinRedesign3DecTests covers 2–12 and the palette itself).
-            int size = SatsangSpark.UI.AnimationConfig.SpinPalette.Length;
-            for (int i = 0; i < count; i++)
-                Assert.AreNotEqual(SpinRules.PaletteIndex(i, count, size), SpinRules.PaletteIndex((i + 1) % count, count, size), $"{i} / {count}");
-        }
-
         [Test]
         public void Countdown_UsesTheServersTime_NeverNegative()
         {
@@ -279,7 +247,7 @@ namespace SatsangSpark.Tests
         {
             var screen = Source("Scripts/UI/Screens/DailySpinScreen.cs");
             StringAssert.Contains("r = await App.Home.Spin(profileId)", screen);
-            StringAssert.Contains("wheel.SpinTo(index, () =>", screen);
+            StringAssert.Contains("wheel.SpinTo(reward, () =>", screen);
             StringAssert.Contains("SparksText.AddedKey", screen, "+X Sparks added");
             StringAssert.Contains("SpinRules.Remaining(s.nextAvailableAt, App.Home.ServerNow)", screen, "server time, never the device clock");
             StringAssert.Contains("e.Code == \"PROFILE_NOT_ACTIVE\"", screen);
@@ -292,7 +260,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("_ = Context.RefreshSparks();", Source("Scripts/Core/AppBootstrap.cs"));
 
             var root = Load("Screens/DailySpin");
-            foreach (var name in new[] { "stage", "glow-slot", "wheel-slot", "gloss-slot", "hub-slot", "pointer-slot", "result", "result-sparks", "status-pill", "status", "spin-button", "error", "retry-button" })
+            foreach (var name in new[] { "stage", "glow-slot", "wheel-slot", "hub-slot", "pointer-slot", "result", "result-sparks", "status-pill", "status", "spin-button", "error", "retry-button" })
                 Assert.IsNotNull(root.Q(name), name);
             Assert.AreEqual(DisplayStyle.None, root.Q("result").style.display.value, "no result before a spin");
             Assert.AreEqual("#spin.button", root.Q<Button>("spin-button").text);

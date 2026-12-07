@@ -52,11 +52,7 @@
     --festive-mandir-clearance: 168px;                     /* end of festive content: the Mandir stays visible below it */
     --color-festive-gold: #FFC23A;                         /* Congratulations: bubble border, ring, sparkles, Sparks chip (= AnimationConfig.CongratsGold) */
     --color-festive-platform: #D9862B;                     /* Congratulations: the opaque gold platform under the mascot (never a translucent orange on navy) */
-    --color-spin-number: #FFF3CC;                          /* Daily Spin numbers (= AnimationConfig.SpinNumber) */
-    --color-spin-number-outline: #2A0E3A;                  /* their dark outline / shadow (= AnimationConfig.SpinNumberOutline) */
     --color-spin-disabled-text: rgba(255, 255, 255, 0.92); /* the disabled Spin button stays readable (the countdown explains it) */
-    --font-spin-title: 34px;                               /* "Daily Spark Spin" in Baloo Bhai 2 */
-    --font-spin-title-compact: 30px;                       /* the same title below 900 dp height (.spin--compact) */
     --font-spin-winners: 15px;                             /* the winners line at full size (= DailySpinScreen.WinnersFont; it shrinks to fit) */
     /* Dress Up redesign (5 Dec 2026, contract mockups docs/dressup-mockup-*.png): warm cream / gold. The five drawn
        colours = AnimationConfig.DressUp* (DressUpRedesign5DecTests). */

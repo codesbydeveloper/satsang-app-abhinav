@@ -43,10 +43,15 @@ namespace SatsangSpark.Editor
             assetPath == HomeBackgroundPath ? HomeBackgroundMaxSize
             : System.Array.IndexOf(HomeWide, assetPath.Substring(HomeFolder.Length)) >= 0 ? HomeWideMaxSize : HomeIconMaxSize;
 
+        /// <summary>The client's final Daily Spin art (Art/spin, 7 Dec 2026): sprites, 1024 (the wide title up to 2048).</summary>
+        public const string SpinFolder = ArtFolder + "spin/";
+        public const string SpinTitlePath = SpinFolder + "spin_title_logo.png";
+        public const int SpinMaxSize = 1024, SpinTitleMaxSize = 2048;
+
         // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512;
         // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256; 7: path cards;
-        // 8: the game-style Home art; 9: the Home logo for dark backgrounds).
-        public override uint GetVersion() => 9;
+        // 8: the game-style Home art; 9: the Home logo for dark backgrounds; 10: the Daily Spin sprites).
+        public override uint GetVersion() => 10;
 
         void OnPreprocessTexture()
         {
@@ -63,6 +68,12 @@ namespace SatsangSpark.Editor
             importer.maxTextureSize = assetPath.StartsWith(HomeFolder) ? HomeMaxSize(assetPath)
                 : assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : assetPath == FestiveBackgroundPath ? FestiveBackgroundMaxSize
                 : assetPath == SparkWhitePath ? SparkWhiteMaxSize : assetPath.StartsWith(PathCardPrefix) ? PathCardMaxSize : 1024;
+
+            if (!assetPath.StartsWith(SpinFolder)) return;
+            importer.textureType = TextureImporterType.Sprite;   // Resources.Load<Texture2D> still returns the texture
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.isReadable = false;
+            importer.maxTextureSize = assetPath == SpinTitlePath ? SpinTitleMaxSize : SpinMaxSize;
         }
     }
 }

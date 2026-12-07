@@ -229,9 +229,45 @@ namespace SatsangSpark.Core
         /// </summary>
         public static float TargetRotation(int index, int count, float current, int turns)
         {
-            float want = Mod(-SegmentCentre(index, count), 360f);   // rotation r shows the segment at angle −r under the pointer
+            return RotationTo(SegmentCentre(index, count), current, turns);
+        }
+
+        /// <summary>The rotation, at least <paramref name="turns"/> turns on, with wheel angle <paramref name="angle"/> under the pointer.</summary>
+        static float RotationTo(float angle, float current, int turns)
+        {
+            float want = Mod(-angle, 360f);   // rotation r shows the segment at angle −r under the pointer
             float extra = Mod(want - Mod(current, 360f), 360f);
             return current + turns * 360f + extra;
+        }
+
+        // ---- The client's wheel picture (7 Dec 2026): fixed values, so the wheel is turned by value, not by index ----
+
+        /// <summary>The Sparks on the wheel picture, clockwise from the top, 45 degrees each (5 = 0–45 … 100 = 315–360).</summary>
+        public static readonly int[] WheelValues = { 5, 10, 15, 20, 25, 50, 75, 100 };
+
+        /// <summary>The picture's segment for a reward, or −1 when the picture does not show that value.</summary>
+        public static int WheelIndex(int reward) => Array.IndexOf(WheelValues, reward);
+
+        /// <summary>True when the server's wheel has exactly the picture's values (an admin can change the server's).</summary>
+        public static bool MatchesWheel(IReadOnlyList<SpinSegment> segments)
+        {
+            if (segments == null || segments.Count != WheelValues.Length) return false;
+            var sparks = new List<int>();
+            foreach (var s in segments) sparks.Add(s?.sparks ?? 0);
+            sparks.Sort();
+            for (int i = 0; i < WheelValues.Length; i++)
+                if (sparks[i] != WheelValues[i]) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Where the wheel picture stops for the server's reward: the middle of its segment under the pointer. A value the
+        /// picture does not show stops on the line between "100" and "5", so no wrong number is ever the winner.
+        /// </summary>
+        public static float WheelTarget(int reward, float current, int turns)
+        {
+            int index = WheelIndex(reward);
+            return index >= 0 ? TargetRotation(index, WheelValues.Length, current, turns) : RotationTo(0f, current, turns);
         }
 
         /// <summary>The segment under the pointer for a rotation (the inverse of <see cref="TargetRotation"/>).</summary>
@@ -239,25 +275,6 @@ namespace SatsangSpark.Core
         {
             if (count <= 0) return -1;
             return (int)Math.Floor(Mod(-rotation, 360f) / SegmentAngle(count)) % count;
-        }
-
-        /// <summary>
-        /// A wheel label's own rotation (degrees, 0–360) so it reads horizontally on screen: the opposite of the wheel's.
-        /// Label + wheel always add up to a whole turn, so no number is ever upside down.
-        /// </summary>
-        public static float LabelRotation(float wheelRotation) => Mod(-wheelRotation, 360f);
-
-        /// <summary>
-        /// Segment colour (3 Dec 2026): the palette in order, cycled for any count. Never two neighbours alike, the last
-        /// and the first included: when the cycle would put the first colour last, the last takes the palette's middle one.
-        /// </summary>
-        public static int PaletteIndex(int index, int count, int paletteSize)
-        {
-            if (paletteSize <= 0) return 0;
-            int i = index % paletteSize;
-            if (count > 2 && index == count - 1 && i == 0 && paletteSize > 2)
-                i = paletteSize / 2 == (index - 1) % paletteSize ? paletteSize / 2 + 1 : paletteSize / 2;
-            return i;
         }
 
         /// <summary>Time left until the server's nextAvailableAt, never negative; unknown → zero.</summary>

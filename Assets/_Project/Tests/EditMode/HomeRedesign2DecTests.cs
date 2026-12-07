@@ -90,7 +90,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("assetPath.StartsWith(HomeFolder) ? HomeMaxSize(assetPath)", import);
             StringAssert.Contains("importer.mipmapEnabled = false;", import);
             StringAssert.Contains("importer.alphaIsTransparency = true;", import);
-            StringAssert.Contains("GetVersion() => 9", import, "re-imports the art");
+            StringAssert.Contains("GetVersion() => 10", import, "re-imports the art");
             StringAssert.Contains("*.png filter=lfs", File.ReadAllText(Path.Combine(Repo, ".gitattributes")), "PNGs in Git LFS");
         }
 

@@ -80,7 +80,9 @@ namespace SatsangSpark.Tests
                 var importer = UnityEditor.AssetImporter.GetAtPath(assetPath) as UnityEditor.TextureImporter;
                 Assert.IsNotNull(importer, name);
                 Assert.AreEqual(UnityEditor.TextureImporterShape.Texture2D, importer.textureShape, name);
-                Assert.AreEqual(UnityEditor.TextureImporterType.Default, importer.textureType, name);
+                // Only the Daily Spin art is imported as sprites (7 Dec 2026).
+                var type = assetPath.StartsWith(SatsangSpark.Editor.ArtImportSettings.SpinFolder) ? UnityEditor.TextureImporterType.Sprite : UnityEditor.TextureImporterType.Default;
+                Assert.AreEqual(type, importer.textureType, name);
                 var key = assetPath.Substring(assetPath.IndexOf("/Resources/") + "/Resources/".Length);
                 key = key.Substring(0, key.Length - ".png".Length);
                 Assert.IsNotNull(Resources.Load<Texture2D>(key), $"{key}: what ArtLibrary loads");
