@@ -194,9 +194,14 @@ namespace SatsangSpark.Tests
         public void Screen_AsksOnOpenAndAfterASpin_HidesOnFailure()
         {
             var screen = Source("Scripts/UI/Screens/DailySpinScreen.cs");
-            var onShow = screen.Substring(screen.IndexOf("protected override void OnShow()"));
-            StringAssert.Contains("LoadWinners();", onShow.Substring(0, onShow.IndexOf("}")), "when the screen opens");
-            var spin = screen.Substring(screen.IndexOf("wheel.SpinTo(index, () =>"));
+            int showAt = screen.IndexOf("protected override void OnShow()");
+            Assert.GreaterOrEqual(showAt, 0, "OnShow not found in DailySpinScreen: update this test's marker");
+            int showEnd = screen.IndexOf("}", showAt);
+            Assert.GreaterOrEqual(showEnd, 0, "the end of OnShow not found in DailySpinScreen");
+            StringAssert.Contains("LoadWinners();", screen.Substring(showAt, showEnd - showAt), "when the screen opens");
+            int spinAt = screen.IndexOf("wheel.SpinTo(reward, () =>");
+            Assert.GreaterOrEqual(spinAt, 0, "the wheel's SpinTo call not found in DailySpinScreen: update this test's marker");
+            var spin = screen.Substring(spinAt);
             StringAssert.Contains("LoadWinners();", spin, "after a spin");
             StringAssert.Contains("await App.Home.SpinWinnersToday()", screen);
             StringAssert.Contains("ask != winnersAsked", screen, "only the newest answer counts");
