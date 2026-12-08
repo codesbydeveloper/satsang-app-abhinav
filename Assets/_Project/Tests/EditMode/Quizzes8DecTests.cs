@@ -238,7 +238,58 @@ namespace SatsangSpark.Tests
             Assert.IsNull(QuizRules.YourAnswer(s.questions[4], r[3], "en"), "skipped");
         }
 
+        sealed class Account : IAccountApi
+        {
+            public AuthResponse Current { get; set; }
+            public Task<ProfileView> UpdateProfile(long id, ProfilePatch patch) => Task.FromResult<ProfileView>(null);
+            public Task<AccountView> UpdateAccount(AccountPatch patch) => Task.FromResult<AccountView>(null);
+        }
+
+        [TestCase("en", "gu", "પ્રશ્ન 1?", "ક")]
+        [TestCase("gu", "en", "Question 1?", "A")]
+        public void QuizTexts_FollowTheContentLanguage_NotTheAppLanguage(string app, string content, string question, string option)
+        {
+            Loc.Load("en", "{}");
+            Loc.Load("gu", "{}");
+            Loc.SetLanguage(app);
+            var settings = new UserSettings(new MemoryStore(), new Account
+            {
+                Current = new AuthResponse
+                {
+                    account = new AccountView { accountType = "adult" }, activeProfileId = 12,
+                    profiles = new List<ProfileView> { new ProfileView { id = 12, language = app, contentLanguage = content } },
+                },
+            });
+            var q = Session().questions;
+            Assert.AreEqual(question, QuizRules.Text(q[0].text, settings.ContentLanguage));
+            Assert.AreEqual(option, QuizRules.Text(q[0].options[0].text, settings.ContentLanguage));
+            Assert.AreEqual("Statement 2", QuizRules.Text(q[1].text, settings.ContentLanguage), "no Gujarati written: English");
+        }
+
+        [Test]
+        public void Screens_UseTheContentLanguage_OnlyGroupNamesTheAppLanguage()
+        {
+            string Code(string screen) => File.ReadAllText(Path.Combine(Project, "Scripts", "UI", "Screens", screen + ".cs"));
+            var play = Code("QuizPlayScreen");
+            StringAssert.Contains("QuizRules.Text(q.text, App.Settings.ContentLanguage)", play);
+            StringAssert.Contains("QuizRules.Text(option.text, App.Settings.ContentLanguage)", play);
+            StringAssert.Contains("QuizRules.Text(group.name, Loc.Language)", play);
+            var result = Code("QuizResultScreen");
+            StringAssert.Contains("var language = App.Settings.ContentLanguage;", result, "the review");
+            StringAssert.Contains("QuizRules.Text(group.name, Loc.Language)", result);
+        }
+
         // ---- Reasons ----
+
+        [Test]
+        public void LowScore_NamesNoNumber()   // the admin can change the minimum score
+        {
+            foreach (var lang in new[] { "en", "gu" })
+            {
+                var text = Strings(lang)["quiz.reason_low_score"];
+                Assert.IsFalse(text.Any(char.IsDigit) || text.Contains("%"), lang);
+            }
+        }
 
         [TestCase("LOW_SCORE", "quiz.reason_low_score")]
         [TestCase("ALREADY_EARNED_TODAY", "quiz.reason_earned_today")]

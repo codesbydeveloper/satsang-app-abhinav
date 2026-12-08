@@ -1036,7 +1036,7 @@
   "quiz.submitted_note": "The connection dropped, so the results cannot be shown. Your Sparks balance is being updated.",
   "quiz.correct_count": "{0} of {1} correct",
   "quiz.sparks_earned": "+{0} Sparks",
-  "quiz.reason_low_score": "Your score was below 50%. Try again to earn Sparks!",
+  "quiz.reason_low_score": "Score a little higher to earn Sparks. Try again!",
   "quiz.reason_earned_today": "You already earned Sparks for this quiz today. Come back tomorrow! You can still play for practice.",
   "quiz.reason_no_reward": "There are no Sparks for this quiz.",
   "quiz.review": "Review",

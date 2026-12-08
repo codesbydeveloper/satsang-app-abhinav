@@ -13,7 +13,7 @@ namespace SatsangSpark.UI.Screens
     /// Playing one quiz (Milestone 3): POST start, one question at a time (<see cref="QuizPlay"/>), then one POST submit →
     /// <see cref="QuizResultScreen"/>. Next needs an answer, Skip leaves the question unanswered. A countdown shows in the
     /// last 5 minutes. A failed submit keeps every answer for "Try again" (409 QUIZ_ALREADY_SUBMITTED = the first try did
-    /// arrive). Back asks before the answers are lost. Nothing is graded or stored here.
+    /// arrive). Questions and options are in the profile's content language, everything else in the app language. Back asks before the answers are lost. Nothing is graded or stored here.
     /// </summary>
     public sealed class QuizPlayScreen : AppScreen
     {
@@ -132,7 +132,7 @@ namespace SatsangSpark.UI.Screens
             var q = play.Current;
             progress.text = QuizRules.Fraction(play.Number, play.Total);
             bar.style.width = Length.Percent(100f * play.Number / Mathf.Max(1, play.Total));
-            questionText.text = QuizRules.Text(q.text, Loc.Language);
+            questionText.text = QuizRules.Text(q.text, App.Settings.ContentLanguage);
             hint.text = Loc.Get(q.type == QuizTypes.MultiSelect ? "quiz.hint_many"
                 : q.type == QuizTypes.ArrangeOrder ? "quiz.hint_order" : "quiz.hint_one");
             SetText(next, play.IsLast ? "quiz.finish" : "quiz.next");
@@ -166,7 +166,7 @@ namespace SatsangSpark.UI.Screens
                 badge.Add(check);
             }
             button.Add(badge);
-            button.Add(QuizzesScreen.Text(QuizRules.Text(option.text, Loc.Language), "quiz-option__text"));
+            button.Add(QuizzesScreen.Text(QuizRules.Text(option.text, App.Settings.ContentLanguage), "quiz-option__text"));
             var id = option.id;
             button.clicked += () =>
             {

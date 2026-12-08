@@ -76,7 +76,7 @@ namespace SatsangSpark.UI.Screens
         {
             var results = result.results ?? new List<QuizQuestionResult>();
             Show(Q<Label>("review-title"), results.Count > 0);
-            var language = Loc.Language;
+            var language = App.Settings.ContentLanguage;   // the quiz's own texts; the labels follow the app language
             foreach (var r in results)
             {
                 var q = session.questions.FirstOrDefault(x => x.id == r.questionId);
