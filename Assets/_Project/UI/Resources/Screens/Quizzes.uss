@@ -214,6 +214,21 @@
     border-color: var(--color-brand-orange);
 }
 
+.quiz-option__badge--checkbox-checked {
+    background-color: var(--color-brand-orange);
+}
+
+.quiz-option__tick {
+    width: 20px;
+    height: 20px;
+    color: var(--color-on-navy);
+    opacity: 0;
+}
+
+.quiz-option__badge--checkbox-checked > .quiz-option__tick {
+    opacity: 1;
+}
+
 .quiz-option__check {
     width: 20px;
     height: 20px;
@@ -254,8 +269,13 @@
     color: var(--color-orange-glow);
 }
 
+/* On a solid navy pill: the heading scrolls over the bright Mandir. */
 .quiz-result__review-title {
+    align-self: flex-start;
     margin-top: var(--space-l);
+    padding: var(--space-xs) var(--space-m);
+    border-radius: var(--radius-card);
+    background-color: var(--color-navy-deep);
 }
 
 /* Solid: the review scrolls over the bright Mandir (the shared festive cards are translucent). */

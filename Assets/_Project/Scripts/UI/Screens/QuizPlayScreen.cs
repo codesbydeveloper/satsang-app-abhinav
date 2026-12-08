@@ -25,6 +25,59 @@ namespace SatsangSpark.UI.Screens
         public const string RadioClass = "quiz-option__badge--radio", CheckboxClass = "quiz-option__badge--checkbox",
             OrderClass = "quiz-option__badge--order";
 
+        /// <summary>Checked, pick several: the square itself is orange with a white tick (never the round check).</summary>
+        public const string CheckboxCheckedClass = "quiz-option__badge--checkbox-checked", TickClass = "quiz-option__tick";
+
+        /// <summary>The round check inside a radio marker (shown by the option's selected class).</summary>
+        public const string RadioCheckClass = "quiz-option__check";
+
+        /// <summary>The marker of one option; <paramref name="number"/> is its order label (arrange_order only).</summary>
+        public static VisualElement BuildMarker(string questionType, out Label number)
+        {
+            number = null;
+            var badge = new VisualElement { pickingMode = PickingMode.Ignore };
+            badge.AddToClassList("quiz-option__badge");
+            badge.AddToClassList(MarkerClass(questionType));
+            if (questionType == QuizTypes.ArrangeOrder)
+            {
+                number = QuizzesScreen.Text(string.Empty, "quiz-option__number");
+                badge.Add(number);
+            }
+            else if (questionType == QuizTypes.MultiSelect)
+            {
+                var tick = new VisualElement { pickingMode = PickingMode.Ignore };
+                tick.AddToClassList(TickClass);
+                tick.generateVisualContent += mgc => DrawTick(mgc, tick);
+                badge.Add(tick);
+            }
+            else
+            {
+                var check = new ArtElement("check", 0) { pickingMode = PickingMode.Ignore };
+                check.AddToClassList(RadioCheckClass);
+                badge.Add(check);
+            }
+            return badge;
+        }
+
+        public static void SetMarker(VisualElement badge, bool selected) =>
+            badge.EnableInClassList(CheckboxCheckedClass, selected && badge.ClassListContains(CheckboxClass));
+
+        static void DrawTick(MeshGenerationContext mgc, VisualElement tick)
+        {
+            var r = tick.contentRect;
+            if (!(r.width > 0)) return;
+            var p = mgc.painter2D;
+            p.strokeColor = tick.resolvedStyle.color;
+            p.lineWidth = Mathf.Max(2f, r.width * 0.16f);
+            p.lineCap = LineCap.Round;
+            p.lineJoin = LineJoin.Round;
+            p.BeginPath();
+            p.MoveTo(new Vector2(r.xMin + r.width * 0.14f, r.yMin + r.height * 0.54f));
+            p.LineTo(new Vector2(r.xMin + r.width * 0.40f, r.yMin + r.height * 0.78f));
+            p.LineTo(new Vector2(r.xMin + r.width * 0.86f, r.yMin + r.height * 0.24f));
+            p.Stroke();
+        }
+
         /// <summary>Next / Finish while nothing is answered: grey, no glow (Quizzes.uss).</summary>
         public const string DisabledClass = "quiz-next--disabled";
 
@@ -41,7 +94,7 @@ namespace SatsangSpark.UI.Screens
         enum Stage { Loading, Playing, Unsent, Ended }   // Unsent: all answered, the submit failed (it can be sent again)
 
         readonly QuizGroup group;
-        readonly List<(long id, Button button, Label number)> optionButtons = new List<(long, Button, Label)>();
+        readonly List<(long id, Button button, VisualElement badge, Label number)> optionButtons = new List<(long, Button, VisualElement, Label)>();
         ScrollView scroll;
         VisualElement loading, question, message, progressArea, bar, options, imageSlot, image;
         Label progress, countdown, questionText, hint, imageFailed, messageTitle, messageText;
@@ -168,21 +221,7 @@ namespace SatsangSpark.UI.Screens
         {
             var button = new Button();
             button.AddToClassList("quiz-option");
-            var badge = new VisualElement { pickingMode = PickingMode.Ignore };
-            badge.AddToClassList("quiz-option__badge");
-            badge.AddToClassList(MarkerClass(q.type));
-            Label number = null;
-            if (q.type == QuizTypes.ArrangeOrder)
-            {
-                number = QuizzesScreen.Text(string.Empty, "quiz-option__number");
-                badge.Add(number);
-            }
-            else
-            {
-                var check = new ArtElement("check", 0) { pickingMode = PickingMode.Ignore };
-                check.AddToClassList("quiz-option__check");
-                badge.Add(check);
-            }
+            var badge = BuildMarker(q.type, out var number);
             button.Add(badge);
             button.Add(QuizzesScreen.Text(QuizRules.Text(option.text, App.Settings.ContentLanguage), "quiz-option__text"));
             var id = option.id;
@@ -193,15 +232,16 @@ namespace SatsangSpark.UI.Screens
                 ShowChoices();
             };
             options.Add(button);
-            optionButtons.Add((id, button, number));
+            optionButtons.Add((id, button, badge, number));
         }
 
         void ShowChoices()
         {
-            foreach (var (id, button, number) in optionButtons)
+            foreach (var (id, button, badge, number) in optionButtons)
             {
                 int position = play.Position(id);
                 button.EnableInClassList(SelectedClass, position > 0);
+                SetMarker(badge, position > 0);
                 if (number != null) number.text = position > 0 ? position.ToString(CultureInfo.InvariantCulture) : string.Empty;
             }
             SetNextEnabled(next, play.CanGoOn);

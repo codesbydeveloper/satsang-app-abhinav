@@ -474,8 +474,48 @@ namespace SatsangSpark.Tests
         public void Screen_UsesTheMarkerAndTheDisabledState()
         {
             var code = File.ReadAllText(Path.Combine(Project, "Scripts", "UI", "Screens", "QuizPlayScreen" + ".cs"));
-            StringAssert.Contains("badge.AddToClassList(MarkerClass(q.type));", code);
+            StringAssert.Contains("BuildMarker(q.type, out var number)", code);
+            StringAssert.Contains("SetMarker(badge, position > 0);", code);
             StringAssert.Contains("SetNextEnabled(next, play.CanGoOn);", code);
+        }
+
+        [Test]
+        public void MultiSelect_Checked_IsTheFilledSquare_NotTheRoundCheck()
+        {
+            var box = QuizPlayScreen.BuildMarker(QuizTypes.MultiSelect, out _);
+            Assert.IsTrue(box.ClassListContains(QuizPlayScreen.CheckboxClass));
+            Assert.IsNotNull(box.Q(className: QuizPlayScreen.TickClass), "the white tick");
+            Assert.IsNull(box.Q(className: QuizPlayScreen.RadioCheckClass), "no round check");
+            Assert.IsFalse(box.ClassListContains(QuizPlayScreen.CheckboxCheckedClass));
+            QuizPlayScreen.SetMarker(box, true);
+            Assert.IsTrue(box.ClassListContains(QuizPlayScreen.CheckboxCheckedClass));
+            QuizPlayScreen.SetMarker(box, false);
+            Assert.IsFalse(box.ClassListContains(QuizPlayScreen.CheckboxCheckedClass));
+            StringAssert.Contains("." + QuizPlayScreen.CheckboxCheckedClass + " {", QuizStyles);
+        }
+
+        [TestCase(QuizTypes.MultipleChoice)]
+        [TestCase(QuizTypes.TrueFalse)]
+        public void OneChoice_KeepsTheRoundCheck(string type)
+        {
+            var radio = QuizPlayScreen.BuildMarker(type, out _);
+            QuizPlayScreen.SetMarker(radio, true);
+            Assert.IsTrue(radio.ClassListContains(QuizPlayScreen.RadioClass));
+            Assert.IsNotNull(radio.Q(className: QuizPlayScreen.RadioCheckClass));
+            Assert.IsNull(radio.Q(className: QuizPlayScreen.TickClass));
+            Assert.IsFalse(radio.ClassListContains(QuizPlayScreen.CheckboxCheckedClass));
+        }
+
+        [Test]
+        public void ReviewHeading_IsOnASolidNavyPill()
+        {
+            const string pill = "quiz-result__review-title";
+            var heading = Resources.Load<VisualTreeAsset>("Screens/QuizResult").Instantiate().Q("review-title");
+            Assert.IsTrue(heading.ClassListContains(pill));
+            var css = QuizStyles;
+            int start = css.IndexOf("." + pill + " {", StringComparison.Ordinal);
+            Assert.GreaterOrEqual(start, 0);
+            StringAssert.Contains("background-color: var(--color-navy-deep);", css.Substring(start, css.IndexOf('}', start) - start));
         }
 
         [Test]
