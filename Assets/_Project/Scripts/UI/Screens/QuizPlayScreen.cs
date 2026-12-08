@@ -21,6 +21,23 @@ namespace SatsangSpark.UI.Screens
         const int ImageMaxPixels = 1024;
         const string SelectedClass = "quiz-option--selected";
 
+        /// <summary>The marker on an option: round (pick one), square (pick several), round with a number (order).</summary>
+        public const string RadioClass = "quiz-option__badge--radio", CheckboxClass = "quiz-option__badge--checkbox",
+            OrderClass = "quiz-option__badge--order";
+
+        /// <summary>Next / Finish while nothing is answered: grey, no glow (Quizzes.uss).</summary>
+        public const string DisabledClass = "quiz-next--disabled";
+
+        public static string MarkerClass(string questionType) =>
+            questionType == QuizTypes.MultiSelect ? CheckboxClass
+            : questionType == QuizTypes.ArrangeOrder ? OrderClass : RadioClass;
+
+        public static void SetNextEnabled(Button button, bool enabled)
+        {
+            button.SetEnabled(enabled);
+            button.EnableInClassList(DisabledClass, !enabled);
+        }
+
         enum Stage { Loading, Playing, Unsent, Ended }   // Unsent: all answered, the submit failed (it can be sent again)
 
         readonly QuizGroup group;
@@ -153,6 +170,7 @@ namespace SatsangSpark.UI.Screens
             button.AddToClassList("quiz-option");
             var badge = new VisualElement { pickingMode = PickingMode.Ignore };
             badge.AddToClassList("quiz-option__badge");
+            badge.AddToClassList(MarkerClass(q.type));
             Label number = null;
             if (q.type == QuizTypes.ArrangeOrder)
             {
@@ -186,7 +204,7 @@ namespace SatsangSpark.UI.Screens
                 button.EnableInClassList(SelectedClass, position > 0);
                 if (number != null) number.text = position > 0 ? position.ToString(CultureInfo.InvariantCulture) : string.Empty;
             }
-            next.SetEnabled(play.CanGoOn);
+            SetNextEnabled(next, play.CanGoOn);
         }
 
         void GoOn(bool skip)

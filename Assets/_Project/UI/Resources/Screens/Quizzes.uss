@@ -127,6 +127,28 @@
     margin-top: var(--space-l);
 }
 
+.quiz-play__hint {
+    margin-bottom: var(--space-xs);
+    font-size: 16px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    color: var(--color-orange-glow);
+}
+
+/* Nothing answered yet: grey and flat. The theme's disabled button on navy (a faded orange) looked tappable here. */
+.screen--navy .unity-button.btn.quiz-next--disabled,
+.screen--navy .unity-button.btn.quiz-next--disabled:hover,
+.screen--navy .unity-button.btn.quiz-next--disabled:disabled,
+.screen--navy .unity-button.btn.quiz-next--disabled:hover:disabled {
+    background-color: var(--color-text-secondary);
+    color: var(--color-on-navy-secondary);
+    opacity: 0.6;
+}
+
+.unity-button.btn.quiz-next--disabled > .shadow-layer {
+    opacity: 0;
+}
+
 .quiz-play__image-slot {
     margin-top: var(--space-m);
     align-items: center;
@@ -174,9 +196,18 @@
     margin-right: var(--space-m);
     align-items: center;
     justify-content: center;
-    border-radius: var(--radius-circle);
     border-width: 2px;
-    border-color: var(--color-navy-border);
+    border-color: var(--color-on-navy-secondary);
+}
+
+.quiz-option__badge--radio,
+.quiz-option__badge--order {
+    border-radius: var(--radius-circle);
+}
+
+/* multi_select: a square box says "choose several". */
+.quiz-option__badge--checkbox {
+    border-radius: 6px;
 }
 
 .quiz-option--selected .quiz-option__badge {
@@ -227,8 +258,11 @@
     margin-top: var(--space-l);
 }
 
-.quiz-review {
+/* Solid: the review scrolls over the bright Mandir (the shared festive cards are translucent). */
+.quiz-review,
+.screen--festive.screen--navy .card.quiz-review {
     margin-top: var(--space-s);
+    background-color: var(--color-navy-deep);
 }
 
 .quiz-review__mark {

@@ -8,6 +8,7 @@ using NUnit.Framework;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
 using SatsangSpark.Networking;
+using SatsangSpark.UI.Screens;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -456,6 +457,45 @@ namespace SatsangSpark.Tests
             var root = Resources.Load<VisualTreeAsset>("Screens/" + screen).Instantiate();
             foreach (var name in names.Split(' ')) Assert.IsNotNull(root.Q(name), screen + ": " + name);
         }
+
+        // ---- Markers, the disabled button, the review cards ----
+
+        [TestCase(QuizTypes.MultiSelect, QuizPlayScreen.CheckboxClass)]
+        [TestCase(QuizTypes.MultipleChoice, QuizPlayScreen.RadioClass)]
+        [TestCase(QuizTypes.TrueFalse, QuizPlayScreen.RadioClass)]
+        [TestCase(QuizTypes.ArrangeOrder, QuizPlayScreen.OrderClass)]
+        public void Marker_SquareOnlyForMultiSelect(string type, string expected)
+        {
+            Assert.AreEqual(expected, QuizPlayScreen.MarkerClass(type));
+            StringAssert.Contains("." + expected, QuizStyles, "the class has a style");
+        }
+
+        [Test]
+        public void Screen_UsesTheMarkerAndTheDisabledState()
+        {
+            var code = File.ReadAllText(Path.Combine(Project, "Scripts", "UI", "Screens", "QuizPlayScreen" + ".cs"));
+            StringAssert.Contains("badge.AddToClassList(MarkerClass(q.type));", code);
+            StringAssert.Contains("SetNextEnabled(next, play.CanGoOn);", code);
+        }
+
+        [Test]
+        public void NextButton_DisabledClass_OnlyWhileDisabled()
+        {
+            var button = new Button();
+            QuizPlayScreen.SetNextEnabled(button, false);
+            Assert.IsFalse(button.enabledSelf);
+            Assert.IsTrue(button.ClassListContains(QuizPlayScreen.DisabledClass));
+            QuizPlayScreen.SetNextEnabled(button, true);
+            Assert.IsTrue(button.enabledSelf);
+            Assert.IsFalse(button.ClassListContains(QuizPlayScreen.DisabledClass));
+            StringAssert.Contains("." + QuizPlayScreen.DisabledClass, QuizStyles);
+        }
+
+        [Test]
+        public void ReviewCards_AreSolid() =>
+            StringAssert.IsMatch(@".card.quiz-review {[^}]*background-color: var(--color-navy-deep)", QuizStyles);
+
+        static string QuizStyles => File.ReadAllText(Path.Combine(Project, "UI", "Resources", "Screens", "Quizzes" + ".uss"));
 
         /// <summary>Every quiz text was written by us in Gujarati: for the client's review (MILESTONES.md).</summary>
         [Test]
