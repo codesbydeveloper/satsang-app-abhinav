@@ -19,7 +19,7 @@ namespace SatsangSpark.UI.Screens
     /// frame, username, age group (from the server) and Music (→ Music &amp; sounds); pills: Sparks (→ My Sparks),
     /// Leaderboard rank (Coming Soon), Streak ("1 Day Streak" → the streak card: day dots, Claim, the gentle note). Logo
     /// + greeting by local time. The ring (<see cref="HomeRing"/>, never overlapping): Daily Spark Spin ("Free Spin
-    /// Ready!" or the countdown in server time), Daily Challenge, Quizzes, Puzzles (Coming Soon), News &amp; Updates, Invite
+    /// Ready!" or the countdown in server time), Daily Challenge, Puzzles (Coming Soon), Quizzes, News &amp; Updates, Invite
     /// Friends, Donate (only with a donateUrl; a child needs the Parent PIN) around the Featured Today card (Coming Soon
     /// until quizzes exist, M3). Bottom bar: Home, Learn / Play (Coming Soon), Dressup (→ Dress Up), More (Settings,
     /// Feedback, My Sparks, Music, Switch player, Customize Profile Avatar (Coming Soon)). When Home opens and the free
@@ -505,6 +505,7 @@ namespace SatsangSpark.UI.Screens
             {
                 case HomeIcons.SpinName: OpenSpin(); break;
                 case HomeIcons.NewsName: App.Screens.Push(new NewsScreen()); break;
+                case HomeIcons.QuizzesName: App.Screens.Push(new QuizzesScreen(guest: IsExplore)); break;
                 case HomeIcons.DonateName: OpenDonate(); break;
                 default: OpenInvite(); break;   // invite-button
             }

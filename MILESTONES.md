@@ -330,3 +330,12 @@
 - [x] Texts en + gu (`explore.locked_*`); EditMode tests `ExploreHome3DecTests` (+ `Home23BTests`, `NewsGujarati27NovTests`, `ExploreSparkInfo18NovTests`, `StartupFixTests`, `ClientFeedbackTests`, `DesignMotionTests` updated); not compiled or run here (Unity Test Runner to do)
 - [ ] Unity Test Runner green; phone test in Explore mode (18:9, 20:9, 16:9, en + gu): banner under the greeting, locks, the sign-up prompt, two pills
 - [ ] Gujarati review by the client of the new Explore Home texts (list in `ExploreHome3DecTests.GujaratiNeedsClientReview`)
+
+## M3
+
+### Quizzes in the app (app `main`, 8 Dec 2026; backend chunk 3.2: GET /quizzes, POST /quizzes/{groupId}/start, POST /quiz-sessions/{id}/submit)
+- [x] Quizzes icon on Home / Explore Home → `QuizzesScreen` (Satsang / Sanatan filter, question count, "Sparks earned today", loading / empty / error) → `QuizPlayScreen` (four question types, skip, picture, countdown in the last 5 minutes, confirm before leaving, retry) → `QuizResultScreen` (score, Sparks or the reason, review). Rules in `Core/Quizzes.cs`; the server grades and pays
+- [x] EditMode tests `Quizzes8DecTests` (+ `HomeRedesign2DecTests`, `ExploreHome3DecTests` updated); not compiled or run here
+- [ ] Backend: GET /quizzes needs an account, so Explore mode shows the sign-up card instead of the list until it is public
+- [ ] Unity Test Runner green; phone test (en + gu, all question types, offline during submit)
+- [ ] Gujarati review by the client of the `quiz.*` texts

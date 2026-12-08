@@ -173,6 +173,14 @@ namespace SatsangSpark.Core
         /// <summary>The Dress Up pictures cached on this device by id + version (offline), and their textures while open.</summary>
         public DressUpImages DressUpImages { get; internal set; }
 
+        // ---- Quizzes (Milestone 3) ----
+
+        /// <summary>The quiz list, start and submit (the server picks the questions, grades and pays the Sparks).</summary>
+        public QuizService Quizzes { get; internal set; }
+
+        /// <summary>The questions' pictures (the device's temporary cache; textures only while a quiz is open).</summary>
+        public DressUpImages QuizImages { get; internal set; }
+
         // ---- Fresh profile data (client, 21 Nov 2026: an admin's student result must never look stale) ----
 
         /// <summary>Raised after GET /me refreshed the cached profiles (student status, reserved Sparks …).</summary>

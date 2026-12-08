@@ -7,7 +7,7 @@ namespace SatsangSpark.UI.Screens
     /// top bar = avatar, nickname, "Explore mode" chip, the local Explore Sparks, Rank (Soon), no Streak pill; under the
     /// greeting the orange banner "Create a free account to save your progress — get 100 Sparks" → Sign Up; Daily Spin,
     /// Invite Friends and Dressup carry a small lock and open the sign-up prompt; News works; Donate behind the parental
-    /// gate; Quizzes, Puzzles, Daily Challenge, Featured Today = Soon; More = Explore Settings (SatsangSpark.Core.ExploreHomeRules).
+    /// gate; Quizzes = the list (playing asks to sign up); Puzzles, Daily Challenge, Featured Today = Soon; More = Explore Settings (SatsangSpark.Core.ExploreHomeRules).
     /// It is the root screen: Back opens the exit prompt. Soft music plays here only when "Music on Home" is on.
     /// </summary>
     public class ExploreHomeScreen : HomeScreen

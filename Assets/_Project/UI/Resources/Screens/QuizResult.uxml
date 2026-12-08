@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Quizzes.uss" />
+    <!-- The graded quiz (Milestone 3): everything here comes from the submit response. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="title" class="title text-center" />
+                <ui:Label name="group-name" class="body text-center" />
+            </ui:VisualElement>
+            <ui:VisualElement name="score-card" class="card quiz__message">
+                <ui:VisualElement class="art art--logo quiz__art" />
+                <ui:Label name="percent" class="quiz-result__percent" />
+                <ui:Label name="correct-count" class="heading text-center" />
+                <SatsangSpark.UI.StartsHiddenLabel name="sparks" class="quiz-result__sparks" />
+                <SatsangSpark.UI.StartsHiddenLabel name="reason" class="body text-center" />
+            </ui:VisualElement>
+            <ui:Button name="again-button" text="#quiz.play_again" class="btn" />
+            <ui:Button name="list-button" text="#quiz.back_to_list" class="btn btn--secondary" />
+            <SatsangSpark.UI.StartsHiddenLabel name="review-title" text="#quiz.review" class="heading quiz-result__review-title" />
+            <ui:VisualElement name="review" class="no-stagger" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

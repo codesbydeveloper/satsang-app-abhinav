@@ -1,0 +1,32 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Quizzes.uss" />
+    <!-- Quizzes (Milestone 3): GET /quizzes?mode= for the playing profile; a Satsang / Sanatan filter. Explore mode: the
+         list if the server gives it without an account, and a sign-up prompt instead of playing. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#quiz.title" class="title text-center" />
+            </ui:VisualElement>
+            <ui:VisualElement class="lang-toggle quiz__filter">
+                <ui:Button name="mode-satsang" text="#mode.satsang" class="lang-toggle__option quiz__filter-option" />
+                <ui:Button name="mode-sanatan" text="#mode.sanatan" class="lang-toggle__option quiz__filter-option" />
+            </ui:VisualElement>
+            <ui:VisualElement name="loading" class="spark-loader quiz__loading" />
+            <SatsangSpark.UI.StartsHidden name="error" class="card quiz__message">
+                <ui:Label name="error-text" class="body text-center" />
+                <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />
+            </SatsangSpark.UI.StartsHidden>
+            <SatsangSpark.UI.StartsHidden name="signup" class="card quiz__message">
+                <ui:VisualElement class="art art--logo quiz__art" />
+                <ui:Label text="#quiz.signup" class="heading text-center" />
+                <ui:Button name="signup-button" text="#explore.locked_signup" class="btn" />
+            </SatsangSpark.UI.StartsHidden>
+            <SatsangSpark.UI.StartsHidden name="empty" class="card quiz__message">
+                <ui:VisualElement class="art art--logo quiz__art" />
+                <ui:Label text="#quiz.empty_title" class="heading text-center" />
+                <ui:Label text="#quiz.empty" class="body text-center" />
+            </SatsangSpark.UI.StartsHidden>
+            <ui:VisualElement name="list" class="no-stagger" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

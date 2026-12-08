@@ -109,7 +109,7 @@ namespace SatsangSpark.Tests
 
             Assert.AreEqual(new[] { "spin-button", "challenge-button", "quizzes-button", "news-button", "invite-button", "puzzles-button", "donate-button" },
                 HomeIcons.Ring.Select(i => i.Name).ToArray());
-            Assert.AreEqual(new[] { "challenge-button", "quizzes-button", "puzzles-button" },
+            Assert.AreEqual(new[] { "challenge-button", "puzzles-button" },
                 HomeIcons.Ring.Where(i => i.ComingSoon).Select(i => i.Name).ToArray(), "Coming Soon until M3");
             Assert.AreEqual(new[] { "nav-home", "nav-learn", "nav-play", "nav-dressup", "nav-more" }, HomeIcons.Nav.Select(i => i.Name).ToArray());
             Assert.AreEqual(new[] { "nav-learn", "nav-play" }, HomeIcons.Nav.Where(i => i.ComingSoon).Select(i => i.Name).ToArray());

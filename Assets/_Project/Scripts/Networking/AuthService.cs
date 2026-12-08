@@ -15,7 +15,8 @@ namespace SatsangSpark.Networking
 
     /// <summary>Milestone 1 account calls. Screens call this, never ApiClient directly.</summary>
     public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi, SatsangSpark.Core.IReferralApi,
-        SatsangSpark.Core.ISparksApi, SatsangSpark.Core.IHomeApi, SatsangSpark.Core.IDressUpApi
+        SatsangSpark.Core.ISparksApi, SatsangSpark.Core.IHomeApi, SatsangSpark.Core.IDressUpApi,
+        SatsangSpark.Core.IQuizApi
     {
         readonly ApiClient api;
         public AuthResponse Current { get; private set; }
@@ -164,6 +165,20 @@ namespace SatsangSpark.Networking
 
         public Task<SatsangSpark.Core.ShangarDeleted> DeleteShangar(long profileId, long shangarId) =>
             api.Delete<SatsangSpark.Core.ShangarDeleted>($"/profiles/{profileId}/dressup/shangars/{shangarId}");
+
+        // ---- Quizzes (Milestone 3, backend chunk 3.2): always for the session's active profile ----
+
+        /// <summary>GET /quizzes[?mode=]. Explore mode (<paramref name="signedIn"/> false) sends no token.</summary>
+        public Task<SatsangSpark.Core.QuizList> GetQuizzes(string mode, bool signedIn) =>
+            api.Get<SatsangSpark.Core.QuizList>(string.IsNullOrEmpty(mode) ? "/quizzes" : "/quizzes?mode=" + Uri.EscapeDataString(mode), signedIn);
+
+        /// <summary>POST /quizzes/{groupId}/start: the questions without answers; valid for 30 minutes.</summary>
+        public Task<SatsangSpark.Core.QuizSession> StartQuiz(long groupId) =>
+            api.Post<SatsangSpark.Core.QuizSession>($"/quizzes/{groupId}/start");
+
+        /// <summary>POST /quiz-sessions/{id}/submit: graded by the server, once per session.</summary>
+        public Task<SatsangSpark.Core.QuizResult> SubmitQuiz(string sessionId, SatsangSpark.Core.QuizSubmitRequest request) =>
+            api.Post<SatsangSpark.Core.QuizResult>("/quiz-sessions/" + Uri.EscapeDataString(sessionId) + "/submit", request);
 
         public Task<SatsangSpark.Core.FeedbackResponse> SendFeedback(SatsangSpark.Core.FeedbackRequest request) =>
             api.Post<SatsangSpark.Core.FeedbackResponse>("/feedback", request);

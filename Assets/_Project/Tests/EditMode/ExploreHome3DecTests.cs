@@ -185,7 +185,7 @@ namespace SatsangSpark.Tests
                 Assert.IsFalse(ExploreHomeRules.NeedsAccount(name), name);
             Assert.AreEqual(HomeScreen.TabDressUp, HomeIcons.DressUpTab);
             Assert.IsTrue(HomeIcons.Ring.Any(i => i.Name == HomeIcons.InviteName));
-            foreach (var soon in new[] { "challenge-button", "quizzes-button", "puzzles-button" })
+            foreach (var soon in new[] { "challenge-button", "puzzles-button" })
                 Assert.IsTrue(HomeIcons.Ring.First(i => i.Name == soon).ComingSoon, soon + ": Soon, as on the signed-in Home");
             Assert.AreEqual("#home.coming_soon_chip", Load("Screens/Home").Q<Label>("featured-status").text, "Featured Today = Soon");
 

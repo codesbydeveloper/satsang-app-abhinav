@@ -1,0 +1,38 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Quizzes.uss" />
+    <!-- One quiz (Milestone 3): one question at a time. Every answer is kept in memory and submitted once at the end. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label name="group-name" class="heading text-center" />
+                <SatsangSpark.UI.StartsHidden name="progress-area">
+                    <ui:VisualElement class="quiz-play__top">
+                        <ui:Label name="progress" class="quiz-play__progress" />
+                        <SatsangSpark.UI.StartsHiddenLabel name="countdown" class="quiz-play__countdown" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="quiz-play__track">
+                        <ui:VisualElement name="bar" class="quiz-play__bar brand-fill-orange" />
+                    </ui:VisualElement>
+                </SatsangSpark.UI.StartsHidden>
+            </ui:VisualElement>
+            <ui:VisualElement name="loading" class="spark-loader quiz__loading" />
+            <SatsangSpark.UI.StartsHidden name="question" class="quiz-play__question no-stagger">
+                <ui:Label name="question-text" class="heading" />
+                <ui:Label name="hint" class="small" />
+                <SatsangSpark.UI.StartsHidden name="image-slot" class="quiz-play__image-slot">
+                    <ui:VisualElement name="image" class="quiz-play__image" />
+                    <SatsangSpark.UI.StartsHiddenLabel name="image-failed" text="#quiz.image_failed" class="small text-center" />
+                </SatsangSpark.UI.StartsHidden>
+                <ui:VisualElement name="options" />
+                <ui:Button name="next-button" class="btn" />
+                <ui:Button name="skip-button" text="#quiz.skip" class="btn btn--text" />
+            </SatsangSpark.UI.StartsHidden>
+            <SatsangSpark.UI.StartsHidden name="message" class="card quiz__message no-stagger">
+                <ui:Label name="message-title" class="heading text-center" />
+                <ui:Label name="message-text" class="body text-center" />
+                <ui:Button name="message-button" class="btn" />
+                <ui:Button name="message-back" text="#quiz.back_to_list" class="btn btn--secondary" />
+            </SatsangSpark.UI.StartsHidden>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

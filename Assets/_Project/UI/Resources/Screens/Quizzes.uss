@@ -1,0 +1,261 @@
+/* Quizzes (Milestone 3): the list, one quiz and its result. Navy brand look; values from Theme.uss variables only.
+   Never a translucent orange fill on navy: selected = an orange border on the pressed navy. */
+
+.quiz__filter {
+    margin-top: var(--space-m);
+    margin-bottom: var(--space-s);
+}
+
+.unity-button.lang-toggle__option.quiz__filter-option,
+.unity-button.lang-toggle__option.quiz__filter-option:hover,
+.unity-button.lang-toggle__option.quiz__filter-option:focus,
+.unity-button.lang-toggle__option.quiz__filter-option:active,
+.unity-button.lang-toggle__option.quiz__filter-option:hover:active {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 44px;
+    font-size: var(--font-body);
+}
+
+.quiz__loading {
+    align-self: center;
+    margin: var(--space-l) 0;
+}
+
+.quiz__message {
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.quiz__art {
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--space-s);
+}
+
+/* ---- List row: name, question count, badge, chevron (a lock for guests) ---- */
+.unity-button.quiz-row,
+.unity-button.quiz-row:hover,
+.unity-button.quiz-row:focus,
+.unity-button.quiz-row:hover:focus {
+    flex-direction: row;
+    align-items: center;
+    min-height: 76px;
+    margin: var(--space-s) 0 0 0;
+    padding: var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-setup-header-border);
+    background-color: var(--color-festive-card);
+}
+
+.unity-button.quiz-row:active,
+.unity-button.quiz-row:hover:active {
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-brand-orange);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.quiz-row__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: flex-start;
+}
+
+.quiz-row__name {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    -unity-text-align: middle-left;
+    color: var(--color-on-navy);
+}
+
+.quiz-row__count {
+    margin-top: 2px;
+    font-size: var(--font-small);
+    color: var(--color-on-navy-secondary);
+}
+
+.chip.quiz-row__badge {
+    margin-top: var(--space-xs);
+    background-color: var(--color-navy-card);
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    color: var(--color-orange-glow);
+}
+
+.quiz-row__icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-left: var(--space-s);
+}
+
+/* ---- Playing ---- */
+.quiz-play__top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.quiz-play__progress {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-on-navy);
+}
+
+.quiz-play__countdown {
+    font-size: var(--font-small);
+    color: var(--color-orange-glow);
+}
+
+.quiz-play__track {
+    height: 8px;
+    margin-top: var(--space-s);
+    border-radius: 4px;
+    overflow: hidden;
+    background-color: var(--color-navy-deep);
+}
+
+.quiz-play__bar {
+    height: 100%;
+    border-radius: 4px;
+    background-color: var(--color-brand-orange);
+}
+
+.quiz-play__question {
+    margin-top: var(--space-l);
+}
+
+.quiz-play__image-slot {
+    margin-top: var(--space-m);
+    align-items: center;
+}
+
+.quiz-play__image {
+    background-size: 100% 100%;
+}
+
+/* A big answer button: a round badge (tick or order number) and the text. */
+.unity-button.quiz-option,
+.unity-button.quiz-option:hover,
+.unity-button.quiz-option:focus,
+.unity-button.quiz-option:hover:focus {
+    flex-direction: row;
+    align-items: center;
+    min-height: 64px;
+    margin: var(--space-s) 0 0 0;
+    padding: var(--space-s) var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 2px;
+    border-color: var(--color-navy-border);
+    background-color: var(--color-navy-card);
+    transition-property: scale, border-color, background-color;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.quiz-option:active,
+.unity-button.quiz-option:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.unity-button.quiz-option.quiz-option--selected,
+.unity-button.quiz-option.quiz-option--selected:hover,
+.unity-button.quiz-option.quiz-option--selected:focus,
+.unity-button.quiz-option.quiz-option--selected:hover:focus {
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-navy-pressed);
+}
+
+.quiz-option__badge {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    margin-right: var(--space-m);
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-circle);
+    border-width: 2px;
+    border-color: var(--color-navy-border);
+}
+
+.quiz-option--selected .quiz-option__badge {
+    border-color: var(--color-brand-orange);
+}
+
+.quiz-option__check {
+    width: 20px;
+    height: 20px;
+    opacity: 0;
+}
+
+.quiz-option--selected .quiz-option__check {
+    opacity: 1;
+}
+
+.quiz-option__number {
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    color: var(--color-on-navy);
+}
+
+.quiz-option__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    white-space: normal;
+    font-size: var(--font-body);
+    -unity-text-align: middle-left;
+    color: var(--color-on-navy);
+}
+
+/* ---- Result ---- */
+.quiz-result__percent {
+    font-size: var(--font-display);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-festive-gold);
+}
+
+.quiz-result__sparks {
+    font-size: var(--font-heading);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-orange-glow);
+}
+
+.quiz-result__review-title {
+    margin-top: var(--space-l);
+}
+
+.quiz-review {
+    margin-top: var(--space-s);
+}
+
+.quiz-review__mark {
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-error);
+}
+
+.quiz-review__mark--right {
+    color: var(--color-success);
+}
+
+.quiz-review__question {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.quiz-review__label {
+    margin-top: var(--space-s);
+    font-size: var(--font-small);
+    color: var(--color-on-navy-secondary);
+}
+
+.quiz-review__value {
+    font-size: var(--font-body);
+    white-space: normal;
+    color: var(--color-on-navy);
+}
