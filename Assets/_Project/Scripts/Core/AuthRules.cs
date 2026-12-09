@@ -35,6 +35,18 @@ namespace SatsangSpark.Core
             return null;
         }
 
+        /// <summary>The login's "Email or username" (backend: trimmed, 1–254 characters; any format, the server decides).</summary>
+        public const int IdentifierMax = 254;
+
+        public static string Identifier(string identifier)
+        {
+            identifier = identifier?.Trim() ?? "";
+            return identifier.Length > 0 && identifier.Length <= IdentifierMax ? null : "validation.identifier";
+        }
+
+        /// <summary>Whether the login's identifier is an email (contains "@", like the backend), e.g. to pre-fill Forgot password.</summary>
+        public static bool LooksLikeEmail(string identifier) => (identifier ?? "").Contains("@");
+
         public static string PasswordsMatch(string password, string confirm) =>
             (password ?? "") == (confirm ?? "") ? null : "validation.password_match";
 
@@ -231,6 +243,18 @@ namespace SatsangSpark.Core
                 case "PARENT_ACCOUNT_REQUIRED": return "age_gate.message";
             }
             return e.IsRateLimited ? "auth.error.rate_limited" : "common.error";
+        }
+
+        /// <summary>
+        /// POST /auth/login (email or username): a wrong identifier or password → one message that never says which
+        /// (401); too many failed logins for this identifier or this device → "wait a few minutes" (429, Retry-After).
+        /// Everything else as <see cref="MessageKey"/>.
+        /// </summary>
+        public static string LoginMessageKey(ApiException e)
+        {
+            if (e.Status == 401 || e.Code == "INVALID_CREDENTIALS") return "login.error.invalid";
+            if (e.IsRateLimited) return "login.error.too_many";
+            return MessageKey(e);
         }
 
         /// <summary>The fields of the "Your details" step (Sign Up), as the server names them.</summary>

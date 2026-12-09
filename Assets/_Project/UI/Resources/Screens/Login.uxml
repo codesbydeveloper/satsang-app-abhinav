@@ -13,8 +13,9 @@
             </ui:VisualElement>
 
             <ui:VisualElement class="card form-card">
-                <ui:TextField name="email" label="#auth.email" placeholder-text="#auth.email_placeholder" class="input" />
-                <ui:Label name="email-error" class="input__error" />
+                <!-- Email or username (9 Dec 2026): any format, trimmed; the server decides by "@". -->
+                <ui:TextField name="identifier" label="#login.identifier" placeholder-text="#login.identifier_placeholder" class="input" />
+                <ui:Label name="identifier-error" class="input__error" />
                 <ui:TextField name="password" label="#auth.password" class="input" />
                 <ui:Label name="password-error" class="input__error" />
                 <!-- Remember me (on by default): off keeps the session only while the app runs. Never the password. -->

@@ -6,7 +6,8 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Log in with email + password. Wrong login → one message that never says which part was wrong (401).
+    /// Log in with email or username + password ({ identifier, password }, 9 Dec 2026). Wrong login → one message that
+    /// never says which part was wrong (401); too many attempts → "wait a few minutes" (429).
     /// Email not verified (403) → a fresh code is sent and Verify email opens. Success → Profile setup / Mode / Home.
     /// "Remember me" (themed switch, on by default, its state remembered: <see cref="LoginMemory"/>): on keeps the
     /// session after a restart and pre-fills the email next time; off keeps it only while the app runs (the refresh
@@ -18,7 +19,7 @@ namespace SatsangSpark.UI.Screens
         public const bool RememberByDefault = LoginMemory.RememberByDefault;
 
         readonly string initialEmail;
-        FormField email, password;
+        FormField identifier, password;
         SwitchControl remember;
         Button submit;
         Label formError;
@@ -35,21 +36,22 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
-            email = new FormField(Root, "email", FieldKind.Email, AuthValidation.Email);
+            identifier = new FormField(Root, "identifier", FieldKind.Identifier, AuthValidation.Identifier);
             password = new FormField(Root, "password", FieldKind.Password, p => string.IsNullOrEmpty(p) ? "validation.password_required" : null);
-            email.Next = password;
+            identifier.Next = password;
             password.Submit = LogIn;
             // "Remember me" as the user last left it (default on); on: the last remembered email is pre-filled.
             var memory = App.LoginMemory;
-            email.SetValue(string.IsNullOrEmpty(initialEmail) ? memory?.Email : initialEmail);
+            identifier.SetValue(string.IsNullOrEmpty(initialEmail) ? memory?.Email : initialEmail);
             remember = new SwitchControl(Root, "remember-me", memory?.RememberMe ?? RememberByDefault);
             remember.Changed += on => App.LoginMemory?.SetRememberMe(on);   // saved at once (off forgets the email)
 
             formError = Q<Label>("form-error");
             submit = OnClick("login-button", LogIn);
-            OnClick("forgot-button", () => App.Screens.Push(new ForgotPasswordScreen(email.Trimmed)));
+            // Forgot password always asks for the email: pre-filled only when an email was typed here.
+            OnClick("forgot-button", () => App.Screens.Push(new ForgotPasswordScreen(AuthValidation.LooksLikeEmail(identifier.Trimmed) ? identifier.Trimmed : null)));
             OnClick("register-link", () => App.Screens.Replace(new AboutYouScreen()));
-            email.Changed += UpdateState;
+            identifier.Changed += UpdateState;
             password.Changed += UpdateState;
             KeyboardAvoider.Attach(Q<ScrollView>("scroll"));
             UpdateState();
@@ -59,7 +61,7 @@ namespace SatsangSpark.UI.Screens
         public void Prefill(string value)
         {
             if (Root == null) return;
-            email.SetValue(value);
+            identifier.SetValue(value);
             password.SetValue("");
             UpdateState();
         }
@@ -67,7 +69,7 @@ namespace SatsangSpark.UI.Screens
         void UpdateState()
         {
             ShowFormError(null);
-            submit.SetEnabled(email.IsValid && password.IsValid);
+            submit.SetEnabled(identifier.IsValid && password.IsValid);
         }
 
         void ShowFormError(string key)
@@ -79,10 +81,10 @@ namespace SatsangSpark.UI.Screens
 
         void LogIn()
         {
-            email.Touch();
+            identifier.Touch();
             password.Touch();
-            if (!email.IsValid || !password.IsValid || IsSubmitting) return;
-            string address = email.Trimmed;
+            if (!identifier.IsValid || !password.IsValid || IsSubmitting) return;
+            string address = identifier.Trimmed;   // the email or the username
             bool keep = remember.Value;
             Submit(submit, async () =>
             {
@@ -91,14 +93,14 @@ namespace SatsangSpark.UI.Screens
                 App.ShowSignedInStart();
             }, async e =>
             {
-                if (e.Code == "EMAIL_NOT_VERIFIED")
+                if (e.Code == "EMAIL_NOT_VERIFIED" && AuthValidation.LooksLikeEmail(address))   // a code goes to an email only
                 {
                     try { await App.Auth.ResendCode(address); }
                     catch (ApiException) { /* the Verify screen can resend */ }
                     App.Screens.Push(new VerifyEmailScreen(address, remember: keep));   // keeps this login's "Remember me"
                     return;
                 }
-                ShowFormError(AuthErrors.MessageKey(e));
+                ShowFormError(AuthErrors.LoginMessageKey(e));
             });
         }
     }

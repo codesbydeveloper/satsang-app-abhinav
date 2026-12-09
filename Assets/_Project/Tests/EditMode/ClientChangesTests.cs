@@ -519,7 +519,7 @@ namespace SatsangSpark.Tests
         {
             var login = Source("Scripts/UI/Screens/LoginScreen.cs");
             Assert.AreEqual(1, Regex.Matches(login, @"new VerifyEmailScreen\(").Count, "only for EMAIL_NOT_VERIFIED");
-            StringAssert.Contains("if (e.Code == \"EMAIL_NOT_VERIFIED\")", login);
+            StringAssert.Contains("if (e.Code == \"EMAIL_NOT_VERIFIED\" && AuthValidation.LooksLikeEmail(address))", login);
             StringAssert.Contains("App.ShowSignedInStart();", login, "success goes straight in");
             var screens = Directory.GetFiles(Path.Combine(Project, "Scripts/UI/Screens"), "*.cs")
                 .Where(f => File.ReadAllText(f).Contains("new VerifyEmailScreen("))

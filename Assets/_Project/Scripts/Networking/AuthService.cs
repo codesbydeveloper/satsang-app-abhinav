@@ -43,8 +43,12 @@ namespace SatsangSpark.Networking
         /// (refresh token in secure storage); off, it lasts only while the app runs (see <see cref="ITokenStore.Persist"/>).
         /// The password is sent once and never stored.
         /// </summary>
-        public Task<AuthResponse> Login(string email, string password, bool remember = true) =>
-            SignedIn(Store(api.Post<AuthResponse>("/auth/login", new { email, password }, false), remember));
+        public Task<AuthResponse> Login(string identifier, string password, bool remember = true) =>
+            SignedIn(Store(api.Post<AuthResponse>("/auth/login", LoginBody(identifier, password), false), remember));
+
+        /// <summary>The body of POST /auth/login: the email or username, trimmed, and the password exactly as typed.</summary>
+        public static LoginRequest LoginBody(string identifier, string password) =>
+            new LoginRequest { identifier = identifier?.Trim() ?? "", password = password };
 
         /// <summary>
         /// A fresh sign-in with the password (login, or verifying the email after registering): a parent may open the

@@ -247,6 +247,8 @@
 - [x] Daily Spin final client art (7 Dec 2026): one wheel picture inside the light-up ring, centre hub, title picture; the wheel stops by the server's reward value (`SpinFinalArt7DecTests`)
 - [x] Daily Spin client art v2 (9 Dec 2026): new wheel and title pictures, the title and the Spin button as pictures in the app language (en / gu, switched live), button greyed when disabled (`SpinArtV2_9DecTests`)
 - [x] App language fix (9 Dec 2026): per playable profile, the device keeps the last one used; Settings from a child saves it for that child; switching player loads its language, "Who is playing?" keeps the last one; every screen incl. cached ones redraws through `AppScreen.RefreshLanguage` (`AppLanguage9DecTests`)
+- [x] Login with "Email or username" (9 Dec 2026; backend POST /auth/login { identifier, password }): one field, any format, trimmed; 401 / 429 messages in en + gu; Forgot password still asks for the email (`LoginIdentifier9DecTests`)
+- [ ] Gujarati review by the client: `login.identifier`, `login.identifier_placeholder`, `validation.identifier`, `login.error.invalid`, `login.error.too_many`, `forgot.email_label`
 - [x] Daily Spin winners line (3 Dec 2026; backend GET /spin/winners/today): gold-bordered pill under the countdown with a trophy, "Today's {topReward} Spark winners:" and the usernames (one line: smaller font, then 3 names + "+N"); hidden when empty or on failure; refreshed on open and after a spin (`SpinWinners3DecTests`)
 - [ ] Gujarati review by the client: `spin.winners`
 - [ ] Client mockup `docs/client-spin-mockup.png` to be added to the repo, and the Daily Spin checked against it on a phone

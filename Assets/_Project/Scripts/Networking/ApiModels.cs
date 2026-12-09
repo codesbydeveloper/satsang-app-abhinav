@@ -37,6 +37,13 @@ namespace SatsangSpark.Networking
     }
 
     /// <summary>PATCH /profiles/{id}. Null fields are not sent. The PIN is only needed when a parent edits a child from parent mode.</summary>
+    /// <summary>POST /auth/login: <see cref="identifier"/> = the email or the username (the server decides by "@").</summary>
+    public class LoginRequest
+    {
+        public string identifier;
+        public string password;
+    }
+
     public class ProfilePatch
     {
         public int? avatarId;
