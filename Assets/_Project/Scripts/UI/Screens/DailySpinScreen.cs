@@ -88,17 +88,11 @@ namespace SatsangSpark.UI.Screens
             // (it settles at once: FitWheel is exact and stops within a pixel).
             Q<VisualElement>("button-row").RegisterCallback<GeometryChangedEvent>(_ => FitAboveMandir());
             if (App.Home != null) App.Home.Changed += OnChanged;
-            Loc.LanguageChanged += ApplyLanguageArt;
-            Loc.LanguageChanged += Render;
-            Loc.LanguageChanged += ShowWinners;
         }
 
         protected override void OnDestroy()
         {
             if (App.Home != null) App.Home.Changed -= OnChanged;
-            Loc.LanguageChanged -= ApplyLanguageArt;
-            Loc.LanguageChanged -= Render;
-            Loc.LanguageChanged -= ShowWinners;
             ticker?.Pause();
             glowPulse?.Pause();
             wheel?.Stop();
@@ -121,6 +115,14 @@ namespace SatsangSpark.UI.Screens
 
         SpinStatus Status => App.Home?.CachedSpin(profileId);
         bool Offline => App.Home != null && App.Home.IsOffline(profileId);
+
+        /// <summary>The title and button pictures, the countdown and the winners line in the new app language (AppScreen hook).</summary>
+        protected override void RefreshLanguage()
+        {
+            ApplyLanguageArt();
+            Render();
+            ShowWinners();
+        }
 
         void ApplyLanguageArt() => ShowLanguageArt(title, buttonPicture, spinButton, Loc.Language);
 

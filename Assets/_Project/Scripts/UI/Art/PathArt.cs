@@ -172,7 +172,7 @@ namespace SatsangSpark.UI
             var state = new State { Path = path };
             States.Add(card, state);
             state.OnLanguage = () => Refresh(card, state);
-            card.RegisterCallback<AttachToPanelEvent>(_ => { Loc.LanguageChanged -= state.OnLanguage; Loc.LanguageChanged += state.OnLanguage; });
+            card.RegisterCallback<AttachToPanelEvent>(_ => { Loc.LanguageChanged -= state.OnLanguage; Loc.LanguageChanged += state.OnLanguage; state.OnLanguage(); });
             card.RegisterCallback<DetachFromPanelEvent>(_ => Loc.LanguageChanged -= state.OnLanguage);
             if (card.panel != null) Loc.LanguageChanged += state.OnLanguage;
             card.RegisterCallback<GeometryChangedEvent>(_ => FitHeight(card, state));

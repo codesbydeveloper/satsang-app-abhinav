@@ -81,6 +81,7 @@ namespace SatsangSpark.UI
             }
             Decorations.Apply(Root);   // shadows, art slots, ambient background (design system, by class name)
             loc = new LocBinder(Root);
+            Loc.LanguageChanged += HandleLanguageChanged;   // every built screen, also the ones waiting in the back stack
             OnCreate();
             if (FestiveBackground) SetupBackground.AttachTo(Root, lightScreen: Look != ScreenLook.Navy);   // after OnCreate: its lookups are done
             if (ShowsBackArrow) AttachBackArrow();
@@ -120,10 +121,23 @@ namespace SatsangSpark.UI
             if (IsDestroyed) return;
             IsDestroyed = true;
             loc?.Dispose();
+            Loc.LanguageChanged -= HandleLanguageChanged;
             OnDestroy();
         }
 
         protected virtual void OnCreate() { }
+
+        void HandleLanguageChanged()
+        {
+            if (!IsDestroyed) RefreshLanguage();
+        }
+
+        /// <summary>
+        /// The app language changed (Loc.LanguageChanged; texts set with UXML keys and <see cref="SetText"/> are already
+        /// redrawn). Override to redraw what was built in code: pictures with text, tooltips, lists. Runs for every built
+        /// screen, also the ones waiting in the back stack, so going back never shows the old language.
+        /// </summary>
+        protected virtual void RefreshLanguage() { }
         protected virtual void OnShow() { }
         protected virtual void OnHide() { }
         protected virtual void OnDestroy() { }

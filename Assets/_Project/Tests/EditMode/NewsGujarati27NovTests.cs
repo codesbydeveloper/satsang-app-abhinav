@@ -68,7 +68,7 @@ namespace SatsangSpark.Tests
                 var src = Source("Scripts/UI/Screens/" + name);
                 StringAssert.DoesNotContain("ContentLanguage", src, name + ": news follows the app language, not the content language");
                 StringAssert.Contains("Loc.Language", src, name);
-                StringAssert.Contains("Loc.LanguageChanged +=", src, name + ": redraws on a language change");
+                StringAssert.IsMatch(@"Loc\.LanguageChanged \+=|override void RefreshLanguage\(\)", src, name + ": redraws on a language change");
             }
             StringAssert.Contains("NewsLanguage => Loc.Language", Source("Scripts/UI/Screens/HomeScreen.cs"));
             StringAssert.Contains("var language = Loc.Language", Source("Scripts/UI/Screens/NewsDetailScreen.cs"));

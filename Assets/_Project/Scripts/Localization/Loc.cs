@@ -38,7 +38,14 @@ namespace SatsangSpark.Localization
             }
             if (language == Language) return;
             Language = language;
-            LanguageChanged?.Invoke();
+            // Every listener runs, even when one fails (a failing screen must not leave the others in the old language).
+            var listeners = LanguageChanged;
+            if (listeners == null) return;
+            foreach (Action listener in listeners.GetInvocationList())
+            {
+                try { listener(); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
         }
 
         public static string Get(string key, params object[] args)

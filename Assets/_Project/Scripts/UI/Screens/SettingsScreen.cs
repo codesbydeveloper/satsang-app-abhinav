@@ -66,7 +66,8 @@ namespace SatsangSpark.UI.Screens
             contentLanguageValue = Q<Label>("content-language-value");
             pathValue = Q<Label>("path-value");
             countryValue = Q<Label>("country-value");
-            OnClick("language-row", () => App.Screens.Push(new LanguageScreen(firstLaunch: false)));
+            // A parent's Settings opened while a child played: the app language is that child's (and the parent area's).
+            OnClick("language-row", () => App.Screens.Push(new LanguageScreen(firstLaunch: false) { ForProfile = PlayingChild?.id }));
             var contentLanguage = OnClick("content-language-row", () =>
                 App.Screens.Push(PlayingChild != null ? new ContentLanguageScreen(PlayingChild.id) : new ContentLanguageScreen()));
             var path = OnClick("path-row", () => App.Screens.Push(new ModeScreen(onboarding: false)));
@@ -103,7 +104,6 @@ namespace SatsangSpark.UI.Screens
             enterReferral = OnClick("enter-referral-row", () => App.Screens.Push(ReferralScreen.FromSettings()));
             OnClick("logout", LogOut);
             OnClick("delete-account", () => App.Screens.Push(new DeleteAccountScreen()));
-            Loc.LanguageChanged += Refresh;
             App.Settings.ModeChanged += Refresh;
             App.Settings.ContentLanguageChanged += Refresh;
             App.ProfilesRefreshed += OnProfilesRefreshed;
@@ -111,11 +111,12 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnDestroy()
         {
-            Loc.LanguageChanged -= Refresh;
             App.Settings.ModeChanged -= Refresh;
             App.Settings.ContentLanguageChanged -= Refresh;
             App.ProfilesRefreshed -= OnProfilesRefreshed;
         }
+
+        protected override void RefreshLanguage() => Refresh();
 
         protected override void OnShow()
         {

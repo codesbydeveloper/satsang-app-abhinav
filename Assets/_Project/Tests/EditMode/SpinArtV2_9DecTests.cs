@@ -58,8 +58,8 @@ namespace SatsangSpark.Tests
         {
             var screen = Source("Scripts/UI/Screens/DailySpinScreen.cs");
             StringAssert.Contains("ShowLanguageArt(title, buttonPicture, spinButton, Loc.Language)", screen);
-            StringAssert.Contains("Loc.LanguageChanged += ApplyLanguageArt;", screen);
-            StringAssert.Contains("Loc.LanguageChanged -= ApplyLanguageArt;", screen);
+            StringAssert.Contains("protected override void RefreshLanguage()", screen, "the central AppScreen hook");
+            StringAssert.Contains("ApplyLanguageArt();\n            Render();", screen.Replace("\r\n", "\n"));
         }
 
         [Test]

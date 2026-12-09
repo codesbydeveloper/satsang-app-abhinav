@@ -184,6 +184,7 @@ namespace SatsangSpark.UI.Screens
             Submit(save, async () =>
             {
                 await App.Parent.EditChild(profileId, changes);
+                if (changes.language != null) App.Settings.ForgetPendingLanguage(profileId);   // the parent's newest choice
                 App.Shell.Toast(Loc.Get("edit_child.saved"));
                 App.Screens.PopWithoutAsking(this);   // the parent area rebuilds with the new values (OnShow)
             }, e =>

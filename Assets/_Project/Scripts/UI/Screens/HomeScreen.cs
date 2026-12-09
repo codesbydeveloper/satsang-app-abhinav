@@ -81,7 +81,7 @@ namespace SatsangSpark.UI.Screens
         AgeGroupBadge ageBadge;
         Label username, parentMode, greeting, sparksBalance, sparksOffline, streakPill, celebrationTitle, celebrationSparks;
         Label homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, musicStatus;
-        Button switchButton, sparksChip, claimButton, streakPillButton, featured, signupBanner;
+        Button musicButton, switchButton, sparksChip, claimButton, streakPillButton, featured, signupBanner;
         Label exploreChip, signupBannerText;
         VisualElement streakDots;
         readonly List<RingItem> ringItems = new List<RingItem>();
@@ -127,9 +127,8 @@ namespace SatsangSpark.UI.Screens
             ageBadge = new AgeGroupBadge();
             Q<VisualElement>("badges").Add(ageBadge);
             username = Q<Label>("username");
-            var musicButton = OnClick("music-button", OpenMusic);
+            musicButton = OnClick("music-button", OpenMusic);
             musicButton.Add(new HomeGlyph(HomeGlyph.Kind.Music));
-            musicButton.tooltip = Loc.Get("music.title");
             sparksChip = OnClick("sparks-chip", OpenMySparks);
             sparksBalance = Q<Label>("sparks-balance");
             sparksOffline = Q<Label>("sparks-offline");
@@ -230,7 +229,6 @@ namespace SatsangSpark.UI.Screens
                 RefreshHome();
             });
 
-            Loc.LanguageChanged += Refresh;          // labels, greeting and the news title follow the app language
             App.Settings.ModeChanged += Refresh;
             App.ProfilesRefreshed += OnProfilesRefreshed;   // also after the app returns to the foreground
             if (App.Sparks != null) App.Sparks.Changed += OnSparksChanged;
@@ -242,9 +240,11 @@ namespace SatsangSpark.UI.Screens
             }
         }
 
+        /// <summary>Labels, tooltips, the greeting and the news title follow the app language (the central AppScreen hook).</summary>
+        protected override void RefreshLanguage() => Refresh();
+
         protected override void OnDestroy()
         {
-            Loc.LanguageChanged -= Refresh;
             App.Settings.ModeChanged -= Refresh;
             App.ProfilesRefreshed -= OnProfilesRefreshed;
             if (App.Sparks != null) App.Sparks.Changed -= OnSparksChanged;
@@ -522,6 +522,7 @@ namespace SatsangSpark.UI.Screens
                 if (own) SetText(label, item.Icon.LabelKey);
                 item.Button.tooltip = Loc.Get(item.Icon.LabelKey);
             }
+            musicButton.tooltip = Loc.Get("music.title");
             foreach (var item in navItems)
             {
                 var label = item.Button.Q<Label>(item.Icon.Name + "-label");

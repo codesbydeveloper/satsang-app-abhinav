@@ -34,6 +34,12 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnDestroy() => App.ProfilesRefreshed -= OnProfilesRefreshed;
 
+        /// <summary>The child cards in the new app language (AppScreen hook); hidden: rebuilt when shown again.</summary>
+        protected override void RefreshLanguage()
+        {
+            if (Root?.panel != null) Build();
+        }
+
         string shown;   // ProfileListSignature of the cards on screen
 
         protected override void OnShow()

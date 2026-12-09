@@ -260,7 +260,7 @@ namespace SatsangSpark.Core
 
         /// <summary>
         /// Who is playing on this device: switches on the server (PIN when needed) and opens that profile's start
-        /// (child: Home; null: the parent area) in that profile's language. Daily time of the profile being left is sent first.
+        /// (child: Home; null: the parent area) in that profile's app language (the parent area keeps the last one used). Daily time of the profile being left is sent first.
         /// </summary>
         public async System.Threading.Tasks.Task SwitchTo(long? profileId, string pin = null)
         {
@@ -272,7 +272,8 @@ namespace SatsangSpark.Core
             await Parent.Switch(profileId, pin);
             if (profileId == null) ParentLock.Unlock(DateTime.UtcNow);
             else ParentLock.Lock();
-            Settings.ApplyLanguageOf(profileId == null ? Auth.Current?.account?.language : Settings.ActiveProfile?.language);
+            Settings.ApplyActiveLanguage();   // a profile: its own app language; the parent area: the last one used
+            if (profileId == null) _ = Settings.SyncLanguage();   // languages chosen for a child while it played can be sent now
         }
 
         /// <summary>

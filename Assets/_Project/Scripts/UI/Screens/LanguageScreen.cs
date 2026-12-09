@@ -22,6 +22,9 @@ namespace SatsangSpark.UI.Screens
 
         public LanguageScreen(bool firstLaunch) { this.firstLaunch = firstLaunch; }
 
+        /// <summary>The profile that gets the language (a parent's Settings opened while that child played); null = the active one.</summary>
+        public long? ForProfile { get; set; }
+
         protected override string UxmlPath => "Screens/Language";
 
         protected override ScreenLook Look => ScreenLook.Navy;
@@ -79,7 +82,7 @@ namespace SatsangSpark.UI.Screens
             languageWhenOpened = chosen;
             // Switches and saves on the device at once; the account/profile update (when logged in) finishes in the background.
             var language = chosen;
-            Run(() => App.Settings.SetLanguage(language));
+            Run(() => App.Settings.SetLanguage(language, ForProfile));
             if (firstLaunch) App.Screens.ResetTo(new WelcomeScreen());
             else App.Screens.Back();
         }

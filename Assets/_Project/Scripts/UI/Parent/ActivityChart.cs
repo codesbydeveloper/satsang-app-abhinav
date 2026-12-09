@@ -28,7 +28,7 @@ namespace SatsangSpark.UI
         {
             AddToClassList(ClassName);
             pickingMode = PickingMode.Ignore;
-            RegisterCallback<AttachToPanelEvent>(_ => Loc.LanguageChanged += Render);
+            RegisterCallback<AttachToPanelEvent>(_ => { Loc.LanguageChanged -= Render; Loc.LanguageChanged += Render; Render(); });
             RegisterCallback<DetachFromPanelEvent>(_ => Loc.LanguageChanged -= Render);
         }
 

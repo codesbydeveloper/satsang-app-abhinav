@@ -16,8 +16,13 @@ namespace SatsangSpark.Core
 
     /// <summary>
     /// The user's languages and mode (Sanatan / Satsang). Screens and the Settings screen change them only here.
-    /// App language (menus, buttons, settings, account setup; <see cref="Language"/>): chosen on the device (first
-    /// launch) and, when logged in, saved to the account (PATCH /me) and the active profile (PATCH /profiles/{id}).
+    /// App language (menus, buttons, settings, account setup; <see cref="Language"/>; rule since 9 Dec 2026): PER PLAYABLE
+    /// PROFILE, with the device remembering the last one used. Stored in three places: the device (<see cref="LanguageKey"/>,
+    /// plain prefs: the language on screen now, also before login and at the next start), the account (PATCH /me: the
+    /// parent area's / a new child's default) and each profile (PATCH /profiles/{id} language). Switching player loads
+    /// that profile's language (<see cref="ApplyActiveLanguage"/>); the parent area ("Who is playing?") keeps the last one
+    /// used. A choice not yet on the server waits on the device (<see cref="PendingProfileLanguagePrefix"/> + id) and wins
+    /// over the server value until it is sent.
     /// Content language (questions, games, PDFs, learning content; client, 3 Nov 2026; <see cref="ContentLanguage"/>):
     /// the active profile's own setting (PATCH /profiles/{id} contentLanguage); changing it never changes the menus.
     /// Mode: belongs to the active profile (PATCH /profiles/{id}).
@@ -30,6 +35,7 @@ namespace SatsangSpark.Core
 
         public const string LanguageKey = "ss_lang";
         public const string PendingLanguageKey = "ss_pending_lang";
+        public const string PendingProfileLanguagePrefix = "ss_pending_lang_";
         public const string PendingModePrefix = "ss_pending_mode_";
         public const string PendingContentLanguagePrefix = "ss_pending_content_lang_";
 
@@ -79,10 +85,12 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>
-        /// Saves the language on the device and switches the UI at once (before the first await). When logged in, the
-        /// returned task also saves it to the account and active profile; failures there are kept for SyncPending.
+        /// Saves the app language on the device and switches the UI at once (before the first await; every screen follows
+        /// Loc.LanguageChanged). When logged in it also goes to the account and to a profile: <paramref name="profileId"/>
+        /// (a parent's Settings opened while that child played), else the active profile. The cached profile shows it at
+        /// once; the server calls finish in the background and wait on the device while offline or not allowed yet.
         /// </summary>
-        public Task SetLanguage(string language)
+        public Task SetLanguage(string language, long? profileId = null)
         {
             if (!Loc.HasLanguage(language)) throw new ArgumentException($"Unknown language '{language}'.", nameof(language));
             store.Set(LanguageKey, language);
@@ -90,32 +98,90 @@ namespace SatsangSpark.Core
             LanguageSaved?.Invoke(language);
             if (account.Current == null) return Task.CompletedTask;
             store.Set(PendingLanguageKey, language);
+            var target = ProfileById(profileId ?? ActiveProfile?.id);
+            if (target != null)
+            {
+                store.Set(PendingProfileLanguagePrefix + target.id, language);
+                target.language = language;   // Who is playing?, Edit child and the next switch see it at once
+            }
             return SyncLanguage();
         }
 
-        async Task<bool> SyncLanguage()
+        ProfileView ProfileById(long? id) =>
+            id == null ? null : account.Current?.profiles?.FirstOrDefault(p => p.id == id.Value);
+
+        /// <summary>A profile's app language: a not-yet-synced choice on this device wins over the server value.</summary>
+        public string AppLanguageOf(ProfileView profile)
         {
-            var lang = store.Get(PendingLanguageKey);
-            if (lang == null || account.Current == null) return true;
-            // A parent's settings change only in the parent area (server: 403 PARENT_MODE_REQUIRED from a child's
-            // session): keep the choice queued until the parent area is active again.
-            if (IsParent && ActiveProfile != null) return false;
-            try
-            {
-                await account.UpdateAccount(new AccountPatch { language = lang });
-                var profile = ActiveProfile;
-                if (profile != null) await account.UpdateProfile(profile.id, new ProfilePatch { language = lang });
-                if (store.Get(PendingLanguageKey) == lang) store.Delete(PendingLanguageKey);
-                return true;
-            }
-            catch (ApiException e) when (IsRetryable(e)) { return false; }
-            catch (ApiException e)
-            {
-                store.Delete(PendingLanguageKey);   // rejected by the server: retrying would not help
-                Debug.LogWarning($"UserSettings: language not saved on the server: {e.Code} {e.Message}");
-                return false;
-            }
+            if (profile == null) return null;
+            var pending = store.Get(PendingProfileLanguagePrefix + profile.id);
+            return Loc.HasLanguage(pending) ? pending : profile.language;
         }
+
+        /// <summary>
+        /// Who is playing changed (AppServices.SwitchTo): a profile shows its own app language; the parent area ("Who is
+        /// playing?", no active profile) keeps the language used last, never the account's or English by default.
+        /// </summary>
+        public void ApplyActiveLanguage()
+        {
+            var profile = ActiveProfile;
+            if (profile != null) ApplyLanguageOf(AppLanguageOf(profile));
+        }
+
+        /// <summary>The parent saved a child's app language in Edit child: an older choice waiting on this device is dropped.</summary>
+        public void ForgetPendingLanguage(long profileId) => store.Delete(PendingProfileLanguagePrefix + profileId);
+
+        /// <summary>Sends app languages waiting on this device (account, then profiles). False while any still waits.</summary>
+        public async Task<bool> SyncLanguage()
+        {
+            if (account.Current == null) return true;
+            // A parent's settings change only in the parent area (server: 403 PARENT_MODE_REQUIRED / PIN_REQUIRED from a
+            // child's session): keep the choices queued until the parent area is active again.
+            if (IsParent && ActiveProfile != null) return false;
+            bool done = true;
+            var lang = store.Get(PendingLanguageKey);
+            if (lang != null)
+            {
+                try
+                {
+                    await account.UpdateAccount(new AccountPatch { language = lang });
+                    if (store.Get(PendingLanguageKey) == lang) store.Delete(PendingLanguageKey);
+                }
+                catch (ApiException e) when (WaitsForLater(e)) { done = false; }
+                catch (ApiException e)
+                {
+                    store.Delete(PendingLanguageKey);   // rejected by the server: retrying would not help
+                    Debug.LogWarning($"UserSettings: language not saved on the server: {e.Code} {e.Message}");
+                    done = false;
+                }
+            }
+            foreach (var profile in (account.Current?.profiles ?? new System.Collections.Generic.List<ProfileView>()).ToList())
+            {
+                var key = PendingProfileLanguagePrefix + profile.id;
+                var language = store.Get(key);
+                if (language == null) continue;
+                try
+                {
+                    var updated = await account.UpdateProfile(profile.id, new ProfilePatch { language = language });
+                    if (updated != null) updated.language = language;
+                    var cached = ProfileById(profile.id);
+                    if (cached != null) cached.language = language;
+                    if (store.Get(key) == language) store.Delete(key);
+                }
+                catch (ApiException e) when (WaitsForLater(e)) { done = false; }
+                catch (ApiException e)
+                {
+                    store.Delete(key);
+                    Debug.LogWarning($"UserSettings: a profile's language not saved on the server: {e.Code} {e.Message}");
+                    done = false;
+                }
+            }
+            return done;
+        }
+
+        /// <summary>Offline, a server error, or a child's session (the parent area is needed): sent again later.</summary>
+        static bool WaitsForLater(ApiException e) =>
+            IsRetryable(e) || e.Code == "PARENT_MODE_REQUIRED" || e.Code == "PIN_REQUIRED";
 
         // ---- Mode ----
 
@@ -169,10 +235,7 @@ namespace SatsangSpark.Core
         /// </summary>
         public bool NeedsMode => ActiveProfile != null && Mode == null && !IsParent;
 
-        /// <summary>
-        /// Who is playing changed (AppServices.SwitchTo): the app shows that profile's language (a child: the one the
-        /// parent chose in Edit child; the parent area: the account's). Device only: nothing is sent to the server.
-        /// </summary>
+        /// <summary>Shows <paramref name="language"/> and remembers it on the device (nothing is sent to the server).</summary>
         public void ApplyLanguageOf(string language)
         {
             if (!Loc.HasLanguage(language)) return;
@@ -318,6 +381,7 @@ namespace SatsangSpark.Core
             {
                 store.Delete(PendingModePrefix + p.id);
                 store.Delete(PendingContentLanguagePrefix + p.id);
+                store.Delete(PendingProfileLanguagePrefix + p.id);
             }
         }
 
