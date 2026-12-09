@@ -93,12 +93,15 @@ namespace SatsangSpark.Tests
                 Assert.IsTrue(importer.alphaIsTransparency, name);
                 Assert.IsFalse(importer.isReadable, name);
                 Assert.AreEqual(TextureImporterCompression.CompressedHQ, importer.textureCompression, name);
-                Assert.AreEqual(name == SpinArt.Title ? 2048 : 1024, importer.maxTextureSize, name);
+                Assert.AreEqual(name.StartsWith(SpinArt.Title) ? 2048 : 1024, importer.maxTextureSize, name);
             }
             var wheel = SpinArt.Image(SpinArt.Wheel);
             Assert.AreEqual(wheel.width, wheel.height, "square: it turns around its exact centre");
-            var title = SpinArt.Image(SpinArt.Title);
-            Assert.AreEqual(SpinLayout.TitleAspect, title.width / (float)title.height, 0.01f, "never stretched");
+            foreach (var language in new[] { "en", "gu" })
+            {
+                var title = SpinArt.Image(SpinArt.NameIn(SpinArt.Title, language));
+                Assert.AreEqual(SpinLayout.TitleAspect, title.width / (float)title.height, 0.01f, "never stretched");
+            }
         }
 
         [Test]

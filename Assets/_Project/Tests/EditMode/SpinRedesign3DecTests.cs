@@ -14,9 +14,9 @@ namespace SatsangSpark.Tests
     /// <summary>
     /// Daily Spin redesign (client feedback, 3 Dec 2026): a much bigger wheel (~88 % of the width, shrunk only so the
     /// Spin button ends above the Mandir on 16:9 – 21:9), a thick gold rim with gem lights that twinkle during the spin and
-    /// flash after it, a jewel pointer, a soft glow; a glossy gold-bordered Spin button with spark lines that stays
-    /// readable when disabled; the countdown in a pill with a clock. Reduce motion respected.
-    /// Since 7 Dec 2026 the segments, hub and title are the client's pictures (SpinFinalArt7DecTests).
+    /// flash after it, a jewel pointer, a soft glow; the countdown in a pill with a clock. Reduce motion respected.
+    /// Since 7 Dec 2026 the segments, hub and title are the client's pictures (SpinFinalArt7DecTests), since 9 Dec 2026
+    /// also the Spin button (SpinArtV2_9DecTests).
     /// </summary>
     public class SpinRedesign3DecTests
     {
@@ -240,28 +240,7 @@ namespace SatsangSpark.Tests
             Assert.Greater(AnimationConfig.SpinTwinkle, 50, "a twinkle, not a strobe");
         }
 
-        // ---- 5. Button, 6. header + countdown ----
-
-        [Test]
-        public void Button_GlossyGoldBordered_WithSparkLines_ReadableWhenDisabled()
-        {
-            var uss = Source("UI/Resources/Screens/DailySpin.uss");
-            var button = Rule(uss, ".unity-button.btn.spin__button");
-            StringAssert.Contains("border-color: var(--color-festive-gold)", button);
-            var disabled = Rule(uss, ".screen--navy .unity-button.btn.spin__button:disabled");
-            StringAssert.Contains("opacity: 1", disabled, "never faded out");
-            StringAssert.Contains("color: var(--color-spin-disabled-text)", disabled);
-            StringAssert.Contains("--color-spin-disabled-text: rgba(255, 255, 255, 0.92)", Source("UI/Styles/Theme.uss"));
-
-            var screen = Source("Scripts/UI/Screens/DailySpinScreen.cs");
-            StringAssert.Contains("new StyleBackground(SpinArt.ButtonFill)", screen, "the glossy fill while it can be tapped");
-            StringAssert.Contains("new SpinRays(left: true)", screen);
-            StringAssert.Contains("new SpinRays(left: false)", screen);
-
-            var root = Load("Screens/DailySpin");
-            var row = root.Q("button-row");
-            Assert.AreEqual(new[] { "rays-left", "spin-button", "rays-right" }, row.Children().Select(c => c.name).ToArray());
-        }
+        // ---- 6. Header + countdown (5. the button: SpinArtV2_9DecTests) ----
 
         [Test]
         public void Header_NoBox_Countdown_InAPillWithAClock()
@@ -295,7 +274,7 @@ namespace SatsangSpark.Tests
         [Test]
         public void Art_EveryPieceReplaceableByAPicture()
         {
-            CollectionAssert.AreEquivalent(new[] { "rim", "pointer", "button" }, SpinArt.Replaceable);
+            CollectionAssert.AreEquivalent(new[] { "rim", "pointer" }, SpinArt.Replaceable);
             Assert.AreEqual("Art/spin/", SpinArt.Folder);
             foreach (var name in SpinArt.Replaceable)
             {
@@ -305,8 +284,6 @@ namespace SatsangSpark.Tests
             var wheel = Source("Scripts/UI/Home/SpinWheel.cs");
             foreach (var use in new[] { "SpinArt.Image(SpinArt.Rim)", "SpinArt.Image(SpinArt.Pointer)" })
                 StringAssert.Contains(use, wheel);
-            var screen = Source("Scripts/UI/Screens/DailySpinScreen.cs");
-            StringAssert.Contains("SpinArt.Image(SpinArt.Button)", screen);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using SatsangSpark.Core;
+using SatsangSpark.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -300,37 +301,6 @@ namespace SatsangSpark.UI
         }
     }
 
-    /// <summary>The little spark lines beside the Spin button: three short gold rays fanning out (mirrored on the left).</summary>
-    public sealed class SpinRays : VisualElement
-    {
-        public SpinRays(bool left)
-        {
-            AddToClassList("spin__rays");
-            pickingMode = PickingMode.Ignore;
-            generateVisualContent += mgc =>
-            {
-                var r = contentRect;
-                if (r.width <= 0 || r.height <= 0) return;
-                var p = mgc.painter2D;
-                float dir = left ? -1f : 1f;
-                var from = new Vector2(left ? r.xMax - 4f : r.xMin + 4f, r.center.y);
-                p.lineCap = LineCap.Round;
-                p.strokeColor = AnimationConfig.CongratsGold;
-                p.lineWidth = 2.5f;
-                foreach (var deg in new[] { -32f, 0f, 32f })
-                {
-                    float a = deg * Mathf.Deg2Rad;
-                    var d = new Vector2(Mathf.Cos(a) * dir, Mathf.Sin(a));
-                    float len = deg == 0f ? r.width * 0.62f : r.width * 0.48f;
-                    p.BeginPath();
-                    p.MoveTo(from + d * 4f);
-                    p.LineTo(from + d * (4f + len));
-                    p.Stroke();
-                }
-            };
-        }
-    }
-
     /// <summary>The small clock in the countdown pill (a circle with two hands).</summary>
     public sealed class SpinClock : VisualElement
     {
@@ -361,26 +331,31 @@ namespace SatsangSpark.UI
     }
 
     /// <summary>
-    /// The Daily Spin's pictures in <c>UI/Resources/Art/spin</c>: the client's final wheel, hub and title (7 Dec 2026),
-    /// plus the optional ones that replace a drawn piece when the file exists (<see cref="Replaceable"/>). Also the
-    /// generated textures: the soft outer glow and the glossy button fill.
+    /// The Daily Spin's pictures in <c>UI/Resources/Art/spin</c>: the client's final wheel, hub, title and Spin button
+    /// (7 and 9 Dec 2026), plus the optional ones that replace a drawn piece when the file exists (<see cref="Replaceable"/>). Also the
+    /// generated soft outer glow.
     /// </summary>
     public static class SpinArt
     {
         public const string Folder = "Art/spin/";
         /// <summary>All eight segments in one picture / the centre hub / the title.</summary>
         public const string Wheel = "spin_wheel_full", Hub = "spin_center_ring", Title = "spin_title_logo";
-        public static readonly string[] Final = { Wheel, Hub, Title };
-        public const string Rim = "rim", Pointer = "pointer", Button = "button";
-        public static readonly string[] Replaceable = { Rim, Pointer, Button };
+        /// <summary>The Spin button, its text inside the picture (9 Dec 2026).</summary>
+        public const string Button = "spin_button";
+        /// <summary>The title and the button have the Gujarati text in a second picture.</summary>
+        public const string GujaratiSuffix = "_gu";
+        public static readonly string[] Final = { Wheel, Hub, Title, Title + GujaratiSuffix, Button, Button + GujaratiSuffix };
+        public const string Rim = "rim", Pointer = "pointer";
+        public static readonly string[] Replaceable = { Rim, Pointer };
 
-        /// <summary>9-slice border (texture pixels) for the stretched button picture.</summary>
-        public const int ButtonSlice = 40;
+        /// <summary>The picture's name in an app language: the title or the button, English or Gujarati.</summary>
+        public static string NameIn(string name, string language) =>
+            language == Loc.Gujarati ? name + GujaratiSuffix : name;
 
         /// <summary>The client's picture, or null when it is not in the project (then the drawn version is used).</summary>
         public static Texture2D Image(string name) => HomeArt.Load(Folder + name);
 
-        static Texture2D glow, button;
+        static Texture2D glow;
 
         /// <summary>The soft gold glow around the wheel (strongest at the rim, fading to nothing; never a solid disc).</summary>
         public static Texture2D Glow => glow != null ? glow : glow = Make(256, GlowAt);
@@ -394,16 +369,6 @@ namespace SatsangSpark.UI
             var g = AnimationConfig.CongratsGlow;
             return new Color(g.r, g.g, g.b, a * AnimationConfig.SpinGlowAlpha);
         }
-
-        /// <summary>The glossy orange fill of the Spin button: light at the top, deeper at the bottom, a soft shine band.</summary>
-        public static Texture2D ButtonFill => button != null ? button : button = BrandArt.Gradient(1, 64, t =>
-        {
-            var c = t < 0.5f
-                ? Color.Lerp(AnimationConfig.OrangeLight, AnimationConfig.BrandOrange, t * 2f)
-                : Color.Lerp(AnimationConfig.BrandOrange, AnimationConfig.PrimaryPressed, (t - 0.5f) * 2f);
-            float shine = t < 0.45f ? 0.22f * (1f - t / 0.45f) : 0f;
-            return Color.Lerp(c, Color.white, shine);
-        });
 
         /// <summary>A square texture; <paramref name="at"/> gets x, y in −1…1 with y = −1 at the TOP of the UI.</summary>
         static Texture2D Make(int size, Func<float, float, Color> at)
@@ -448,7 +413,7 @@ namespace SatsangSpark.UI
         public const float HubShare = 0.28f;
         /// <summary>The title picture: at most this share of the screen's width and height (the wheel comes first), and
         /// the file's width / height.</summary>
-        public const float TitleShare = 0.80f, TitleMaxHeight = 0.09f, TitleAspect = 3f;
+        public const float TitleShare = 0.80f, TitleMaxHeight = 0.09f, TitleAspect = 1200f / 403f;
         /// <summary>The title's row: the back arrow's 44 dp on both sides and a little air next to the picture.</summary>
         public const float TitleSide = 44f + 8f;
         /// <summary>Below this height / width (16:9 phones) the tight gaps of .spin--short.</summary>
@@ -459,6 +424,13 @@ namespace SatsangSpark.UI
         /// <summary>The title's width on a screen; <paramref name="row"/> = the width of its row, arrow included.</summary>
         public static float TitleWidth(float screenWidth, float screenHeight, float row) =>
             Mathf.Max(0f, Mathf.Min(screenWidth * TitleShare, Mathf.Min(row - 2f * TitleSide, screenHeight * TitleMaxHeight * TitleAspect)));
+
+        /// <summary>The Spin button's picture: this share of the screen's width, at most <see cref="ButtonMaxWidth"/> dp
+        /// (tablets), and the file's width / height. It overhangs its 56 dp row a little, so the row, the wheel and the
+        /// tap area keep their sizes.</summary>
+        public const float ButtonShare = 0.60f, ButtonMaxWidth = 264f, ButtonAspect = 800f / 274f;
+
+        public static float ButtonWidth(float screenWidth) => Mathf.Min(screenWidth * ButtonShare, ButtonMaxWidth);
 
         /// <summary>The wheel a screen <paramref name="screenWidth"/> wide asks for, never wider than its column.</summary>
         public static float DesiredWheel(float screenWidth, float columnWidth) =>

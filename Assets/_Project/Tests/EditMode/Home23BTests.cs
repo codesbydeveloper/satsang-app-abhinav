@@ -263,7 +263,7 @@ namespace SatsangSpark.Tests
             foreach (var name in new[] { "stage", "glow-slot", "wheel-slot", "hub-slot", "pointer-slot", "result", "result-sparks", "status-pill", "status", "spin-button", "error", "retry-button" })
                 Assert.IsNotNull(root.Q(name), name);
             Assert.AreEqual(DisplayStyle.None, root.Q("result").style.display.value, "no result before a spin");
-            Assert.AreEqual("#spin.button", root.Q<Button>("spin-button").text);
+            Assert.IsNotNull(root.Q("spin-button").Q("button-picture"), "the text is inside the picture");
         }
 
         // ---- Streak ----

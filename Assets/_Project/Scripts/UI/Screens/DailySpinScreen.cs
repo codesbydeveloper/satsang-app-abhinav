@@ -17,21 +17,21 @@ namespace SatsangSpark.UI.Screens
     /// device's for the rule; at zero the server is asked again). Offline: the saved wheel and "Connect to the internet".
     /// Reduce motion: the wheel does not turn, no twinkle or burst, the result fades in.
     /// Layout: the wheel takes <see cref="SpinLayout.WheelShare"/> of the width and shrinks only as far as needed for the
-    /// Spin button to end above the Mandir (<see cref="FitAboveMandir"/>, 16:9 – 21:9). The rim, pointer and
-    /// button are drawn unless the client's pictures exist (<see cref="SpinArt"/>).
+    /// Spin button to end above the Mandir (<see cref="FitAboveMandir"/>, 16:9 – 21:9). The title and the Spin button are
+    /// the client's pictures in the app language (9 Dec 2026). The rim and pointer are drawn unless the client's pictures exist (<see cref="SpinArt"/>).
     /// </summary>
     public sealed class DailySpinScreen : AppScreen
     {
         readonly long profileId;
         SpinWheel wheel;
-        VisualElement loading, stage, result, error, glowSlot, wheelSlot, hubSlot, pointerSlot, title, statusPill, clock;
+        VisualElement loading, stage, result, error, glowSlot, wheelSlot, hubSlot, pointerSlot, title, buttonPicture, statusPill, clock;
         Label status, resultSparks, winnersTitle, winnersNames;
         VisualElement winnersPill;
         SpinWinners winners;
         int winnersAsked;
         Button spinButton;
         IVisualElementScheduledItem ticker, glowPulse;
-        bool spinning, loadedOnce, asking, buttonIsImage, wheelWarned;
+        bool spinning, loadedOnce, asking, wheelWarned;
         float wheelSize;
 
         public DailySpinScreen(long profileId) { this.profileId = profileId; }
@@ -73,21 +73,12 @@ namespace SatsangSpark.UI.Screens
             pointerSlot.Add(new SpinPointer());
             clock = new SpinClock();
             Q<VisualElement>("clock-slot").Add(clock);
-            Q<VisualElement>("rays-left").Add(new SpinRays(left: true));
-            Q<VisualElement>("rays-right").Add(new SpinRays(left: false));
             title = Q<VisualElement>("title-logo");
-            title.style.backgroundImage = new StyleBackground(SpinArt.Image(SpinArt.Title));
 
             spinButton = OnClick("spin-button", DoSpin);
-            var buttonImage = SpinArt.Image(SpinArt.Button);
-            buttonIsImage = buttonImage != null;
-            if (buttonIsImage)
-            {
-                spinButton.AddToClassList("spin__button--image");
-                spinButton.style.backgroundImage = new StyleBackground(buttonImage);
-                SetSlice(spinButton, SpinArt.ButtonSlice);
-            }
-            ApplyButtonLook();
+            buttonPicture = Q<VisualElement>("button-picture");
+            buttonPicture.pickingMode = PickingMode.Ignore;   // the button takes the taps
+            ApplyLanguageArt();
             result.RegisterCallback<PointerDownEvent>(_ => HideResult());
 
             OnClick("retry-button", Load);
@@ -97,6 +88,7 @@ namespace SatsangSpark.UI.Screens
             // (it settles at once: FitWheel is exact and stops within a pixel).
             Q<VisualElement>("button-row").RegisterCallback<GeometryChangedEvent>(_ => FitAboveMandir());
             if (App.Home != null) App.Home.Changed += OnChanged;
+            Loc.LanguageChanged += ApplyLanguageArt;
             Loc.LanguageChanged += Render;
             Loc.LanguageChanged += ShowWinners;
         }
@@ -104,6 +96,7 @@ namespace SatsangSpark.UI.Screens
         protected override void OnDestroy()
         {
             if (App.Home != null) App.Home.Changed -= OnChanged;
+            Loc.LanguageChanged -= ApplyLanguageArt;
             Loc.LanguageChanged -= Render;
             Loc.LanguageChanged -= ShowWinners;
             ticker?.Pause();
@@ -129,21 +122,17 @@ namespace SatsangSpark.UI.Screens
         SpinStatus Status => App.Home?.CachedSpin(profileId);
         bool Offline => App.Home != null && App.Home.IsOffline(profileId);
 
-        static void SetSlice(VisualElement e, int px)
-        {
-            e.style.unitySliceLeft = px;
-            e.style.unitySliceRight = px;
-            e.style.unitySliceTop = px;
-            e.style.unitySliceBottom = px;
-        }
+        void ApplyLanguageArt() => ShowLanguageArt(title, buttonPicture, spinButton, Loc.Language);
 
-        /// <summary>The glossy fill while the button can be tapped; the readable disabled colour (USS) otherwise.</summary>
-        void ApplyButtonLook()
+        /// <summary>
+        /// The title and the Spin button in the app language: their text is inside the pictures, so the button's own text
+        /// is its tooltip. The greyed disabled look and the pressed look are in DailySpin.uss.
+        /// </summary>
+        public static void ShowLanguageArt(VisualElement title, VisualElement buttonPicture, Button button, string language)
         {
-            if (buttonIsImage) { spinButton.style.opacity = spinButton.enabledSelf ? 1f : 0.7f; return; }
-            spinButton.style.backgroundImage = spinButton.enabledSelf
-                ? new StyleBackground(SpinArt.ButtonFill)
-                : new StyleBackground(StyleKeyword.None);
+            title.style.backgroundImage = new StyleBackground(SpinArt.Image(SpinArt.NameIn(SpinArt.Title, language)));
+            buttonPicture.style.backgroundImage = new StyleBackground(SpinArt.Image(SpinArt.NameIn(SpinArt.Button, language)));
+            button.tooltip = Loc.GetIn(language, "spin.button");
         }
 
         // ---- Layout: the wheel as big as the width asks, the button above the Mandir ----
@@ -196,6 +185,15 @@ namespace SatsangSpark.UI.Screens
             title.style.height = width / SpinLayout.TitleAspect;
         }
 
+        /// <summary>The Spin button's picture, aspect kept, centred on the button (SpinLayout).</summary>
+        void FitButton(float screenWidth)
+        {
+            if (float.IsNaN(screenWidth) || screenWidth <= 0f) return;
+            float width = SpinLayout.ButtonWidth(screenWidth);
+            buttonPicture.style.width = width;
+            buttonPicture.style.height = width / SpinLayout.ButtonAspect;
+        }
+
         /// <summary>
         /// Grows the wheel to <see cref="SpinLayout.DesiredWheel"/> (88 % of the width). To make room the Mandir picture
         /// first sits lower (<see cref="SetupBackground.MandirDrop"/>, at most <see cref="SpinLayout.MaxDropShare"/> of
@@ -207,6 +205,7 @@ namespace SatsangSpark.UI.Screens
         {
             if (IsDestroyed) return;
             FitTitle(Root.contentRect.width, Root.contentRect.height);   // screen size only, also while loading; a new height moves the button row, which fits again
+            FitButton(Root.contentRect.width);
             if (stage.resolvedStyle.display == DisplayStyle.None) return;
             var background = Root.Q<SetupBackground>();
             var r = background != null ? background.contentRect : Root.contentRect;
@@ -327,7 +326,6 @@ namespace SatsangSpark.UI.Screens
             Q<VisualElement>("button-row").style.display = hasWheel ? DisplayStyle.Flex : DisplayStyle.None;
             statusPill.style.display = hasWheel ? DisplayStyle.Flex : DisplayStyle.None;
             spinButton.SetEnabled(SpinRules.CanSpin(s, Offline, spinning));
-            ApplyButtonLook();
             ShowStatus();
         }
 
@@ -400,7 +398,6 @@ namespace SatsangSpark.UI.Screens
             spinning = true;
             result.style.display = DisplayStyle.None;
             spinButton.SetEnabled(false);
-            ApplyButtonLook();
             status.text = string.Empty;
             statusPill.style.visibility = Visibility.Hidden;
             var busy = BusyButton.Show(spinButton);

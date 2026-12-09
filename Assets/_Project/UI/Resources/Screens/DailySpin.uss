@@ -1,5 +1,5 @@
 /* Daily Spark Spin (Milestone 2, chunk 2.3B; redesign 3 Dec 2026; the client's wheel, hub and title pictures 7 Dec 2026).
-   The light-up ring, pointer, glow, rays and clock are drawn in code (SpinWheel.cs, colours from AnimationConfig); every
+   The light-up ring, pointer, glow and clock are drawn in code (SpinWheel.cs, colours from AnimationConfig); every
    size of the stage and the title is set in code from SpinLayout. Colours and sizes here use Theme.uss variables only. */
 
 .spin__content {
@@ -228,7 +228,7 @@
     color: var(--color-on-navy);
 }
 
-/* ---- The Spin button: glossy orange (SpinArt.ButtonFill or Art/spin/button.png), gold border, spark lines ---- */
+/* ---- The Spin button: the client's picture with its text (9 Dec 2026); the button itself is the see-through tap area ---- */
 .spin__button-row {
     flex-direction: row;
     align-self: stretch;   /* full width: it centres the Spin button */
@@ -237,47 +237,47 @@
     margin-top: var(--space-s);
 }
 
-.spin__rays-slot {
-    width: 30px;
-    height: 40px;
-    flex-shrink: 0;
-}
-
-.spin__rays {
-    width: 100%;
-    height: 100%;
-}
-
-.unity-button.btn.spin__button,
-.unity-button.btn.spin__button:hover,
-.unity-button.btn.spin__button:focus,
-.unity-button.btn.spin__button:hover:focus {
-    /* Its own width (never sized by its text: a filled button has a ShadowLayer child); the full-width row centres it
-       between the spark lines (justify-content: center), it shrinks on narrow screens. */
+.unity-button.spin__button,
+.unity-button.spin__button:hover,
+.unity-button.spin__button:focus,
+.unity-button.spin__button:hover:focus,
+.unity-button.spin__button:active,
+.unity-button.spin__button:hover:active {
     width: 80%;
     max-width: 320px;
+    height: var(--button-height);
     flex-shrink: 1;
     margin: 0 var(--space-s);
-    border-width: 2px;
-    border-color: var(--color-festive-gold);
-    background-size: 100% 100%;
-    font-size: var(--font-heading);
-}
-
-.unity-button.btn.spin__button--image,
-.unity-button.btn.spin__button--image:hover,
-.unity-button.btn.spin__button--image:focus,
-.unity-button.btn.spin__button--image:hover:focus {
+    padding: 0;
     border-width: 0;
     background-color: var(--color-transparent);
+    transition-property: scale;
+    transition-duration: var(--motion-press);
 }
 
-/* Disabled (countdown, offline): opaque faded orange, white text that is still easy to read; no muddy fade. */
-.screen--navy .unity-button.btn.spin__button:disabled,
-.screen--navy .unity-button.btn.spin__button:hover:disabled {
+.unity-button.spin__button:active,
+.unity-button.spin__button:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+/* Width and height are set in code (DailySpinScreen.FitButton). It may overhang the button's 56 dp a little. */
+.spin__button-picture {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    background-size: contain;
+}
+
+/* Disabled (already spun, offline): the same picture greyed out; the countdown pill says why. */
+.unity-button.spin__button:disabled,
+.unity-button.spin__button:hover:disabled {
     opacity: 1;
-    background-color: var(--color-disabled-on-navy);
-    color: var(--color-spin-disabled-text);
+}
+
+.spin__button:disabled > .spin__button-picture {
+    opacity: 0.6;
+    -unity-background-image-tint-color: var(--color-spin-disabled-tint);
 }
 
 .spin__error {

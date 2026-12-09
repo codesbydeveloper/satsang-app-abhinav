@@ -4,8 +4,8 @@
          Spin → POST with a transactionId, the wheel slows down onto the server's segmentIndex, then "+X Sparks added".
          Not available: the countdown to nextAvailableAt (server time) in a pill with a clock. Offline: "Connect to the
          internet". The wheel takes ~88 % of the width and shrinks only so the Spin button ends above the Mandir
-         (DailySpinScreen.FitAboveMandir). The wheel, hub and title are the client's pictures
-         (7 Dec 2026), the light-up ring, pointer and button are drawn (SpinArt). -->
+         (DailySpinScreen.FitAboveMandir). The wheel, hub, title and Spin button are the
+         client's pictures (7 and 9 Dec 2026), the light-up ring and pointer are drawn (SpinArt). -->
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement name="content" class="screen__content screen__content--brand spin__content">
             <ui:VisualElement name="header" class="spin__header">
@@ -48,9 +48,10 @@
                 <ui:Label name="winners-names" class="spin__winners-names text-fit--off" />
             </SatsangSpark.UI.StartsHidden>
             <ui:VisualElement name="button-row" class="spin__button-row">
-                <ui:VisualElement name="rays-left" class="spin__rays-slot" />
-                <ui:Button name="spin-button" text="#spin.button" class="btn spin__button" />
-                <ui:VisualElement name="rays-right" class="spin__rays-slot" />
+                <!-- No text: it is inside the picture of the app language; the tooltip says it too (DailySpinScreen.ShowLanguageArt). -->
+                <ui:Button name="spin-button" class="spin__button">
+                    <ui:VisualElement name="button-picture" picking-mode="Ignore" class="spin__button-picture" />
+                </ui:Button>
             </ui:VisualElement>
             <SatsangSpark.UI.StartsHidden name="error" class="card spin__error">
                 <ui:Label name="error-text" text="#spin.load_error" class="body text-center spin__error-text" />
