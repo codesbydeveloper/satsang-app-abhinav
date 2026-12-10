@@ -71,6 +71,7 @@ namespace SatsangSpark.Tests
         public void UxmlTextsAreKeysThatExist()
         {
             var en = ReadTable(Loc.English);
+            var gu = ReadTable(Loc.Gujarati);
             var problems = new List<string>();
             foreach (var file in Directory.GetFiles(Path.Combine(ProjectDir, "UI"), "*.uxml", SearchOption.AllDirectories))
             foreach (Match m in UxmlTextAttribute.Matches(File.ReadAllText(file)))
@@ -79,6 +80,7 @@ namespace SatsangSpark.Tests
                 if (value.Length == 0) continue;
                 if (!LocBinder.IsKey(value)) problems.Add($"{Path.GetFileName(file)}: hard-coded {m.Groups[1].Value}=\"{value}\"");
                 else if (!en.ContainsKey(value.Substring(1))) problems.Add($"{Path.GetFileName(file)}: unknown key {value}");
+                else if (!gu.ContainsKey(value.Substring(1))) problems.Add($"{Path.GetFileName(file)}: {value} missing in gu.json");
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
         }
@@ -87,16 +89,42 @@ namespace SatsangSpark.Tests
         public void KeysInCodeExist_AndNoHardCodedText()
         {
             var en = ReadTable(Loc.English);
+            var gu = ReadTable(Loc.Gujarati);
             var problems = new List<string>();
             foreach (var dir in new[] { "Scripts/UI", "Scripts/Core" })
             foreach (var file in Directory.GetFiles(Path.Combine(ProjectDir, dir), "*.cs", SearchOption.AllDirectories))
             {
                 var code = File.ReadAllText(file);
                 foreach (Match m in KeyLiteral.Matches(code))
+                {
                     if (!en.ContainsKey(m.Groups[1].Value)) problems.Add($"{Path.GetFileName(file)}: unknown key \"{m.Groups[1].Value}\"");
+                    else if (!gu.ContainsKey(m.Groups[1].Value)) problems.Add($"{Path.GetFileName(file)}: \"{m.Groups[1].Value}\" missing in gu.json");
+                }
                 if (HardCodedText.IsMatch(code)) problems.Add($"{Path.GetFileName(file)}: text set from a string literal; use Loc / SetText");
             }
             Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        /// <summary>The keys reported missing at runtime (10 Dec 2026) exist in both files: the warning came from tests
+        /// that load empty tables on purpose, which no longer warn.</summary>
+        [TestCase("birthday.label")]
+        [TestCase("mode.satsang_line3")]
+        public void ReportedKeys_ExistInBothFiles(string key)
+        {
+            Assert.IsTrue(ReadTable(Loc.English).ContainsKey(key), key + " in en.json");
+            Assert.IsTrue(ReadTable(Loc.Gujarati).ContainsKey(key), key + " in gu.json");
+        }
+
+        [Test]
+        public void Get_EmptyTables_NoMissingKeyWarning_RealTables_Warn()
+        {
+            Loc.Load("en", "{}");
+            Loc.Load("gu", "{}");
+            Assert.AreEqual("birthday.label", Loc.Get("birthday.label"), "the key itself");
+            UnityEngine.TestTools.LogAssert.NoUnexpectedReceived();
+            Loc.Load("en", "{\"a\":\"Hello\"}");
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, "Loc: missing key 'really.missing'.");
+            Assert.AreEqual("really.missing", Loc.Get("really.missing"), "a real missing key still warns");
         }
 
         // ---- Loc behaviour ----

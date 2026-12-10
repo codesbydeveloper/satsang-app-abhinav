@@ -137,10 +137,23 @@ namespace SatsangSpark.Tests
             Action counting = () => reached++;
             Loc.LanguageChanged += failing;
             Loc.LanguageChanged += counting;
-            UnityEngine.TestTools.LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("test"));
-            Loc.SetLanguage(Loc.Gujarati);
-            Assert.AreEqual(1, reached);
+            // The failure is expected: catch it here instead of the Console (no red error), and check it was reported.
+            var reported = new List<Exception>();
+            Loc.ListenerFailed = reported.Add;
+            try
+            {
+                Loc.SetLanguage(Loc.Gujarati);
+            }
+            finally
+            {
+                Loc.ListenerFailed = Debug.LogException;
+            }
+            Assert.AreEqual(1, reached, "the other listener still ran");
             Assert.AreEqual(Loc.Gujarati, Loc.Language);
+            Assert.AreEqual(1, reported.Count, "the failure is still reported, not swallowed");
+            Assert.IsInstanceOf<InvalidOperationException>(reported[0]);
+            Assert.AreEqual("test", reported[0].Message);
+            UnityEngine.TestTools.LogAssert.NoUnexpectedReceived();
         }
 
         // ---- Switching players ----

@@ -828,7 +828,10 @@ namespace SatsangSpark.Tests
             var code = Source("Scripts/UI/Screens/WordSearchScreen" + ".cs");
             Assert.IsFalse(code.Contains("Length.Percent"), "column widths in dp, never %");
             StringAssert.Contains("wordCells[i].style.width = list.CellWidth;", code);
-            StringAssert.Contains("words.RegisterCallback<GeometryChangedEvent>(_ => ApplyColumns());", code, "measured again after layout");
+            var afterLayout = Regex.Match(code, @"words\.RegisterCallback<GeometryChangedEvent>\(_ =>\s*\{(?<body>[^}]*)\}\);");
+            Assert.IsTrue(afterLayout.Success, "the word list has a GeometryChangedEvent callback");
+            StringAssert.Contains("ApplyColumns();", afterLayout.Groups["body"].Value, "the columns are measured again after layout");
+            StringAssert.Contains("PlaceStrikes();", afterLayout.Groups["body"].Value, "and the strike lines placed again");
             StringAssert.Contains("button.AddToClassList(TextFit.OptOutClass);", code, "its size comes from the plan");
             var root = Resources.Load<VisualTreeAsset>("Screens/WordSearch").Instantiate();
             var hint = root.Q("word-hint");

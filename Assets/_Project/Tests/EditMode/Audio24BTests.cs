@@ -345,5 +345,66 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("No Music", en["music.none"]);
             Assert.AreEqual("Sound effects", en["music.switch_effects"]);
         }
+
+        // ---- Apply is safe without its pieces (bug fix 10 Dec 2026: NullReferenceException in Apply when the editor
+        // lost focus; OnApplicationPause → Apply with no prefs / a destroyed source / during shutdown) ----
+
+        static void Pause(AudioManager m, bool paused) =>
+            typeof(AudioManager).GetMethod("OnApplicationPause", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(m, new object[] { paused });
+
+        static void ApplyNow(AudioManager m) =>
+            typeof(AudioManager).GetMethod("Apply", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(m, null);
+
+        [Test]
+        public void Apply_WithoutCreate_NoPrefs_DoesNothing()
+        {
+            var host = new GameObject("audio-test");
+            try
+            {
+                var bare = host.AddComponent<AudioManager>();   // never set up by Create: no prefs, no sources
+                Assert.DoesNotThrow(() => Pause(bare, true));
+                Assert.DoesNotThrow(() => Pause(bare, false), "focus back: Apply must not throw");
+                Assert.DoesNotThrow(() => ApplyNow(bare));
+                Assert.DoesNotThrow(() => bare.PlayGameMusic());
+                Assert.DoesNotThrow(() => bare.StopGameMusic());
+            }
+            finally { UnityEngine.Object.DestroyImmediate(host); }
+        }
+
+        [Test]
+        public void Apply_AfterTheSourcesAreDestroyed_DoesNothing()
+        {
+            var host = new GameObject("audio-test");
+            try
+            {
+                var m = AudioManager.Create(host, new AudioPrefs(new MemoryStore()), new MusicService(null, new MemoryStore()),
+                    new AudioFileCache(Path.Combine(Path.GetTempPath(), "satsang-audio-test")));
+                Assert.DoesNotThrow(() => Pause(m, false), "set up: nothing to play, nothing thrown");
+                // A script reload in play mode keeps the AudioSources but loses the plain-C# prefs: the reported crash.
+                var prefs = m.Prefs;
+                typeof(AudioManager).GetProperty(nameof(AudioManager.Prefs)).SetValue(m, null);
+                Assert.DoesNotThrow(() => Pause(m, true));
+                Assert.DoesNotThrow(() => Pause(m, false), "sources there, prefs gone: Apply does nothing");
+                typeof(AudioManager).GetProperty(nameof(AudioManager.Prefs)).SetValue(m, prefs);
+                foreach (var source in host.GetComponents<AudioSource>()) UnityEngine.Object.DestroyImmediate(source);
+                Assert.DoesNotThrow(() => Pause(m, true));
+                Assert.DoesNotThrow(() => Pause(m, false), "destroyed sources (shutdown): Apply does nothing");
+                Assert.DoesNotThrow(() => m.PlayGameMusic());
+            }
+            finally { UnityEngine.Object.DestroyImmediate(host); }
+        }
+
+        [Test]
+        public void Apply_IsGuarded_InTheCode()
+        {
+            var player = Source("Scripts/Core/AudioManager.cs");
+            StringAssert.Contains("internal bool CanApply => this != null && !quitting && music != null && Prefs != null && cache != null;", player);
+            var apply = player.Substring(player.IndexOf("        void Apply()", StringComparison.Ordinal));
+            StringAssert.StartsWith("        void Apply()", apply);
+            StringAssert.Contains("if (!CanApply) return;", apply.Substring(0, 120), "the first thing Apply does");
+            StringAssert.Contains("void OnApplicationQuit() => quitting = true;", player, "nothing restarts during shutdown");
+        }
     }
 }

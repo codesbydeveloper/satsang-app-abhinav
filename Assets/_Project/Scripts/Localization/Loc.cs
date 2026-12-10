@@ -21,12 +21,21 @@ namespace SatsangSpark.Localization
         public static string Language { get; private set; } = English;
         public static event Action LanguageChanged;
 
+        /// <summary>
+        /// Where a failing LanguageChanged listener is reported (default: the Console). A test that makes one fail on
+        /// purpose replaces it, so the expected exception is checked without a red Console error; Reset restores it.
+        /// </summary>
+        public static Action<Exception> ListenerFailed = Debug.LogException;
+
         public static Dictionary<string, string> Parse(string json) =>
             JsonConvert.DeserializeObject<Dictionary<string, string>>(json) ?? new Dictionary<string, string>();
 
         public static void Load(string language, string json) => Tables[language] = Parse(json);
 
         public static bool HasLanguage(string language) => language != null && Tables.ContainsKey(language);
+
+        /// <summary>The language is loaded with at least one string.</summary>
+        public static bool HasStrings(string language) => language != null && Tables.TryGetValue(language, out var t) && t.Count > 0;
 
         /// <summary>Switches language and notifies every bound screen. Unknown languages are ignored.</summary>
         public static void SetLanguage(string language)
@@ -44,7 +53,7 @@ namespace SatsangSpark.Localization
             foreach (Action listener in listeners.GetInvocationList())
             {
                 try { listener(); }
-                catch (Exception e) { Debug.LogException(e); }
+                catch (Exception e) { (ListenerFailed ?? Debug.LogException)(e); }
             }
         }
 
@@ -52,7 +61,8 @@ namespace SatsangSpark.Localization
         {
             if (TryGet(Language, key, out var text) || TryGet(FallbackLanguage, key, out text))
                 return Format(text, args);
-            if (WarnedKeys.Add(key)) Debug.LogWarning($"Loc: missing key '{key}'.");
+            // Only when the strings are really loaded: a test that loads empty tables on purpose ("{}") is not a missing key.
+            if (HasStrings(FallbackLanguage) && WarnedKeys.Add(key)) Debug.LogWarning($"Loc: missing key '{key}'.");
             return key;
         }
 
@@ -84,6 +94,7 @@ namespace SatsangSpark.Localization
             WarnedKeys.Clear();
             Language = English;
             LanguageChanged = null;
+            ListenerFailed = Debug.LogException;
         }
     }
 }

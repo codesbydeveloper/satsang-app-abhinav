@@ -35,7 +35,19 @@ namespace SatsangSpark.Core
         {
             Instance = null;
             jinglePlayed = false;
+            quitting = false;
         }
+
+        static bool quitting;   // the app / play mode is shutting down: nothing is (re)started any more
+
+        void OnApplicationQuit() => quitting = true;
+
+        /// <summary>
+        /// Everything Apply needs is there: this player is alive, set up by <see cref="Create"/> (prefs, cache) and its
+        /// music source not destroyed (Unity's == null), and the app is not shutting down. Otherwise Apply does nothing
+        /// (focus / pause events can arrive during shutdown, in EditMode tests or before Create ran).
+        /// </summary>
+        internal bool CanApply => this != null && !quitting && music != null && Prefs != null && cache != null;
 
         AudioSource music, effects;
         AudioFileCache cache;
@@ -215,7 +227,7 @@ namespace SatsangSpark.Core
         /// <summary>Recomputes what should play: fades out, keeps playing, or loads the chosen track.</summary>
         void Apply()
         {
-            if (music == null) return;
+            if (!CanApply) return;
             var context = Context;
             // The onboarding loop is its own file; everything else plays the chosen featured track.
             string name, url, label;
@@ -326,7 +338,7 @@ namespace SatsangSpark.Core
         void OnApplicationPause(bool pausedNow)
         {
             paused = pausedNow;
-            if (music == null) return;
+            if (!CanApply) return;
             if (pausedNow)
             {
                 resumeOnReturn = music.isPlaying;

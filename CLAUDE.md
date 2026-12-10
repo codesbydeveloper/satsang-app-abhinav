@@ -15,6 +15,8 @@
 
 ## Test tips (EditMode)
 - A test file that has both `using NUnit.Framework;` and `using UnityEngine;` and uses `[Range(…)]` must add `using Range = NUnit.Framework.RangeAttribute;` (else CS0104: ambiguous with `UnityEngine.RangeAttribute`). Likewise write `System.Random` / `UnityEngine.Random` in full (`Is.InRange` is fine).
+- A test that makes something fail on purpose must not leave a red Console error: catch the report instead of logging it (e.g. `Loc.ListenerFailed = reported.Add;`, restored in `finally`). `Loc.Get` warns about a missing key only when real strings are loaded (`Loc.HasStrings`), so tests may load `"{}"`.
+- MonoBehaviours that get Unity callbacks (`OnApplicationPause`, focus, quit) must do nothing when their pieces are missing (EditMode, shutdown, a script reload in play mode drops plain C# fields): e.g. `AudioManager.CanApply`.
 
 ## Contract rules that shape the code
 - **Two public modes only:** Sanatan (Hinduism) and Satsang (Loyadham + Swaminarayan). No access codes or per-mode revocation. Languages: English and Gujarati (Gujarati needs a HarfBuzz shaping plugin + a Gujarati OpenType font in Unity).
