@@ -839,6 +839,60 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(WordSearchLayout.HintRow, 20f + 4f);
         }
 
+        // ---- Strike line (fix 10 Dec 2026: in Gujarati it looked like an underline) ----
+
+        /// <summary>
+        /// The strike's centre is between 40 % and 60 % of the base-letter band (Latin x-height, Gujarati base letters,
+        /// vowel-sign room ignored) for en and gu, for several text-box heights and both word font sizes.
+        /// </summary>
+        [TestCase("Aarti", 16f, 1.362f)]
+        [TestCase("Diwali", 12f, 1.362f)]
+        [TestCase("દિવાળી", 16f, 1.30f)]
+        [TestCase("જન્માષ્ટમી", 16f, 1.48f)]
+        [TestCase("હોળી", 12f, 1.36f)]
+        public void Strike_CrossesTheMiddleOfTheBaseLetters(string word, float font, float boxEm)
+        {
+            var script = StrikeLine.ScriptOf(word);
+            float boxTop = 3f, box = boxEm * font;
+            var band = StrikeLine.Band(script, boxTop, box, font);
+            float centre = StrikeLine.Top(script, boxTop, box, font) + StrikeLine.Thickness / 2f;
+            float share = (centre - band.Top) / (band.Bottom - band.Top);
+            Assert.That(share, Is.InRange(0.4f, 0.6f), word + ": through the middle of the base letters");
+            Assert.Less(centre, band.Bottom - 0.3f * (band.Bottom - band.Top), word + ": not at the bottom (no underline)");
+            Assert.Greater(band.Top, boxTop - 0.01f, word + ": the band is inside the text box");
+            Assert.LessOrEqual(band.Bottom, boxTop + box + 0.01f, word);
+        }
+
+        [Test]
+        public void Strike_PerScript_GujaratiHigherThanTheOldMiddle_EnglishUnchangedLook()
+        {
+            Assert.AreEqual(StrikeLine.Script.Gujarati, StrikeLine.ScriptOf("દિવાળી"));
+            Assert.AreEqual(StrikeLine.Script.Gujarati, StrikeLine.ScriptOf("જન્માષ્ટમી"));
+            Assert.AreEqual(StrikeLine.Script.Latin, StrikeLine.ScriptOf("Aarti"));
+            float font = 16f, box = 1.362f * font;
+            float gu = StrikeLine.Top(StrikeLine.Script.Gujarati, 0f, box, font) + StrikeLine.Thickness / 2f;
+            Assert.Less(gu, box / 2f - 0.2f * StrikeLine.GujaratiBandEm * font, "above the old line at the box's middle (which sat on the baseline)");
+            float en = StrikeLine.Top(StrikeLine.Script.Latin, 0f, box, font) + StrikeLine.Thickness / 2f;
+            Assert.That(en / box, Is.InRange(0.45f, 0.65f), "English stays near the middle, as it looked right");
+            Assert.AreNotEqual(StrikeLine.BaselineShare(StrikeLine.Script.Latin), StrikeLine.BaselineShare(StrikeLine.Script.Gujarati),
+                "one offset per script, not one for all");
+            Assert.AreEqual(StrikeLine.FallbackBoxEm, 1.069f + 0.293f, 1e-4, "the Noto Sans line box");
+        }
+
+        [Test]
+        public void Strike_SameLineBothLanguages_PlacedFromTheLaidOutLabel()
+        {
+            var uss = Regex.Replace(Source("UI/Resources/Screens/Puzzles.uss"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+            var strike = Block(uss, ".ws-word__strike");
+            StringAssert.Contains("height: " + StrikeLine.Thickness + "px;", strike, "one thickness");
+            StringAssert.DoesNotContain("50%", strike, "no fixed offset for every script");
+            StringAssert.Contains("background-color: var(--color-text-secondary);", strike, "one colour");
+            var code = Source("Scripts/UI/Screens/WordSearchScreen" + ".cs");
+            StringAssert.Contains("button.RegisterCallback<GeometryChangedEvent>(_ => PlaceStrike(button));", code, "after layout");
+            StringAssert.Contains("StrikeLine.Top(script, StrikeLine.BoxTop(content.y, content.height, box), box, font)", code, "from the real text box");
+            StringAssert.Contains("strike.style.left = strike.style.right = inset;", code, "the text width only");
+        }
+
         static int Index(VisualElement root, string name)
         {
             var e = root.Q(name);

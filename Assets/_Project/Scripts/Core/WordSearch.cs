@@ -547,4 +547,65 @@ namespace SatsangSpark.Core
         /// <summary>How many rows the word list needs.</summary>
         public static int Rows(int count, int columns) => columns <= 0 ? count : (count + columns - 1) / columns;
     }
+
+    /// <summary>
+    /// Where the "found" strike line crosses a word (fix 10 Dec 2026: in Gujarati it sat at the bottom like an
+    /// underline). It goes through the middle of the BASE letters, not of the text box: Latin = the x-height band
+    /// (baseline → 546 / 1000 em, Noto Sans Bold); Gujarati = the base letters (baseline → 603 / 1000 em, Noto Sans
+    /// Gujarati Bold, measured from the glyph outlines), ignoring the room for top vowel signs (િ ી up to 896) and bottom
+    /// marks (ુ ૂ down to −268). The text box comes from the label's measured text (after layout); where its baseline sits
+    /// in that box is the one per-script constant (<see cref="BaselineShare"/>). All values here, nowhere else.
+    /// </summary>
+    public static class StrikeLine
+    {
+        public enum Script { Latin, Gujarati }
+
+        public const float Thickness = 2f;              // = .ws-word__strike height (same in both languages)
+
+        /// <summary>The base-letter band above the baseline, in em.</summary>
+        public const float LatinBandEm = 0.546f;        // x-height (Noto Sans Bold OS/2 sxHeight)
+        public const float GujaratiBandEm = 0.603f;     // top of ક વ ન મ … (Noto Sans Gujarati Bold glyphs)
+
+        /// <summary>
+        /// The baseline's place in the measured text box, as a share of its height from the top. Latin: the Noto Sans
+        /// line box (ascent 1.069, descent 0.293 em → 0.785). Gujarati: tuned from Play mode — the old line at the box's
+        /// middle sat on the baseline of the base letters, so the baseline is at 0.5. Change only these two to re-tune.
+        /// </summary>
+        public const float LatinBaselineShare = 1.069f / (1.069f + 0.293f);
+        public const float GujaratiBaselineShare = 0.5f;
+
+        /// <summary>The line box in em, used only until the label's text can be measured.</summary>
+        public const float FallbackBoxEm = 1.069f + 0.293f;
+
+        public static Script ScriptOf(string text)
+        {
+            foreach (char ch in text ?? string.Empty)
+                if (ch >= '઀' && ch <= '૿') return Script.Gujarati;
+            return Script.Latin;
+        }
+
+        public static float BandEm(Script s) => s == Script.Gujarati ? GujaratiBandEm : LatinBandEm;
+        public static float BaselineShare(Script s) => s == Script.Gujarati ? GujaratiBaselineShare : LatinBaselineShare;
+
+        /// <summary>The baseline's y (from the label's top) for a text box starting at boxTop, boxHeight tall.</summary>
+        public static float Baseline(Script s, float boxTop, float boxHeight) => boxTop + boxHeight * BaselineShare(s);
+
+        /// <summary>The base-letter band (top y, bottom y) for this font size.</summary>
+        public static (float Top, float Bottom) Band(Script s, float boxTop, float boxHeight, float font)
+        {
+            float baseline = Baseline(s, boxTop, boxHeight);
+            return (baseline - BandEm(s) * font, baseline);
+        }
+
+        /// <summary>The line's top (its centre = the band's middle, minus half its thickness).</summary>
+        public static float Top(Script s, float boxTop, float boxHeight, float font)
+        {
+            var band = Band(s, boxTop, boxHeight, font);
+            return (band.Top + band.Bottom) / 2f - Thickness / 2f;
+        }
+
+        /// <summary>The text box inside the label: vertically centred (-unity-text-align middle-center).</summary>
+        public static float BoxTop(float contentTop, float contentHeight, float textHeight) =>
+            contentTop + (contentHeight - textHeight) / 2f;
+    }
 }

@@ -108,7 +108,12 @@ namespace SatsangSpark.UI.Screens
             // never loops (0.5 dp tolerance).
             page.RegisterCallback<GeometryChangedEvent>(_ => ApplyLayout());
             // Once the words are laid out their text can be measured: the columns are checked again (same plan = no change).
-            words.RegisterCallback<GeometryChangedEvent>(_ => ApplyColumns());
+            // The strike lines are placed from the laid-out labels (absolute children: this never changes the list).
+            words.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                ApplyColumns();
+                PlaceStrikes();
+            });
             grid.RegisterCallback<PointerDownEvent>(OnPointerDown);
             grid.RegisterCallback<PointerMoveEvent>(OnPointerMove);
             grid.RegisterCallback<PointerUpEvent>(OnPointerUp);
@@ -407,6 +412,7 @@ namespace SatsangSpark.UI.Screens
                 strike.AddToClassList(StrikeClass);
                 button.Add(strike);
                 button.clicked += () => ShowWordHint(index);
+                button.RegisterCallback<GeometryChangedEvent>(_ => PlaceStrike(button));   // only its absolute child moves: no loop
                 cell.Add(button);
                 words.Add(cell);
                 wordCells.Add(cell);
@@ -438,12 +444,47 @@ namespace SatsangSpark.UI.Screens
                 var b = wordButtons[i];
                 b.style.width = list.CellWidth;
                 b.style.fontSize = list.Font;
-                // The strike covers the text, not the whole column.
+                // The strike covers the text width only (the text is centred in its column).
                 float text = widths[i] * list.Font / WordSearchLayout.WordFont;
-                float inset = Mathf.Max(6f, Mathf.Floor((list.CellWidth - text) / 2f) - 2f);
+                float inset = Mathf.Max(0f, Mathf.Floor((list.CellWidth - text) / 2f));
                 var strike = b.Q(className: StrikeClass);
                 if (strike != null) strike.style.left = strike.style.right = inset;
             }
+            PlaceStrikes();
+        }
+
+        /// <summary>
+        /// Each strike line through the middle of its word's base letters (StrikeLine: Latin x-height, Gujarati base
+        /// letters without the room for vowel signs), from the label's real text box once it is laid out.
+        /// </summary>
+        void PlaceStrikes()
+        {
+            foreach (var b in wordButtons) PlaceStrike(b);
+        }
+
+        void PlaceStrike(Button b)
+        {
+            var strike = b.Q(className: StrikeClass);
+            if (strike == null) return;
+            float top = StrikeTop(b, wordList.Font);
+            if (float.IsNaN(top)) return;
+            var current = strike.style.top;
+            if (current.keyword == StyleKeyword.Undefined && Mathf.Abs(current.value.value - top) < 0.25f) return;
+            strike.style.top = top;
+        }
+
+        /// <summary>The strike's top in the label (NaN until the label is laid out).</summary>
+        static float StrikeTop(Button b, float planFont)
+        {
+            var content = b.contentRect;
+            if (b.panel == null || float.IsNaN(content.height) || content.height <= 0f) return float.NaN;
+            float resolved = b.resolvedStyle.fontSize;
+            if (float.IsNaN(resolved) || resolved <= 0f) return float.NaN;
+            float font = planFont > 0f ? planFont : resolved;   // the size just set may not be resolved yet
+            float box = b.MeasureTextSize(b.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).y * font / resolved;
+            if (float.IsNaN(box) || box <= 0f) box = StrikeLine.FallbackBoxEm * font;
+            var script = StrikeLine.ScriptOf(b.text);
+            return StrikeLine.Top(script, StrikeLine.BoxTop(content.y, content.height, box), box, font);
         }
 
         bool SameWidths(List<float> widths)
