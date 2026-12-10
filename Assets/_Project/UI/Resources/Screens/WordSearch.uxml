@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Puzzles.uss" />
     <!-- Word Search (Milestone 3, contract 6.6; classic word search look, 10 Dec 2026): one session from
-         POST /puzzles/{id}/start. Top bar, the word panel (puzzle title + words in 2-3 columns), "N of M found", the grid
+         POST /puzzles/{id}/start. Top bar, the word panel (puzzle title + words in 2-3 columns, one line each; the hint line is its own row below the list), "N of M found", the grid
          as wide as the screen (found words: a coloured capsule behind their letters), round Hint / Shuffle buttons.
          Sizes come from WordSearchLayout (the page size only). The page never scrolls (the drag needs the touch);
          only the word list inside its panel does. -->
@@ -25,8 +25,8 @@
                 <ui:Label name="panel-title" class="ws__panel-title" />
                 <ui:ScrollView name="words-scroll" class="ws__words-scroll">
                     <ui:VisualElement name="words" class="ws__words" />
-                    <ui:Label name="word-hint" text="#puzzle.tap_word" class="ws__word-hint" />
                 </ui:ScrollView>
+                <ui:Label name="word-hint" text="#puzzle.tap_word" class="ws__word-hint" />
             </ui:VisualElement>
             <ui:Label name="progress" class="ws__progress" />
             <ui:VisualElement name="board" class="ws__board">

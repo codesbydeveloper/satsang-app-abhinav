@@ -267,6 +267,7 @@
 .ws__words-scroll {
     flex-grow: 0;
     flex-shrink: 1;
+    min-height: 34px;
 }
 
 .ws__words {
@@ -274,9 +275,12 @@
     flex-wrap: wrap;
 }
 
-/* One column cell (its width in % is set from the column count); the word never overlaps the next one. */
+/* One column cell: its width in dp is set from WordSearchLayout.PlanWords (never %, never 0), so a word never
+   overlaps the next one and is never squeezed to one letter per line. */
 .ws-word-cell {
-    align-items: center;
+    flex-grow: 0;
+    flex-shrink: 0;
+    align-items: stretch;
     justify-content: center;
 }
 
@@ -285,7 +289,7 @@
 .unity-button.ws-word:focus,
 .unity-button.ws-word:hover:focus {
     min-height: 30px;
-    max-width: 100%;
+    flex-shrink: 0;
     margin: 2px 0;
     padding: 2px 10px;
     border-radius: 15px;
@@ -294,7 +298,8 @@
     font-size: var(--font-wordsearch-word);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     -unity-text-align: middle-center;
-    white-space: normal;
+    white-space: nowrap;
+    overflow: hidden;
     color: var(--color-wordsearch-letter);
 }
 
@@ -323,8 +328,11 @@
     display: flex;
 }
 
+/* Its own row below the word list (never over it); a long hint wraps and the list above scrolls. */
 .ws__word-hint {
-    margin-top: var(--space-xs);
+    flex-shrink: 0;
+    min-height: 20px;
+    margin-top: 4px;
     font-size: var(--font-small);
     white-space: normal;
     -unity-text-align: middle-center;

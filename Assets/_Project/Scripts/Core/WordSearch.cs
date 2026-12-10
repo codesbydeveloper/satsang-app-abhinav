@@ -451,7 +451,9 @@ namespace SatsangSpark.Core
         public const float ContentMax = 520f;    // --content-max-width: the panel on tablets / landscape
         public const int MinPanelRows = 2;       // always room for two rows of words (more scroll inside the panel)
 
-        public static float PanelMin => PanelPadY * 2f + PanelHeader + WordRow * MinPanelRows;
+        public const float HintRow = 24f;        // .ws__word-hint: its own row below the words (height 20 + margin-top 4)
+
+        public static float PanelMin => PanelPadY * 2f + PanelHeader + WordRow * MinPanelRows + HintRow;
 
         /// <summary>Everything but the panel and the grid, for a page of this height.</summary>
         public static float Fixed => PageY + TopBar + Progress + Tools + Gap * 4f;
@@ -479,24 +481,68 @@ namespace SatsangSpark.Core
         /// <summary>The cell size for a grid of n × n inside the board.</summary>
         public static float CellSize(float gridSide, int n) => n <= 0 ? 0f : (float)Math.Floor((gridSide - BoardPad * 2f) / n);
 
-        /// <summary>The widest piece of a word between spaces (a word wraps only at spaces), with the chip's padding.</summary>
-        public static float WordWidth(string word, float font = WordFont)
+        /// <summary>
+        /// A word's text width at a font size, estimated (vowel signs none, a half form half; spaces count as letters):
+        /// used until the real text is measured, and by the tests. A word is always ONE line (white-space: nowrap).
+        /// </summary>
+        public static float TextWidth(string word, float font = WordFont) =>
+            WordSearchRules.TextUnits(word) * font * CharWidthShare;
+
+        /// <summary>The room a word needs in its column: its text + the chip's padding + a little slack.</summary>
+        public static float WordWidth(string word, float font = WordFont) => TextWidth(word, font) + WordPadX * 2f + WordSlack;
+
+        public const float WordSlack = 4f;       // rounding / measuring differences: never a wrap or a cut
+        public const float MinWordFont = 12f;    // smaller only with one column and a very long word
+        public const float MinAnyFont = 8f;
+
+        /// <summary>The word list: columns, the font size of every word, each column's width in dp (never 0, never %).</summary>
+        public readonly struct WordList
         {
-            float longest = 0f;
-            foreach (var part in (word ?? string.Empty).Split(' '))
-                longest = Math.Max(longest, WordSearchRules.TextUnits(part));
-            return longest * font * CharWidthShare + WordPadX * 2f;
+            public readonly int Columns;
+            public readonly float Font, CellWidth;
+            public WordList(int columns, float font, float cellWidth) { Columns = columns; Font = font; CellWidth = cellWidth; }
+
+            /// <summary>The room a text of this width (at WordFont) has, and needs, at this plan's font.</summary>
+            public bool Fits(float textWidthAtWordFont) =>
+                textWidthAtWordFont * Font / WordFont + WordPadX * 2f + WordSlack <= CellWidth + 0.01f;
         }
 
-        /// <summary>3 columns when every word fits a third of the panel, else 2, else 1 (never more columns than words).</summary>
-        public static int Columns(float panelWidth, IEnumerable<string> words)
+        /// <summary>
+        /// 3 columns when every word fits a third of the panel at the normal size; else 2; else 2 with a smaller font
+        /// (≥ <see cref="MinWordFont"/>); else 1 column (the font only as small as that word needs). Never more columns
+        /// than words, and every word stays on one line: never letter-per-line text.
+        /// <paramref name="textWidths"/> = each word's text width at <see cref="WordFont"/> (measured, or <see cref="TextWidth"/>).
+        /// </summary>
+        public static WordList PlanWords(float panelWidth, IList<float> textWidths)
         {
-            var list = (words ?? Enumerable.Empty<string>()).ToList();
-            if (list.Count == 0) return 1;
-            float inner = panelWidth - PanelPadX * 2f, need = list.Max(w => WordWidth(w));
-            int cols = inner / 3f >= need ? 3 : inner / 2f >= need ? 2 : 1;
-            return Math.Max(1, Math.Min(cols, list.Count));
+            float inner = Math.Max(1f, panelWidth - PanelPadX * 2f);
+            int count = textWidths?.Count ?? 0;
+            if (count == 0) return new WordList(1, WordFont, (float)Math.Floor(inner));
+            float widest = textWidths.Max();
+            float room(int cols) => (float)Math.Floor(inner / cols);
+            float pad = WordPadX * 2f + WordSlack;
+
+            for (int cols = Math.Min(3, count); cols >= 2; cols--)
+                if (widest + pad <= room(cols)) return new WordList(cols, WordFont, room(cols));
+
+            if (count >= 2)
+            {
+                float font = HalfSteps(WordFont * (room(2) - pad) / widest);
+                if (font >= MinWordFont) return new WordList(2, font, room(2));
+            }
+
+            float one = room(1);
+            float single = widest + pad <= one ? WordFont : Math.Max(MinAnyFont, HalfSteps(WordFont * (one - pad) / widest));
+            return new WordList(1, single, one);
         }
+
+        public static WordList PlanWords(float panelWidth, IEnumerable<string> words) =>
+            PlanWords(panelWidth, (words ?? Enumerable.Empty<string>()).Select(w => TextWidth(w)).ToList());
+
+        static float HalfSteps(float size) => (float)Math.Floor(size * 2f) / 2f;
+
+        /// <summary>The column count of <see cref="PlanWords(float, IEnumerable{string})"/>.</summary>
+        public static int Columns(float panelWidth, IEnumerable<string> words) => PlanWords(panelWidth, words).Columns;
 
         /// <summary>How many rows the word list needs.</summary>
         public static int Rows(int count, int columns) => columns <= 0 ? count : (count + columns - 1) / columns;

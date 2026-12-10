@@ -53,6 +53,8 @@ namespace SatsangSpark.UI.Screens
         float cellSize;
         Vector2 pageSize = new Vector2(-1f, -1f);
         WordSearchLayout.Plan plan;
+        WordSearchLayout.WordList wordList;   // the columns / font / widths applied (default = none yet)
+        List<float> wordWidths;
         GridCell? dragStart;
         int pointerId = -1, tooFastTries;
         int? serverMinSeconds;
@@ -105,6 +107,8 @@ namespace SatsangSpark.UI.Screens
             // Only the page's size matters (it comes from the screen); nothing laid out from it changes it, so this
             // never loops (0.5 dp tolerance).
             page.RegisterCallback<GeometryChangedEvent>(_ => ApplyLayout());
+            // Once the words are laid out their text can be measured: the columns are checked again (same plan = no change).
+            words.RegisterCallback<GeometryChangedEvent>(_ => ApplyColumns());
             grid.RegisterCallback<PointerDownEvent>(OnPointerDown);
             grid.RegisterCallback<PointerMoveEvent>(OnPointerMove);
             grid.RegisterCallback<PointerUpEvent>(OnPointerUp);
@@ -388,14 +392,17 @@ namespace SatsangSpark.UI.Screens
             words.Clear();
             wordButtons.Clear();
             wordCells.Clear();
+            wordList = default;
+            wordWidths = null;
             for (int i = 0; i < play.Count; i++)
             {
                 int index = i;
-                var cell = new VisualElement();   // one column cell: the word wraps inside it, never over the next one
+                var cell = new VisualElement();   // one column cell, its width in dp (ApplyColumns): never over the next one
                 cell.AddToClassList(WordCellClass);
                 var button = new Button { enableRichText = false };
                 button.text = play.Words[i].word;
                 button.AddToClassList(WordClass);
+                button.AddToClassList(TextFit.OptOutClass);   // one line; its size comes from WordSearchLayout.PlanWords
                 var strike = new VisualElement { pickingMode = PickingMode.Ignore };
                 strike.AddToClassList(StrikeClass);
                 button.Add(strike);
@@ -409,14 +416,57 @@ namespace SatsangSpark.UI.Screens
             ApplyColumns();
         }
 
-        /// <summary>2-3 columns (WordSearchLayout.Columns): each word gets an equal share of the panel's width.</summary>
+        /// <summary>
+        /// 3 columns, else 2, else 2 with a smaller font, else 1 (WordSearchLayout.PlanWords), every column a real width in
+        /// dp and every word on one line. Runs after the page's layout and again when the list has been laid out (the
+        /// text is measured then); it changes nothing when the plan is the same, so it never loops.
+        /// </summary>
         void ApplyColumns()
         {
             if (play == null || wordCells.Count == 0 || plan.PanelWidth <= 0) return;
-            var list = new List<string>();
-            foreach (var w in play.Words) list.Add(w.word);
-            int columns = WordSearchLayout.Columns(plan.PanelWidth, list);
-            foreach (var cell in wordCells) cell.style.width = Length.Percent(100f / columns);
+            var widths = new List<float>(wordButtons.Count);
+            foreach (var b in wordButtons) widths.Add(TextWidthAtWordFont(b));
+            var list = WordSearchLayout.PlanWords(plan.PanelWidth, widths);
+            if (list.Columns == wordList.Columns && Mathf.Approximately(list.Font, wordList.Font)
+                && Mathf.Approximately(list.CellWidth, wordList.CellWidth) && SameWidths(widths)) return;
+            wordList = list;
+            wordWidths = widths;
+            words.style.width = list.CellWidth * list.Columns;
+            for (int i = 0; i < wordCells.Count; i++)
+            {
+                wordCells[i].style.width = list.CellWidth;
+                var b = wordButtons[i];
+                b.style.width = list.CellWidth;
+                b.style.fontSize = list.Font;
+                // The strike covers the text, not the whole column.
+                float text = widths[i] * list.Font / WordSearchLayout.WordFont;
+                float inset = Mathf.Max(6f, Mathf.Floor((list.CellWidth - text) / 2f) - 2f);
+                var strike = b.Q(className: StrikeClass);
+                if (strike != null) strike.style.left = strike.style.right = inset;
+            }
+        }
+
+        bool SameWidths(List<float> widths)
+        {
+            if (wordWidths == null || wordWidths.Count != widths.Count) return false;
+            for (int i = 0; i < widths.Count; i++)
+                if (Mathf.Abs(wordWidths[i] - widths[i]) > 0.5f) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// The word's text width at the normal word size: measured once the button has a resolved style (after layout),
+        /// before that the estimate (WordSearchLayout.TextWidth); ApplyColumns runs again once it is laid out.
+        /// </summary>
+        static float TextWidthAtWordFont(Button b)
+        {
+            float estimate = WordSearchLayout.TextWidth(b.text);
+            if (b.panel == null) return estimate;
+            float font = b.resolvedStyle.fontSize;
+            if (float.IsNaN(font) || font <= 0f) return estimate;
+            float measured = b.MeasureTextSize(b.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            if (float.IsNaN(measured) || measured <= 0f) return estimate;
+            return measured * WordSearchLayout.WordFont / font;
         }
 
         /// <summary>Found: dimmed, crossed out, a soft background in the word's capsule colour.</summary>

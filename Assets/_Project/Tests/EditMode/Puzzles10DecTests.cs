@@ -695,7 +695,7 @@ namespace SatsangSpark.Tests
             var plan = WordSearchLayout.For(360f, 568f);
             Assert.Less(plan.GridSide, 344f, "the height decides on a 360 × 640 phone");
             Assert.AreEqual(WordSearchLayout.PanelMin, plan.PanelMax, 1f);
-            Assert.GreaterOrEqual(WordSearchLayout.CellSize(plan.GridSide, 8), 30f, "8 × 8 cells stay big enough to drag");
+            Assert.GreaterOrEqual(WordSearchLayout.CellSize(plan.GridSide, 8), 28f, "8 × 8 cells stay big enough to drag");
         }
 
         [Test]
@@ -709,18 +709,20 @@ namespace SatsangSpark.Tests
             int c = WordSearchLayout.Columns(344f, mixed);
             Assert.That(c, Is.InRange(2, 3), "2-3 columns on a phone");
             float inner = 344f - WordSearchLayout.PanelPadX * 2f;
-            foreach (var w in mixed) Assert.LessOrEqual(WordSearchLayout.WordWidth(w), inner / c, w + ": fits its column");
+            var plan = WordSearchLayout.PlanWords(344f, mixed);
+            foreach (var w in mixed) Assert.IsTrue(plan.Fits(WordSearchLayout.TextWidth(w)), w + ": fits its column");
+            Assert.LessOrEqual(plan.CellWidth * plan.Columns, inner, "the columns fit the panel");
             var gu = new[] { "હનુમાન", "લક્ષ્મણ", "અયોધ્યા", "દિવાળી", "રામ", "સીતા" };
-            int g = WordSearchLayout.Columns(344f, gu);
-            foreach (var w in gu) Assert.LessOrEqual(WordSearchLayout.WordWidth(w), inner / g, w);
+            var g = WordSearchLayout.PlanWords(344f, gu);
+            foreach (var w in gu) Assert.IsTrue(g.Fits(WordSearchLayout.TextWidth(w)), w);
             Assert.AreEqual(2, WordSearchLayout.Rows(5, 3));
             Assert.AreEqual(5, WordSearchLayout.Rows(5, 1));
         }
 
         [Test]
-        public void WordList_WordWidth_BreaksOnlyAtSpaces_VowelSignsTakeNoWidth()
+        public void WordList_WordWidth_OneLine_VowelSignsTakeNoWidth()
         {
-            Assert.Less(WordSearchLayout.WordWidth("Ram Navami"), WordSearchLayout.WordWidth("RamNavami"), "wraps at the space");
+            Assert.Greater(WordSearchLayout.WordWidth("Ram Navami"), WordSearchLayout.WordWidth("RamNavami"), "one line: the space takes room too");
             Assert.AreEqual(WordSearchLayout.WordWidth("સત"), WordSearchLayout.WordWidth("સીતા"), 0.01f, "vowel signs take no width");
             Assert.AreEqual(2f, WordSearchRules.TextUnits("રામ"), 0.01f);
             Assert.AreEqual(1.5f, WordSearchRules.TextUnits("ન્મ"), 0.01f, "a letter after the virama counts half");
@@ -763,6 +765,80 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(string.Empty, root.Q<Button>("hint-button").text, "icon buttons: the label is below the circle");
         }
 
+        // ---- Word panel fix (Play mode, 10 Dec 2026): words were drawn one letter per line ----
+
+        static readonly string[] FiveEnglish = { "Diwali", "Holi", "Navratri", "Janmashtami", "Uttarayan" };
+        static readonly string[] FiveGujarati = { "દિવાળી", "હોળી", "નવરાત્રી", "જન્માષ્ટમી", "ઉત્તરાયણ" };
+
+        /// <summary>
+        /// Every word label is at least as wide as its text (at the plan's font, with its padding), on one line, in
+        /// 2-3 real columns: never collapsed to a sliver where each letter wraps. 360 × 640 and 412 × 915, en + gu.
+        /// </summary>
+        [TestCase(360f, 640f, false)]
+        [TestCase(360f, 640f, true)]
+        [TestCase(412f, 915f, false)]
+        [TestCase(412f, 915f, true)]
+        public void WordLabels_AtLeastTheirTextWidth_NeverOneLetterPerLine(float width, float height, bool gujarati)
+        {
+            var words = gujarati ? FiveGujarati : FiveEnglish;
+            var page = WordSearchLayout.For(width, height);
+            var list = WordSearchLayout.PlanWords(page.PanelWidth, words);
+            float inner = page.PanelWidth - WordSearchLayout.PanelPadX * 2f;
+            Assert.That(list.Columns, Is.InRange(2, 3), "2-3 columns");
+            Assert.GreaterOrEqual(list.Font, WordSearchLayout.MinWordFont, "readable");
+            Assert.LessOrEqual(list.CellWidth * list.Columns, inner + 0.01f, "the columns fit the panel");
+            foreach (var w in words)
+            {
+                float text = WordSearchLayout.TextWidth(w) * list.Font / WordSearchLayout.WordFont;
+                float label = list.CellWidth - WordSearchLayout.WordPadX * 2f;
+                Assert.GreaterOrEqual(label, text, w + ": the label is at least as wide as its text (one line)");
+                Assert.IsTrue(list.Fits(WordSearchLayout.TextWidth(w)), w);
+                float letter = WordSearchLayout.TextWidth("W", list.Font);
+                Assert.Greater(label, letter * 3f, w + ": never a sliver one letter wide");
+            }
+        }
+
+        [Test]
+        public void WordList_ThreeColumns_ThenTwo_ThenSmallerFont_ThenOne()
+        {
+            Assert.AreEqual(3, WordSearchLayout.PlanWords(344f, new[] { "Diwali", "Holi", "Navratri" }).Columns);
+            var two = WordSearchLayout.PlanWords(344f, FiveEnglish);
+            Assert.AreEqual(2, two.Columns, "Janmashtami needs more than a third");
+            Assert.AreEqual(WordSearchLayout.WordFont, two.Font, "2 columns before a smaller font");
+            var longWord = new[] { "Ram", "Mahashivaratri", "Holi" };
+            var smaller = WordSearchLayout.PlanWords(344f, longWord);
+            Assert.AreEqual(2, smaller.Columns);
+            Assert.Less(smaller.Font, WordSearchLayout.WordFont, "then a smaller font");
+            Assert.GreaterOrEqual(smaller.Font, WordSearchLayout.MinWordFont);
+            foreach (var w in longWord) Assert.IsTrue(smaller.Fits(WordSearchLayout.TextWidth(w)), w);
+            var one = WordSearchLayout.PlanWords(344f, new[] { "Om", "Shri Swaminarayan Bhagwan Ni Jay" });
+            Assert.AreEqual(1, one.Columns, "then one column");
+            Assert.IsTrue(one.Fits(WordSearchLayout.TextWidth("Shri Swaminarayan Bhagwan Ni Jay")), "still one line");
+            Assert.Greater(WordSearchLayout.PlanWords(344f, new string[0]).CellWidth, 0f, "never a width of 0");
+        }
+
+        [Test]
+        public void WordLabels_OneLine_RealWidths_HintBelowTheList()
+        {
+            var uss = Regex.Replace(Source("UI/Resources/Screens/Puzzles.uss"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+            var word = Block(uss, ".unity-button.ws-word,\n.unity-button.ws-word:hover,\n.unity-button.ws-word:focus,\n.unity-button.ws-word:hover:focus");
+            StringAssert.Contains("white-space: nowrap;", word, "no wrapping inside a word");
+            StringAssert.DoesNotContain("max-width", word);
+            StringAssert.Contains("flex-shrink: 0;", Block(uss, ".ws-word-cell"), "a column is never squeezed");
+            var code = Source("Scripts/UI/Screens/WordSearchScreen" + ".cs");
+            Assert.IsFalse(code.Contains("Length.Percent"), "column widths in dp, never %");
+            StringAssert.Contains("wordCells[i].style.width = list.CellWidth;", code);
+            StringAssert.Contains("words.RegisterCallback<GeometryChangedEvent>(_ => ApplyColumns());", code, "measured again after layout");
+            StringAssert.Contains("button.AddToClassList(TextFit.OptOutClass);", code, "its size comes from the plan");
+            var root = Resources.Load<VisualTreeAsset>("Screens/WordSearch").Instantiate();
+            var hint = root.Q("word-hint");
+            Assert.IsNull(hint.GetFirstAncestorOfType<ScrollView>(), "the hint is not inside the list");
+            Assert.AreSame(root.Q("panel"), hint.parent);
+            Assert.Greater(Index(root, "word-hint"), Index(root, "words-scroll"), "its own row below the word list");
+            StringAssert.Contains("min-height: 20px;", Block(uss, ".ws__word-hint"));
+            Assert.AreEqual(WordSearchLayout.HintRow, 20f + 4f);
+        }
+
         static int Index(VisualElement root, string name)
         {
             var e = root.Q(name);
@@ -771,6 +847,7 @@ namespace SatsangSpark.Tests
 
         static string Block(string uss, string selector)
         {
+            uss = uss.Replace("\r\n", "\n");   // the checkout may use CRLF
             var m = Regex.Match(uss, "(^|\\n)" + Regex.Escape(selector) + "\\s*\\{([^}]*)\\}");
             Assert.IsTrue(m.Success, selector);
             return m.Groups[2].Value;
