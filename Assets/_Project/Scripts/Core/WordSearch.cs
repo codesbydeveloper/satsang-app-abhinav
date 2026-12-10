@@ -155,17 +155,23 @@ namespace SatsangSpark.Core
         /// </summary>
         public static float FontShare(string cell)
         {
+            float units = Math.Max(1f, TextUnits(cell));
+            return 0.58f / (0.55f + 0.45f * units);
+        }
+
+        /// <summary>How many letter widths a text takes: vowel signs none, a letter after the virama (half form) half.</summary>
+        public static float TextUnits(string text)
+        {
             float units = 0f;
             bool afterVirama = false;
-            foreach (char ch in cell ?? string.Empty)
+            foreach (char ch in text ?? string.Empty)
             {
                 var cat = CharUnicodeInfo.GetUnicodeCategory(ch);
                 bool mark = cat == UnicodeCategory.NonSpacingMark || cat == UnicodeCategory.SpacingCombiningMark || cat == UnicodeCategory.EnclosingMark;
                 if (!mark) units += afterVirama ? 0.5f : 1f;
                 afterVirama = ch == '્';
             }
-            units = Math.Max(1f, units);
-            return 0.58f / (0.55f + 0.45f * units);
+            return units;
         }
     }
 
@@ -418,5 +424,81 @@ namespace SatsangSpark.Core
 
         /// <summary>How long to wait before complete may be sent (PUZZLE_TOO_FAST otherwise).</summary>
         public int MinSeconds(int? serverMinSeconds = null) => WordSearchRules.MinSeconds(Words.Count, serverMinSeconds);
+    }
+
+    /// <summary>
+    /// The Word Search page (redesign 10 Dec 2026, a classic word search look): top bar, word panel, "N of M found",
+    /// the grid as wide as the screen, the round Hint / Shuffle buttons. Sizes in dp = the values in Puzzles.uss
+    /// (keep in step; Puzzles10DecTests). Computed from the page size only, never from what it changes (no layout loop).
+    /// </summary>
+    public static class WordSearchLayout
+    {
+        public const float SideMargin = 8f;      // .ws padding left / right
+        public const float PageY = 16f;          // .ws padding top + bottom
+        public const float TopBar = 48f;         // .ws__top height
+        public const float Gap = 8f;             // between the blocks (.ws__panel, .ws__progress, .ws__board, .ws__tools margin-top)
+        public const float Progress = 20f;       // .ws__progress height
+        public const float Tools = 76f;          // .ws__tools height: 52 circle + 4 + 20 label
+        public const float ToolCircle = 52f;     // .ws-tool__circle
+        public const float PanelPadX = 12f, PanelPadY = 10f;   // .ws__panel padding
+        public const float PanelHeader = 26f;    // .ws__panel-title height
+        public const float WordRow = 34f;        // .ws-word min-height 30 + margin 2 × 2
+        public const float WordFont = 16f;       // --font-wordsearch-word
+        public const float WordPadX = 10f;       // .ws-word padding left / right
+        public const float CharWidthShare = 0.62f;   // a bold letter is at most about this wide (share of the font size)
+        public const float BoardPad = 4f;        // .ws__board padding: the cream board around the cells
+        public const float MinGrid = 160f;
+        public const float ContentMax = 520f;    // --content-max-width: the panel on tablets / landscape
+        public const int MinPanelRows = 2;       // always room for two rows of words (more scroll inside the panel)
+
+        public static float PanelMin => PanelPadY * 2f + PanelHeader + WordRow * MinPanelRows;
+
+        /// <summary>Everything but the panel and the grid, for a page of this height.</summary>
+        public static float Fixed => PageY + TopBar + Progress + Tools + Gap * 4f;
+
+        public readonly struct Plan
+        {
+            public readonly float GridSide, PanelMax, PanelWidth;
+            public Plan(float gridSide, float panelMax, float panelWidth) { GridSide = gridSide; PanelMax = panelMax; PanelWidth = panelWidth; }
+        }
+
+        /// <summary>
+        /// The grid is as wide as the screen (small side margins) unless the height needs it smaller: the panel always
+        /// keeps two rows of words. What is left above that is the panel's most (it scrolls inside when it has more).
+        /// </summary>
+        public static Plan For(float pageWidth, float pageHeight)
+        {
+            float width = Math.Max(0f, pageWidth - SideMargin * 2f);
+            float grid = Math.Min(width, pageHeight - Fixed - PanelMin);
+            grid = Math.Max(grid, Math.Min(MinGrid, width));
+            grid = (float)Math.Floor(grid);
+            float panelMax = Math.Max(PanelMin, pageHeight - Fixed - grid);
+            return new Plan(grid, panelMax, Math.Min(width, ContentMax));
+        }
+
+        /// <summary>The cell size for a grid of n × n inside the board.</summary>
+        public static float CellSize(float gridSide, int n) => n <= 0 ? 0f : (float)Math.Floor((gridSide - BoardPad * 2f) / n);
+
+        /// <summary>The widest piece of a word between spaces (a word wraps only at spaces), with the chip's padding.</summary>
+        public static float WordWidth(string word, float font = WordFont)
+        {
+            float longest = 0f;
+            foreach (var part in (word ?? string.Empty).Split(' '))
+                longest = Math.Max(longest, WordSearchRules.TextUnits(part));
+            return longest * font * CharWidthShare + WordPadX * 2f;
+        }
+
+        /// <summary>3 columns when every word fits a third of the panel, else 2, else 1 (never more columns than words).</summary>
+        public static int Columns(float panelWidth, IEnumerable<string> words)
+        {
+            var list = (words ?? Enumerable.Empty<string>()).ToList();
+            if (list.Count == 0) return 1;
+            float inner = panelWidth - PanelPadX * 2f, need = list.Max(w => WordWidth(w));
+            int cols = inner / 3f >= need ? 3 : inner / 2f >= need ? 2 : 1;
+            return Math.Max(1, Math.Min(cols, list.Count));
+        }
+
+        /// <summary>How many rows the word list needs.</summary>
+        public static int Rows(int count, int columns) => columns <= 0 ? count : (count + columns - 1) / columns;
     }
 }

@@ -16,11 +16,17 @@ namespace SatsangSpark.UI.Screens
     /// with the words not found yet, Pause stops the timer. When every word is found: a small celebration, the wait
     /// until the server's minimum time is reached (the loading stays), then one POST complete →
     /// <see cref="PuzzleResultScreen"/>. The app never computes Sparks.
+    /// Look (classic word search, 10 Dec 2026): the word panel on top (2-3 columns, <see cref="WordSearchLayout"/>), the
+    /// grid as wide as the screen, a coloured capsule behind each found word and one following the finger
+    /// (<see cref="WordSearchCapsules"/>), round Hint / Shuffle buttons. The layout is computed from the page's size only.
     /// </summary>
     public sealed class WordSearchScreen : AppScreen
     {
-        public const string CellClass = "ws-cell", LetterClass = "ws-cell__letter", SelectingClass = "ws-cell--selecting",
+        public const string CellClass = "ws-cell", LetterClass = "ws-cell__letter", WordCellClass = "ws-word-cell",
             HintClass = "ws-cell--hint", WordClass = "ws-word", WordFoundClass = "ws-word--found", StrikeClass = "ws-word__strike";
+
+        /// <summary>A found word's soft background in the list: its colour, very see-through (the text stays readable).</summary>
+        public const float FoundWordAlpha = 0.35f;
 
         const int ReadyCheckMs = 250;     // how often the finish checks whether the minimum time is reached
         const int MaxTooFastRetries = 3;  // then "Try again" by hand
@@ -30,9 +36,11 @@ namespace SatsangSpark.UI.Screens
         readonly PuzzleItem item;
         readonly string ageGroup;
         readonly List<Button> wordButtons = new List<Button>();
+        readonly List<VisualElement> wordCells = new List<VisualElement>();
         readonly List<GridCell> selecting = new List<GridCell>();
-        VisualElement loading, message, game, gridSlot, grid, words, pauseOverlay;
-        Label timer, progress, wordHint, messageTitle, messageText;
+        VisualElement page, loading, message, game, panel, grid, words, pauseOverlay;
+        WordSearchCapsules capsules;
+        Label title, timer, progress, wordHint, messageTitle, messageText;
         Button pauseButton, hintButton, shuffleButton, messageButton;
         Action messageAction;
         IVisualElementScheduledItem ticker;
@@ -42,7 +50,9 @@ namespace SatsangSpark.UI.Screens
         Stage stage = Stage.Loading;
         VisualElement[,] cells;
         Label[,] letters;
-        float cellSize, slotSide = -1f;
+        float cellSize;
+        Vector2 pageSize = new Vector2(-1f, -1f);
+        WordSearchLayout.Plan plan;
         GridCell? dragStart;
         int pointerId = -1, tooFastTries;
         int? serverMinSeconds;
@@ -64,20 +74,27 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
+            page = Q<VisualElement>("page");
             loading = Q<VisualElement>("loading");
             message = Q<VisualElement>("message");
             game = Q<VisualElement>("game");
-            gridSlot = Q<VisualElement>("grid-slot");
+            panel = Q<VisualElement>("panel");
             grid = Q<VisualElement>("grid");
             words = Q<VisualElement>("words");
             pauseOverlay = Q<VisualElement>("pause-overlay");
+            title = Q<Label>("puzzle-title");
             timer = Q<Label>("timer");
             progress = Q<Label>("progress");
             wordHint = Q<Label>("word-hint");
             messageTitle = Q<Label>("message-title");
             messageText = Q<Label>("message-text");
-            Q<Label>("puzzle-title").text = PuzzleRules.Title(item, App.Settings.ContentLanguage);
+            Q<Label>("panel-title").text = PuzzleRules.Title(item, App.Settings.ContentLanguage);
+            SetText(title, PuzzleRules.TypeKey(PuzzleTypes.WordSearch));
+            Q<VisualElement>("pause-icon").Add(new WordSearchGlyph(WordSearchGlyph.Kind.Pause));
+            Q<VisualElement>("hint-icon").Add(new WordSearchGlyph(WordSearchGlyph.Kind.Bulb));
+            Q<VisualElement>("shuffle-icon").Add(new WordSearchGlyph(WordSearchGlyph.Kind.Shuffle));
             pauseButton = OnClick("pause-button", Pause);
+            pauseButton.tooltip = Loc.Get("puzzle.pause");
             hintButton = OnClick("hint-button", Hint);
             shuffleButton = OnClick("shuffle-button", Shuffle);
             OnClick("resume-button", Resume);
@@ -85,8 +102,9 @@ namespace SatsangSpark.UI.Screens
             messageButton = OnClick("message-button", () => messageAction?.Invoke());
             OnClick("message-back", () => App.Screens.PopWithoutAsking(this));
 
-            // Only the slot's size matters and the grid inside it never changes it (flex-basis 0), so this never loops.
-            gridSlot.RegisterCallback<GeometryChangedEvent>(_ => FitGrid());
+            // Only the page's size matters (it comes from the screen); nothing laid out from it changes it, so this
+            // never loops (0.5 dp tolerance).
+            page.RegisterCallback<GeometryChangedEvent>(_ => ApplyLayout());
             grid.RegisterCallback<PointerDownEvent>(OnPointerDown);
             grid.RegisterCallback<PointerMoveEvent>(OnPointerMove);
             grid.RegisterCallback<PointerUpEvent>(OnPointerUp);
@@ -123,6 +141,8 @@ namespace SatsangSpark.UI.Screens
 
         protected override void RefreshLanguage()
         {
+            SetText(title, PuzzleRules.TypeKey(PuzzleTypes.WordSearch));
+            pauseButton.tooltip = Loc.Get("puzzle.pause");
             if (play != null) ShowProgress();
         }
 
@@ -195,6 +215,8 @@ namespace SatsangSpark.UI.Screens
         {
             grid.Clear();
             CancelDrag();
+            capsules = new WordSearchCapsules();   // behind the letters
+            grid.Add(capsules);
             int n = play.Grid.Size;
             cells = new VisualElement[n, n];
             letters = new Label[n, n];
@@ -211,55 +233,76 @@ namespace SatsangSpark.UI.Screens
                 cells[r, c] = cell;
                 letters[r, c] = letter;
             }
-            slotSide = -1f;
             FitGrid();
-            ShowFound();
         }
 
+        /// <summary>The page's size → the panel's width and most height, the grid's side, the word columns.</summary>
+        void ApplyLayout()
+        {
+            var size = page.layout.size;
+            if (float.IsNaN(size.x) || float.IsNaN(size.y) || size.x <= 0 || size.y <= 0) return;
+            if (Mathf.Abs(size.x - pageSize.x) < 0.5f && Mathf.Abs(size.y - pageSize.y) < 0.5f) return;
+            pageSize = size;
+            plan = WordSearchLayout.For(size.x, size.y);
+            panel.style.width = plan.PanelWidth;
+            panel.style.maxHeight = plan.PanelMax;
+            ApplyColumns();
+            FitGrid();
+        }
+
+        /// <summary>Square cells without borders filling the grid's side; the letters large and bold.</summary>
         void FitGrid()
         {
-            if (cells == null) return;
-            var rect = gridSlot.contentRect;
-            float side = Mathf.Min(rect.width, rect.height);
-            if (float.IsNaN(side) || side <= 0 || Mathf.Abs(side - slotSide) < 0.5f) return;
-            slotSide = side;
+            if (cells == null || plan.GridSide <= 0) return;
             int n = cells.GetLength(0);
-            cellSize = Mathf.Floor(side / n);
-            float gap = Mathf.Max(1f, Mathf.Round(cellSize * 0.06f)), tile = cellSize - gap;
+            cellSize = WordSearchLayout.CellSize(plan.GridSide, n);
+            if (cellSize <= 0) return;
             grid.style.width = cellSize * n;
             grid.style.height = cellSize * n;
             for (int r = 0; r < n; r++)
             for (int c = 0; c < n; c++)
             {
                 var s = cells[r, c].style;
-                s.left = c * cellSize + gap / 2f;
-                s.top = r * cellSize + gap / 2f;
-                s.width = tile;
-                s.height = tile;
-                letters[r, c].style.fontSize = Mathf.Max(8f, tile * WordSearchRules.FontShare(letters[r, c].text));
+                s.left = c * cellSize;
+                s.top = r * cellSize;
+                s.width = cellSize;
+                s.height = cellSize;
+                letters[r, c].style.fontSize = Mathf.Max(8f, Mathf.Round(cellSize * WordSearchRules.FontShare(letters[r, c].text)));
+            }
+            capsules.SetCellSize(cellSize);
+            ShowFound();
+            ShowDrag(null);
+        }
+
+        /// <summary>Every found word on this grid: a capsule in its own colour from its first to its last letter.</summary>
+        void ShowFound()
+        {
+            if (capsules == null) return;
+            capsules.ClearFound();
+            if (cellSize <= 0) return;
+            foreach (var pair in play.FoundCells)
+            {
+                var line = pair.Value;
+                if (line == null || line.Count == 0) continue;
+                if (!WordSearchRules.Inside(line[0], play.Grid.Size) || !WordSearchRules.Inside(line[line.Count - 1], play.Grid.Size)) continue;
+                capsules.AddFound(Centre(line[0]), Centre(line[line.Count - 1]), ColourOf(pair.Key));
             }
         }
 
-        /// <summary>Every found word on this grid in its own colour (a cell shared by two words: the later one).</summary>
-        void ShowFound()
+        Vector2 Centre(GridCell c) => WordSearchCapsules.Centre(c, cellSize, 0f);
+
+        /// <summary>The capsule following the finger: from the first chosen cell along the line, as far as the finger.</summary>
+        void ShowDrag(Vector2? finger)
         {
-            if (cells == null) return;
-            foreach (var cell in cells)
+            if (capsules == null) return;
+            if (selecting.Count == 0 || cellSize <= 0)
             {
-                cell.style.backgroundColor = StyleKeyword.Null;
-                cell.style.borderTopColor = cell.style.borderRightColor = cell.style.borderBottomColor = cell.style.borderLeftColor = StyleKeyword.Null;
+                capsules.ClearDrag();
+                return;
             }
-            foreach (var pair in play.FoundCells)
-            {
-                var colour = ColourOf(pair.Key);
-                foreach (var c in pair.Value)
-                {
-                    if (!WordSearchRules.Inside(c, play.Grid.Size)) continue;
-                    var s = cells[c.Row, c.Col].style;
-                    s.backgroundColor = colour;
-                    s.borderTopColor = s.borderRightColor = s.borderBottomColor = s.borderLeftColor = colour;
-                }
-            }
+            var start = Centre(selecting[0]);
+            var end = Centre(selecting[selecting.Count - 1]);
+            capsules.SetDrag(start, finger == null ? end : WordSearchCapsules.DragEnd(start, end, finger.Value));
         }
 
         public static Color ColourOf(int wordIndex) =>
@@ -290,14 +333,14 @@ namespace SatsangSpark.UI.Screens
             pointerId = e.pointerId;
             grid.CapturePointer(pointerId);
             dragStart = cell;
-            Select(WordSearchRules.Line(cell, cell, play.Grid.Size));
+            Select(WordSearchRules.Line(cell, cell, play.Grid.Size), null);
             e.StopPropagation();
         }
 
         void OnPointerMove(PointerMoveEvent e)
         {
             if (dragStart == null || e.pointerId != pointerId || !CanPlay) return;
-            Select(WordSearchRules.Line(dragStart.Value, CellAt(e.position, clamp: true), play.Grid.Size));
+            Select(WordSearchRules.Line(dragStart.Value, CellAt(e.position, clamp: true), play.Grid.Size), grid.WorldToLocal(e.position));
             e.StopPropagation();
         }
 
@@ -317,18 +360,15 @@ namespace SatsangSpark.UI.Screens
             if (pointerId >= 0 && grid.HasPointerCapture(pointerId)) grid.ReleasePointer(pointerId);
             pointerId = -1;
             dragStart = null;
-            Select(null);
+            Select(null, null);
         }
 
-        void Select(List<GridCell> line)
+        /// <summary>The cells chosen so far (a straight line) and the capsule following the finger.</summary>
+        void Select(List<GridCell> line, Vector2? finger)
         {
-            if (cells != null)
-                foreach (var c in selecting)
-                    if (WordSearchRules.Inside(c, cells.GetLength(0))) cells[c.Row, c.Col].RemoveFromClassList(SelectingClass);
             selecting.Clear();
-            if (line == null || cells == null) return;
-            selecting.AddRange(line);
-            foreach (var c in selecting) cells[c.Row, c.Col].AddToClassList(SelectingClass);
+            if (line != null && cells != null) selecting.AddRange(line);
+            ShowDrag(finger);
         }
 
         void OnFound(int wordIndex)
@@ -347,9 +387,12 @@ namespace SatsangSpark.UI.Screens
         {
             words.Clear();
             wordButtons.Clear();
+            wordCells.Clear();
             for (int i = 0; i < play.Count; i++)
             {
                 int index = i;
+                var cell = new VisualElement();   // one column cell: the word wraps inside it, never over the next one
+                cell.AddToClassList(WordCellClass);
                 var button = new Button { enableRichText = false };
                 button.text = play.Words[i].word;
                 button.AddToClassList(WordClass);
@@ -357,19 +400,32 @@ namespace SatsangSpark.UI.Screens
                 strike.AddToClassList(StrikeClass);
                 button.Add(strike);
                 button.clicked += () => ShowWordHint(index);
-                words.Add(button);
+                cell.Add(button);
+                words.Add(cell);
+                wordCells.Add(cell);
                 wordButtons.Add(button);
                 ShowWord(i);
             }
+            ApplyColumns();
         }
 
+        /// <summary>2-3 columns (WordSearchLayout.Columns): each word gets an equal share of the panel's width.</summary>
+        void ApplyColumns()
+        {
+            if (play == null || wordCells.Count == 0 || plan.PanelWidth <= 0) return;
+            var list = new List<string>();
+            foreach (var w in play.Words) list.Add(w.word);
+            int columns = WordSearchLayout.Columns(plan.PanelWidth, list);
+            foreach (var cell in wordCells) cell.style.width = Length.Percent(100f / columns);
+        }
+
+        /// <summary>Found: dimmed, crossed out, a soft background in the word's capsule colour.</summary>
         void ShowWord(int i)
         {
             bool found = play.IsFound(i);
             var b = wordButtons[i];
             b.EnableInClassList(WordFoundClass, found);
-            StyleColor edge = found ? new StyleColor(ColourOf(i)) : new StyleColor(StyleKeyword.Null);
-            b.style.borderTopColor = b.style.borderRightColor = b.style.borderBottomColor = b.style.borderLeftColor = edge;
+            b.style.backgroundColor = found ? new StyleColor(WordSearchCapsules.SeeThrough(ColourOf(i), FoundWordAlpha)) : new StyleColor(StyleKeyword.Null);
         }
 
         void ShowWordHint(int i)

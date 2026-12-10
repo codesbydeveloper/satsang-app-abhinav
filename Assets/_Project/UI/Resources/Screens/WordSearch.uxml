@@ -1,11 +1,15 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Puzzles.uss" />
-    <!-- Word Search (Milestone 3, contract 6.6): one session from POST /puzzles/{id}/start. The grid is built on the
-         device from the words' letters (one item = one cell, never split); drag in a straight line to select. The page
-         never scrolls (the drag needs the touch); only the word list does. -->
+    <!-- Word Search (Milestone 3, contract 6.6; classic word search look, 10 Dec 2026): one session from
+         POST /puzzles/{id}/start. Top bar, the word panel (puzzle title + words in 2-3 columns), "N of M found", the grid
+         as wide as the screen (found words: a coloured capsule behind their letters), round Hint / Shuffle buttons.
+         Sizes come from WordSearchLayout (the page size only). The page never scrolls (the drag needs the touch);
+         only the word list inside its panel does. -->
     <ui:VisualElement name="page" class="ws">
         <ui:VisualElement class="ws__top">
-            <ui:Button name="pause-button" text="#puzzle.pause" class="ws__top-button" />
+            <ui:Button name="pause-button" class="ws-icon-button">
+                <ui:VisualElement name="pause-icon" class="ws-icon-button__icon" />
+            </ui:Button>
             <ui:Label name="puzzle-title" class="ws__title" />
             <ui:Label name="timer" class="ws__timer" />
         </ui:VisualElement>
@@ -17,18 +21,27 @@
             <ui:Button name="message-back" text="#puzzle.back_to_list" class="btn btn--secondary" />
         </SatsangSpark.UI.StartsHidden>
         <SatsangSpark.UI.StartsHidden name="game" class="ws__game">
+            <ui:VisualElement name="panel" class="ws__panel">
+                <ui:Label name="panel-title" class="ws__panel-title" />
+                <ui:ScrollView name="words-scroll" class="ws__words-scroll">
+                    <ui:VisualElement name="words" class="ws__words" />
+                    <ui:Label name="word-hint" text="#puzzle.tap_word" class="ws__word-hint" />
+                </ui:ScrollView>
+            </ui:VisualElement>
             <ui:Label name="progress" class="ws__progress" />
-            <ui:VisualElement name="grid-slot" class="ws__grid-slot">
+            <ui:VisualElement name="board" class="ws__board">
                 <ui:VisualElement name="grid" class="ws-grid" />
             </ui:VisualElement>
             <ui:VisualElement class="ws__tools">
-                <ui:Button name="hint-button" text="#puzzle.hint" class="ws__tool" />
-                <ui:Button name="shuffle-button" text="#puzzle.shuffle" class="ws__tool" />
+                <ui:Button name="hint-button" class="ws-tool">
+                    <ui:VisualElement name="hint-icon" class="ws-tool__circle" />
+                    <ui:Label text="#puzzle.hint" class="ws-tool__label" />
+                </ui:Button>
+                <ui:Button name="shuffle-button" class="ws-tool">
+                    <ui:VisualElement name="shuffle-icon" class="ws-tool__circle" />
+                    <ui:Label text="#puzzle.shuffle" class="ws-tool__label" />
+                </ui:Button>
             </ui:VisualElement>
-            <ui:Label name="word-hint" text="#puzzle.tap_word" class="ws__word-hint" />
-            <ui:ScrollView name="words-scroll" class="ws__words-scroll">
-                <ui:VisualElement name="words" class="ws__words" />
-            </ui:ScrollView>
         </SatsangSpark.UI.StartsHidden>
         <SatsangSpark.UI.StartsHidden name="pause-overlay" class="ws__overlay">
             <ui:VisualElement class="card puzzle__message ws__pause-card">

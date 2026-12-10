@@ -157,6 +157,8 @@ namespace SatsangSpark.UI
         public const int WordSearchHintFlash = 1600;   // ms the hint cell glows (reduce motion: it simply shows that long)
         public const int WordSearchHintPulse = 400;    // ms per on / off step of the hint glow
         public const int WordSearchFinishPause = 900;  // ms of the "found every word" moment before complete is sent
+        public const float WordSearchCapsuleAlpha = 0.55f;   // a found word's capsule: its colour, see-through (the letters stay readable)
+        public const float WordSearchDragAlpha = 0.45f;      // the capsule following the finger (brand orange)
 
         /// <summary>Strength of the large-logo glow at <paramref name="distance01"/> (0 centre, 1 edge): a smooth
         /// fall-off from <see cref="LogoGlowPeak"/> to exactly 0, with no flat (solid) part.</summary>

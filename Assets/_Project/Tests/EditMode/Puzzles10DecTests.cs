@@ -598,7 +598,7 @@ namespace SatsangSpark.Tests
         }
 
         [TestCase("Puzzles", "loading error error-text retry-button signup signup-button featured featured-title featured-bonus featured-done empty sections")]
-        [TestCase("WordSearch", "page pause-button puzzle-title timer loading message message-title message-text message-button message-back game progress grid-slot grid hint-button shuffle-button word-hint words-scroll words pause-overlay resume-button exit-button")]
+        [TestCase("WordSearch", "page pause-button puzzle-title timer loading message message-title message-text message-button message-back game panel panel-title progress board grid pause-icon hint-icon shuffle-icon hint-button shuffle-button word-hint words-scroll words pause-overlay resume-button exit-button")]
         [TestCase("PuzzleResult", "puzzle-title time sparks bonus reason again-button list-button")]
         public void Screens_HaveTheirElements(string screen, string names)
         {
@@ -655,6 +655,146 @@ namespace SatsangSpark.Tests
             var gu = Strings("gu");
             Assert.Greater(en.Count, 40);
             foreach (var key in en) Assert.IsTrue(gu[key].Any(c => c >= '઀' && c <= '૿'), key);
+        }
+
+        // ---- Redesign (classic word search look, 10 Dec 2026) ----
+
+        /// <summary>Page sizes (dp) after the safe area: short 360 × 640 phone, 18:9, 20:9, a landscape tablet.</summary>
+        [TestCase(360f, 568f)]
+        [TestCase(360f, 640f)]
+        [TestCase(393f, 800f)]
+        [TestCase(412f, 860f)]
+        [TestCase(900f, 560f)]
+        public void Layout_FitsThePage_NothingOverlaps(float width, float height)
+        {
+            var plan = WordSearchLayout.For(width, height);
+            float inner = width - WordSearchLayout.SideMargin * 2f;
+            Assert.LessOrEqual(plan.GridSide, inner, "the grid is never wider than the screen");
+            Assert.GreaterOrEqual(plan.GridSide, WordSearchLayout.MinGrid);
+            Assert.GreaterOrEqual(plan.PanelMax, WordSearchLayout.PanelMin, "two rows of words always show");
+            Assert.LessOrEqual(WordSearchLayout.Fixed + plan.PanelMax + plan.GridSide, height + 0.01f, "everything fits: no overlap");
+            Assert.LessOrEqual(plan.PanelWidth, Math.Min(inner, WordSearchLayout.ContentMax));
+            int n = 10;
+            float cell = WordSearchLayout.CellSize(plan.GridSide, n);
+            Assert.LessOrEqual(cell * n + WordSearchLayout.BoardPad * 2f, plan.GridSide, "the board stays inside its side");
+        }
+
+        [TestCase(360f, 800f)]
+        [TestCase(393f, 873f)]
+        [TestCase(412f, 915f)]
+        public void Layout_TallPhones_GridFillsTheWidth(float width, float height)
+        {
+            var plan = WordSearchLayout.For(width, height);
+            Assert.AreEqual(Mathf.Floor(width - WordSearchLayout.SideMargin * 2f), plan.GridSide, 0.01f, "small side margin only");
+            Assert.Greater(plan.PanelMax, WordSearchLayout.PanelMin, "the rest goes to the word panel");
+        }
+
+        [Test]
+        public void Layout_ShortPhone_GridShrinks_PanelKeepsTwoRows()
+        {
+            var plan = WordSearchLayout.For(360f, 568f);
+            Assert.Less(plan.GridSide, 344f, "the height decides on a 360 × 640 phone");
+            Assert.AreEqual(WordSearchLayout.PanelMin, plan.PanelMax, 1f);
+            Assert.GreaterOrEqual(WordSearchLayout.CellSize(plan.GridSide, 8), 30f, "8 × 8 cells stay big enough to drag");
+        }
+
+        [Test]
+        public void WordList_Columns_NeverCutOrOverlap()
+        {
+            var shortWords = new[] { "Ram", "Sita", "Om", "Gita", "Diya" };
+            Assert.AreEqual(3, WordSearchLayout.Columns(344f, shortWords));
+            Assert.AreEqual(2, WordSearchLayout.Columns(344f, new[] { "Ram", "Sita" }), "never more columns than words");
+            Assert.AreEqual(1, WordSearchLayout.Columns(344f, new[] { "Om" }));
+            var mixed = new[] { "Lakshman", "Hanuman", "Ayodhya", "Navratri", "Ram" };
+            int c = WordSearchLayout.Columns(344f, mixed);
+            Assert.That(c, Is.InRange(2, 3), "2-3 columns on a phone");
+            float inner = 344f - WordSearchLayout.PanelPadX * 2f;
+            foreach (var w in mixed) Assert.LessOrEqual(WordSearchLayout.WordWidth(w), inner / c, w + ": fits its column");
+            var gu = new[] { "હનુમાન", "લક્ષ્મણ", "અયોધ્યા", "દિવાળી", "રામ", "સીતા" };
+            int g = WordSearchLayout.Columns(344f, gu);
+            foreach (var w in gu) Assert.LessOrEqual(WordSearchLayout.WordWidth(w), inner / g, w);
+            Assert.AreEqual(2, WordSearchLayout.Rows(5, 3));
+            Assert.AreEqual(5, WordSearchLayout.Rows(5, 1));
+        }
+
+        [Test]
+        public void WordList_WordWidth_BreaksOnlyAtSpaces_VowelSignsTakeNoWidth()
+        {
+            Assert.Less(WordSearchLayout.WordWidth("Ram Navami"), WordSearchLayout.WordWidth("RamNavami"), "wraps at the space");
+            Assert.AreEqual(WordSearchLayout.WordWidth("સત"), WordSearchLayout.WordWidth("સીતા"), 0.01f, "vowel signs take no width");
+            Assert.AreEqual(2f, WordSearchRules.TextUnits("રામ"), 0.01f);
+            Assert.AreEqual(1.5f, WordSearchRules.TextUnits("ન્મ"), 0.01f, "a letter after the virama counts half");
+        }
+
+        [Test]
+        public void Capsule_FollowsTheFinger_AlongTheLine()
+        {
+            var a = WordSearchCapsules.Centre(new GridCell(0, 0), 40f, 0f);
+            var b = WordSearchCapsules.Centre(new GridCell(0, 4), 40f, 0f);
+            Assert.AreEqual(new Vector2(20f, 20f), a);
+            Assert.AreEqual(new Vector2(180f, 20f), b);
+            Assert.AreEqual(new Vector2(100f, 20f), WordSearchCapsules.DragEnd(a, b, new Vector2(100f, 35f)), "projected on the line");
+            Assert.AreEqual(b, WordSearchCapsules.DragEnd(a, b, new Vector2(400f, 20f)), "never past the last cell");
+            Assert.AreEqual(a, WordSearchCapsules.DragEnd(a, b, new Vector2(-50f, 20f)), "never before the first");
+            var d = WordSearchCapsules.Centre(new GridCell(3, 3), 40f, 0f);
+            var mid = WordSearchCapsules.DragEnd(a, d, new Vector2(80f, 80f));
+            Assert.AreEqual(mid.x, mid.y, 0.01f, "a diagonal stays diagonal");
+            Assert.AreEqual(a, WordSearchCapsules.DragEnd(a, a, new Vector2(90f, 90f)), "one cell: a dot");
+            var c = WordSearchCapsules.SeeThrough(AnimationConfig.WordSearchColors[0], AnimationConfig.WordSearchCapsuleAlpha);
+            Assert.Less(c.a, 1f, "see-through: the letters stay readable");
+        }
+
+        [Test]
+        public void Screen_CapsulesBehindLetters_NoCellBorders_RoundTools()
+        {
+            var code = Source("Scripts/UI/Screens/WordSearchScreen" + ".cs");
+            StringAssert.Contains("capsules = new WordSearchCapsules();", code);
+            Assert.Less(code.IndexOf("grid.Add(capsules);", StringComparison.Ordinal), code.IndexOf("grid.Add(cell);", StringComparison.Ordinal), "behind the cells");
+            StringAssert.Contains("capsules.AddFound(", code);
+            StringAssert.Contains("WordSearchLayout.For(", code);
+            StringAssert.Contains("page.RegisterCallback<GeometryChangedEvent>(_ => ApplyLayout());", code, "the page's size only");
+            var uss = Regex.Replace(Source("UI/Resources/Screens/Puzzles.uss"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+            StringAssert.Contains("border-width: 0;", Block(uss, ".ws-cell"), "no thick cell borders");
+            var root = Resources.Load<VisualTreeAsset>("Screens/WordSearch").Instantiate();
+            var panel = root.Q("panel");
+            Assert.AreSame(panel, root.Q("words").GetFirstAncestorOfType<ScrollView>().parent, "the words scroll inside the panel");
+            Assert.Less(Index(root, "panel"), Index(root, "progress"));
+            Assert.Less(Index(root, "progress"), Index(root, "board"), "panel, found count, grid, tools");
+            Assert.AreEqual(string.Empty, root.Q<Button>("hint-button").text, "icon buttons: the label is below the circle");
+        }
+
+        static int Index(VisualElement root, string name)
+        {
+            var e = root.Q(name);
+            return e.parent.IndexOf(e);
+        }
+
+        static string Block(string uss, string selector)
+        {
+            var m = Regex.Match(uss, "(^|\\n)" + Regex.Escape(selector) + "\\s*\\{([^}]*)\\}");
+            Assert.IsTrue(m.Success, selector);
+            return m.Groups[2].Value;
+        }
+
+        /// <summary>WordSearchLayout computes the page from these sizes: they must be the stylesheet's.</summary>
+        [TestCase(".ws__top", "height", WordSearchLayout.TopBar)]
+        [TestCase(".ws__progress", "height", WordSearchLayout.Progress)]
+        [TestCase(".ws__progress", "margin-top", WordSearchLayout.Gap)]
+        [TestCase(".ws__panel", "margin-top", WordSearchLayout.Gap)]
+        [TestCase(".ws__board", "margin-top", WordSearchLayout.Gap)]
+        [TestCase(".ws__board", "padding", WordSearchLayout.BoardPad)]
+        [TestCase(".ws__tools", "height", WordSearchLayout.Tools)]
+        [TestCase(".ws__tools", "margin-top", WordSearchLayout.Gap)]
+        [TestCase(".ws-tool__circle", "width", WordSearchLayout.ToolCircle)]
+        [TestCase(".ws__panel-title", "height", WordSearchLayout.PanelHeader)]
+        public void Layout_ComputedSizes_MatchTheStylesheet(string selector, string property, float dp)
+        {
+            var uss = Regex.Replace(Source("UI/Resources/Screens/Puzzles.uss"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+            var m = Regex.Match(Block(uss, selector), "(^|\\s)" + Regex.Escape(property) + ":\\s*([0-9.]+)px");
+            Assert.IsTrue(m.Success, selector + " " + property);
+            Assert.AreEqual(dp, float.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture), selector + " " + property);
+            StringAssert.Contains("--font-wordsearch-word: " + WordSearchLayout.WordFont + "px;", Source("UI/Styles/Theme.uss"));
+            Assert.AreEqual(WordSearchLayout.Tools, WordSearchLayout.ToolCircle + 4f + 20f, "circle + gap + label");
         }
     }
 }

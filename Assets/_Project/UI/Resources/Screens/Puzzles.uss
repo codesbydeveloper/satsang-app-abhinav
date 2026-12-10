@@ -154,42 +154,53 @@
     color: var(--color-on-navy-secondary);
 }
 
-/* ---- Word Search: the page never scrolls (the drag needs the touch) ---- */
+/* ---- Word Search (classic word search look, 10 Dec 2026): the page never scrolls (the drag needs the touch).
+   The dp values below = WordSearchLayout (keep in step; Puzzles10DecTests). ---- */
 .ws {
     flex-grow: 1;
-    padding: var(--space-s) var(--space-m) var(--space-m) var(--space-m);
+    overflow: hidden;
+    padding: 8px 8px 8px 8px;
 }
 
 .ws__top {
     flex-direction: row;
     align-items: center;
-    min-height: 48px;
+    height: 48px;
+    flex-shrink: 0;
 }
 
-.unity-button.ws__top-button,
-.unity-button.ws__top-button:hover,
-.unity-button.ws__top-button:focus,
-.unity-button.ws__top-button:hover:focus,
-.unity-button.ws__tool,
-.unity-button.ws__tool:hover,
-.unity-button.ws__tool:focus,
-.unity-button.ws__tool:hover:focus {
-    min-height: 44px;
+.unity-button.ws-icon-button,
+.unity-button.ws-icon-button:hover,
+.unity-button.ws-icon-button:focus,
+.unity-button.ws-icon-button:hover:focus {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
     margin: 0;
-    padding: 0 var(--space-m);
-    border-radius: var(--radius-input);
+    padding: 0;
+    border-radius: 22px;
     border-width: 1px;
     border-color: var(--color-chip-border-on-navy);
     background-color: var(--color-navy-card);
-    font-size: var(--font-small);
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    color: var(--color-on-navy);
+    align-items: center;
+    justify-content: center;
 }
 
-.unity-button.ws__top-button:active,
-.unity-button.ws__tool:active,
-.unity-button.ws__top-button:hover:active,
-.unity-button.ws__tool:hover:active {
+.ws-icon-button__icon {
+    width: 22px;
+    height: 22px;
+}
+
+.ws-glyph {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.unity-button.ws-icon-button:active,
+.unity-button.ws-icon-button:hover:active {
     background-color: var(--color-navy-pressed);
     border-color: var(--color-brand-orange);
     scale: var(--motion-press-scale) var(--motion-press-scale);
@@ -207,10 +218,16 @@
 }
 
 .ws__timer {
-    min-width: 56px;
+    min-width: 64px;
+    height: 36px;
+    padding: 0 var(--space-s);
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    background-color: var(--color-navy-card);
     font-size: var(--font-body);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    -unity-text-align: middle-right;
+    -unity-text-align: middle-center;
     color: var(--color-festive-gold);
 }
 
@@ -218,42 +235,139 @@
     margin-top: var(--space-l);
 }
 
+/* The group is centred in the height left over (tall phones): no big gaps around the grid. */
 .ws__game {
     flex-grow: 1;
     flex-shrink: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+/* The word panel: a cream card, the puzzle title as its header, the words in 2-3 columns (WordSearchLayout.Columns).
+   Its width and most height are set from the page size; more words scroll inside it. */
+.ws__panel {
+    flex-shrink: 1;
+    margin-top: 8px;
+    padding: 10px 12px 10px 12px;
+    border-radius: var(--radius-card);
+    background-color: var(--color-wordsearch-cell);
+}
+
+.ws__panel-title {
+    height: 26px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    color: var(--color-wordsearch-letter);
+}
+
+.ws__words-scroll {
+    flex-grow: 0;
+    flex-shrink: 1;
+}
+
+.ws__words {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+/* One column cell (its width in % is set from the column count); the word never overlaps the next one. */
+.ws-word-cell {
+    align-items: center;
+    justify-content: center;
+}
+
+.unity-button.ws-word,
+.unity-button.ws-word:hover,
+.unity-button.ws-word:focus,
+.unity-button.ws-word:hover:focus {
+    min-height: 30px;
+    max-width: 100%;
+    margin: 2px 0;
+    padding: 2px 10px;
+    border-radius: 15px;
+    border-width: 0;
+    background-color: var(--color-transparent);
+    font-size: var(--font-wordsearch-word);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: var(--color-wordsearch-letter);
+}
+
+.unity-button.ws-word:active,
+.unity-button.ws-word:hover:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+/* Found: dimmed and crossed out (a drawn line, no rich text, so a word is never read as markup); the soft
+   background in the word's colour is set from code. */
+.unity-button.ws-word.ws-word--found {
+    color: var(--color-text-secondary);
+}
+
+.ws-word__strike {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 50%;
+    height: 2px;
+    display: none;
+    background-color: var(--color-text-secondary);
+}
+
+.ws-word--found > .ws-word__strike {
+    display: flex;
+}
+
+.ws__word-hint {
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: var(--color-text-secondary);
 }
 
 .ws__progress {
-    margin-top: var(--space-xs);
+    height: 20px;
+    flex-shrink: 0;
+    margin-top: 8px;
     font-size: var(--font-small);
     -unity-text-align: middle-center;
     color: var(--color-on-navy-secondary);
 }
 
-/* flex-basis 0: its height comes from the page, never from the grid inside it (no layout loop). */
-.ws__grid-slot {
-    flex-grow: 1;
-    flex-shrink: 1;
-    flex-basis: 0;
-    min-height: 120px;
-    margin-top: var(--space-s);
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
+/* The board: as wide as the screen (WordSearchLayout.For), a cream card, square cells without borders. */
+.ws__board {
+    flex-shrink: 0;
+    margin-top: 8px;
+    padding: 4px;
+    border-radius: var(--radius-card);
+    background-color: var(--color-wordsearch-cell);
 }
 
 .ws-grid {
     position: relative;
 }
 
+.ws-capsules {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
 .ws-cell {
     position: absolute;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
-    border-width: 2px;
-    border-color: var(--color-wordsearch-cell);
-    background-color: var(--color-wordsearch-cell);
+    border-width: 0;
+    border-radius: 50%;
+    border-color: var(--color-festive-gold);
 }
 
 .ws-cell__letter {
@@ -265,85 +379,64 @@
     color: var(--color-wordsearch-letter);
 }
 
-.ws-cell--selecting {
-    background-color: var(--color-brand-orange);
-    border-color: var(--color-brand-orange);
-}
-
-.ws-cell--selecting > .ws-cell__letter {
-    color: var(--color-on-navy);
-}
-
 .ws-cell--hint {
-    border-color: var(--color-festive-gold);
+    border-width: 3px;
     scale: 1.08 1.08;
 }
 
 .ws__tools {
     flex-direction: row;
     justify-content: center;
-    margin-top: var(--space-s);
+    flex-shrink: 0;
+    height: 76px;
+    margin-top: 8px;
 }
 
-.unity-button.ws__tool {
-    margin: 0 var(--space-xs);
+.unity-button.ws-tool,
+.unity-button.ws-tool:hover,
+.unity-button.ws-tool:focus,
+.unity-button.ws-tool:hover:focus {
+    width: 96px;
+    margin: 0 var(--space-s);
+    padding: 0;
+    border-width: 0;
+    background-color: var(--color-transparent);
+    flex-direction: column;
+    align-items: center;
 }
 
-.ws__word-hint {
-    margin-top: var(--space-s);
-    font-size: var(--font-small);
-    white-space: normal;
-    -unity-text-align: middle-center;
-    color: var(--color-orange-glow);
-}
-
-.ws__words-scroll {
-    flex-grow: 0;
-    flex-shrink: 1;
-    max-height: 132px;
-    margin-top: var(--space-xs);
-}
-
-.ws__words {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-.unity-button.ws-word,
-.unity-button.ws-word:hover,
-.unity-button.ws-word:focus,
-.unity-button.ws-word:hover:focus {
-    min-height: 36px;
-    margin: var(--space-xs);
-    padding: 0 var(--space-m);
-    border-radius: var(--radius-input);
+.ws-tool__circle {
+    width: 52px;
+    height: 52px;
+    border-radius: 26px;
     border-width: 2px;
-    border-color: var(--color-navy-border);
-    background-color: var(--color-navy-card);
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-brand-orange);
+}
+
+.ws-tool__circle > .ws-glyph {
+    left: 12px;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+}
+
+.unity-button.ws-tool:active > .ws-tool__circle,
+.unity-button.ws-tool:hover:active > .ws-tool__circle {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.unity-button.ws-tool:disabled {
+    opacity: 0.5;
+}
+
+.ws-tool__label {
+    height: 20px;
+    margin-top: 4px;
     font-size: var(--font-small);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
     color: var(--color-on-navy);
-}
-
-.unity-button.ws-word.ws-word--found {
-    opacity: 0.75;
-    color: var(--color-on-navy-secondary);
-}
-
-/* Crossed off: a drawn line over the word (no rich text, so a word is never read as markup). */
-.ws-word__strike {
-    position: absolute;
-    left: 8px;
-    right: 8px;
-    top: 50%;
-    height: 2px;
-    display: none;
-    background-color: var(--color-on-navy);
-}
-
-.ws-word--found > .ws-word__strike {
-    display: flex;
 }
 
 .ws__overlay {
