@@ -1,0 +1,37 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Puzzles.uss" />
+    <!-- Puzzles hub (Milestone 3, contract 6.6): GET /puzzles for the playing profile. Featured Today on top, then one
+         section per type; Word Search can be played, the others show "Coming soon". Explore mode: no call, the sections
+         and a sign-up prompt (never a start). -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#puzzle.title" class="title text-center" />
+            </ui:VisualElement>
+            <ui:VisualElement name="loading" class="spark-loader puzzle__loading" />
+            <SatsangSpark.UI.StartsHidden name="error" class="card puzzle__message">
+                <ui:Label name="error-text" class="body text-center" />
+                <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />
+            </SatsangSpark.UI.StartsHidden>
+            <SatsangSpark.UI.StartsHidden name="signup" class="card puzzle__message">
+                <ui:VisualElement class="art art--logo puzzle__art" />
+                <ui:Label text="#puzzle.signup" class="heading text-center" />
+                <ui:Button name="signup-button" text="#explore.locked_signup" class="btn" />
+            </SatsangSpark.UI.StartsHidden>
+            <SatsangSpark.UI.StartsHiddenButton name="featured" class="puzzle-featured">
+                <ui:Label text="#puzzle.featured" class="puzzle-featured__label" />
+                <ui:Label name="featured-title" class="puzzle-featured__title" />
+                <ui:VisualElement class="puzzle-featured__chips">
+                    <ui:Label name="featured-bonus" class="chip puzzle-chip puzzle-chip--bonus" />
+                    <SatsangSpark.UI.StartsHiddenLabel name="featured-done" text="#puzzle.done_today" class="chip puzzle-chip" />
+                </ui:VisualElement>
+            </SatsangSpark.UI.StartsHiddenButton>
+            <SatsangSpark.UI.StartsHidden name="empty" class="card puzzle__message">
+                <ui:VisualElement class="art art--logo puzzle__art" />
+                <ui:Label text="#puzzle.empty_title" class="heading text-center" />
+                <ui:Label text="#puzzle.empty" class="body text-center" />
+            </SatsangSpark.UI.StartsHidden>
+            <ui:VisualElement name="sections" class="no-stagger" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

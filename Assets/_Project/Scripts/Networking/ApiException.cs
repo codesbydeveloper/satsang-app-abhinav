@@ -25,14 +25,18 @@ namespace SatsangSpark.Networking
         /// <summary>PIN_LOCKED: seconds until the PIN can be tried again (details.retryAfterSeconds).</summary>
         public int? RetryAfterSeconds { get; }
 
+        /// <summary>PUZZLE_TOO_FAST: the seconds the puzzle needs at least (details.minSeconds).</summary>
+        public int? MinSeconds { get; }
+
         public ApiException(long status, string code, string message, IReadOnlyList<FieldError> details = null,
-            int? attemptsLeft = null, int? retryAfterSeconds = null) : base(message)
+            int? attemptsLeft = null, int? retryAfterSeconds = null, int? minSeconds = null) : base(message)
         {
             Status = status;
             Code = code;
             Details = details ?? Array.Empty<FieldError>();
             AttemptsLeft = attemptsLeft;
             RetryAfterSeconds = retryAfterSeconds;
+            MinSeconds = minSeconds;
         }
 
         public bool IsNetwork => Status == 0;

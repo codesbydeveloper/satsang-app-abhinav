@@ -146,6 +146,18 @@ namespace SatsangSpark.UI
         public static readonly Color DressUpArchGlow = Hex("#FFF7E2");     // the soft light inside the arch
         public static readonly Color DressUpPillar = Hex("#E7C88C");       // the pillars beside the arch
 
+        // Word Search (Milestone 3): each found word keeps its own colour on the grid and in the word list, cycled
+        // (= Theme.uss --color-wordsearch-1 … 8; Puzzles10DecTests). Soft and bright, navy text stays readable on all.
+        public static readonly Color[] WordSearchColors =
+        {
+            Hex("#FFC23A"), Hex("#6FCF97"), Hex("#6EC1F0"), Hex("#F48FB1"),
+            Hex("#F7A35C"), Hex("#B39DDB"), Hex("#4DD0C0"), Hex("#C5E1A5"),
+        };
+
+        public const int WordSearchHintFlash = 1600;   // ms the hint cell glows (reduce motion: it simply shows that long)
+        public const int WordSearchHintPulse = 400;    // ms per on / off step of the hint glow
+        public const int WordSearchFinishPause = 900;  // ms of the "found every word" moment before complete is sent
+
         /// <summary>Strength of the large-logo glow at <paramref name="distance01"/> (0 centre, 1 edge): a smooth
         /// fall-off from <see cref="LogoGlowPeak"/> to exactly 0, with no flat (solid) part.</summary>
         public static float LogoHaloAlpha(float distance01)

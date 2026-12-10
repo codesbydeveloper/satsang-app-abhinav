@@ -1,0 +1,242 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using SatsangSpark.Networking;
+
+namespace SatsangSpark.Core
+{
+    // ---- API models (Milestone 3, contract 6.6: GET /puzzles, POST /puzzles/{id}/start,
+    //      POST /puzzle-sessions/{id}/complete; see /api-docs.json). Every call is for the profile playing on this device. ----
+
+    /// <summary>One row of a type's list (and the Featured puzzle). The title follows the content language.</summary>
+    public class PuzzleItem
+    {
+        public long id;
+        public string type;          // PuzzleTypes
+        public QuizText title;       // { en, gu }; either can be null (PuzzleRules.Title picks)
+        public bool doneToday;       // today's Sparks for this puzzle are earned; it can still be played for 0
+        public bool featured;
+        public int bonusSparks;      // only on GET /puzzles "featured" (Admin setting puzzle_featured_bonus)
+    }
+
+    public class PuzzleTypeSection
+    {
+        public string type;
+        public bool comingSoon;
+        public List<PuzzleItem> puzzles;
+    }
+
+    public class PuzzleHub
+    {
+        public long profileId;
+        public string ageGroup;
+        public string date;                  // the game day, America/New_York
+        public PuzzleItem featured;          // null: no Featured puzzle today for this age group
+        public List<PuzzleTypeSection> types;
+    }
+
+    /// <summary>One word of a session: <see cref="letters"/> = one grid cell each, exactly as sent (never split again).</summary>
+    public class PuzzleWord
+    {
+        public string word;          // the plain string: sent back on complete
+        public List<string> letters;
+        public string hint;          // in the same language as the word, or null
+    }
+
+    public class PuzzleContent
+    {
+        public string language;      // en / gu: the profile's content language, or the other one when the puzzle has none
+        public List<PuzzleWord> words;
+    }
+
+    /// <summary>POST /puzzles/{id}/start (201): a new session, valid for 30 minutes.</summary>
+    public class PuzzleSession
+    {
+        public string sessionId;
+        public string expiresAt;
+        public PuzzleItem puzzle;
+        public PuzzleContent content;
+    }
+
+    public class PuzzleCompleteRequest
+    {
+        public List<string> foundWords;
+        public int durationSeconds;
+        public int hintsUsed;
+    }
+
+    /// <summary>POST /puzzle-sessions/{id}/complete (200): the only source of Sparks (sparksEarned includes featuredBonus).</summary>
+    public class PuzzleResult
+    {
+        public string sessionId;
+        public long? puzzleId;
+        public int sparksEarned;
+        public int featuredBonus;
+        public string reason;          // null, ALREADY_EARNED_TODAY or NO_REWARD_SET (PuzzleRules.ReasonKey)
+        public SparksBalance balance;  // without a profileId: PuzzleService fills it in
+    }
+
+    public interface IPuzzleApi
+    {
+        Task<PuzzleHub> GetPuzzles();
+        Task<PuzzleSession> StartPuzzle(long puzzleId);
+        Task<PuzzleResult> CompletePuzzle(string sessionId, PuzzleCompleteRequest request);
+    }
+
+    public static class PuzzleTypes
+    {
+        public const string WordSearch = "word_search", GuessDifference = "guess_difference", Jigsaw = "jigsaw",
+            ConnectDots = "connect_dots", Coloring = "coloring", Crossword = "crossword";
+
+        /// <summary>The hub's order, and what a guest (no account, no GET /puzzles) sees.</summary>
+        public static readonly string[] All = { WordSearch, GuessDifference, Jigsaw, ConnectDots, Coloring, Crossword };
+
+        /// <summary>Only Word Search can be played in this version.</summary>
+        public static bool Playable(string type) => type == WordSearch;
+    }
+
+    // ---- Rules (pure, EditMode-tested). No Sparks are computed here: the complete response has them. ----
+
+    public static class PuzzleRules
+    {
+        /// <summary>A puzzle's title: the profile's content language, else the other one (as quiz texts).</summary>
+        public static string Title(PuzzleItem p, string contentLanguage) => QuizRules.Text(p?.title, contentLanguage);
+
+        /// <summary>The section heading of a type; null for a type this version does not know (not shown).</summary>
+        public static string TypeKey(string type) =>
+            Array.IndexOf(PuzzleTypes.All, type) < 0 ? null : "puzzle.type." + type;
+
+        /// <summary>
+        /// The hub's sections in our order: the server's known types (unknown ones are skipped). A guest gets every type
+        /// with no puzzles (Connect the Dots, Coloring, Crossword Coming Soon, as on the server).
+        /// </summary>
+        public static List<PuzzleTypeSection> Sections(PuzzleHub hub)
+        {
+            var list = new List<PuzzleTypeSection>();
+            foreach (var type in PuzzleTypes.All)
+            {
+                var s = hub?.types?.FirstOrDefault(t => t?.type == type);
+                if (hub != null && s == null) continue;   // the server did not send it
+                s ??= new PuzzleTypeSection { type = type, comingSoon = !IsSoonAvailable(type), puzzles = new List<PuzzleItem>() };
+                s.puzzles = s.puzzles?.Where(p => p != null).ToList() ?? new List<PuzzleItem>();
+                list.Add(s);
+            }
+            return list;
+        }
+
+        static bool IsSoonAvailable(string type) =>
+            type == PuzzleTypes.WordSearch || type == PuzzleTypes.GuessDifference || type == PuzzleTypes.Jigsaw;
+
+        /// <summary>A section shows "Coming soon" instead of rows: marked so, or nothing in it yet.</summary>
+        public static bool ShowsComingSoon(PuzzleTypeSection s) => s == null || s.comingSoon || s.puzzles == null || s.puzzles.Count == 0;
+
+        /// <summary>"1:05" (whole seconds; hours stay in minutes: "75:00").</summary>
+        public static string Time(int seconds)
+        {
+            seconds = Math.Max(0, seconds);
+            return (seconds / 60).ToString(CultureInfo.InvariantCulture) + ":" + (seconds % 60).ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>The friendly message when a completed puzzle earned no Sparks.</summary>
+        public static string ReasonKey(string reason) =>
+            reason == "ALREADY_EARNED_TODAY" ? "puzzle.reason_earned_today" : "puzzle.reason_no_reward";
+    }
+
+    /// <summary>What went wrong with a puzzle call, and what the screen offers.</summary>
+    public enum PuzzleProblem
+    {
+        Offline, RateLimited, Server, ChooseProfile, NotAvailable, TimesUp, AlreadyCompleted, TooFast, NotComplete, SignedOut, Other,
+    }
+
+    public static class PuzzleErrors
+    {
+        public static PuzzleProblem Of(ApiException e)
+        {
+            if (e == null) return PuzzleProblem.Other;
+            if (e.IsNetwork) return PuzzleProblem.Offline;
+            if (e.IsRateLimited) return PuzzleProblem.RateLimited;
+            if (e.IsServerError) return PuzzleProblem.Server;
+            switch (e.Code)
+            {
+                case "PROFILE_NOT_ACTIVE":
+                case "PROFILE_NOT_FOUND": return PuzzleProblem.ChooseProfile;   // nobody / a profile that is gone is playing
+                case "PUZZLE_NOT_FOUND": return PuzzleProblem.NotAvailable;
+                case "PUZZLE_SESSION_EXPIRED":
+                case "PUZZLE_SESSION_NOT_FOUND": return PuzzleProblem.TimesUp;
+                case "PUZZLE_ALREADY_COMPLETED": return PuzzleProblem.AlreadyCompleted;
+                case "PUZZLE_TOO_FAST": return PuzzleProblem.TooFast;
+                case "PUZZLE_NOT_COMPLETE":
+                case "WORD_NOT_IN_PUZZLE": return PuzzleProblem.NotComplete;
+            }
+            return e.IsUnauthorized ? PuzzleProblem.SignedOut : PuzzleProblem.Other;
+        }
+
+        /// <summary>Sending the same request again can work (the retry button).</summary>
+        public static bool CanRetry(PuzzleProblem p) =>
+            p == PuzzleProblem.Offline || p == PuzzleProblem.RateLimited || p == PuzzleProblem.Server;
+
+        /// <summary>The session stays open on the server: the child keeps playing it.</summary>
+        public static bool KeepsSession(PuzzleProblem p) => p == PuzzleProblem.TooFast || p == PuzzleProblem.NotComplete;
+
+        public static string KeyFor(PuzzleProblem p)
+        {
+            switch (p)
+            {
+                case PuzzleProblem.Offline: return "puzzle.error_offline";
+                case PuzzleProblem.RateLimited: return "puzzle.error_rate";
+                case PuzzleProblem.Server: return "puzzle.error_server";
+                case PuzzleProblem.ChooseProfile: return "puzzle.choose_profile";
+                case PuzzleProblem.NotAvailable: return "puzzle.error_not_available";
+                case PuzzleProblem.TimesUp: return "puzzle.times_up";
+                case PuzzleProblem.AlreadyCompleted: return "puzzle.complete_title";
+                case PuzzleProblem.TooFast: return "puzzle.too_fast";
+                case PuzzleProblem.NotComplete: return "puzzle.keep_playing";
+                default: return "common.error";
+            }
+        }
+    }
+
+    /// <summary>The puzzle calls. Nothing is cached: the server picks the words, checks the finish and pays the Sparks.</summary>
+    public sealed class PuzzleService
+    {
+        readonly IPuzzleApi api;
+
+        /// <summary>A completed puzzle carried the profile's new balance (also when it earned nothing).</summary>
+        public event Action<SparksBalance> BalanceChanged;
+
+        public PuzzleService(IPuzzleApi api) { this.api = api; }
+
+        public async Task<PuzzleHub> Load()
+        {
+            var hub = await api.GetPuzzles() ?? throw Unusable();
+            hub.types = hub.types?.Where(t => t != null).ToList() ?? new List<PuzzleTypeSection>();
+            return hub;
+        }
+
+        /// <summary>A new session; one without usable words is a server problem (never an empty grid).</summary>
+        public async Task<PuzzleSession> Start(long puzzleId)
+        {
+            var session = await api.StartPuzzle(puzzleId);
+            var words = session?.content?.words?.Where(WordSearchRules.Usable).ToList();
+            if (string.IsNullOrEmpty(session?.sessionId) || words == null || words.Count == 0) throw Unusable();
+            session.content.words = words;
+            return session;
+        }
+
+        /// <param name="profileId">The profile that played (the balance in the answer is its).</param>
+        public async Task<PuzzleResult> Complete(long profileId, string sessionId, PuzzleCompleteRequest request)
+        {
+            var result = await api.CompletePuzzle(sessionId, request) ?? throw Unusable();
+            if (result.balance != null)
+            {
+                if (result.balance.profileId <= 0) result.balance.profileId = profileId;
+                BalanceChanged?.Invoke(result.balance);
+            }
+            return result;
+        }
+
+        static ApiException Unusable() => new ApiException(500, "ERROR", "Empty answer from the server");
+    }
+}

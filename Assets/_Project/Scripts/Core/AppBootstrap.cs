@@ -170,6 +170,13 @@ namespace SatsangSpark.Core
                 _ = Context.RefreshSparks();
             };
             Context.QuizImages = new DressUpImages(System.IO.Path.Combine(Application.temporaryCachePath, "quiz"));
+            // Puzzles (M3): a completed puzzle answers with the new balance: at once, then a fresh GET.
+            Context.Puzzles = new PuzzleService(auth);
+            Context.Puzzles.BalanceChanged += b =>
+            {
+                Context.Sparks.Accept(b);
+                _ = Context.RefreshSparks();
+            };
             // Audio (chunk 2.4B): music + sound effects; switches, track and the track list are device choices (plain prefs).
             Context.Music = new MusicService(auth.GetMusic, prefs);
             Context.Audio = AudioManager.Create(gameObject, new AudioPrefs(prefs), Context.Music,

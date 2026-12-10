@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Puzzles.uss" />
+    <!-- The end of a puzzle (Milestone 3): the Sparks come only from the complete response. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#puzzle.complete_title" class="title text-center" />
+                <ui:Label name="puzzle-title" class="body text-center" />
+            </ui:VisualElement>
+            <ui:VisualElement name="result-card" class="card puzzle__message">
+                <ui:VisualElement class="art art--logo puzzle__art" />
+                <ui:Label name="time" class="heading text-center" />
+                <SatsangSpark.UI.StartsHiddenLabel name="sparks" class="puzzle-result__sparks" />
+                <SatsangSpark.UI.StartsHiddenLabel name="bonus" class="puzzle-result__bonus" />
+                <SatsangSpark.UI.StartsHiddenLabel name="reason" class="body text-center" />
+            </ui:VisualElement>
+            <ui:Button name="again-button" text="#puzzle.play_again" class="btn" />
+            <ui:Button name="list-button" text="#puzzle.back_to_list" class="btn btn--secondary" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

@@ -62,7 +62,7 @@ namespace SatsangSpark.Core
         /// <summary>
         /// The ring (contract 6.7 + client mockup), each icon on its spot of the gold ring in home_bg: Daily Spark Spin
         /// top-left, Daily Challenge top-right (Coming Soon), Quizzes left (M3), News &amp; Updates right,
-        /// Invite Friends lower-left, Puzzles lower-right (Coming Soon, M3), Donate bottom-centre (only with a donateUrl).
+        /// Invite Friends lower-left, Puzzles lower-right (M3), Donate bottom-centre (only with a donateUrl).
         /// News has no client picture yet: the avatar frame with a drawn symbol and our own label.
         /// </summary>
         public static readonly Icon[] Ring =
@@ -72,7 +72,7 @@ namespace SatsangSpark.Core
             new Icon("quizzes-button", Folder + "icon_quizzes", "home.section_quizzes", textInImage: true, spot: HomeRing.Spot.Left),
             new Icon("news-button", null, "home.section_news", textInImage: false, spot: HomeRing.Spot.Right),
             new Icon("invite-button", Folder + "icon_invite", "home.section_invite", textInImage: true, spot: HomeRing.Spot.LowerLeft),
-            new Icon("puzzles-button", Folder + "icon_puzzles", "home.section_puzzles", textInImage: true, comingSoon: true, spot: HomeRing.Spot.LowerRight),
+            new Icon("puzzles-button", Folder + "icon_puzzles", "home.section_puzzles", textInImage: true, spot: HomeRing.Spot.LowerRight),
             new Icon("donate-button", Folder + "icon_donate", "home.section_donate", textInImage: true, spot: HomeRing.Spot.Bottom),
         };
 
@@ -87,7 +87,7 @@ namespace SatsangSpark.Core
         };
 
         public const string DonateName = "donate-button", SpinName = "spin-button", NewsName = "news-button", InviteName = "invite-button",
-            QuizzesName = "quizzes-button";
+            QuizzesName = "quizzes-button", PuzzlesName = "puzzles-button";
 
         /// <summary>The bottom bar's Dress Up tab (= HomeScreen.TabDressUp).</summary>
         public const string DressUpTab = "nav-dressup";
@@ -116,7 +116,7 @@ namespace SatsangSpark.Core
     /// <summary>
     /// The game-style Home in Explore mode (client, 3 Dec 2026; ExploreHomeScreen = HomeScreen with IsExplore): what needs
     /// an account (a small lock, a tap opens the sign-up prompt), the local Explore Sparks, no Streak pill. News stays
-    /// public, and so is the Quizzes list (playing asks to sign up); Puzzles, Daily Challenge, Featured Today and Rank are Coming Soon as on the signed-in Home; Donate
+    /// public, and so are the Quizzes list and the Puzzles hub (playing asks to sign up); Daily Challenge, Featured Today and Rank are Coming Soon as on the signed-in Home; Donate
     /// opens behind the parental gate (no account, age unknown); More = Explore Settings.
     /// </summary>
     public static class ExploreHomeRules

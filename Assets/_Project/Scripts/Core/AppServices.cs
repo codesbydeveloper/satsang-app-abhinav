@@ -181,6 +181,9 @@ namespace SatsangSpark.Core
         /// <summary>The questions' pictures (the device's temporary cache; textures only while a quiz is open).</summary>
         public DressUpImages QuizImages { get; internal set; }
 
+        /// <summary>The Puzzles hub, start and complete (Word Search; the server checks the finish and pays the Sparks).</summary>
+        public PuzzleService Puzzles { get; internal set; }
+
         // ---- Fresh profile data (client, 21 Nov 2026: an admin's student result must never look stale) ----
 
         /// <summary>Raised after GET /me refreshed the cached profiles (student status, reserved Sparks …).</summary>

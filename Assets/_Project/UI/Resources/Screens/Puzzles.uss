@@ -1,0 +1,379 @@
+/* Puzzles (Milestone 3, contract 6.6): the hub, Word Search and the result. Navy brand look; values from Theme.uss
+   variables only (a found word's colour is set from AnimationConfig.WordSearchColors = --color-wordsearch-*). */
+
+.puzzle__loading {
+    align-self: center;
+    margin: var(--space-l) 0;
+}
+
+.puzzle__message {
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.puzzle__art {
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--space-s);
+}
+
+/* ---- Hub: Featured Today ---- */
+.unity-button.puzzle-featured,
+.unity-button.puzzle-featured:hover,
+.unity-button.puzzle-featured:focus,
+.unity-button.puzzle-featured:hover:focus {
+    flex-direction: column;
+    align-items: flex-start;
+    margin: var(--space-m) 0 0 0;
+    padding: var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 2px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-navy-card);
+}
+
+.unity-button.puzzle-featured:active,
+.unity-button.puzzle-featured:hover:active {
+    background-color: var(--color-navy-pressed);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.puzzle-featured__label {
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-festive-gold);
+}
+
+.puzzle-featured__title {
+    margin-top: var(--space-xs);
+    font-size: var(--font-heading);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    -unity-text-align: middle-left;
+    color: var(--color-on-navy);
+}
+
+.puzzle-featured__chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: var(--space-s);
+}
+
+.chip.puzzle-chip {
+    margin: var(--space-xs) var(--space-s) 0 0;
+    background-color: var(--color-navy-card);
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    color: var(--color-orange-glow);
+}
+
+.chip.puzzle-chip--bonus {
+    border-color: var(--color-festive-gold);
+    color: var(--color-festive-gold);
+}
+
+/* ---- Hub: sections ---- */
+.puzzle-section__title {
+    align-self: flex-start;
+    margin-top: var(--space-l);
+    padding: var(--space-xs) var(--space-m);
+    border-radius: var(--radius-card);
+    background-color: var(--color-navy-deep);
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-on-navy);
+}
+
+.unity-button.puzzle-row,
+.unity-button.puzzle-row:hover,
+.unity-button.puzzle-row:focus,
+.unity-button.puzzle-row:hover:focus {
+    flex-direction: row;
+    align-items: center;
+    min-height: 68px;
+    margin: var(--space-s) 0 0 0;
+    padding: var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-setup-header-border);
+    background-color: var(--color-festive-card);
+}
+
+.unity-button.puzzle-row:active,
+.unity-button.puzzle-row:hover:active {
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-brand-orange);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.puzzle-row__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: flex-start;
+}
+
+.puzzle-row__name {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    -unity-text-align: middle-left;
+    color: var(--color-on-navy);
+}
+
+.puzzle-row__note {
+    margin-top: 2px;
+    font-size: var(--font-small);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+.puzzle-row__icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    margin-left: var(--space-s);
+}
+
+/* Coming soon: a quiet card, not tappable. */
+.puzzle-soon {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--space-s);
+    padding: var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-navy-border);
+    background-color: var(--color-navy-deep);
+}
+
+.puzzle-soon__text {
+    flex-shrink: 1;
+    font-size: var(--font-small);
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}
+
+/* ---- Word Search: the page never scrolls (the drag needs the touch) ---- */
+.ws {
+    flex-grow: 1;
+    padding: var(--space-s) var(--space-m) var(--space-m) var(--space-m);
+}
+
+.ws__top {
+    flex-direction: row;
+    align-items: center;
+    min-height: 48px;
+}
+
+.unity-button.ws__top-button,
+.unity-button.ws__top-button:hover,
+.unity-button.ws__top-button:focus,
+.unity-button.ws__top-button:hover:focus,
+.unity-button.ws__tool,
+.unity-button.ws__tool:hover,
+.unity-button.ws__tool:focus,
+.unity-button.ws__tool:hover:focus {
+    min-height: 44px;
+    margin: 0;
+    padding: 0 var(--space-m);
+    border-radius: var(--radius-input);
+    border-width: 1px;
+    border-color: var(--color-chip-border-on-navy);
+    background-color: var(--color-navy-card);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-on-navy);
+}
+
+.unity-button.ws__top-button:active,
+.unity-button.ws__tool:active,
+.unity-button.ws__top-button:hover:active,
+.unity-button.ws__tool:hover:active {
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-brand-orange);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.ws__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 0 var(--space-s);
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.ws__timer {
+    min-width: 56px;
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-right;
+    color: var(--color-festive-gold);
+}
+
+.ws__message {
+    margin-top: var(--space-l);
+}
+
+.ws__game {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.ws__progress {
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    -unity-text-align: middle-center;
+    color: var(--color-on-navy-secondary);
+}
+
+/* flex-basis 0: its height comes from the page, never from the grid inside it (no layout loop). */
+.ws__grid-slot {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 120px;
+    margin-top: var(--space-s);
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.ws-grid {
+    position: relative;
+}
+
+.ws-cell {
+    position: absolute;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    border-width: 2px;
+    border-color: var(--color-wordsearch-cell);
+    background-color: var(--color-wordsearch-cell);
+}
+
+.ws-cell__letter {
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    padding: 0;
+    margin: 0;
+    color: var(--color-wordsearch-letter);
+}
+
+.ws-cell--selecting {
+    background-color: var(--color-brand-orange);
+    border-color: var(--color-brand-orange);
+}
+
+.ws-cell--selecting > .ws-cell__letter {
+    color: var(--color-on-navy);
+}
+
+.ws-cell--hint {
+    border-color: var(--color-festive-gold);
+    scale: 1.08 1.08;
+}
+
+.ws__tools {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: var(--space-s);
+}
+
+.unity-button.ws__tool {
+    margin: 0 var(--space-xs);
+}
+
+.ws__word-hint {
+    margin-top: var(--space-s);
+    font-size: var(--font-small);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: var(--color-orange-glow);
+}
+
+.ws__words-scroll {
+    flex-grow: 0;
+    flex-shrink: 1;
+    max-height: 132px;
+    margin-top: var(--space-xs);
+}
+
+.ws__words {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.unity-button.ws-word,
+.unity-button.ws-word:hover,
+.unity-button.ws-word:focus,
+.unity-button.ws-word:hover:focus {
+    min-height: 36px;
+    margin: var(--space-xs);
+    padding: 0 var(--space-m);
+    border-radius: var(--radius-input);
+    border-width: 2px;
+    border-color: var(--color-navy-border);
+    background-color: var(--color-navy-card);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-on-navy);
+}
+
+.unity-button.ws-word.ws-word--found {
+    opacity: 0.75;
+    color: var(--color-on-navy-secondary);
+}
+
+/* Crossed off: a drawn line over the word (no rich text, so a word is never read as markup). */
+.ws-word__strike {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 50%;
+    height: 2px;
+    display: none;
+    background-color: var(--color-on-navy);
+}
+
+.ws-word--found > .ws-word__strike {
+    display: flex;
+}
+
+.ws__overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: center;
+    padding: var(--space-l);
+    background-color: var(--color-navy-deep);
+}
+
+.ws__pause-card {
+    align-self: center;
+    width: 100%;
+    max-width: var(--content-max-width);
+}
+
+/* ---- Result ---- */
+.puzzle-result__sparks {
+    margin-top: var(--space-s);
+    font-size: var(--font-heading);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-orange-glow);
+}
+
+.puzzle-result__bonus {
+    margin-top: var(--space-xs);
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-festive-gold);
+}

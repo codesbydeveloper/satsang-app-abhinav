@@ -16,7 +16,7 @@ namespace SatsangSpark.Networking
     /// <summary>Milestone 1 account calls. Screens call this, never ApiClient directly.</summary>
     public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi, SatsangSpark.Core.IReferralApi,
         SatsangSpark.Core.ISparksApi, SatsangSpark.Core.IHomeApi, SatsangSpark.Core.IDressUpApi,
-        SatsangSpark.Core.IQuizApi
+        SatsangSpark.Core.IQuizApi, SatsangSpark.Core.IPuzzleApi
     {
         readonly ApiClient api;
         public AuthResponse Current { get; private set; }
@@ -183,6 +183,19 @@ namespace SatsangSpark.Networking
         /// <summary>POST /quiz-sessions/{id}/submit: graded by the server, once per session.</summary>
         public Task<SatsangSpark.Core.QuizResult> SubmitQuiz(string sessionId, SatsangSpark.Core.QuizSubmitRequest request) =>
             api.Post<SatsangSpark.Core.QuizResult>("/quiz-sessions/" + Uri.EscapeDataString(sessionId) + "/submit", request);
+
+        // ---- Puzzles (Milestone 3, contract 6.6): always for the session's active profile ----
+
+        /// <summary>GET /puzzles: the playing profile's age group, grouped by type, and today's Featured puzzle.</summary>
+        public Task<SatsangSpark.Core.PuzzleHub> GetPuzzles() => api.Get<SatsangSpark.Core.PuzzleHub>("/puzzles");
+
+        /// <summary>POST /puzzles/{id}/start (no body): a new 30-minute session with the words in the content language.</summary>
+        public Task<SatsangSpark.Core.PuzzleSession> StartPuzzle(long puzzleId) =>
+            api.Post<SatsangSpark.Core.PuzzleSession>($"/puzzles/{puzzleId}/start");
+
+        /// <summary>POST /puzzle-sessions/{id}/complete: checked and paid by the server, once per session.</summary>
+        public Task<SatsangSpark.Core.PuzzleResult> CompletePuzzle(string sessionId, SatsangSpark.Core.PuzzleCompleteRequest request) =>
+            api.Post<SatsangSpark.Core.PuzzleResult>("/puzzle-sessions/" + Uri.EscapeDataString(sessionId) + "/complete", request);
 
         public Task<SatsangSpark.Core.FeedbackResponse> SendFeedback(SatsangSpark.Core.FeedbackRequest request) =>
             api.Post<SatsangSpark.Core.FeedbackResponse>("/feedback", request);

@@ -73,6 +73,17 @@
     --color-dressup-text-soft: #7A5C48;
     --color-dressup-green: #2E8B57;                        /* Download icon button, "Owned" / "Free" */
     --color-dressup-red: #C9473B;                          /* Delete icon button */
+    /* Word Search (Milestone 3): a found word's colour, cycled (= AnimationConfig.WordSearchColors; Puzzles10DecTests). */
+    --color-wordsearch-1: #FFC23A;
+    --color-wordsearch-2: #6FCF97;
+    --color-wordsearch-3: #6EC1F0;
+    --color-wordsearch-4: #F48FB1;
+    --color-wordsearch-5: #F7A35C;
+    --color-wordsearch-6: #B39DDB;
+    --color-wordsearch-7: #4DD0C0;
+    --color-wordsearch-8: #C5E1A5;
+    --color-wordsearch-cell: #FFF8EC;                      /* a letter tile (cream) */
+    --color-wordsearch-letter: #0B1733;                    /* its letter (navy) */
     --color-dressup-note: #EFE9FB;                         /* "More Shringar themes …" note */
     --color-dressup-note-text: #4B3A8C;
     --color-dressup-rail: rgba(255, 248, 236, 0.94);       /* the category buttons over the stage */

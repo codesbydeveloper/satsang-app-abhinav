@@ -1,0 +1,659 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+using SatsangSpark.Core;
+using SatsangSpark.Localization;
+using SatsangSpark.Networking;
+using SatsangSpark.UI;
+using SatsangSpark.UI.Screens;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SatsangSpark.Tests
+{
+    /// <summary>
+    /// Puzzles hub + Word Search (Milestone 3, contract 6.6; backend GET /puzzles, POST /puzzles/{id}/start,
+    /// POST /puzzle-sessions/{id}/complete): the three responses, the grid (every word placed, in bounds, directions by age,
+    /// Gujarati letter groups kept as single cells), selection forwards and backwards, the complete body, every error
+    /// code, English / Gujarati texts, and Home → Puzzles.
+    /// </summary>
+    public class Puzzles10DecTests
+    {
+        static string Project => Path.Combine(Application.dataPath, "_Project");
+        static string Source(string relative) => File.ReadAllText(Path.Combine(Project, relative));
+        static Dictionary<string, string> Strings(string lang) =>
+            Loc.Parse(File.ReadAllText(Path.Combine(Project, "Localization", lang + ".json")));
+
+        [TearDown]
+        public void TearDown() => Loc.Reset();
+
+        // ---- The responses ----
+
+        const string HubJson = @"{ ""profileId"": 42, ""ageGroup"": ""Bals/Balikas B"", ""date"": ""2026-12-10"",
+            ""featured"": { ""id"": 3, ""type"": ""word_search"", ""title"": { ""en"": ""Festivals"", ""gu"": ""તહેવારો"" },
+                ""doneToday"": false, ""featured"": true, ""bonusSparks"": 10 },
+            ""types"": [
+              { ""type"": ""word_search"", ""comingSoon"": false, ""puzzles"": [
+                { ""id"": 3, ""type"": ""word_search"", ""title"": { ""en"": ""Festivals"", ""gu"": ""તહેવારો"" }, ""doneToday"": false, ""featured"": true },
+                { ""id"": 4, ""type"": ""word_search"", ""title"": { ""en"": ""Ramayana"", ""gu"": null }, ""doneToday"": true, ""featured"": false } ] },
+              { ""type"": ""guess_difference"", ""comingSoon"": false, ""puzzles"": [] },
+              { ""type"": ""jigsaw"", ""comingSoon"": false, ""puzzles"": [] },
+              { ""type"": ""connect_dots"", ""comingSoon"": true, ""puzzles"": [] },
+              { ""type"": ""coloring"", ""comingSoon"": true, ""puzzles"": [] },
+              { ""type"": ""crossword"", ""comingSoon"": true, ""puzzles"": [] },
+              { ""type"": ""maze"", ""comingSoon"": true, ""puzzles"": [] } ] }";
+
+        const string StartEnJson = @"{ ""sessionId"": ""9b2f6c1e-3d4a-4f8e-9a51-0c7d2e6b1a33"", ""expiresAt"": ""2026-12-10T15:30:00.000Z"",
+            ""puzzle"": { ""id"": 3, ""type"": ""word_search"", ""title"": { ""en"": ""Festivals"", ""gu"": ""તહેવારો"" }, ""featured"": true },
+            ""content"": { ""language"": ""en"", ""words"": [
+              { ""word"": ""Diwali"", ""letters"": [""D"",""I"",""W"",""A"",""L"",""I""], ""hint"": ""Festival of lights"" },
+              { ""word"": ""Holi"", ""letters"": [""H"",""O"",""L"",""I""], ""hint"": ""Festival of colours"" },
+              { ""word"": ""Navratri"", ""letters"": [""N"",""A"",""V"",""R"",""A"",""T"",""R"",""I""], ""hint"": ""Nine nights of garba"" },
+              { ""word"": ""Rama"", ""letters"": [""R"",""A"",""M"",""A""], ""hint"": null },
+              { ""word"": ""Om"", ""letters"": [""O"",""M""], ""hint"": null } ] } }";
+
+        const string StartGuJson = @"{ ""sessionId"": ""9b2f6c1e-3d4a-4f8e-9a51-0c7d2e6b1a34"", ""expiresAt"": ""2026-12-10T15:30:00.000Z"",
+            ""puzzle"": { ""id"": 3, ""type"": ""word_search"", ""title"": { ""en"": ""Festivals"", ""gu"": ""તહેવારો"" }, ""featured"": true },
+            ""content"": { ""language"": ""gu"", ""words"": [
+              { ""word"": ""દિવાળી"", ""letters"": [""દિ"",""વા"",""ળી""], ""hint"": ""દીવાનો તહેવાર"" },
+              { ""word"": ""નવરાત્રી"", ""letters"": [""ન"",""વ"",""રા"",""ત્રી""], ""hint"": ""ગરબાની નવ રાત"" },
+              { ""word"": ""જન્માષ્ટમી"", ""letters"": [""જ"",""ન્મા"",""ષ્ટ"",""મી""], ""hint"": ""કૃષ્ણનો જન્મદિવસ"" },
+              { ""word"": ""સ્વામી"", ""letters"": [""સ્વા"",""મી""], ""hint"": null },
+              { ""word"": ""હોળી"", ""letters"": [""હો"",""ળી""], ""hint"": null } ] } }";
+
+        const string EarnedJson = @"{ ""sessionId"": ""9b2f6c1e-3d4a-4f8e-9a51-0c7d2e6b1a33"", ""puzzleId"": 3, ""sparksEarned"": 15,
+            ""featuredBonus"": 10, ""reason"": null, ""balance"": { ""balance"": 240, ""lifetimeEarned"": 310, ""lifetimeSpent"": 70, ""pending"": 0 } }";
+
+        const string NoSparksJson = @"{ ""sessionId"": ""9b2f6c1e-3d4a-4f8e-9a51-0c7d2e6b1a33"", ""puzzleId"": null, ""sparksEarned"": 0,
+            ""featuredBonus"": 0, ""reason"": ""ALREADY_EARNED_TODAY"", ""balance"": { ""balance"": 240, ""lifetimeEarned"": 310, ""lifetimeSpent"": 70, ""pending"": 0 } }";
+
+        static PuzzleSession English() => ApiClient.Deserialize<PuzzleSession>(StartEnJson);
+        static PuzzleSession Gujarati() => ApiClient.Deserialize<PuzzleSession>(StartGuJson);
+
+        [Test]
+        public void Hub_Parses()
+        {
+            var hub = ApiClient.Deserialize<PuzzleHub>(HubJson);
+            Assert.AreEqual(42, hub.profileId);
+            Assert.AreEqual("Bals/Balikas B", hub.ageGroup);
+            Assert.AreEqual("2026-12-10", hub.date);
+            Assert.AreEqual(3, hub.featured.id);
+            Assert.AreEqual(10, hub.featured.bonusSparks);
+            Assert.IsTrue(hub.featured.featured);
+            Assert.IsFalse(hub.featured.doneToday);
+            Assert.AreEqual("તહેવારો", hub.featured.title.gu);
+            var ws = hub.types[0];
+            Assert.AreEqual(PuzzleTypes.WordSearch, ws.type);
+            Assert.IsFalse(ws.comingSoon);
+            Assert.AreEqual(2, ws.puzzles.Count);
+            Assert.IsTrue(ws.puzzles[1].doneToday);
+            Assert.IsTrue(hub.types[3].comingSoon);
+            Assert.IsNull(ApiClient.Deserialize<PuzzleHub>(@"{ ""featured"": null, ""types"": [] }").featured, "no Featured puzzle today");
+        }
+
+        [Test]
+        public void Hub_Sections_OurOrder_UnknownTypesSkipped_EmptyIsComingSoon()
+        {
+            var sections = PuzzleRules.Sections(ApiClient.Deserialize<PuzzleHub>(HubJson));
+            CollectionAssert.AreEqual(PuzzleTypes.All, sections.Select(s => s.type), "maze is not known in this version");
+            Assert.IsFalse(PuzzleRules.ShowsComingSoon(sections[0]));
+            Assert.IsTrue(PuzzleRules.ShowsComingSoon(sections[1]), "Guess the Difference: listed, no puzzles yet");
+            Assert.IsTrue(PuzzleRules.ShowsComingSoon(sections[2]), "Jigsaw");
+            Assert.IsTrue(sections.Skip(3).All(s => s.comingSoon && PuzzleRules.ShowsComingSoon(s)));
+            foreach (var type in PuzzleTypes.All)
+            foreach (var lang in new[] { "en", "gu" })
+                Assert.IsNotEmpty(Strings(lang)[PuzzleRules.TypeKey(type)], type + " " + lang);
+            Assert.IsNull(PuzzleRules.TypeKey("maze"));
+            Assert.IsTrue(PuzzleTypes.Playable(PuzzleTypes.WordSearch));
+            Assert.IsFalse(PuzzleTypes.All.Skip(1).Any(PuzzleTypes.Playable), "only Word Search can be played so far");
+        }
+
+        [Test]
+        public void Hub_Guest_EveryTypeWithoutPuzzles_AndNeverAStart()
+        {
+            var sections = PuzzleRules.Sections(null);
+            CollectionAssert.AreEqual(PuzzleTypes.All, sections.Select(s => s.type));
+            Assert.IsTrue(sections.All(s => s.puzzles.Count == 0));
+            CollectionAssert.AreEqual(new[] { PuzzleTypes.ConnectDots, PuzzleTypes.Coloring, PuzzleTypes.Crossword },
+                sections.Where(s => s.comingSoon).Select(s => s.type));
+
+            var code = Source("Scripts/UI/Screens/PuzzlesScreen" + ".cs");
+            StringAssert.Contains("if (guest) { AskSignUp(); return; }", code, "a guest's tap asks to sign up");
+            int load = code.IndexOf("async void Load()", StringComparison.Ordinal);
+            int call = code.IndexOf("App.Puzzles.Load()", StringComparison.Ordinal);
+            int guestReturn = code.IndexOf("if (guest)", load, StringComparison.Ordinal);
+            Assert.That(guestReturn > load && guestReturn < call, "guests never call GET /puzzles (it needs an account)");
+            Assert.IsFalse(code.Contains("Puzzles.Start"), "the hub never starts a puzzle itself");
+        }
+
+        [Test]
+        public void Start_Parses_English_AndGujaratiLetterGroups()
+        {
+            var en = English();
+            Assert.AreEqual("9b2f6c1e-3d4a-4f8e-9a51-0c7d2e6b1a33", en.sessionId);
+            Assert.AreEqual("2026-12-10T15:30:00.000Z", en.expiresAt);
+            Assert.AreEqual(3, en.puzzle.id);
+            Assert.AreEqual("en", en.content.language);
+            Assert.AreEqual(5, en.content.words.Count);
+            CollectionAssert.AreEqual(new[] { "D", "I", "W", "A", "L", "I" }, en.content.words[0].letters);
+            Assert.AreEqual("Festival of lights", en.content.words[0].hint);
+            Assert.IsNull(en.content.words[3].hint);
+
+            var gu = Gujarati();
+            Assert.AreEqual("gu", gu.content.language);
+            CollectionAssert.AreEqual(new[] { "જ", "ન્મા", "ષ્ટ", "મી" }, gu.content.words[2].letters, "conjuncts and vowel signs stay whole");
+            CollectionAssert.AreEqual(new[] { "સ્વા", "મી" }, WordSearchRules.CellsOf(gu.content.words[3]), "one item = one cell, unchanged");
+            Assert.AreEqual(gu.content.words[2].word, string.Concat(gu.content.words[2].letters));
+        }
+
+        [Test]
+        public void Complete_Parses_SparksIncludeTheBonus_AndTheReason()
+        {
+            var earned = ApiClient.Deserialize<PuzzleResult>(EarnedJson);
+            Assert.AreEqual(15, earned.sparksEarned);
+            Assert.AreEqual(10, earned.featuredBonus);
+            Assert.AreEqual(3, earned.puzzleId);
+            Assert.IsNull(earned.reason);
+            Assert.AreEqual(240, earned.balance.balance);
+            Assert.AreEqual(310, earned.balance.lifetimeEarned);
+
+            var none = ApiClient.Deserialize<PuzzleResult>(NoSparksJson);
+            Assert.AreEqual(0, none.sparksEarned);
+            Assert.IsNull(none.puzzleId, "the puzzle was deleted after the start");
+            Assert.AreEqual("ALREADY_EARNED_TODAY", none.reason);
+
+            var result = Source("Scripts/UI/Screens/PuzzleResultScreen" + ".cs");
+            StringAssert.Contains("SetText(sparks, \"puzzle.sparks_earned\", result.sparksEarned);", result, "never sparks + bonus on the device");
+            Assert.IsFalse(Regex.IsMatch(result, @"sparksEarned\s*\+|\+\s*result\.featuredBonus"), "the app never adds Sparks up");
+        }
+
+        // ---- Titles: the content language; labels: the app language ----
+
+        [TestCase("en", "Festivals")]
+        [TestCase("gu", "તહેવારો")]
+        public void Title_FollowsTheContentLanguage(string content, string expected) =>
+            Assert.AreEqual(expected, PuzzleRules.Title(ApiClient.Deserialize<PuzzleHub>(HubJson).featured, content));
+
+        [Test]
+        public void Title_FallsBackToTheOtherLanguage()
+        {
+            var ramayana = ApiClient.Deserialize<PuzzleHub>(HubJson).types[0].puzzles[1];
+            Assert.AreEqual("Ramayana", PuzzleRules.Title(ramayana, "gu"));
+            Assert.AreEqual(string.Empty, PuzzleRules.Title(null, "en"));
+        }
+
+        [Test]
+        public void Screens_UseTheContentLanguage_ForTitles()
+        {
+            foreach (var screen in new[] { "PuzzlesScreen", "WordSearchScreen", "PuzzleResultScreen" })
+            {
+                var code = Source("Scripts/UI/Screens/" + screen + ".cs");
+                StringAssert.Contains("PuzzleRules.Title(", code, screen);
+                Assert.IsFalse(code.Contains("PuzzleRules.Title(item, Loc.Language)"), screen + ": never the app language for a title");
+            }
+            StringAssert.Contains("App.Settings.ContentLanguage", Source("Scripts/UI/Screens/PuzzlesScreen" + ".cs"));
+            StringAssert.Contains("PuzzleRules.Title(item, App.Settings.ContentLanguage)", Source("Scripts/UI/Screens/WordSearchScreen" + ".cs"));
+        }
+
+        // ---- The grid ----
+
+        static void AssertGrid(WordSearchGame game)
+        {
+            var grid = game.Grid;
+            var allowed = WordSearchRules.Directions(game.AgeGroup);
+            var open = Enumerable.Range(0, game.Count).Where(i => !game.IsFound(i)).ToList();
+            CollectionAssert.AreEqual(open, grid.Placements.Select(p => p.WordIndex), "every word not found yet placed once");
+            foreach (var p in grid.Placements)
+            {
+                var cells = p.Cells().ToList();
+                var word = game.WordCells[p.WordIndex];
+                Assert.AreEqual(word.Count, cells.Count);
+                CollectionAssert.Contains(allowed, p.Direction, game.AgeGroup);
+                for (int k = 0; k < cells.Count; k++)
+                {
+                    Assert.IsTrue(WordSearchRules.Inside(cells[k], grid.Size), "in bounds");
+                    // Exactly the item as sent: an overlap with a different letter would break this for one of the words.
+                    Assert.AreEqual(word[k], grid[cells[k]], "word " + p.WordIndex + " cell " + k);
+                }
+            }
+            var set = WordSearchRules.LetterSet(game.WordCells);
+            for (int r = 0; r < grid.Size; r++)
+            for (int c = 0; c < grid.Size; c++)
+                CollectionAssert.Contains(set, grid[r, c], "filler only from the puzzle's own letters");
+        }
+
+        static readonly string[] Ages = AgeGroups.ServerKeys.Concat(new string[] { null }).ToArray();
+
+        [Test]
+        public void Grid_EveryWordPlaced_InBounds_ForEveryAgeGroup([Range(1, 12)] int seed)
+        {
+            foreach (var age in Ages)
+            {
+                AssertGrid(new WordSearchGame(English(), age, new System.Random(seed)));
+                AssertGrid(new WordSearchGame(Gujarati(), age, new System.Random(seed)));
+            }
+        }
+
+        [TestCase("Shishu", 6)]
+        [TestCase("Bals/Balikas A", 6)]
+        [TestCase("Bals/Balikas B", 8)]
+        [TestCase("Bals/Balikas C", 8)]
+        [TestCase("Kishors/Kishoris A", 10)]
+        [TestCase("Yuvaks/Yuvatis B", 10)]
+        [TestCase("Vadil", 10)]
+        public void Grid_SizeByAgeGroup(string age, int size)
+        {
+            Assert.AreEqual(size, WordSearchRules.BaseSize(age));
+            var gu = new WordSearchGame(Gujarati(), age, new System.Random(3));   // the longest Gujarati word has 4 cells
+            Assert.AreEqual(size, gu.Grid.Size);
+        }
+
+        [Test]
+        public void Grid_Grows_WhenTheLongestWordDoesNotFit()
+        {
+            var game = new WordSearchGame(English(), "Shishu", new System.Random(5));   // Navratri: 8 cells on a 6 × 6 base
+            Assert.GreaterOrEqual(game.Grid.Size, 8);
+            AssertGrid(game);
+
+            var many = English();
+            many.content.words = Enumerable.Range(0, 20).Select(i => new PuzzleWord
+            {
+                word = "Word" + i,
+                letters = Enumerable.Range(0, 12).Select(k => ((char)('A' + (i + k) % 26)).ToString()).ToList(),
+            }).ToList();
+            foreach (var age in new[] { "Shishu", "Vadil" })
+            {
+                var big = new WordSearchGame(many, age, new System.Random(7));   // 20 words of 12 cells still fit
+                Assert.LessOrEqual(big.Grid.Size, WordSearchRules.MaxSize);
+                AssertGrid(big);
+            }
+        }
+
+        [Test]
+        public void Directions_YoungForwardOnly_OlderAlsoDiagonalAndBackwards()
+        {
+            foreach (var young in new[] { "Shishu", "Bals/Balikas A", "Bals/Balikas B" })
+                CollectionAssert.AreEquivalent(new[] { GridDirection.Right, GridDirection.Down }, WordSearchRules.Directions(young), young);
+            foreach (var older in new[] { "Bals/Balikas C", "Kishors/Kishoris A", "Kishors/Kishoris B", "Yuvak/Yuvatis A", "Yuvaks/Yuvatis B", "Vadil" })
+                Assert.AreEqual(8, WordSearchRules.Directions(older).Distinct().Count(), older);
+            Assert.IsTrue(WordSearchRules.IsYoung(null), "an unknown age group plays it simple");
+
+            var used = new HashSet<GridDirection>();
+            for (int seed = 0; seed < 30; seed++)
+                foreach (var p in new WordSearchGame(English(), "Vadil", new System.Random(seed)).Grid.Placements) used.Add(p.Direction);
+            Assert.That(used.Any(d => d.DRow != 0 && d.DCol != 0), "diagonals are used");
+            Assert.That(used.Any(d => d.DRow < 0 || d.DCol < 0), "backwards is used");
+        }
+
+        [Test]
+        public void Gujarati_LetterGroupsStayWhole_OneCellEach()
+        {
+            for (int seed = 0; seed < 10; seed++)
+            {
+                var game = new WordSearchGame(Gujarati(), "Vadil", new System.Random(seed));
+                var items = new HashSet<string>(game.Session.content.words.SelectMany(w => w.letters));
+                for (int r = 0; r < game.Grid.Size; r++)
+                for (int c = 0; c < game.Grid.Size; c++)
+                    Assert.IsTrue(items.Contains(game.Grid[r, c]), "every cell is one whole item as sent: " + game.Grid[r, c]);
+                Assert.IsTrue(items.Contains("ન્મા") && items.Contains("ત્રી"));
+            }
+            Assert.IsFalse(Source("Scripts/Core/WordSearch" + ".cs").Contains("StringInfo"), "never split into characters on the device");
+        }
+
+        [Test]
+        public void CellFont_GujaratiGroupsFit()
+        {
+            Assert.AreEqual(WordSearchRules.FontShare("D"), WordSearchRules.FontShare("દિ"), 1e-4, "a vowel sign takes no width");
+            Assert.Less(WordSearchRules.FontShare("ન્મા"), WordSearchRules.FontShare("ન"), "a conjunct is drawn smaller");
+            Assert.Less(WordSearchRules.FontShare("સ્વા"), WordSearchRules.FontShare("સ"));
+            foreach (var cell in new[] { "D", "દિ", "ન્મા", "ષ્ટ", "ત્રી" })
+                Assert.That(WordSearchRules.FontShare(cell), Is.InRange(0.25f, 0.6f), cell);
+        }
+
+        // ---- Selecting ----
+
+        [Test]
+        public void Line_SnapsToEightDirections_AndStopsAtTheEdge()
+        {
+            string Cells(List<GridCell> l) => string.Join(" ", l.Select(c => c.ToString()));
+            Assert.AreEqual("(2,1) (2,2) (2,3)", Cells(WordSearchRules.Line(new GridCell(2, 1), new GridCell(2, 3), 6)));
+            Assert.AreEqual("(4,1) (3,1) (2,1)", Cells(WordSearchRules.Line(new GridCell(4, 1), new GridCell(2, 1), 6)), "upwards");
+            Assert.AreEqual("(0,0) (1,1) (2,2)", Cells(WordSearchRules.Line(new GridCell(0, 0), new GridCell(2, 2), 6)));
+            Assert.AreEqual("(0,0) (1,1) (2,2) (3,3)", Cells(WordSearchRules.Line(new GridCell(0, 0), new GridCell(3, 2), 6)), "nearly diagonal");
+            Assert.AreEqual("(1,0) (1,1) (1,2) (1,3) (1,4)", Cells(WordSearchRules.Line(new GridCell(1, 0), new GridCell(2, 4), 6)), "nearly flat");
+            Assert.AreEqual("(4,4) (5,5)", Cells(WordSearchRules.Line(new GridCell(4, 4), new GridCell(9, 9), 6)), "cut at the edge");
+            Assert.AreEqual("(3,3)", Cells(WordSearchRules.Line(new GridCell(3, 3), new GridCell(3, 3), 6)));
+        }
+
+        [Test]
+        public void Select_ForwardAndBackward_OnlyOnce()
+        {
+            var game = new WordSearchGame(English(), "Vadil", new System.Random(11));
+            var first = game.Grid.PlacementOf(0).Cells().ToList();
+            Assert.AreEqual(0, game.Select(first), "forwards");
+            Assert.IsTrue(game.IsFound(0));
+            Assert.IsNull(game.Select(first), "found already");
+
+            var second = game.Grid.PlacementOf(1).Cells().Reverse().ToList();
+            Assert.AreEqual(1, game.Select(second), "backwards counts too");
+            Assert.AreEqual(2, game.FoundCount);
+            CollectionAssert.AreEqual(second, game.FoundCells[1], "stays highlighted");
+
+            Assert.IsNull(game.Select(new List<GridCell> { new GridCell(0, 0) }), "one cell is no word");
+            Assert.IsNull(game.Select(new List<GridCell>()));
+        }
+
+        [Test]
+        public void Select_Gujarati_MatchesWholeGroups()
+        {
+            var game = new WordSearchGame(Gujarati(), "Shishu", new System.Random(2));
+            var janmashtami = game.Grid.PlacementOf(2).Cells().ToList();
+            Assert.AreEqual(2, game.Select(janmashtami));
+            Assert.IsTrue(WordSearchRules.Same("Diwali", "DIWALI"), "English without regard to case");
+            Assert.IsTrue(WordSearchRules.Same("દિ", "દિ"), "NFC");
+            Assert.IsFalse(WordSearchRules.Same("દિ", "દી"));
+        }
+
+        // ---- Hint, Shuffle ----
+
+        [Test]
+        public void Hint_FirstCellOfAWordNotFound_CountsHints()
+        {
+            var game = new WordSearchGame(English(), "Shishu", new System.Random(4));
+            game.Select(game.Grid.PlacementOf(0).Cells().ToList());
+            var hint = game.Hint();
+            Assert.AreEqual(game.Grid.PlacementOf(1).Start, hint, "word 0 is found: the next one");
+            Assert.AreEqual(1, game.HintsUsed);
+            game.Hint();
+            Assert.AreEqual(2, game.HintsUsed);
+            for (int i = 1; i < game.Count; i++) game.Select(game.Grid.PlacementOf(i).Cells().ToList());
+            Assert.IsTrue(game.AllFound);
+            Assert.IsNull(game.Hint(), "nothing left to hint");
+            Assert.AreEqual(2, game.HintsUsed, "a hint that shows nothing does not count");
+        }
+
+        [Test]
+        public void Shuffle_OnlyTheWordsNotFound_FoundStayFound()
+        {
+            var game = new WordSearchGame(English(), "Kishors/Kishoris A", new System.Random(9));
+            game.Select(game.Grid.PlacementOf(0).Cells().ToList());
+            game.Select(game.Grid.PlacementOf(3).Cells().ToList());
+            game.Shuffle();
+            Assert.IsTrue(game.IsFound(0) && game.IsFound(3));
+            Assert.AreEqual(2, game.FoundCount);
+            Assert.IsEmpty(game.FoundCells, "the new grid has no highlights");
+            CollectionAssert.AreEqual(new[] { 1, 2, 4 }, game.Grid.Placements.Select(p => p.WordIndex));
+            AssertGrid(game);
+        }
+
+        // ---- Complete: the body, the time, the minimum ----
+
+        [Test]
+        public void Payload_WordValues_Seconds_Hints()
+        {
+            var game = new WordSearchGame(Gujarati(), "Bals/Balikas C", new System.Random(1));
+            game.Hint();
+            foreach (var i in new[] { 2, 0, 1, 4, 3 }) game.Select(game.Grid.PlacementOf(i).Cells().ToList());
+            Assert.IsTrue(game.AllFound);
+            var json = JObject.Parse(ApiClient.Serialize(game.ToRequest(45)));
+            var expected = JObject.Parse(@"{ ""foundWords"": [""જન્માષ્ટમી"", ""દિવાળી"", ""નવરાત્રી"", ""હોળી"", ""સ્વામી""],
+                ""durationSeconds"": 45, ""hintsUsed"": 1 }");
+            Assert.IsTrue(JToken.DeepEquals(expected, json), json.ToString());
+            Assert.IsTrue(json["foundWords"].All(t => t.Type == JTokenType.String), "never the letters arrays (400 VALIDATION_ERROR)");
+            Assert.AreEqual(86400, game.ToRequest(100000).durationSeconds, "the server's range");
+        }
+
+        [Test]
+        public void PlayClock_WholeSeconds_PauseExcluded()
+        {
+            double now = 100;
+            var clock = new PlayClock(() => now);
+            Assert.AreEqual(0, clock.Seconds);
+            clock.Resume();
+            now = 112.7;
+            Assert.AreEqual(12, clock.Seconds);
+            clock.Pause();
+            now = 400;   // paused (menu, app in the background)
+            Assert.AreEqual(12, clock.Seconds);
+            clock.Resume();
+            clock.Resume();   // twice changes nothing
+            now = 405.4;
+            Assert.AreEqual(18, clock.Seconds, "12.7 + 5.4");
+            clock.Pause();
+            clock.Pause();
+            Assert.AreEqual(18, clock.Seconds);
+        }
+
+        [Test]
+        public void MinSeconds_ThreePerWord_TheServersAnswerWins()
+        {
+            var game = new WordSearchGame(English(), "Vadil", new System.Random(1));
+            Assert.AreEqual(15, game.MinSeconds(), "5 words × 3 s");
+            Assert.AreEqual(20, game.MinSeconds(20));
+            Assert.AreEqual(15, game.MinSeconds(10));
+            var tooFast = ApiClient.ParseError(400, @"{ ""error"": { ""code"": ""PUZZLE_TOO_FAST"", ""message"": ""x"", ""details"": { ""minSeconds"": 21 } } }");
+            Assert.AreEqual(21, tooFast.MinSeconds);
+            Assert.AreEqual(PuzzleProblem.TooFast, PuzzleErrors.Of(tooFast));
+            Assert.IsNull(ApiClient.ParseError(404, @"{ ""error"": { ""code"": ""PUZZLE_NOT_FOUND"", ""message"": ""x"" } }").MinSeconds);
+
+            var screen = Source("Scripts/UI/Screens/WordSearchScreen" + ".cs");
+            StringAssert.Contains("if (clock.Seconds < play.MinSeconds(serverMinSeconds))", screen, "complete waits for the minimum");
+            StringAssert.Contains("play.ToRequest(seconds)", screen);
+            StringAssert.Contains("int seconds = clock.Seconds;", screen, "durationSeconds = the play clock (pauses excluded)");
+        }
+
+        // ---- Errors ----
+
+        [TestCase(0, "NETWORK", PuzzleProblem.Offline, true)]
+        [TestCase(429, "RATE_LIMITED", PuzzleProblem.RateLimited, true)]
+        [TestCase(500, "INTERNAL", PuzzleProblem.Server, true)]
+        [TestCase(503, "ERROR", PuzzleProblem.Server, true)]
+        [TestCase(401, "UNAUTHORIZED", PuzzleProblem.SignedOut, false)]
+        [TestCase(401, "TOKEN_INVALID", PuzzleProblem.SignedOut, false)]
+        [TestCase(401, "TOKEN_REVOKED", PuzzleProblem.SignedOut, false)]
+        [TestCase(401, "SESSION_ENDED", PuzzleProblem.SignedOut, false)]
+        [TestCase(401, "ACCOUNT_DELETED", PuzzleProblem.SignedOut, false)]
+        [TestCase(403, "EMAIL_NOT_VERIFIED", PuzzleProblem.Other, false)]
+        [TestCase(403, "PROFILE_NOT_ACTIVE", PuzzleProblem.ChooseProfile, false)]
+        [TestCase(404, "PROFILE_NOT_FOUND", PuzzleProblem.ChooseProfile, false)]
+        [TestCase(400, "VALIDATION_ERROR", PuzzleProblem.Other, false)]
+        [TestCase(400, "BAD_JSON", PuzzleProblem.Other, false)]
+        [TestCase(404, "PUZZLE_NOT_FOUND", PuzzleProblem.NotAvailable, false)]
+        [TestCase(404, "PUZZLE_SESSION_NOT_FOUND", PuzzleProblem.TimesUp, false)]
+        [TestCase(409, "PUZZLE_SESSION_EXPIRED", PuzzleProblem.TimesUp, false)]
+        [TestCase(409, "PUZZLE_ALREADY_COMPLETED", PuzzleProblem.AlreadyCompleted, false)]
+        [TestCase(400, "PUZZLE_TOO_FAST", PuzzleProblem.TooFast, false)]
+        [TestCase(400, "PUZZLE_NOT_COMPLETE", PuzzleProblem.NotComplete, false)]
+        [TestCase(400, "WORD_NOT_IN_PUZZLE", PuzzleProblem.NotComplete, false)]
+        public void ErrorCodes(int status, string code, PuzzleProblem expected, bool retry)
+        {
+            var e = status == 0
+                ? new ApiException(0, code, "x")
+                : ApiClient.ParseError(status, "{\"error\":{\"code\":\"" + code + "\",\"message\":\"x\"}}");
+            var problem = PuzzleErrors.Of(e);
+            Assert.AreEqual(expected, problem);
+            Assert.AreEqual(retry, PuzzleErrors.CanRetry(problem));
+            Assert.AreEqual(problem == PuzzleProblem.TooFast || problem == PuzzleProblem.NotComplete, PuzzleErrors.KeepsSession(problem));
+            foreach (var lang in new[] { "en", "gu" }) Assert.IsNotEmpty(Strings(lang)[PuzzleErrors.KeyFor(problem)], problem + " " + lang);
+        }
+
+        [Test]
+        public void ErrorMessages_AsAgreed()
+        {
+            var en = Strings("en");
+            Assert.AreEqual("Take your time and find every word!", en[PuzzleErrors.KeyFor(PuzzleProblem.TooFast)]);
+            Assert.AreEqual("Time's up", en["puzzle.times_up_title"]);
+            Assert.AreEqual("This puzzle is not available", en[PuzzleErrors.KeyFor(PuzzleProblem.NotAvailable)]);
+            Assert.AreEqual("Puzzle complete!", en[PuzzleErrors.KeyFor(PuzzleProblem.AlreadyCompleted)]);
+            Assert.AreEqual("Play again", en["puzzle.play_again"]);
+
+            var screen = Source("Scripts/UI/Screens/WordSearchScreen" + ".cs");
+            StringAssert.Contains("case PuzzleProblem.AlreadyCompleted: ShowResult(null, seconds); break;", screen);
+            StringAssert.Contains("void TimesUp() => ShowMessage(Stage.Ended, \"puzzle.times_up_title\", \"puzzle.times_up\", \"puzzle.play_again\", StartPuzzle);", screen);
+            StringAssert.Contains("case PuzzleProblem.ChooseProfile: PuzzlesScreen.ChooseProfile(App); break;", screen);
+            StringAssert.Contains("case PuzzleProblem.NotAvailable: NotAvailable(); break;", screen);
+            StringAssert.Contains("_ = App.RefreshSparks();", Source("Scripts/UI/Screens/PuzzleResultScreen" + ".cs"), "already completed: a fresh balance");
+        }
+
+        [TestCase("ALREADY_EARNED_TODAY", "puzzle.reason_earned_today")]
+        [TestCase("NO_REWARD_SET", "puzzle.reason_no_reward")]
+        [TestCase("SOMETHING_NEW", "puzzle.reason_no_reward")]
+        [TestCase(null, "puzzle.reason_no_reward")]
+        public void Reason_HasAFriendlyMessage_InBothLanguages(string reason, string key)
+        {
+            Assert.AreEqual(key, PuzzleRules.ReasonKey(reason));
+            foreach (var lang in new[] { "en", "gu" }) Assert.IsNotEmpty(Strings(lang)[key], lang);
+            StringAssert.Contains("come back tomorrow", Strings("en")["puzzle.reason_earned_today"]);
+        }
+
+        // ---- The service ----
+
+        sealed class FakeApi : IPuzzleApi
+        {
+            public Func<PuzzleSession> OnStart = English;
+            public Func<PuzzleResult> OnComplete = () => ApiClient.Deserialize<PuzzleResult>(EarnedJson);
+            public PuzzleCompleteRequest Sent;
+            public string SentSession;
+
+            public Task<PuzzleHub> GetPuzzles() => Task.FromResult(ApiClient.Deserialize<PuzzleHub>(HubJson));
+            public Task<PuzzleSession> StartPuzzle(long puzzleId) => Task.FromResult(OnStart());
+            public Task<PuzzleResult> CompletePuzzle(string sessionId, PuzzleCompleteRequest request)
+            {
+                SentSession = sessionId;
+                Sent = request;
+                try { return Task.FromResult(OnComplete()); }
+                catch (ApiException e) { return Task.FromException<PuzzleResult>(e); }
+            }
+        }
+
+        [Test]
+        public void Complete_PassesTheServersBalanceOn_ForTheProfileThatPlayed()
+        {
+            var api = new FakeApi();
+            var service = new PuzzleService(api);
+            SparksBalance seen = null;
+            service.BalanceChanged += b => seen = b;
+            var game = new WordSearchGame(English(), "Vadil", new System.Random(1));
+            var result = service.Complete(42, game.Session.sessionId, game.ToRequest(30)).GetAwaiter().GetResult();
+            Assert.AreEqual(15, result.sparksEarned);
+            Assert.AreEqual(game.Session.sessionId, api.SentSession);
+            Assert.AreEqual(42, seen.profileId, "the response has no profileId");
+            Assert.AreEqual(240, seen.balance);
+
+            var sparks = new SparksService(null, new SparksCache(new MemoryStore()));
+            sparks.Accept(seen);
+            Assert.AreEqual(240, sparks.Cached(42).balance, "Home's balance");
+        }
+
+        [Test]
+        public void Complete_Failed_ChangesNoBalance()
+        {
+            var service = new PuzzleService(new FakeApi { OnComplete = () => throw new ApiException(409, "PUZZLE_ALREADY_COMPLETED", "x") });
+            int raised = 0;
+            service.BalanceChanged += _ => raised++;
+            var e = Assert.Throws<ApiException>(() => service.Complete(42, "s", new PuzzleCompleteRequest()).GetAwaiter().GetResult());
+            Assert.AreEqual(PuzzleProblem.AlreadyCompleted, PuzzleErrors.Of(e));
+            Assert.AreEqual(0, raised);
+        }
+
+        [Test]
+        public void Start_WithoutWords_IsAServerProblem()
+        {
+            var service = new PuzzleService(new FakeApi
+            {
+                OnStart = () => new PuzzleSession { sessionId = "s", content = new PuzzleContent { words = new List<PuzzleWord>() } },
+            });
+            var e = Assert.Throws<ApiException>(() => service.Start(3).GetAwaiter().GetResult());
+            Assert.AreEqual(PuzzleProblem.Server, PuzzleErrors.Of(e));
+            Assert.AreEqual(5, new PuzzleService(new FakeApi()).Start(3).GetAwaiter().GetResult().content.words.Count);
+        }
+
+        [Test]
+        public void Bootstrap_PassesTheBalanceToHome()
+        {
+            var code = Source("Scripts/Core/AppBootstrap" + ".cs");
+            StringAssert.Contains("Context.Puzzles = new PuzzleService(auth);", code);
+            StringAssert.Contains("Context.Puzzles.BalanceChanged += b =>", code);
+            var api = Source("Scripts/Networking/AuthService" + ".cs");
+            StringAssert.Contains("api.Get<SatsangSpark.Core.PuzzleHub>(\"/puzzles\")", api);
+            StringAssert.Contains("$\"/puzzles/{puzzleId}/start\"", api);
+            StringAssert.Contains("\"/puzzle-sessions/\" + Uri.EscapeDataString(sessionId) + \"/complete\"", api);
+        }
+
+        // ---- Home and the screens ----
+
+        [Test]
+        public void Home_PuzzlesIsOpen_ForGuestsToo()
+        {
+            Assert.IsFalse(HomeIcons.Ring.Single(i => i.Name == HomeIcons.PuzzlesName).ComingSoon);
+            Assert.IsFalse(ExploreHomeRules.NeedsAccount(HomeIcons.PuzzlesName), "guests see the hub; playing asks to sign up");
+            StringAssert.Contains("case HomeIcons.PuzzlesName: App.Screens.Push(new PuzzlesScreen(guest: IsExplore)); break;",
+                Source("Scripts/UI/Screens/HomeScreen" + ".cs"));
+        }
+
+        [TestCase("Puzzles", "loading error error-text retry-button signup signup-button featured featured-title featured-bonus featured-done empty sections")]
+        [TestCase("WordSearch", "page pause-button puzzle-title timer loading message message-title message-text message-button message-back game progress grid-slot grid hint-button shuffle-button word-hint words-scroll words pause-overlay resume-button exit-button")]
+        [TestCase("PuzzleResult", "puzzle-title time sparks bonus reason again-button list-button")]
+        public void Screens_HaveTheirElements(string screen, string names)
+        {
+            var root = Resources.Load<VisualTreeAsset>("Screens/" + screen).Instantiate();
+            foreach (var name in names.Split(' ')) Assert.IsNotNull(root.Q(name), screen + ": " + name);
+        }
+
+        [Test]
+        public void WordSearch_PageNeverScrolls_OnlyTheWordList()
+        {
+            var root = Resources.Load<VisualTreeAsset>("Screens/WordSearch").Instantiate();
+            var scrolls = root.Query<ScrollView>().ToList();
+            Assert.AreEqual(1, scrolls.Count, "a drag on the grid must never scroll the page");
+            Assert.AreEqual("words-scroll", scrolls[0].name);
+            Assert.IsNull(root.Q("grid").GetFirstAncestorOfType<ScrollView>());
+        }
+
+        [Test]
+        public void WordSearch_Music_Pause_Celebration()
+        {
+            var code = Source("Scripts/UI/Screens/WordSearchScreen" + ".cs");
+            StringAssert.Contains("App.Audio?.PlayGameMusic();", code);
+            StringAssert.Contains("App.Audio?.StopGameMusic();", code);
+            StringAssert.Contains("Application.focusChanged += OnFocusChanged;", code, "time away never counts");
+            StringAssert.Contains("Motion.Celebrate(grid);", code);
+            StringAssert.Contains("grid.RegisterCallback<PointerMoveEvent>(OnPointerMove);", code, "touch and mouse");
+            StringAssert.Contains("new Label(play.Grid[r, c])", code, "the cell shows its item as it is");
+            Assert.IsFalse(code.Contains("Input."), "Input System only (CLAUDE.md)");
+        }
+
+        [Test]
+        public void FoundColours_ThemeVariables_MatchAnimationConfig()
+        {
+            var theme = Source("UI/Styles/Theme.uss");
+            Assert.AreEqual(8, AnimationConfig.WordSearchColors.Length);
+            for (int i = 0; i < AnimationConfig.WordSearchColors.Length; i++)
+            {
+                var variable = "--color-wordsearch-" + (i + 1);
+                var m = Regex.Match(theme, Regex.Escape(variable) + @":\s*(#[0-9A-Fa-f]{6});");
+                Assert.IsTrue(m.Success, variable);
+                Assert.AreEqual(m.Groups[1].Value.ToUpperInvariant(), "#" + ColorUtility.ToHtmlStringRGB(AnimationConfig.WordSearchColors[i]), variable);
+            }
+            Assert.AreEqual(WordSearchScreen.ColourOf(0), WordSearchScreen.ColourOf(8), "cycled");
+            Assert.AreNotEqual(WordSearchScreen.ColourOf(0), WordSearchScreen.ColourOf(1));
+            var uss = Regex.Replace(Source("UI/Resources/Screens/Puzzles.uss"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+            Assert.IsFalse(Regex.IsMatch(uss, @"#[0-9A-Fa-f]{3,8}\b|rgba?\("), "colours only from Theme.uss variables");
+        }
+
+        /// <summary>Every puzzle text was written by us in Gujarati: for the client's review (MILESTONES.md).</summary>
+        [Test]
+        public void Texts_InEnglishAndGujarati()
+        {
+            var en = Strings("en").Keys.Where(k => k.StartsWith("puzzle.")).ToList();
+            var gu = Strings("gu");
+            Assert.Greater(en.Count, 40);
+            foreach (var key in en) Assert.IsTrue(gu[key].Any(c => c >= '઀' && c <= '૿'), key);
+        }
+    }
+}
