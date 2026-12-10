@@ -13,6 +13,9 @@
 6. Update `MILESTONES.md` checkboxes in the same commit.
 7. If the contract is ambiguous, list the question in the commit message rather than guessing silently.
 
+## Test tips (EditMode)
+- A test file that has both `using NUnit.Framework;` and `using UnityEngine;` and uses `[Range(…)]` must add `using Range = NUnit.Framework.RangeAttribute;` (else CS0104: ambiguous with `UnityEngine.RangeAttribute`). Likewise write `System.Random` / `UnityEngine.Random` in full (`Is.InRange` is fine).
+
 ## Contract rules that shape the code
 - **Two public modes only:** Sanatan (Hinduism) and Satsang (Loyadham + Swaminarayan). No access codes or per-mode revocation. Languages: English and Gujarati (Gujarati needs a HarfBuzz shaping plugin + a Gujarati OpenType font in Unity).
 - **Accounts:** adult/independent (email + password + email verification) and parent accounts that create child profiles (no email/phone, no login of their own). **Player data belongs to the playable profile**: Sparks, Lifetime Sparks, streak, Daily Spin, personal bests, scores, Learn/Quiz progress, Dress Up items, saved Shangars. Referral link/code stays at account level.
