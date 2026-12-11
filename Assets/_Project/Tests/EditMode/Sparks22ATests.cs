@@ -126,7 +126,7 @@ namespace SatsangSpark.Tests
             CollectionAssert.AreEquivalent(new[]
             {
                 "signup_bonus", "student_verified", "student_interest", "referral", "explore_import", "daily_spin", "streak",
-                "quiz", "game", "puzzle", "learn", "purchase", "admin_adjust",
+                "streak_milestone", "quiz", "game", "puzzle", "learn", "purchase", "admin_adjust",
             }, SparksText.Types, "the backend's services/sparks.js TYPES");
             foreach (var type in SparksText.Types)
             {

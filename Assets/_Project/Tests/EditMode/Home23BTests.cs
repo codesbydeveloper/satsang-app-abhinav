@@ -73,6 +73,7 @@ namespace SatsangSpark.Tests
                 return CheckInWith != null ? CheckInWith(profileId) : Task.FromResult(new StreakView { profileId = profileId, counted = true, currentStreak = 1, unclaimed = 5 });
             }
             public Task<StreakView> ClaimStreak(long profileId, string transactionId) { ClaimIds.Add(transactionId); return ClaimWith(profileId, transactionId); }
+            public Task<StreakView> StreakMilestoneSeen(long profileId, int day) => throw new NotSupportedException();
             public Task<NewsPage> GetNews(int page, int pageSize) => NewsWith(page, pageSize);
             public Task<FeedbackResponse> SendFeedback(FeedbackRequest request) => Task.FromResult(new FeedbackResponse { id = 1, received = true });
             public Func<Task<SpinWinners>> WinnersWith = () => Task.FromResult(new SpinWinners { topReward = 50, winners = new List<string>() });

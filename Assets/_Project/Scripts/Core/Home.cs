@@ -102,7 +102,21 @@ namespace SatsangSpark.Core
         public SparksBalance balance;
     }
 
-    /// <summary>GET /profiles/{id}/streak, POST …/streak/check-in (counted, added) and …/streak/claim (claimed).</summary>
+    /// <summary>
+    /// A streak milestone of the server (day 30, 100, 365 …; changeable in the Admin Panel): the next one (with
+    /// <see cref="daysLeft"/>), a reached one (with <see cref="awardedAt"/>), or the one to celebrate. Its Sparks are
+    /// already credited by the server: the app never adds them.
+    /// </summary>
+    public class StreakMilestone
+    {
+        public int day;
+        public int sparks;
+        public int daysLeft;       // nextMilestone only
+        public string awardedAt;   // milestonesReached / milestoneCelebrationPending
+    }
+
+    /// <summary>GET /profiles/{id}/streak, POST …/streak/check-in (counted, added), …/streak/claim (claimed) and
+    /// …/streak/milestones/{day}/seen.</summary>
     public class StreakView
     {
         public long profileId;
@@ -116,6 +130,11 @@ namespace SatsangSpark.Core
         public string gameDay;
         public string gameTimeZone;
         public List<int> amounts;
+        public StreakMilestone nextMilestone;                 // null: none left
+        public List<StreakMilestone> milestonesReached;       // every one ever paid (kept when the streak breaks)
+        public StreakMilestone milestoneCelebrationPending;   // paid, not celebrated yet (lowest day first); null: none
+        // check-in / claim only
+        public StreakMilestone milestoneAwarded;              // paid by this very call (also pending: celebrated from there)
         // check-in only
         public bool counted;
         public int added;
@@ -176,6 +195,8 @@ namespace SatsangSpark.Core
         Task<StreakView> GetStreak(long profileId);
         Task<StreakView> CheckInStreak(long profileId);
         Task<StreakView> ClaimStreak(long profileId, string transactionId);
+        /// <summary>POST /profiles/{id}/streak/milestones/{day}/seen: the celebration was shown (safe to repeat).</summary>
+        Task<StreakView> StreakMilestoneSeen(long profileId, int day);
         Task<NewsPage> GetNews(int page, int pageSize);
         Task<FeedbackResponse> SendFeedback(FeedbackRequest request);
         /// <summary>GET /spin/winners/today (public, no login: Explore mode too).</summary>
@@ -313,6 +334,81 @@ namespace SatsangSpark.Core
 
         /// <summary>The gentle "a missed day starts again" note: always shown; the "lost" line only after a break.</summary>
         public static bool ShowsLost(StreakView s) => s != null && s.currentStreak == 0 && s.lostUnclaimed > 0;
+
+        // ---- Milestones (client, Dec 2026) ----
+
+        /// <summary>The progress bar towards a milestone: currentStreak / day, 0–1.</summary>
+        public static float MilestoneProgress(int currentStreak, int day) =>
+            day <= 0 ? 0f : Math.Max(0f, Math.Min(1f, currentStreak / (float)day));
+
+        /// <summary>"All milestones reached!": none left and at least one was paid (no milestones at all: no card).</summary>
+        public static bool AllMilestonesReached(StreakView s) =>
+            s != null && s.nextMilestone == null && s.milestonesReached != null && s.milestonesReached.Count > 0;
+
+        /// <summary>The "Next milestone" card: hidden while nothing is known (an older saved streak, no milestones set).</summary>
+        public static bool ShowsMilestones(StreakView s) => s?.nextMilestone != null || AllMilestonesReached(s);
+
+        /// <summary>The badges by day: every reached milestone (ticked), then the next one. Only what the server sent:
+        /// the days can be changed in the Admin Panel.</summary>
+        public static List<(int day, bool reached)> MilestoneBadges(StreakView s)
+        {
+            var badges = new List<(int day, bool reached)>();
+            if (s?.milestonesReached != null)
+                foreach (var m in s.milestonesReached)
+                    if (m != null) badges.Add((m.day, true));
+            if (s?.nextMilestone != null) badges.Add((s.nextMilestone.day, false));
+            badges.Sort((a, b) => a.day.CompareTo(b.day));
+            return badges;
+        }
+
+        /// <summary>"1 day to go" / "27 days to go".</summary>
+        public static string DaysLeftKey(int daysLeft) => daysLeft == 1 ? "streak.milestone_left_one" : "streak.milestone_left";
+    }
+
+    /// <summary>
+    /// Which streak milestone to celebrate (memory only): every streak answer of the server passes through
+    /// <see cref="Answered"/>; Home takes the waiting one (<see cref="Take"/>) and shows it once per app session. When
+    /// "seen" could not be sent (<see cref="SeenFailed"/>), the next answer that still has it pending says to send it again,
+    /// without a second celebration.
+    /// </summary>
+    public sealed class MilestoneCelebrations
+    {
+        readonly Dictionary<long, StreakMilestone> waiting = new Dictionary<long, StreakMilestone>();
+        readonly HashSet<(long profileId, int day)> shown = new HashSet<(long profileId, int day)>();
+        readonly HashSet<(long profileId, int day)> unsent = new HashSet<(long profileId, int day)>();
+
+        /// <summary>A server answer. Returns the day whose "seen" has to be sent again, else null.</summary>
+        public int? Answered(long profileId, StreakMilestone pending)
+        {
+            if (pending == null)
+            {
+                waiting.Remove(profileId);
+                return null;
+            }
+            var key = (profileId, pending.day);
+            if (!shown.Contains(key))
+            {
+                waiting[profileId] = pending;
+                return null;
+            }
+            return unsent.Remove(key) ? pending.day : (int?)null;   // removed: never sent twice at the same time
+        }
+
+        public bool IsWaiting(long profileId) => waiting.ContainsKey(profileId);
+
+        /// <summary>The milestone to celebrate now (it counts as shown from here on), or null.</summary>
+        public StreakMilestone Take(long profileId)
+        {
+            if (!waiting.TryGetValue(profileId, out var m)) return null;
+            waiting.Remove(profileId);
+            shown.Add((profileId, m.day));
+            return m;
+        }
+
+        public void SeenFailed(long profileId, int day) => unsent.Add((profileId, day));
+
+        /// <summary>Log out: nothing waits any more; what was shown this session stays shown.</summary>
+        public void Clear() => waiting.Clear();
     }
 
     /// <summary>News & Updates: language fallback and order.</summary>
@@ -558,6 +654,9 @@ namespace SatsangSpark.Core
         public RewardAttempts Attempts { get; }
         public ServerClock Clock { get; } = new ServerClock();
 
+        /// <summary>The streak milestones waiting for their celebration (Home shows them: StreakMilestoneScreen).</summary>
+        public MilestoneCelebrations Milestones { get; } = new MilestoneCelebrations();
+
         /// <summary>A profile's spin or streak (or its offline flag) changed.</summary>
         public event Action<long> Changed;
 
@@ -624,7 +723,7 @@ namespace SatsangSpark.Core
             {
                 var s = await api.GetStreak(profileId);
                 Reached(profileId);
-                if (s != null) { Cache.Put(profileId, s); Changed?.Invoke(profileId); }
+                Accept(profileId, s);
                 return s;
             }
             catch (ApiException e) { Failed(profileId, e); return null; }
@@ -645,7 +744,7 @@ namespace SatsangSpark.Core
                 var s = await api.CheckInStreak(profileId);
                 lastCheckIn[profileId] = now;
                 Reached(profileId);
-                if (s != null) { Cache.Put(profileId, s); Changed?.Invoke(profileId); }
+                Accept(profileId, s);
                 return s;
             }
             catch (ApiException e)
@@ -700,9 +799,52 @@ namespace SatsangSpark.Core
             }
             Attempts.Done(RewardAttempts.ClaimAction, profileId);
             Reached(profileId);
-            if (r != null) { Cache.Put(profileId, r); Changed?.Invoke(profileId); }
+            Accept(profileId, r);
             if (r?.balance != null) { if (r.balance.profileId <= 0) r.balance.profileId = profileId; Rewarded?.Invoke(r.balance); }
             return r;
+        }
+
+        /// <summary>Every streak answer: cached, its pending milestone kept for the celebration, the screens told. A milestone
+        /// already celebrated whose "seen" did not arrive is confirmed again (<paramref name="resend"/>).</summary>
+        void Accept(long profileId, StreakView s, bool resend = true)
+        {
+            if (s == null) return;
+            Cache.Put(profileId, s);
+            var unsent = Milestones.Answered(profileId, s.milestoneCelebrationPending);
+            Changed?.Invoke(profileId);
+            if (unsent == null) return;
+            if (resend) _ = SendSeen(profileId, unsent.Value);
+            else Milestones.SeenFailed(profileId, unsent.Value);
+        }
+
+        /// <summary>
+        /// The celebration of <paramref name="day"/> was shown: POST …/seen. Returns the next milestone to celebrate (it
+        /// then counts as shown), or null when none is left or the server could not be reached (sent again later). Never throws.
+        /// </summary>
+        public async Task<StreakMilestone> MilestoneSeen(long profileId, int day)
+        {
+            await SendSeen(profileId, day);
+            return Milestones.Take(profileId);
+        }
+
+        async Task SendSeen(long profileId, int day)
+        {
+            try
+            {
+                var s = await api.StreakMilestoneSeen(profileId, day);
+                Reached(profileId);
+                Accept(profileId, s, resend: false);
+            }
+            catch (ApiException e)
+            {
+                if (e.Code != "MILESTONE_NOT_REACHED") Milestones.SeenFailed(profileId, day);   // the server does not know it: nothing to confirm
+                Failed(profileId, e);
+            }
+            catch (Exception e)
+            {
+                Milestones.SeenFailed(profileId, day);
+                UnityEngine.Debug.LogException(e);
+            }
         }
 
         /// <summary>One page of News (page 1 is cached for offline / Explore). Throws ApiException (the list says why).</summary>
@@ -733,6 +875,7 @@ namespace SatsangSpark.Core
             Attempts.Clear();
             offline.Clear();
             lastCheckIn.Clear();
+            Milestones.Clear();
         }
     }
 }

@@ -82,8 +82,8 @@ namespace SatsangSpark.UI.Screens
         Label username, parentMode, greeting, sparksBalance, sparksOffline, streakPill, celebrationTitle, celebrationSparks;
         Label homeOffline, spinStatus, streakDays, streakUnclaimed, streakNext, streakConnect, streakLost, musicStatus;
         Button musicButton, switchButton, sparksChip, claimButton, streakPillButton, featured, signupBanner;
-        Label exploreChip, signupBannerText;
-        VisualElement streakDots;
+        Label exploreChip, signupBannerText, milestoneTitle, milestoneNext, milestoneLeft;
+        VisualElement streakDots, milestoneCard, milestoneTrack, milestoneBar, milestoneBadges;
         readonly List<RingItem> ringItems = new List<RingItem>();
         readonly List<NavItem> navItems = new List<NavItem>();
         IVisualElementScheduledItem ticker;
@@ -200,6 +200,13 @@ namespace SatsangSpark.UI.Screens
             streakConnect = Q<Label>("streak-connect");
             streakLost = Q<Label>("streak-lost");
             claimButton = OnClick("streak-claim", Claim);
+            milestoneCard = Q<VisualElement>("milestone-card");
+            milestoneTitle = Q<Label>("milestone-title");
+            milestoneNext = Q<Label>("milestone-next");
+            milestoneTrack = Q<VisualElement>("milestone-track");
+            milestoneBar = Q<VisualElement>("milestone-bar");
+            milestoneLeft = Q<Label>("milestone-left");
+            milestoneBadges = Q<VisualElement>("milestone-badges");
 
             // More (sheet)
             moreSheet = Q<VisualElement>("more-sheet");
@@ -275,6 +282,7 @@ namespace SatsangSpark.UI.Screens
             RefreshHome();                  // Explore: the news only (no profile on the server)
             ticker ??= Root.schedule.Execute(Tick).Every(1000);
             ticker.Resume();
+            RequestMilestone(AnimationConfig.ScreenOut + AnimationConfig.ScreenIn);   // one that came in on another screen
         }
 
         protected override void OnHide()
@@ -347,7 +355,9 @@ namespace SatsangSpark.UI.Screens
 
         void OnHomeChanged(long profileId)
         {
-            if (Visible && profileId == PlayingId) ShowRewards();
+            if (!Visible || profileId != PlayingId) return;
+            ShowRewards();
+            RequestMilestone();
         }
 
         void Refresh()
@@ -958,6 +968,7 @@ namespace SatsangSpark.UI.Screens
             if (moreSheet == null) return;
             moreSheet.style.display = DisplayStyle.None;
             SelectTab(TabHome);
+            RequestMilestone();   // it waited for the sheet
         }
 
         void FromMore(Action open)
@@ -1008,6 +1019,61 @@ namespace SatsangSpark.UI.Screens
             bool lost = StreakRules.ShowsLost(s);
             streakLost.style.display = lost ? DisplayStyle.Flex : DisplayStyle.None;
             if (lost) SetText(streakLost, "home.streak_lost", SparksText.Number(s.lostUnclaimed));
+            ShowMilestones(s);
+        }
+
+        // ---- Streak milestones (client, Dec 2026; the server pays them, the app only shows them) ----
+
+        /// <summary>The "Next milestone" card in the streak card: what is next, the progress bar, the days left and the badges.</summary>
+        void ShowMilestones(StreakView s)
+        {
+            bool shows = StreakRules.ShowsMilestones(s);
+            milestoneCard.style.display = shows ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!shows) return;
+            var next = s.nextMilestone;
+            var forNext = next != null ? DisplayStyle.Flex : DisplayStyle.None;
+            milestoneTitle.style.display = forNext;
+            milestoneTrack.style.display = forNext;
+            milestoneLeft.style.display = forNext;
+            if (next == null) SetText(milestoneNext, "streak.milestone_all");
+            else
+            {
+                if (next.sparks > 0) SetText(milestoneNext, "streak.milestone_next", SparksText.Number(next.day), SparksText.Number(next.sparks));
+                else SetText(milestoneNext, "streak.milestone_next_plain", SparksText.Number(next.day));
+                milestoneBar.style.width = Length.Percent(100f * StreakRules.MilestoneProgress(s.currentStreak, next.day));
+                SetText(milestoneLeft, StreakRules.DaysLeftKey(next.daysLeft), SparksText.Number(next.daysLeft));
+            }
+            milestoneBadges.Clear();
+            foreach (var (day, reached) in StreakRules.MilestoneBadges(s))
+            {
+                var badge = new VisualElement { pickingMode = PickingMode.Ignore };
+                badge.AddToClassList("home-milestone__badge");
+                badge.EnableInClassList("home-milestone__badge--reached", reached);
+                var number = new Label(SparksText.Number(day)) { pickingMode = PickingMode.Ignore };
+                number.AddToClassList("home-milestone__badge-text");
+                number.AddToClassList(TextFit.OptOutClass);
+                badge.Add(number);
+                if (reached) badge.Add(new ArtElement("check", 14f) { pickingMode = PickingMode.Ignore });
+                milestoneBadges.Add(badge);
+            }
+        }
+
+        /// <summary>Looks for a milestone to celebrate on a later frame: never while screens are still being switched.</summary>
+        void RequestMilestone(int delayMs = 0)
+        {
+            if (!IsExplore) Root.schedule.Execute(MaybeCelebrateMilestone).ExecuteLater(delayMs);
+        }
+
+        /// <summary>
+        /// A paid milestone waits for its celebration and Home is on top (a game or quiz is never interrupted): the
+        /// full-screen celebration, once per milestone and app session (<see cref="MilestoneCelebrations"/>).
+        /// </summary>
+        void MaybeCelebrateMilestone()
+        {
+            if (!Visible || App.Home == null || App.Screens.Current != this || claiming || IsOpen(moreSheet)) return;
+            var id = PlayingId;
+            var milestone = App.Home.Milestones.Take(id);
+            if (milestone != null) App.Screens.Push(new StreakMilestoneScreen(id, milestone));
         }
 
         void ShowSpinStatus()
@@ -1067,6 +1133,7 @@ namespace SatsangSpark.UI.Screens
         {
             var id = PlayingId;
             if (!Visible || App.Screens.Current != this || IsOpen(moreSheet) || IsOpen(streakPopup)) return;
+            if (App.Home != null && App.Home.Milestones.IsWaiting(id)) return;   // the celebration first; the wheel when Home is back
             if (SpinPopupSession.Current.TryClaim(id, App.Home?.CachedSpin(id), Offline)) App.Screens.Push(new DailySpinScreen(id));
         }
 
@@ -1133,7 +1200,11 @@ namespace SatsangSpark.UI.Screens
             {
                 busy.Dispose();
                 claiming = false;
-                if (!IsDestroyed) ShowRewards();
+                if (!IsDestroyed)
+                {
+                    ShowRewards();
+                    RequestMilestone();   // a milestone this claim reached
+                }
             }
         }
 

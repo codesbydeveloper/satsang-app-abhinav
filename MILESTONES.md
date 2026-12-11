@@ -352,3 +352,11 @@
 - [x] Redesign (classic word search look): word panel on top in 2-3 columns (never cut or overlapping, Gujarati included; fix: words one line each in dp-wide columns, the hint row below the list; the strike line through the middle of the base letters in en and gu), "N of M found", grid as wide as the screen, coloured capsules behind found words and one following the finger, round Hint / Shuffle icon buttons; fits 360 × 640 up to tall phones (`WordSearchLayout`, tests in `Puzzles10DecTests`); not compiled or run here
 - [ ] Unity Test Runner green; phone test (en + gu content, every age group's grid, drag on small phones and tablets, offline during complete)
 - [ ] Gujarati review by the client of the `puzzle.*` texts
+
+### Streak milestones in the app (app `main`, 11 Dec 2026; client request; backend 9d5bcf4 + c9dd8a4)
+- [x] Streak card (Home → Streak pill): "Next milestone" with the Sparks, a progress bar, the days left and badges (reached days ticked + the next day); "All milestones reached!" when none is left; hidden while nothing is known
+- [x] Celebration `StreakMilestoneScreen`: opened by Home for any streak answer (check-in, GET, claim) with `milestoneCelebrationPending`, once per milestone and app session; "Awesome!" → POST …/seen → the next pending one or Home with a fresh balance; "seen" not sent → no second celebration, sent again with the next streak answer. The Daily Spin popup waits for it
+- [x] My Sparks: history title for the ledger type `streak_milestone`; texts en + gu; EditMode tests `StreakMilestones11DecTests` (+ `Home23BTests`, `SpinWinners3DecTests`, `Sparks22ATests` updated); not compiled or run here
+- [ ] Unity Test Runner green; phone test (en + gu)
+- [ ] Gujarati review by the client of the `streak.milestone_*` texts and `sparks.type.streak_milestone`
+- [ ] Question: the API sends only the reached milestones and the next one, so later days (365 while 100 is next) have no badge yet; showing them needs a list of all milestones from the backend

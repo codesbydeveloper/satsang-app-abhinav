@@ -1,0 +1,57 @@
+/* "30-day streak!" (StreakMilestoneScreen; client, Dec 2026). The mascot's stage comes from Congratulations.uss. */
+.milestone__content {
+    justify-content: flex-start;   /* high on the screen: the Mandir below stays free */
+    flex-grow: 1;
+    padding-top: var(--space-l);
+}
+
+.screen--navy .title.milestone__title {
+    margin: var(--space-s) 0;
+    font-size: var(--font-display);
+    white-space: normal;
+    color: var(--color-festive-gold);
+}
+
+/* "+25 Sparks", larger than a normal chip (navy fill, gold outline and text, as on Congratulations). */
+.screen--navy .chip.chip--sparks.milestone__sparks {
+    align-self: center;
+    min-height: 44px;
+    margin: 0 0 var(--space-l) 0;
+    padding: 0 var(--space-m);
+    border-radius: 22px;
+    border-width: 1.5px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-navy-card);
+}
+
+.milestone__sparks-icon {
+    width: 26px;
+    height: 26px;
+    margin-right: var(--space-s);
+}
+
+.screen--navy .milestone__sparks .milestone__sparks-text {
+    font-size: var(--font-heading);
+    color: var(--color-festive-gold);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.milestone__bursts {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.milestone__burst {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+}
+
+.milestone__burst--1 { left: 50%; top: 24%; }
+.milestone__burst--2 { left: 22%; top: 16%; }
+.milestone__burst--3 { left: 78%; top: 14%; }
+.milestone__burst--4 { left: 28%; top: 42%; }
+.milestone__burst--5 { left: 74%; top: 40%; }

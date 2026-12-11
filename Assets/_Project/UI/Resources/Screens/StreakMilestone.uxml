@@ -1,0 +1,35 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Congratulations.uss" />
+    <Style src="StreakMilestone.uss" />
+    <!-- "30-day streak!" (StreakMilestoneScreen; client, Dec 2026) on the festive background: the mascot on the stage of the
+         Congratulations page (drawn by CongratsArt), the streak in big letters, the gold "+25 Sparks" chip and "Awesome!". -->
+    <ui:ScrollView class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand milestone__content">
+            <ui:VisualElement class="congrats__stage">
+                <ui:VisualElement name="milestone-glow" class="brand-glow congrats__glow" />
+                <ui:VisualElement name="milestone-stage-art" class="congrats__stage-art" />
+                <ui:VisualElement class="congrats__ring" />
+                <ui:VisualElement name="milestone-mascot" class="art art--mascot congrats__mascot" />
+                <ui:VisualElement class="congrats__sparkle congrats__sparkle--1" />
+                <ui:VisualElement class="congrats__sparkle congrats__sparkle--2" />
+                <ui:VisualElement class="congrats__sparkle congrats__sparkle--3" />
+                <ui:VisualElement class="congrats__sparkle congrats__sparkle--4" />
+                <ui:VisualElement class="congrats__sparkle congrats__sparkle--5" />
+            </ui:VisualElement>
+            <ui:Label name="milestone-title" class="title text-center milestone__title" />
+            <ui:VisualElement name="milestone-sparks" class="chip chip--sparks milestone__sparks">
+                <ui:VisualElement class="art art--spark milestone__sparks-icon" />
+                <ui:Label name="milestone-sparks-text" class="chip__text milestone__sparks-text" />
+            </ui:VisualElement>
+            <ui:Button name="ok-button" text="#streak.milestone_ok" class="btn" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+    <!-- Where the firework's bursts open, in this order (Motion.Celebrate on each). -->
+    <ui:VisualElement name="bursts" picking-mode="Ignore" class="milestone__bursts">
+        <ui:VisualElement picking-mode="Ignore" class="milestone__burst milestone__burst--1" />
+        <ui:VisualElement picking-mode="Ignore" class="milestone__burst milestone__burst--2" />
+        <ui:VisualElement picking-mode="Ignore" class="milestone__burst milestone__burst--3" />
+        <ui:VisualElement picking-mode="Ignore" class="milestone__burst milestone__burst--4" />
+        <ui:VisualElement picking-mode="Ignore" class="milestone__burst milestone__burst--5" />
+    </ui:VisualElement>
+</ui:UXML>

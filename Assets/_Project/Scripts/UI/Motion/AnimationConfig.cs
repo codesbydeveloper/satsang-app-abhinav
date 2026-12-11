@@ -50,6 +50,7 @@ namespace SatsangSpark.UI
         public const float MascotHop = 8f;       // px the mascot rises at the top of its hop
         public const float MascotTilt = 3f;      // degrees it sways while waving
         public const int CelebratePetals = 14;
+        public const int MilestoneBurstGap = 380;   // streak milestone: ms between the bursts of its little firework
         public const int AmbientParticles = 9;
 
         // ---- Easing (C# tweens and USS transitions use the same curve) ----

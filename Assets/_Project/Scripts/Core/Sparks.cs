@@ -59,6 +59,7 @@ namespace SatsangSpark.Core
         public static readonly string[] Types =
         {
             "signup_bonus", "student_verified", "student_interest", "referral", "explore_import", "daily_spin", "streak",
+            "streak_milestone",
             "quiz", "game", "puzzle", "learn", "purchase", "admin_adjust",
         };
 
@@ -96,6 +97,7 @@ namespace SatsangSpark.Core
                 case "explore_import": return "compass";
                 case "daily_spin":
                 case "streak":
+                case "streak_milestone":
                 case "quiz":
                 case "game":
                 case "puzzle":

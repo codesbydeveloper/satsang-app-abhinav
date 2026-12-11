@@ -128,6 +128,7 @@ namespace SatsangSpark.Tests
             public Task<StreakView> GetStreak(long profileId) => throw new NotSupportedException();
             public Task<StreakView> CheckInStreak(long profileId) => throw new NotSupportedException();
             public Task<StreakView> ClaimStreak(long profileId, string transactionId) => throw new NotSupportedException();
+            public Task<StreakView> StreakMilestoneSeen(long profileId, int day) => throw new NotSupportedException();
             public Task<NewsPage> GetNews(int page, int pageSize) => throw new NotSupportedException();
             public Task<FeedbackResponse> SendFeedback(FeedbackRequest request) => throw new NotSupportedException();
         }

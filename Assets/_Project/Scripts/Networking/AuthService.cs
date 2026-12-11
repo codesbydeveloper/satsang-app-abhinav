@@ -139,6 +139,10 @@ namespace SatsangSpark.Networking
         public Task<SatsangSpark.Core.StreakView> ClaimStreak(long profileId, string transactionId) =>
             api.Post<SatsangSpark.Core.StreakView>($"/profiles/{profileId}/streak/claim", new { transactionId });
 
+        /// <summary>POST /profiles/{id}/streak/milestones/{day}/seen: the celebration was shown; the answer has the next pending one.</summary>
+        public Task<SatsangSpark.Core.StreakView> StreakMilestoneSeen(long profileId, int day) =>
+            api.Post<SatsangSpark.Core.StreakView>($"/profiles/{profileId}/streak/milestones/{day}/seen");
+
         /// <summary>GET /news (public: Explore mode too).</summary>
         public Task<SatsangSpark.Core.NewsPage> GetNews(int page, int pageSize) =>
             api.Get<SatsangSpark.Core.NewsPage>($"/news?page={page}&pageSize={pageSize}", false);

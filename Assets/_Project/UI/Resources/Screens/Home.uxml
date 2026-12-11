@@ -112,6 +112,16 @@
             <ui:Button name="streak-claim" text="#home.streak_claim" class="btn home-streak__claim" />
             <SatsangSpark.UI.StartsHiddenLabel name="streak-connect" text="#home.connect" class="small text-center home-streak__connect" />
             <SatsangSpark.UI.StartsHiddenLabel name="streak-lost" class="small text-center home-streak__lost" />
+            <!-- Streak milestones (client, Dec 2026): what is next, the progress, the days left; reached days are ticked. -->
+            <SatsangSpark.UI.StartsHidden name="milestone-card" class="home-milestone">
+                <ui:Label name="milestone-title" text="#streak.milestone_title" class="small text-center home-milestone__title" />
+                <ui:Label name="milestone-next" class="body text-center home-milestone__next" />
+                <ui:VisualElement name="milestone-track" class="home-milestone__track">
+                    <ui:VisualElement name="milestone-bar" class="home-milestone__bar" />
+                </ui:VisualElement>
+                <ui:Label name="milestone-left" class="small text-center home-milestone__left" />
+                <ui:VisualElement name="milestone-badges" class="home-milestone__badges" />
+            </SatsangSpark.UI.StartsHidden>
             <ui:Label text="#home.streak_note" class="small home-streak__note" />
             <ui:Button name="streak-close" text="#common.close" class="btn btn--text home-overlay__close" />
         </ui:VisualElement>
