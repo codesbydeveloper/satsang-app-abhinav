@@ -42,6 +42,11 @@ namespace SatsangSpark.Tests
                 milestoneCelebrationPending = pending,
             };
 
+        /// <summary>An entry of the server's "milestones" list.</summary>
+        static StreakMilestone L(int day, int sparks, bool reached) => new StreakMilestone { day = day, sparks = sparks, reached = reached };
+
+        const MilestoneState Reached = MilestoneState.Reached, Next = MilestoneState.Next, Later = MilestoneState.Later;
+
         // ---- Fake server ----
 
         sealed class FakeApi : IHomeApi
@@ -91,6 +96,22 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(30, s.milestoneCelebrationPending.day);
         }
 
+        [Test]
+        public void StreakView_ReadsTheFullList()
+        {
+            var s = ApiClient.Deserialize<StreakView>("{\"currentStreak\":31,\"milestones\":[" +
+                "{\"day\":30,\"sparks\":25,\"reached\":true,\"awardedAt\":\"2026-12-11T06:00:00.000Z\"}," +
+                "{\"day\":100,\"sparks\":50,\"reached\":false,\"awardedAt\":null}]}");
+            Assert.AreEqual(2, s.milestones.Count);
+            Assert.IsTrue(s.milestones[0].reached);
+            Assert.IsFalse(string.IsNullOrEmpty(s.milestones[0].awardedAt));
+            Assert.AreEqual(50, s.milestones[1].sparks);
+            Assert.IsFalse(s.milestones[1].reached);
+            Assert.IsNull(s.milestones[1].awardedAt);
+            Assert.IsNull(ApiClient.Deserialize<StreakView>("{\"currentStreak\":31}").milestones, "older server");
+        }
+
+        [TestCase("{\"currentStreak\":3,\"milestones\":[],\"nextMilestone\":null,\"milestonesReached\":[]}")]
         [TestCase("{\"currentStreak\":3,\"nextMilestone\":null,\"milestonesReached\":[],\"milestoneAwarded\":null,\"milestoneCelebrationPending\":null}")]
         [TestCase("{\"currentStreak\":3}")]
         public void StreakView_NullOrMissingMilestones_NoCard_NoCelebration(string json)
@@ -119,20 +140,55 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(expected, StreakRules.MilestoneProgress(current, day), 0.0001f);
 
         [Test]
-        public void Card_NextOne_OrAllReached()
+        public void FullList_EveryBadge_WithItsSparks()
+        {
+            var s = Streak(31, null, M(100, 50, 69), M(30));
+            s.milestones = new List<StreakMilestone> { L(30, 25, true), L(100, 50, false), L(365, 150, false) };
+            CollectionAssert.AreEqual(new[] { (30, 25, Reached), (100, 50, Next), (365, 150, Later) }, StreakRules.MilestoneBadges(s));
+            Assert.IsTrue(StreakRules.ShowsMilestones(s));
+            Assert.IsFalse(StreakRules.AllMilestonesReached(s));
+
+            s.nextMilestone = null;
+            s.milestones = new List<StreakMilestone> { L(30, 25, true), L(100, 50, true), L(365, 150, true) };
+            Assert.IsTrue(StreakRules.AllMilestonesReached(s));
+        }
+
+        [Test]
+        public void FullList_OnlyTheReachedFlagCounts_NeverTheStreak()
+        {
+            // Day 50 was added when the streak was already 120: not paid, so not ticked.
+            var s = Streak(120, null, M(365, 150, 245), M(30), M(100));
+            s.milestones = new List<StreakMilestone> { L(30, 25, true), L(50, 30, false), L(100, 50, true), L(365, 150, false) };
+            CollectionAssert.AreEqual(new[] { (30, 25, Reached), (50, 30, Later), (100, 50, Reached), (365, 150, Next) }, StreakRules.MilestoneBadges(s));
+
+            // The other way round: the streak broke, the paid ones stay ticked.
+            s.currentStreak = 1;
+            s.nextMilestone = M(50, 30, 49);
+            CollectionAssert.AreEqual(new[] { (30, 25, Reached), (50, 30, Next), (100, 50, Reached), (365, 150, Later) }, StreakRules.MilestoneBadges(s));
+
+            // None next, but day 50 was never paid: the badges without "All milestones reached!".
+            s.currentStreak = 400;
+            s.nextMilestone = null;
+            s.milestones[3].reached = true;
+            Assert.IsFalse(StreakRules.AllMilestonesReached(s));
+            Assert.IsTrue(StreakRules.ShowsMilestones(s));
+        }
+
+        [Test]
+        public void OlderServer_WithoutTheList_ReachedOnesAndTheNext()
         {
             var first = Streak(3, next: M(30, daysLeft: 27));
             Assert.IsTrue(StreakRules.ShowsMilestones(first));
             Assert.IsFalse(StreakRules.AllMilestonesReached(first));
-            CollectionAssert.AreEqual(new[] { (30, false) }, StreakRules.MilestoneBadges(first));
+            CollectionAssert.AreEqual(new[] { (30, 0, Next) }, StreakRules.MilestoneBadges(first));
 
             var later = Streak(31, null, M(100, 50, 69), M(30));
-            CollectionAssert.AreEqual(new[] { (30, true), (100, false) }, StreakRules.MilestoneBadges(later));
+            CollectionAssert.AreEqual(new[] { (30, 0, Reached), (100, 0, Next) }, StreakRules.MilestoneBadges(later));
 
             var all = Streak(365, null, null, M(30), M(100), M(365));
             Assert.IsTrue(StreakRules.AllMilestonesReached(all));
             Assert.IsTrue(StreakRules.ShowsMilestones(all));
-            CollectionAssert.AreEqual(new[] { (30, true), (100, true), (365, true) }, StreakRules.MilestoneBadges(all));
+            CollectionAssert.AreEqual(new[] { (30, 0, Reached), (100, 0, Reached), (365, 0, Reached) }, StreakRules.MilestoneBadges(all));
             Assert.IsFalse(StreakRules.ShowsMilestones(null));
         }
 

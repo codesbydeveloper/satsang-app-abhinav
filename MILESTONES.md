@@ -359,4 +359,4 @@
 - [x] My Sparks: history title for the ledger type `streak_milestone`; texts en + gu; EditMode tests `StreakMilestones11DecTests` (+ `Home23BTests`, `SpinWinners3DecTests`, `Sparks22ATests` updated); not compiled or run here
 - [ ] Unity Test Runner green; phone test (en + gu)
 - [ ] Gujarati review by the client of the `streak.milestone_*` texts and `sparks.type.streak_milestone`
-- [ ] Question: the API sends only the reached milestones and the next one, so later days (365 while 100 is next) have no badge yet; showing them needs a list of all milestones from the backend
+- [x] A badge for every active milestone with its Sparks under it (backend dda7d33 `milestones`: reached = ticked, next = highlighted, later = dimmed; only the `reached` flag counts, never the streak); older server without the list: the reached ones and the next one

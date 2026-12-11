@@ -1035,6 +1035,8 @@ namespace SatsangSpark.UI.Screens
             milestoneTitle.style.display = forNext;
             milestoneTrack.style.display = forNext;
             milestoneLeft.style.display = forNext;
+            // None next, but one added later below the streak was never paid: only the badges.
+            milestoneNext.style.display = next != null || StreakRules.AllMilestonesReached(s) ? DisplayStyle.Flex : DisplayStyle.None;
             if (next == null) SetText(milestoneNext, "streak.milestone_all");
             else
             {
@@ -1044,18 +1046,33 @@ namespace SatsangSpark.UI.Screens
                 SetText(milestoneLeft, StreakRules.DaysLeftKey(next.daysLeft), SparksText.Number(next.daysLeft));
             }
             milestoneBadges.Clear();
-            foreach (var (day, reached) in StreakRules.MilestoneBadges(s))
+            foreach (var (day, sparks, state) in StreakRules.MilestoneBadges(s)) milestoneBadges.Add(MilestoneBadge(day, sparks, state));
+        }
+
+        /// <summary>One milestone: the day in a pill (reached = gold + tick, next = orange, later = dimmed), its Sparks under it.</summary>
+        static VisualElement MilestoneBadge(int day, int sparks, MilestoneState state)
+        {
+            var item = new VisualElement { pickingMode = PickingMode.Ignore };
+            item.AddToClassList("home-milestone__item");
+            item.EnableInClassList("home-milestone__item--reached", state == MilestoneState.Reached);
+            item.EnableInClassList("home-milestone__item--next", state == MilestoneState.Next);
+            item.EnableInClassList("home-milestone__item--later", state == MilestoneState.Later);
+            var badge = new VisualElement { pickingMode = PickingMode.Ignore };
+            badge.AddToClassList("home-milestone__badge");
+            var number = new Label(SparksText.Number(day)) { pickingMode = PickingMode.Ignore };
+            number.AddToClassList("home-milestone__badge-text");
+            number.AddToClassList(TextFit.OptOutClass);
+            badge.Add(number);
+            if (state == MilestoneState.Reached) badge.Add(new ArtElement("check", 14f) { pickingMode = PickingMode.Ignore });
+            item.Add(badge);
+            if (sparks > 0)
             {
-                var badge = new VisualElement { pickingMode = PickingMode.Ignore };
-                badge.AddToClassList("home-milestone__badge");
-                badge.EnableInClassList("home-milestone__badge--reached", reached);
-                var number = new Label(SparksText.Number(day)) { pickingMode = PickingMode.Ignore };
-                number.AddToClassList("home-milestone__badge-text");
-                number.AddToClassList(TextFit.OptOutClass);
-                badge.Add(number);
-                if (reached) badge.Add(new ArtElement("check", 14f) { pickingMode = PickingMode.Ignore });
-                milestoneBadges.Add(badge);
+                var reward = new Label(Loc.Get("congrats.sparks", SparksText.Number(sparks))) { pickingMode = PickingMode.Ignore };
+                reward.AddToClassList("home-milestone__sparks");
+                reward.AddToClassList(TextFit.OptOutClass);
+                item.Add(reward);
             }
+            return item;
         }
 
         /// <summary>Looks for a milestone to celebrate on a later frame: never while screens are still being switched.</summary>

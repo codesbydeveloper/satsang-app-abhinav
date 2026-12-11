@@ -112,8 +112,12 @@ namespace SatsangSpark.Core
         public int day;
         public int sparks;
         public int daysLeft;       // nextMilestone only
-        public string awardedAt;   // milestonesReached / milestoneCelebrationPending
+        public string awardedAt;   // milestonesReached / milestoneCelebrationPending / a reached one in milestones
+        public bool reached;       // milestones only: the ONLY sign that it was paid (never compare day with the streak)
     }
+
+    /// <summary>How a milestone badge looks: ticked, highlighted or dimmed.</summary>
+    public enum MilestoneState { Later, Next, Reached }
 
     /// <summary>GET /profiles/{id}/streak, POST …/streak/check-in (counted, added), …/streak/claim (claimed) and
     /// …/streak/milestones/{day}/seen.</summary>
@@ -130,6 +134,7 @@ namespace SatsangSpark.Core
         public string gameDay;
         public string gameTimeZone;
         public List<int> amounts;
+        public List<StreakMilestone> milestones;              // every active one by day, with reached; null: older server
         public StreakMilestone nextMilestone;                 // null: none left
         public List<StreakMilestone> milestonesReached;       // every one ever paid (kept when the streak breaks)
         public StreakMilestone milestoneCelebrationPending;   // paid, not celebrated yet (lowest day first); null: none
@@ -341,22 +346,42 @@ namespace SatsangSpark.Core
         public static float MilestoneProgress(int currentStreak, int day) =>
             day <= 0 ? 0f : Math.Max(0f, Math.Min(1f, currentStreak / (float)day));
 
-        /// <summary>"All milestones reached!": none left and at least one was paid (no milestones at all: no card).</summary>
-        public static bool AllMilestonesReached(StreakView s) =>
-            s != null && s.nextMilestone == null && s.milestonesReached != null && s.milestonesReached.Count > 0;
-
-        /// <summary>The "Next milestone" card: hidden while nothing is known (an older saved streak, no milestones set).</summary>
-        public static bool ShowsMilestones(StreakView s) => s?.nextMilestone != null || AllMilestonesReached(s);
-
-        /// <summary>The badges by day: every reached milestone (ticked), then the next one. Only what the server sent:
-        /// the days can be changed in the Admin Panel.</summary>
-        public static List<(int day, bool reached)> MilestoneBadges(StreakView s)
+        /// <summary>"All milestones reached!": none left and every one was paid (older server: at least one was paid). A
+        /// milestone added later below the streak is not paid, so then it is not "all".</summary>
+        public static bool AllMilestonesReached(StreakView s)
         {
-            var badges = new List<(int day, bool reached)>();
-            if (s?.milestonesReached != null)
-                foreach (var m in s.milestonesReached)
-                    if (m != null) badges.Add((m.day, true));
-            if (s?.nextMilestone != null) badges.Add((s.nextMilestone.day, false));
+            if (s == null || s.nextMilestone != null) return false;
+            var list = s.milestones ?? s.milestonesReached;
+            return list != null && list.Count > 0 && (s.milestones == null || list.TrueForAll(m => m != null && m.reached));
+        }
+
+        /// <summary>The milestone card: hidden while nothing is known (an older saved streak, no milestones set).</summary>
+        public static bool ShowsMilestones(StreakView s) =>
+            s != null && (s.nextMilestone != null || s.milestones?.Count > 0 || AllMilestonesReached(s));
+
+        /// <summary>
+        /// The badges by day: every milestone of the server's list with its Sparks (reached only by its flag, the next one
+        /// = nextMilestone, all others "later", also one below the streak that was added afterwards). Older server without
+        /// the list: the reached ones and the next one, without Sparks (0).
+        /// </summary>
+        public static List<(int day, int sparks, MilestoneState state)> MilestoneBadges(StreakView s)
+        {
+            var badges = new List<(int day, int sparks, MilestoneState state)>();
+            if (s == null) return badges;
+            if (s.milestones != null)
+            {
+                foreach (var m in s.milestones)
+                    if (m != null)
+                        badges.Add((m.day, m.sparks, m.reached ? MilestoneState.Reached
+                            : m.day == s.nextMilestone?.day ? MilestoneState.Next : MilestoneState.Later));
+            }
+            else
+            {
+                if (s.milestonesReached != null)
+                    foreach (var m in s.milestonesReached)
+                        if (m != null) badges.Add((m.day, 0, MilestoneState.Reached));
+                if (s.nextMilestone != null) badges.Add((s.nextMilestone.day, 0, MilestoneState.Next));
+            }
             badges.Sort((a, b) => a.day.CompareTo(b.day));
             return badges;
         }

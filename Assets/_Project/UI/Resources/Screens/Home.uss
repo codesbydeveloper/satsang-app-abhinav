@@ -298,7 +298,8 @@
     color: var(--color-on-navy-secondary);
 }
 
-/* Streak milestones (in the streak card): next milestone, progress bar, days left, badges (reached = gold + tick) */
+/* Streak milestones (in the streak card): next milestone, progress bar, days left, a badge per milestone
+   with its Sparks under it (reached = gold + tick, next = orange, later = dimmed) */
 .home-milestone {
     margin-top: var(--space-m);
     padding: var(--space-s) var(--space-m);
@@ -344,11 +345,19 @@
     margin-top: var(--space-xs);
 }
 
+.home-milestone__item {
+    align-items: center;
+    margin: 2px var(--space-xs);
+}
+
+.home-milestone__item--later {
+    opacity: 0.55;
+}
+
 .home-milestone__badge {
     flex-direction: row;
     align-items: center;
     height: 26px;
-    margin: 2px var(--space-xs);
     padding: 0 10px;
     border-radius: 13px;
     border-width: 1px;
@@ -356,8 +365,13 @@
     background-color: var(--color-navy-card);
 }
 
-.home-milestone__badge--reached {
+.home-milestone__item--reached > .home-milestone__badge {
     border-color: var(--color-festive-gold);
+}
+
+.home-milestone__item--next > .home-milestone__badge {
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-brand-orange);
 }
 
 .home-milestone__badge-text {
@@ -367,9 +381,26 @@
     color: var(--color-on-navy-secondary);
 }
 
-.home-milestone__badge--reached > .home-milestone__badge-text {
+.home-milestone__item--reached .home-milestone__badge-text {
     margin-right: 4px;
     color: var(--color-festive-gold);
+}
+
+.home-milestone__item--next .home-milestone__badge-text {
+    color: var(--color-on-navy);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.home-milestone__sparks {
+    margin: 2px 0 0 0;
+    padding: 0;
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--color-on-navy-secondary);
+}
+
+.home-milestone__item--next > .home-milestone__sparks {
+    color: var(--color-orange-glow);
 }
 
 /* News & Updates */
