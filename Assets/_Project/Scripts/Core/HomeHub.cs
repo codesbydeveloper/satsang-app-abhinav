@@ -82,14 +82,15 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>The client's "News &amp; Updates" picture (12 Dec 2026; replaces the drawn frame + symbol). English only.</summary>
-        public const string NewsPicture = Folder + "home_news_en_new";
+        public const string NewsPicture = Folder + "icon_news";
 
         /// <summary>
-        /// The client's Gujarati copies (12 Dec 2026): <c>home_&lt;key&gt;_gu</c> on the ring, <c>tab_&lt;key&gt;_gu</c> in
-        /// the bottom bar (the Home tab's is its selected, orange look).
+        /// The client's Gujarati copy of a picture (12 Dec 2026): the same name + <c>_gu</c> (<c>icon_spin_gu</c>, <c>nav_learn_gu</c>; in
+        /// the bottom bar the Home tab's is its selected, orange look <c>nav_home_gu</c>).
         /// </summary>
-        public static string RingGu(string key) => Folder + "home_" + key + "_gu";
-        public static string TabGu(string key) => Folder + "tab_" + key + "_gu";
+        public const string GujaratiSuffix = "_gu";
+
+        public static string Gu(string picture) => picture + GujaratiSuffix;
 
         /// <summary>
         /// The ring (contract 6.7 + client mockup), each icon on its spot of the gold ring in home_bg: Daily Spark Spin
@@ -100,14 +101,14 @@ namespace SatsangSpark.Core
         /// </summary>
         public static readonly Icon[] Ring =
         {
-            new Icon("spin-button", Folder + "icon_spin", "home.section_spin", textInImage: true, spot: HomeRing.Spot.TopLeft, pictureGu: RingGu("spin")),
+            new Icon("spin-button", Folder + "icon_spin", "home.section_spin", textInImage: true, spot: HomeRing.Spot.TopLeft, pictureGu: Gu(Folder + "icon_spin")),
             new Icon("challenge-button", Folder + "icon_challenge", "home.section_challenge", textInImage: true, comingSoon: true, spot: HomeRing.Spot.TopRight,
-                pictureGu: RingGu("challenge")),
-            new Icon("quizzes-button", Folder + "icon_quizzes", "home.section_quizzes", textInImage: true, spot: HomeRing.Spot.Left, pictureGu: RingGu("quiz")),
+                pictureGu: Gu(Folder + "icon_challenge")),
+            new Icon("quizzes-button", Folder + "icon_quizzes", "home.section_quizzes", textInImage: true, spot: HomeRing.Spot.Left, pictureGu: Gu(Folder + "icon_quizzes")),
             new Icon("news-button", NewsPicture, "home.section_news", textInImage: true, spot: HomeRing.Spot.Right),
-            new Icon("invite-button", Folder + "icon_invite", "home.section_invite", textInImage: true, spot: HomeRing.Spot.LowerLeft, pictureGu: RingGu("friends")),
-            new Icon("puzzles-button", Folder + "icon_puzzles", "home.section_puzzles", textInImage: true, spot: HomeRing.Spot.LowerRight, pictureGu: RingGu("puzzles")),
-            new Icon("donate-button", Folder + "icon_donate", "home.section_donate", textInImage: true, spot: HomeRing.Spot.Bottom, pictureGu: RingGu("seva")),
+            new Icon("invite-button", Folder + "icon_invite", "home.section_invite", textInImage: true, spot: HomeRing.Spot.LowerLeft, pictureGu: Gu(Folder + "icon_invite")),
+            new Icon("puzzles-button", Folder + "icon_puzzles", "home.section_puzzles", textInImage: true, spot: HomeRing.Spot.LowerRight, pictureGu: Gu(Folder + "icon_puzzles")),
+            new Icon("donate-button", Folder + "icon_donate", "home.section_donate", textInImage: true, spot: HomeRing.Spot.Bottom, pictureGu: Gu(Folder + "icon_donate")),
         };
 
         /// <summary>
@@ -116,11 +117,11 @@ namespace SatsangSpark.Core
         /// </summary>
         public static readonly Icon[] Nav =
         {
-            new Icon("nav-home", Folder + "nav_home_white", "home.nav_home", textInImage: true, selectedPicture: Folder + "nav_home", selectedPictureGu: TabGu("home")),
-            new Icon("nav-learn", Folder + "nav_learn", "home.nav_learn", textInImage: true, comingSoon: true, pictureGu: TabGu("learn")),
-            new Icon("nav-play", Folder + "nav_play", "home.nav_play", textInImage: true, comingSoon: true, pictureGu: TabGu("play")),
-            new Icon("nav-dressup", Folder + "nav_dressup", "home.nav_dressup", textInImage: true, pictureGu: TabGu("dressup")),
-            new Icon("nav-more", Folder + "nav_more", "home.nav_more", textInImage: true, pictureGu: TabGu("more")),
+            new Icon("nav-home", Folder + "nav_home_white", "home.nav_home", textInImage: true, selectedPicture: Folder + "nav_home", selectedPictureGu: Gu(Folder + "nav_home")),
+            new Icon("nav-learn", Folder + "nav_learn", "home.nav_learn", textInImage: true, comingSoon: true, pictureGu: Gu(Folder + "nav_learn")),
+            new Icon("nav-play", Folder + "nav_play", "home.nav_play", textInImage: true, comingSoon: true, pictureGu: Gu(Folder + "nav_play")),
+            new Icon("nav-dressup", Folder + "nav_dressup", "home.nav_dressup", textInImage: true, pictureGu: Gu(Folder + "nav_dressup")),
+            new Icon("nav-more", Folder + "nav_more", "home.nav_more", textInImage: true, pictureGu: Gu(Folder + "nav_more")),
         };
 
         public const string DonateName = "donate-button", SpinName = "spin-button", NewsName = "news-button", InviteName = "invite-button",

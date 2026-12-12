@@ -48,6 +48,16 @@ namespace SatsangSpark.Tests
             "nav_learn", "nav_dressup", "nav_more", "home_bg", "home_logo", "home_middle_frame", "home_avatar_frame", "home_bottom_bar",
         };
 
+        /// <summary>
+        /// The client's later pictures (12 Dec 2026), renamed to the project's names: the Gujarati copies (the English
+        /// icon's name + "_gu"; Home: its selected, orange look) and the News &amp; Updates icon.
+        /// </summary>
+        static readonly string[] LaterClientFiles =
+        {
+            "icon_spin_gu", "icon_challenge_gu", "icon_quizzes_gu", "icon_invite_gu", "icon_donate_gu", "icon_puzzles_gu",
+            "nav_home_gu", "nav_learn_gu", "nav_play_gu", "nav_dressup_gu", "nav_more_gu", "icon_news",
+        };
+
         // ---- Art ----
 
         /// <summary>PNG colour type (IHDR byte 25): 6 = RGBA, 4 = grey + alpha.</summary>
@@ -74,8 +84,15 @@ namespace SatsangSpark.Tests
         {
             var names = Directory.GetFiles(HomeArtFolder, "*.png").Select(Path.GetFileNameWithoutExtension).ToList();
             Assert.IsFalse(names.Any(n => n.Contains("ChatGPT") || n.Contains(" ")), "clear names only: " + string.Join(", ", names));
-            CollectionAssert.IsSubsetOf(names, ClientFiles.Append("nav_home_white").Append("home_logo_dark_bg").ToList());
+            CollectionAssert.IsSubsetOf(names, ClientFiles.Concat(LaterClientFiles).Append("nav_home_white").Append("home_logo_dark_bg").ToList());
             Assert.AreEqual(6, PngColorType(Path.Combine(HomeArtFolder, "nav_home_white.png")), "the white Home tab icon is transparent");
+            foreach (var later in LaterClientFiles)
+            {
+                Assert.IsTrue(File.Exists(Path.Combine(HomeArtFolder, later + ".png")), later);
+                Assert.IsTrue(File.Exists(Path.Combine(HomeArtFolder, later + ".png.meta")), later + ": with its .meta");
+                int type = PngColorType(Path.Combine(HomeArtFolder, later + ".png"));
+                Assert.IsTrue(type == 6 || type == 4, later + ": transparent background (alpha channel)");
+            }
             foreach (var script in new[] { "clean_specks.ps1", "make_nav_home_white.ps1", "make_logo_dark_bg.ps1" })
                 Assert.IsTrue(File.Exists(Path.Combine(Repo, "docs/client-home-originals", script)), script + ": the one-time script is kept with the originals");
             Assert.IsFalse(Directory.Exists(Path.Combine(Project, "UI/Resources/Art/home/originals")), "originals never in Assets");

@@ -64,6 +64,22 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
+        public void GujaratiCopies_UseTheProjectNames_EnglishNamePlusSuffix()
+        {
+            foreach (var icon in HomeIcons.Ring.Concat(HomeIcons.Nav))
+            {
+                if (icon.PictureGu != null) Assert.AreEqual(icon.Picture + HomeIcons.GujaratiSuffix, icon.PictureGu, icon.Name);
+                if (icon.SelectedPictureGu != null) Assert.AreEqual(icon.SelectedPicture + HomeIcons.GujaratiSuffix, icon.SelectedPictureGu, icon.Name);
+            }
+            // News follows the ring icons' naming (icon_ + what it is), like Spin, Quizzes, Puzzles …
+            var news = FileOf(Ring(HomeIcons.NewsName).Picture);
+            StringAssert.StartsWith("icon_", news);
+            Assert.IsFalse(news.EndsWith(HomeIcons.GujaratiSuffix), "News is the English picture");
+            Assert.IsTrue(HomeIcons.Ring.Concat(HomeIcons.Nav).All(i => FileOf(i.Picture).StartsWith("icon_") || FileOf(i.Picture).StartsWith("nav_")),
+                "ring = icon_*, bar = nav_*");
+        }
+
+        [Test]
         public void Gujarati_ShowsTheGujaratiCopy()
         {
             foreach (var name in RingWithGujarati)
