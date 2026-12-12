@@ -75,7 +75,8 @@ namespace SatsangSpark.Core
         static readonly string[] Medium = { "Bals/Balikas B", "Bals/Balikas C" };
         static readonly string[] Young = { "Shishu", "Bals/Balikas A", "Bals/Balikas B" };
 
-        /// <summary>6 × 6 for Shishu and Bals A, 8 × 8 for Bals B / C, 10 × 10 from Kishors on; unknown → 8 × 8.</summary>
+        /// <summary>6 × 6 for Shishu and Bals A, 8 × 8 for Bals B / C, 10 × 10 from Kishors (13–25; also the
+        /// retired Kishors A / B keys) on, every direction; unknown → 8 × 8.</summary>
         public static int BaseSize(string ageGroup) =>
             Small.Contains(ageGroup) ? 6 : Medium.Contains(ageGroup) ? 8 : AgeGroups.LocKey(ageGroup) != null ? 10 : 8;
 

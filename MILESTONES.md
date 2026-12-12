@@ -82,10 +82,10 @@
 - [x] Step 2 avatar: 16 from GET /avatars, 4 per row on phones, 6 when wide, gold border + glow + check bloom, big preview with the username, "Customize avatar – Coming soon" chip; Om's PNGs from `Art/avatars/<id>.png`, vector placeholder (animal / human + number) until then
 - [x] Mode screen creates the profile in one request; new access token + active profile stored; 409 PROFILE_EXISTS → refresh session → Home; USERNAME_* / DUPLICATE → back to step 1 with the message; no internet → choices kept; busy button; soft celebration + "Welcome, …!"
 - [x] Back: step 2 → step 1; step 1 → "Log out and come back later?"
-- [x] Age-group badge (9 contract names, en + gu, from the server only); Home shows avatar, username, badge and path, rest "coming soon"
+- [x] Age-group badge (8 contract names since 12 Dec 2026, was 9, en + gu, from the server only); Home shows avatar, username, badge and path, rest "coming soon"
 - [x] Reusable for Part 8: `UsernameField`, `UsernameChecker`, `AvatarPicker`, `AvatarImage`, `AgeGroupBadge`
 - [x] `ProfileView` no longer reads `dob` (the server still sends it to the owner; the app drops it)
-- [x] EditMode tests (ProfileSetupTests): username rules + reason mapping, live check (debounce, stale, cache, offline), create errors, request body, session update, routing, avatar selection + grid columns, age groups en + gu, no DOB kept or logged
+- [x] EditMode tests (ProfileSetupTests): username rules + reason mapping, live check (debounce, stale, cache, offline), create errors, request body, session update, routing, avatar selection + grid columns, age groups en + gu (8 groups since 12 Dec 2026; retired Kishor keys → Kishor), no DOB kept or logged
 - [x] Backend (branch `m1/profile-setup`): refresh moves an independent session without an active profile into its profile (PROFILE_EXISTS recovery) + tests
 - [x] Compiled outside the Editor with Unity's Roslyn (runtime + EditMode tests)
 - [x] Checked on an Android phone (English + Gujarati): login → username → avatar → path → Home

@@ -244,7 +244,10 @@ namespace SatsangSpark.Tests
         [TestCase("Bals/Balikas A", 6)]
         [TestCase("Bals/Balikas B", 8)]
         [TestCase("Bals/Balikas C", 8)]
-        [TestCase("Kishors/Kishoris A", 10)]
+        [TestCase("Kishors/Kishoris", 10)]     // 13–25 since 12 Dec 2026: what Kishors A / B had
+        [TestCase("Kishors/Kishoris A", 10)]   // retired keys (an older server) still play as Kishor
+        [TestCase("Kishors/Kishoris B", 10)]
+        [TestCase("Yuvak/Yuvatis A", 10)]
         [TestCase("Yuvaks/Yuvatis B", 10)]
         [TestCase("Vadil", 10)]
         public void Grid_SizeByAgeGroup(string age, int size)
@@ -280,7 +283,7 @@ namespace SatsangSpark.Tests
         {
             foreach (var young in new[] { "Shishu", "Bals/Balikas A", "Bals/Balikas B" })
                 CollectionAssert.AreEquivalent(new[] { GridDirection.Right, GridDirection.Down }, WordSearchRules.Directions(young), young);
-            foreach (var older in new[] { "Bals/Balikas C", "Kishors/Kishoris A", "Kishors/Kishoris B", "Yuvak/Yuvatis A", "Yuvaks/Yuvatis B", "Vadil" })
+            foreach (var older in new[] { "Bals/Balikas C", "Kishors/Kishoris", "Kishors/Kishoris A", "Kishors/Kishoris B", "Yuvak/Yuvatis A", "Yuvaks/Yuvatis B", "Vadil" })
                 Assert.AreEqual(8, WordSearchRules.Directions(older).Distinct().Count(), older);
             Assert.IsTrue(WordSearchRules.IsYoung(null), "an unknown age group plays it simple");
 
@@ -381,7 +384,7 @@ namespace SatsangSpark.Tests
         [Test]
         public void Shuffle_OnlyTheWordsNotFound_FoundStayFound()
         {
-            var game = new WordSearchGame(English(), "Kishors/Kishoris A", new System.Random(9));
+            var game = new WordSearchGame(English(), "Kishors/Kishoris", new System.Random(9));
             game.Select(game.Grid.PlacementOf(0).Cells().ToList());
             game.Select(game.Grid.PlacementOf(3).Cells().ToList());
             game.Shuffle();

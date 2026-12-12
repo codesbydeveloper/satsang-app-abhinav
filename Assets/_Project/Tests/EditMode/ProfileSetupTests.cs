@@ -228,7 +228,7 @@ namespace SatsangSpark.Tests
             AuthService.ApplyNewProfile(session, new CreateProfileResponse
             {
                 accessToken = "new", activeProfileId = 42,
-                profile = new ProfileView { id = 42, username = "lotus_star", avatarId = 3, ageGroup = "Yuvaks/Yuvatis A", mode = "sanatan" },
+                profile = new ProfileView { id = 42, username = "lotus_star", avatarId = 3, ageGroup = "Yuvak/Yuvatis A", mode = "sanatan" },
             });
             Assert.AreEqual("new", session.accessToken);
             Assert.AreEqual("r", session.refreshToken, "the refresh token stays");
@@ -334,22 +334,26 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void AgeGroups_AllNineContractNames_InEnglishAndGujarati()
+        public void AgeGroups_AllEightContractNames_InEnglishAndGujarati()
         {
             LoadRealStrings();
+            // 12 Dec 2026 (backend 507a0b8): Kishors A + B merged into "Kishors/Kishoris" (13–25).
             var english = new[]
             {
-                "Shishu", "Bals/Balikas A", "Bals/Balikas B", "Bals/Balikas C", "Kishors/Kishoris A", "Kishors/Kishoris B",
+                "Shishu", "Bals/Balikas A", "Bals/Balikas B", "Bals/Balikas C", "Kishors/Kishoris",
                 "Yuvak/Yuvatis A", "Yuvaks/Yuvatis B", "Vadil",
             };
             CollectionAssert.AreEqual(english, AgeGroups.ServerKeys, "same keys as backend src/utils/ageGroup.js");
-            // What English shows (en.json): the server key "Yuvak/Yuvatis A" is labelled "Yuvaks/Yuvatis A" on purpose,
-            // like "Yuvaks/Yuvatis B", "Bals", "Kishors".
+            // What English shows (en.json) = the backend's labels (AGE_GROUPS[].label), not the keys.
             var englishLabels = new[]
             {
-                "Shishu", "Bals/Balikas A", "Bals/Balikas B", "Bals/Balikas C", "Kishors/Kishoris A", "Kishors/Kishoris B",
-                "Yuvaks/Yuvatis A", "Yuvaks/Yuvatis B", "Vadil",
+                "Shishu", "Bals/Balikas A", "Bals/Balikas B", "Bals/Balikas C", "Kishor/Kishori",
+                "Yuvak/Yuvati A", "Yuvak/Yuvati B", "Vadil",
             };
+            Loc.SetLanguage(Loc.Gujarati);
+            Assert.AreEqual("કિશોર/કિશોરી", Loc.Get("age_group.kishor"));
+            Assert.AreEqual("યુવક/યુવતી A", Loc.Get("age_group.yuvak_a"));
+            Assert.AreEqual("યુવક/યુવતી B", Loc.Get("age_group.yuvak_b"));
             var gujarati = new HashSet<string>();
             for (int i = 0; i < AgeGroups.ServerKeys.Length; i++)
             {
@@ -373,11 +377,42 @@ namespace SatsangSpark.Tests
             LoadRealStrings();
             Loc.SetLanguage(Loc.English);
             var badge = new AgeGroupBadge();
-            badge.SetGroup("Kishors/Kishoris B");
-            Assert.AreEqual("Kishors/Kishoris B", badge.text);
+            badge.SetGroup("Kishors/Kishoris");
+            Assert.AreEqual("Kishor/Kishori", badge.text);
             Assert.AreEqual(DisplayStyle.Flex, badge.style.display.value);
             badge.SetGroup(null);
             Assert.AreEqual(DisplayStyle.None, badge.style.display.value);
+        }
+
+        [TestCase("Kishors/Kishoris A")]
+        [TestCase("Kishors/Kishoris B")]
+        public void AgeGroupBadge_RetiredKishorKeys_ShowTheKishorLabel_NeverHidden(string retired)
+        {
+            LoadRealStrings();
+            Assert.AreEqual(AgeGroups.Kishor, AgeGroups.Normalize(retired));
+            Assert.AreEqual("age_group.kishor", AgeGroups.LocKey(retired));
+            CollectionAssert.DoesNotContain(AgeGroups.ServerKeys, retired, "no longer a current key");
+            var badge = new AgeGroupBadge();
+            badge.SetGroup(retired);
+            Loc.SetLanguage(Loc.English);
+            Assert.AreEqual("Kishor/Kishori", badge.text);
+            Assert.AreEqual(DisplayStyle.Flex, badge.style.display.value);
+            Loc.SetLanguage(Loc.Gujarati);
+            badge.SetGroup(retired);
+            Assert.AreEqual("કિશોર/કિશોરી", badge.text);
+            Loc.SetLanguage(Loc.English);
+        }
+
+        [Test]
+        public void AgeGroups_RetiredLocKeysAreGone_FromBothLanguages()
+        {
+            foreach (var file in new[] { "en.json", "gu.json" })
+            {
+                var json = File.ReadAllText(Path.Combine(LocDir, file));
+                StringAssert.DoesNotContain("age_group.kishors_a", json, file);
+                StringAssert.DoesNotContain("age_group.kishors_b", json, file);
+                StringAssert.Contains("\"age_group.kishor\"", json, file);
+            }
         }
 
         // ---- Date of birth: never kept or logged ----

@@ -193,25 +193,39 @@ namespace SatsangSpark.Core
         }
     }
 
-    /// <summary>The nine age groups of contract section 3.3 (server keys as in backend src/utils/ageGroup.js) → Loc key.</summary>
+    /// <summary>
+    /// The eight age groups (contract 3.3 as changed by Loyadham in writing, 12 Dec 2026; server keys as in backend
+    /// src/utils/ageGroup.js, 507a0b8) → Loc key. "Kishors/Kishoris" (13–25) replaced "Kishors/Kishoris A" / "B"; the
+    /// Yuvak groups kept their keys (A 26–39, B 40–55). The two old Kishor keys may still arrive (an older server): they
+    /// show the Kishor label and play as Kishor, never a hidden badge.
+    /// </summary>
     public static class AgeGroups
     {
+        public const string Kishor = "Kishors/Kishoris";
+
         public static readonly string[] ServerKeys =
         {
-            "Shishu", "Bals/Balikas A", "Bals/Balikas B", "Bals/Balikas C", "Kishors/Kishoris A", "Kishors/Kishoris B",
+            "Shishu", "Bals/Balikas A", "Bals/Balikas B", "Bals/Balikas C", Kishor,
             "Yuvak/Yuvatis A", "Yuvaks/Yuvatis B", "Vadil",
         };
 
         static readonly string[] LocKeys =
         {
-            "age_group.shishu", "age_group.bals_a", "age_group.bals_b", "age_group.bals_c", "age_group.kishors_a",
-            "age_group.kishors_b", "age_group.yuvak_a", "age_group.yuvak_b", "age_group.vadil",
+            "age_group.shishu", "age_group.bals_a", "age_group.bals_b", "age_group.bals_c", "age_group.kishor",
+            "age_group.yuvak_a", "age_group.yuvak_b", "age_group.vadil",
         };
+
+        /// <summary>Keys the server used before 12 Dec 2026 (backend RETIRED_AGE_GROUPS); both became <see cref="Kishor"/>.</summary>
+        public static readonly string[] RetiredKishorKeys = { "Kishors/Kishoris A", "Kishors/Kishoris B" };
+
+        /// <summary>The current key for a server key: a retired Kishor key → <see cref="Kishor"/>, anything else unchanged.</summary>
+        public static string Normalize(string serverKey) =>
+            Array.IndexOf(RetiredKishorKeys, serverKey) >= 0 ? Kishor : serverKey;
 
         /// <summary>Null for an unknown or missing group (the badge is then hidden). Never computed on the phone.</summary>
         public static string LocKey(string serverKey)
         {
-            int i = Array.IndexOf(ServerKeys, serverKey);
+            int i = Array.IndexOf(ServerKeys, Normalize(serverKey));
             return i < 0 ? null : LocKeys[i];
         }
     }
