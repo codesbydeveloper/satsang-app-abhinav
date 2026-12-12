@@ -6,7 +6,7 @@ namespace SatsangSpark.UI
 {
     /// <summary>
     /// The client's Home pictures (Resources/Art/home, 2 Dec 2026; HomeIcons) on UI Toolkit elements, plus the
-    /// symbols the app draws itself until the client sends art: the music note (top bar), News &amp; Updates (ring), the
+    /// symbols the app draws itself until the client sends art: the music note (top bar), the ring fallback (News until 12 Dec 2026), the
     /// rank trophy and the streak flame (top-bar pills) and the greeting's sparkles; and the logo's soft dark glow.
     /// Pictures keep their aspect (Theme-free: <c>.home-img</c> in HomeHub.uss = background-size: contain).
     /// </summary>

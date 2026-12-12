@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SatsangSpark.Localization;
 using SatsangSpark.Networking;
 
 namespace SatsangSpark.Core
@@ -27,15 +28,20 @@ namespace SatsangSpark.Core
         {
             /// <summary>Element name in Home.uxml / HomeScreen (e.g. "spin-button").</summary>
             public readonly string Name;
-            /// <summary>The picture (Resources path) or null: drawn by the app (News: the avatar frame + a symbol).</summary>
+            /// <summary>The English picture (Resources path) or null: drawn by the app (the round frame + a symbol).</summary>
             public readonly string Picture;
             /// <summary>The selected look of a bottom-bar tab (Home: the client's orange button), else null.</summary>
             public readonly string SelectedPicture;
+            /// <summary>The Gujarati copy of <see cref="Picture"/> (client, 12 Dec 2026), or null: Gujarati shows the English one.</summary>
+            public readonly string PictureGu;
+            /// <summary>The Gujarati copy of <see cref="SelectedPicture"/>, or null.</summary>
+            public readonly string SelectedPictureGu;
             /// <summary>Localization key of the label (also the button's tooltip).</summary>
             public readonly string LabelKey;
             /// <summary>
-            /// True while the client's picture already shows the label (English only): our own label is hidden so it is
-            /// never shown twice. Text-free pictures later: set it to false and our en / gu label appears (one flag per icon).
+            /// True while the client's pictures already show the label (English, and the Gujarati copies in Gujarati): our
+            /// own label is hidden so it is never shown twice. Text-free pictures later: set it to false and our en / gu
+            /// label appears (one flag per icon).
             /// </summary>
             public readonly bool TextInImage;
             /// <summary>Coming Soon in this milestone: a small "Soon" chip, a tap shows the Coming Soon toast.</summary>
@@ -44,7 +50,7 @@ namespace SatsangSpark.Core
             public readonly HomeRing.Spot Spot;
 
             public Icon(string name, string picture, string labelKey, bool textInImage, bool comingSoon = false, string selectedPicture = null,
-                HomeRing.Spot spot = HomeRing.Spot.Bottom)
+                HomeRing.Spot spot = HomeRing.Spot.Bottom, string pictureGu = null, string selectedPictureGu = null)
             {
                 Spot = spot;
                 Name = name;
@@ -53,37 +59,68 @@ namespace SatsangSpark.Core
                 TextInImage = textInImage;
                 ComingSoon = comingSoon;
                 SelectedPicture = selectedPicture;
+                PictureGu = pictureGu;
+                SelectedPictureGu = selectedPictureGu;
             }
 
             /// <summary>Whether our own (localized) label is shown under / on the picture.</summary>
             public bool ShowsOwnLabel => !TextInImage || Picture == null;
+
+            /// <summary>
+            /// The picture to show in the APP language (<c>Loc.Language</c>, never the content language): in Gujarati the
+            /// Gujarati copy when it is set and <paramref name="exists"/> finds it, otherwise (English, or no Gujarati
+            /// copy, e.g. News) the English picture. <paramref name="selected"/>: a tab's selected look when it has one.
+            /// </summary>
+            public string PictureIn(string language, bool selected, Func<string, bool> exists)
+            {
+                bool useSelected = selected && SelectedPicture != null;
+                var english = useSelected ? SelectedPicture : Picture;
+                if (language != Loc.Gujarati) return english;
+                var gujarati = useSelected ? SelectedPictureGu : PictureGu;
+                return gujarati != null && (exists == null || exists(gujarati)) ? gujarati : english;
+            }
         }
+
+        /// <summary>The client's "News &amp; Updates" picture (12 Dec 2026; replaces the drawn frame + symbol). English only.</summary>
+        public const string NewsPicture = Folder + "home_news_en_new";
+
+        /// <summary>
+        /// The client's Gujarati copies (12 Dec 2026): <c>home_&lt;key&gt;_gu</c> on the ring, <c>tab_&lt;key&gt;_gu</c> in
+        /// the bottom bar (the Home tab's is its selected, orange look).
+        /// </summary>
+        public static string RingGu(string key) => Folder + "home_" + key + "_gu";
+        public static string TabGu(string key) => Folder + "tab_" + key + "_gu";
 
         /// <summary>
         /// The ring (contract 6.7 + client mockup), each icon on its spot of the gold ring in home_bg: Daily Spark Spin
         /// top-left, Daily Challenge top-right (Coming Soon), Quizzes left (M3), News &amp; Updates right,
         /// Invite Friends lower-left, Puzzles lower-right (M3), Donate bottom-centre (only with a donateUrl).
-        /// News has no client picture yet: the avatar frame with a drawn symbol and our own label.
+        /// Every picture carries its label (Gujarati copies in Gujarati, 12 Dec 2026); News (since 12 Dec 2026 the client's
+        /// picture) has no Gujarati copy: Gujarati shows the English one.
         /// </summary>
         public static readonly Icon[] Ring =
         {
-            new Icon("spin-button", Folder + "icon_spin", "home.section_spin", textInImage: true, spot: HomeRing.Spot.TopLeft),
-            new Icon("challenge-button", Folder + "icon_challenge", "home.section_challenge", textInImage: true, comingSoon: true, spot: HomeRing.Spot.TopRight),
-            new Icon("quizzes-button", Folder + "icon_quizzes", "home.section_quizzes", textInImage: true, spot: HomeRing.Spot.Left),
-            new Icon("news-button", null, "home.section_news", textInImage: false, spot: HomeRing.Spot.Right),
-            new Icon("invite-button", Folder + "icon_invite", "home.section_invite", textInImage: true, spot: HomeRing.Spot.LowerLeft),
-            new Icon("puzzles-button", Folder + "icon_puzzles", "home.section_puzzles", textInImage: true, spot: HomeRing.Spot.LowerRight),
-            new Icon("donate-button", Folder + "icon_donate", "home.section_donate", textInImage: true, spot: HomeRing.Spot.Bottom),
+            new Icon("spin-button", Folder + "icon_spin", "home.section_spin", textInImage: true, spot: HomeRing.Spot.TopLeft, pictureGu: RingGu("spin")),
+            new Icon("challenge-button", Folder + "icon_challenge", "home.section_challenge", textInImage: true, comingSoon: true, spot: HomeRing.Spot.TopRight,
+                pictureGu: RingGu("challenge")),
+            new Icon("quizzes-button", Folder + "icon_quizzes", "home.section_quizzes", textInImage: true, spot: HomeRing.Spot.Left, pictureGu: RingGu("quiz")),
+            new Icon("news-button", NewsPicture, "home.section_news", textInImage: true, spot: HomeRing.Spot.Right),
+            new Icon("invite-button", Folder + "icon_invite", "home.section_invite", textInImage: true, spot: HomeRing.Spot.LowerLeft, pictureGu: RingGu("friends")),
+            new Icon("puzzles-button", Folder + "icon_puzzles", "home.section_puzzles", textInImage: true, spot: HomeRing.Spot.LowerRight, pictureGu: RingGu("puzzles")),
+            new Icon("donate-button", Folder + "icon_donate", "home.section_donate", textInImage: true, spot: HomeRing.Spot.Bottom, pictureGu: RingGu("seva")),
         };
 
-        /// <summary>The bottom bar: Home, Learn (Coming Soon), Play (Coming Soon), Dressup, More.</summary>
+        /// <summary>
+        /// The bottom bar: Home, Learn (Coming Soon), Play (Coming Soon), Dressup, More. Gujarati copies (12 Dec 2026); the
+        /// Home tab's Gujarati copy is its selected look (Home has no Gujarati copy of the white, unselected icon).
+        /// </summary>
         public static readonly Icon[] Nav =
         {
-            new Icon("nav-home", Folder + "nav_home_white", "home.nav_home", textInImage: true, selectedPicture: Folder + "nav_home"),
-            new Icon("nav-learn", Folder + "nav_learn", "home.nav_learn", textInImage: true, comingSoon: true),
-            new Icon("nav-play", Folder + "nav_play", "home.nav_play", textInImage: true, comingSoon: true),
-            new Icon("nav-dressup", Folder + "nav_dressup", "home.nav_dressup", textInImage: true),
-            new Icon("nav-more", Folder + "nav_more", "home.nav_more", textInImage: true),
+            new Icon("nav-home", Folder + "nav_home_white", "home.nav_home", textInImage: true, selectedPicture: Folder + "nav_home", selectedPictureGu: TabGu("home")),
+            new Icon("nav-learn", Folder + "nav_learn", "home.nav_learn", textInImage: true, comingSoon: true, pictureGu: TabGu("learn")),
+            new Icon("nav-play", Folder + "nav_play", "home.nav_play", textInImage: true, comingSoon: true, pictureGu: TabGu("play")),
+            new Icon("nav-dressup", Folder + "nav_dressup", "home.nav_dressup", textInImage: true, pictureGu: TabGu("dressup")),
+            new Icon("nav-more", Folder + "nav_more", "home.nav_more", textInImage: true, pictureGu: TabGu("more")),
         };
 
         public const string DonateName = "donate-button", SpinName = "spin-button", NewsName = "news-button", InviteName = "invite-button",

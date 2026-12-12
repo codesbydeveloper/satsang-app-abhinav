@@ -324,7 +324,8 @@
 - [x] Phone check 2 Dec 2026: the streak pill always reads "3 Day Streak" (en / gu, one line, shrunk to fit like the Sparks pill; never the number alone); News & Updates: the round frame in the top two thirds and our label under it (2 lines at most, smaller font), never over the icon
 - [ ] Unity Test Runner green; phone test (16:9, 18:9, 19.5:9, 20:9, 21:9, tablet portrait + landscape, en + gu, reduce motion): ring spacing, bar alignment, spin popup once
 - [ ] Gujarati review by the client of the new Home texts (written by us; list in `HomeRedesign2DecTests.GujaratiNeedsClientReview`)
-- [ ] From the client: text-free versions of the ring / bar icons (the pictures show English only), a News & Updates icon, and the mockup file for the repo (`docs/`)
+- [ ] From the client: the mockup file for the repo (`docs/`); a Gujarati News & Updates picture and a Gujarati white (unselected) Home tab (both show English in Gujarati for now)
+- [x] Client pictures 12 Dec 2026: Gujarati copies of 6 ring icons + 5 tabs, shown in the app language (live, English fallback when a copy is missing); the new English News & Updates picture replaces the drawn icon; import like the other Home icons; Explore Home the same; EditMode tests `HomeArtGujarati12DecTests` (+ `HomeRedesign2DecTests` updated); not compiled or run here
 
 ### Explore Home – the game-style Home in Explore mode (app `main`, client, 3 Dec 2026; no backend change)
 - [x] `ExploreHomeScreen` is now `HomeScreen` with `IsExplore` (same `Home.uxml`, `HomeHub.uss`, `HomeRing`; no copy): client background, logo + greeting, icons on the gold ring, Featured Today, bottom bar; the old `ExploreHome.uxml` / `.uss` and the cards "Sparks – Milestone 2", "Leaderboard – Milestone 2" and the coming-soon card are removed (`explore.coming_m2*` texts deleted)

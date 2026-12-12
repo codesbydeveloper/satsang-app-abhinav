@@ -72,6 +72,9 @@ namespace SatsangSpark.UI.Screens
             public VisualElement Picture;
         }
 
+        /// <summary>The bottom-bar tab shown as selected (its picture follows the app language).</summary>
+        string selectedTab = TabHome;
+
         VisualElement profileCard, ring, hubContent, streakPopup, moreSheet, celebrationPopup, celebration, bottomNav, navBar, featuredFrame;
         VisualElement topBlock, homeLogo, logoShade, greetingRow;
         Label featuredTitle;
@@ -462,11 +465,11 @@ namespace SatsangSpark.UI.Screens
 
             item.Picture = new VisualElement { pickingMode = PickingMode.Ignore };
             item.Picture.AddToClassList("home-ring__picture");
-            HomeArt.Show(item.Picture, icon.Picture ?? HomeIcons.AvatarFrame);   // News: the round frame + a drawn symbol
+            ShowRingPicture(item);   // in the app language; an icon without a picture: the round frame + a drawn symbol
             button.Add(item.Picture);
             if (icon.Picture == null)
             {
-                // Like the client's icons: the round frame in the top part, our label under it (never over it).
+                // A text-free fallback like the client's icons: the round frame in the top part, our label under it.
                 button.AddToClassList(FramedClass);
                 var glyph = new HomeGlyph(HomeGlyph.Kind.News);
                 glyph.AddToClassList("home-ring__glyph");
@@ -522,9 +525,34 @@ namespace SatsangSpark.UI.Screens
             }
         }
 
+        /// <summary>
+        /// The client's pictures in the APP language (12 Dec 2026): the Gujarati copies in Gujarati, else English
+        /// (<see cref="HomeIcons.Icon.PictureIn"/>; a missing Gujarati copy falls back to English). Called when the
+        /// screen is built, on every language change (RefreshLanguage → Refresh → ShowLabels) and when the tab changes.
+        /// Only the background image changes: size, place and tap area stay.
+        /// </summary>
+        void ShowPictures()
+        {
+            foreach (var item in ringItems) ShowRingPicture(item);
+            foreach (var item in navItems) ShowNavPicture(item);
+        }
+
+        static string AppLanguage => Loc.Language;   // the menus' language, never the content language
+
+        static bool PictureExists(string resource) => HomeArt.Load(resource) != null;
+
+        /// <summary>An icon's picture in <paramref name="language"/> on its element (no picture at all: the round frame).</summary>
+        public static void ShowIconPicture(VisualElement picture, HomeIcons.Icon icon, string language, bool selected) =>
+            HomeArt.Show(picture, icon.PictureIn(language, selected, PictureExists) ?? HomeIcons.AvatarFrame);
+
+        static void ShowRingPicture(RingItem item) => ShowIconPicture(item.Picture, item.Icon, AppLanguage, false);
+
+        void ShowNavPicture(NavItem item) => ShowIconPicture(item.Picture, item.Icon, AppLanguage, item.Icon.Name == selectedTab);
+
         /// <summary>Our own label only where the picture has none (HomeIcons.TextInImage); always the tooltip.</summary>
         void ShowLabels()
         {
+            ShowPictures();
             foreach (var item in ringItems)
             {
                 var label = item.Button.Q<Label>(item.Icon.Name + "-label");
@@ -861,7 +889,7 @@ namespace SatsangSpark.UI.Screens
             button.Add(pill);
             item.Picture = new VisualElement { pickingMode = PickingMode.Ignore };
             item.Picture.AddToClassList("home-nav__icon");
-            HomeArt.Show(item.Picture, icon.Picture);
+            ShowNavPicture(item);
             button.Add(item.Picture);
             var label = new Label { name = icon.Name + "-label", pickingMode = PickingMode.Ignore };
             label.AddToClassList("home-nav__label");
@@ -910,12 +938,11 @@ namespace SatsangSpark.UI.Screens
         /// <summary>The selected tab: Home = the client's orange button; any other = its white icon on the orange pill.</summary>
         void SelectTab(string name)
         {
+            selectedTab = name;
             foreach (var item in navItems)
             {
-                bool selected = item.Icon.Name == name;
-                item.Button.EnableInClassList("home-nav__item--selected", selected);
-                var picture = selected && item.Icon.SelectedPicture != null ? item.Icon.SelectedPicture : item.Icon.Picture;
-                HomeArt.Show(item.Picture, picture);
+                item.Button.EnableInClassList("home-nav__item--selected", item.Icon.Name == name);
+                ShowNavPicture(item);   // the selected look in the app language
             }
         }
 

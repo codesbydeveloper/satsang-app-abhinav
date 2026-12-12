@@ -114,7 +114,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(new[] { "nav-home", "nav-learn", "nav-play", "nav-dressup", "nav-more" }, HomeIcons.Nav.Select(i => i.Name).ToArray());
             Assert.AreEqual(new[] { "nav-learn", "nav-play" }, HomeIcons.Nav.Where(i => i.ComingSoon).Select(i => i.Name).ToArray());
             var news = HomeIcons.Ring.Single(i => i.Name == HomeIcons.NewsName);
-            Assert.IsFalse(news.TextInImage, "News has no client picture: our own en / gu label");
+            Assert.IsTrue(news.TextInImage, "News: the client's picture with its label (12 Dec 2026)");
         }
 
         [Test]
@@ -610,7 +610,8 @@ namespace SatsangSpark.Tests
             StringAssert.Contains(".home-nav__item--selected.home-nav__item--home > .home-nav__pill", uss, "never under the orange Home button");
             var code = Source("Scripts/UI/Screens/HomeScreen.cs");
             StringAssert.Contains("pill.AddToClassList(BrandArt.OrangeFillClass);", code);
-            StringAssert.Contains("selected && item.Icon.SelectedPicture != null ? item.Icon.SelectedPicture : item.Icon.Picture", code);
+            StringAssert.Contains("ShowIconPicture(item.Picture, item.Icon, AppLanguage, item.Icon.Name == selectedTab)", code, "selected look, app language");
+            Assert.AreEqual("Art/home/nav_home", HomeIcons.Nav[0].PictureIn(SatsangSpark.Localization.Loc.English, true, null));
             StringAssert.Contains("case TabDressUp:", code);
             StringAssert.Contains("App.Screens.Push(new DressUpScreen());", code);
             var onShow = code.Substring(code.IndexOf("protected override void OnShow()", StringComparison.Ordinal));
@@ -665,11 +666,11 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void NewsIcon_LabelUnderTheFrame_NeverOverIt()
+        public void PictureLessIcon_LabelUnderTheFrame_NeverOverIt()
         {
-            var news = HomeIcons.Ring.Single(i => i.Name == HomeIcons.NewsName);
-            Assert.IsNull(news.Picture, "News draws its own frame + symbol");
-            Assert.IsTrue(news.ShowsOwnLabel);
+            // News had no picture until 12 Dec 2026; the drawn frame stays as the fallback for an icon without one.
+            var pictureLess = new HomeIcons.Icon("x", null, "home.section_news", textInImage: false);
+            Assert.IsTrue(pictureLess.ShowsOwnLabel);
             var uss = Source("UI/Resources/Screens/HomeHub.uss");
             string Rule(string selector)
             {
