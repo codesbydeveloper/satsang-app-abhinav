@@ -106,7 +106,7 @@ namespace SatsangSpark.Tests
 
             var narrow = DressUpDesign.FitTitle("Thakorji Shangar", Width, 30f, 23f);
             Assert.AreEqual(23f * DressUpDesign.TitleMinScale, narrow.Size, 0.01f, "never below 60 %");
-            Assert.AreEqual(1, DressUpDesign.FitTitle("Shringar", Width, 30f, 23f).Lines, "one word: one line");
+            Assert.AreEqual(1, DressUpDesign.FitTitle("Shangar", Width, 30f, 23f).Lines, "one word: one line");
             Assert.AreEqual(23f, DressUpDesign.FitTitle("Krishna Shangar", Width, 0f, 23f).Size, "not laid out yet");
         }
 

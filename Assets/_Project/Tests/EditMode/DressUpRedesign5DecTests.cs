@@ -361,8 +361,12 @@ namespace SatsangSpark.Tests
                 Assert.IsTrue(gu.ContainsKey(key), "gu: " + key);
                 Assert.AreNotEqual(en[key], gu[key], key + ": translated");
             }
-            Assert.AreEqual("Shringar", en["dressup.shringar_title"]);
-            Assert.AreEqual("More Shringar themes coming in future updates.", en["dressup.future_note"]);
+            // The client's word in English is "Shangar" (14 Dec 2026: their card art, Gujarati શણગાર); key names unchanged.
+            Assert.AreEqual("Shangar", en["dressup.shringar_title"]);
+            StringAssert.StartsWith("Choose a Shangar experience", en["dressup.shringar_subtitle"]);
+            Assert.AreEqual("More Shangar themes coming in future updates.", en["dressup.future_note"]);
+            foreach (var pair in en)
+                StringAssert.DoesNotContain("Shringar", pair.Value, pair.Key);
             Assert.AreEqual("Every Shangar is a memory of your love.", en["dressup.gallery_quote"]);
             Assert.AreEqual("Download Image", en["dressup.download_image"]);
             Assert.AreEqual("Special Effects", en["dressup.rail_effects"]);
