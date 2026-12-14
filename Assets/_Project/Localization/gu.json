@@ -1122,5 +1122,6 @@
   "puzzle.gd_well_done": "શાબાશ! તમે દરેક તફાવત શોધી કાઢ્યો.",
   "puzzle.gd_exit_message": "આ પઝલમાં શોધેલા તફાવત જતા રહેશે.",
   "puzzle.gd_progress_kept": "તમે શોધેલા તફાવત સચવાયેલા છે.",
-  "puzzle.gd_too_fast": "આરામથી રમો અને ધ્યાનથી જુઓ!"
+  "puzzle.gd_too_fast": "આરામથી રમો અને ધ્યાનથી જુઓ!",
+  "puzzle.gd_look_here": "અહીં જુઓ!"
 }

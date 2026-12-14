@@ -31,6 +31,9 @@
                 <ui:VisualElement name="picture-b" class="gd-picture gd-picture--second" />
             </ui:VisualElement>
             <ui:VisualElement class="ws__tools gd__tools">
+                <ui:VisualElement name="hint-toast" picking-mode="Ignore" class="gd-hint-toast-row">
+                    <ui:Label text="#puzzle.gd_look_here" picking-mode="Ignore" class="gd-hint-toast" />
+                </ui:VisualElement>
                 <ui:Button name="hint-button" class="ws-tool">
                     <ui:VisualElement name="hint-icon" class="ws-tool__circle" />
                     <ui:Label text="#puzzle.hint" class="ws-tool__label" />

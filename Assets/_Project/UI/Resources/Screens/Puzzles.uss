@@ -582,13 +582,58 @@
     background-color: var(--color-difference-ring-glow);
 }
 
-/* The hint area: a glowing gold ring that pulses (opacity only) for 3 s. */
+/* The hint (client, 14 Dec 2026: visible on ANY picture colour): an outline only, just outside the difference (never
+   over it): an orange outer line (light areas) around a white inner line (dark areas). Sizes from DifferenceRules.Hint;
+   the two border widths = DifferenceRules.HintOrange / HintWhite. Pulses 3 times (scale), then fades. */
 .gd-hint {
     position: absolute;
+    border-width: 4px;
+    border-radius: 50%;
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-transparent);
+}
+
+.gd-hint__white {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
     border-width: 3px;
     border-radius: 50%;
+    border-color: var(--color-on-navy);
+}
+
+/* Dims the rest of the picture while the hint shows: one big circle centred on the hint whose thick border (width from
+   code, at least the picture's diagonal) covers everything outside the hole; the picture clips it. */
+.gd-hint-dim {
+    position: absolute;
+    border-radius: 50%;
+    border-color: var(--color-difference-dim);
+    background-color: var(--color-transparent);
+}
+
+/* "Look here!" just above the Hint button while the hint shows (absolute: the layout never changes). */
+.gd-hint-toast-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -34px;
+    align-items: center;
+    display: none;
+}
+
+.gd-hint-toast {
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 15px;
+    border-width: 2px;
     border-color: var(--color-festive-gold);
-    background-color: var(--color-difference-hint-fill);
+    background-color: var(--color-brand-orange);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    color: var(--color-on-navy);
 }
 
 /* A miss: a small soft-red X that fades (two crossed bars). */

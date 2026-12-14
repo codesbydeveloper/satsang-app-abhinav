@@ -1122,5 +1122,6 @@
   "puzzle.gd_well_done": "Well done! You found every difference.",
   "puzzle.gd_exit_message": "The differences you found in this puzzle will be lost.",
   "puzzle.gd_progress_kept": "The differences you found are kept.",
-  "puzzle.gd_too_fast": "Take your time and look closely!"
+  "puzzle.gd_too_fast": "Take your time and look closely!",
+  "puzzle.gd_look_here": "Look here!"
 }

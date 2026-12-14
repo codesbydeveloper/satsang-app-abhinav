@@ -404,7 +404,7 @@ namespace SatsangSpark.Tests
 
             var code = Source("Scripts/UI/Screens/GuessDifferenceScreen" + ".cs");
             StringAssert.Contains("if (!play.TryBegin()) return;   // one request at a time", code);
-            StringAssert.Contains("if (!CanPlay || !play.TryBegin()) return;", code, "a hint waits for the tap too");
+            StringAssert.Contains("if (!CanPlay || hintShowing || !play.TryBegin()) return;", code, "a hint waits for the tap too, and for the hint showing");
             StringAssert.Contains("finally { game.End(); }", code);
         }
 
@@ -425,6 +425,105 @@ namespace SatsangSpark.Tests
             var other = new DifferenceGame(Session());
             other.MarkAllFound();   // 409 ALL_DIFFERENCES_FOUND to a hint
             Assert.IsTrue(other.AllFound);
+        }
+
+        // ---- The hint highlight (client, 14 Dec 2026: the soft yellow glow vanished on a yellow sun) ----
+
+        [TestCase(0.05f)]
+        [TestCase(0.2f)]
+        [TestCase(null)]
+        public void HintRing_OutlineOnly_JustOutsideTheDifference(float? r)
+        {
+            var rect = new PictureRect(0f, 0f, 396f, 297f);
+            var g = DifferenceRules.Hint(r, rect);
+            Assert.AreEqual(DifferenceRules.RingRadius(r, rect), g.Area, 1e-4f);
+            Assert.AreEqual(g.Area + DifferenceRules.HintGap, g.InnerEdge, 1e-4f, "the white line starts outside the object: it never covers it");
+            Assert.Greater(g.InnerEdge, g.Area);
+            Assert.AreEqual(g.White + DifferenceRules.HintOrange, g.Orange, 1e-4f, "orange outer line around the white inner line");
+            Assert.AreEqual(g.Orange, g.Hole, 1e-4f, "the dimming hole keeps the whole ring bright");
+            Assert.GreaterOrEqual(DifferenceRules.HintWhite + DifferenceRules.HintOrange, 6f, "a thick ring");
+        }
+
+        [TestCase(0f, 0f)]
+        [TestCase(1f, 1f)]
+        [TestCase(0.5f, 0.5f)]
+        [TestCase(1f, 0f)]
+        public void HintDim_CoversEveryCornerOfThePicture_WhereverTheHintIs(float hx, float hy)
+        {
+            var rect = new PictureRect(0f, 0f, 396f, 297f);
+            var g = DifferenceRules.Hint(0.05f, rect);
+            var (cx, cy) = DifferenceRules.FromPicture(hx, hy, rect);
+            foreach (var (x, y) in new[] { (0f, 0f), (rect.W, 0f), (0f, rect.H), (rect.W, rect.H) })
+            {
+                float d = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+                Assert.Less(d, g.DimRadius, "the cover reaches the corner");
+            }
+            Assert.Greater(g.DimBorder, Mathf.Sqrt(rect.W * rect.W + rect.H * rect.H), "the dark border is wider than the diagonal");
+        }
+
+        [Test]
+        public void HintPulse_ThreePulses_ThenFades_InAbout3Seconds()
+        {
+            Assert.AreEqual(3, AnimationConfig.DifferenceHintPulses);
+            int p = AnimationConfig.DifferenceHintPulse;
+            Assert.AreEqual(3000, AnimationConfig.DifferenceHintGlow);
+            for (int i = 0; i < 3; i++)
+            {
+                var top = GuessDifferenceScreen.HintPulse(i * p + p / 2, false);
+                Assert.AreEqual(1f + AnimationConfig.DifferenceHintGrow, top.scale, 1e-4f, "pulse " + (i + 1));
+                Assert.AreEqual(1f, top.opacity);
+                Assert.AreEqual(1f, GuessDifferenceScreen.HintPulse(i * p, false).scale, 1e-4f, "back to normal between pulses");
+            }
+            Assert.AreEqual(1f, GuessDifferenceScreen.HintPulse(3 * p - 1, false).opacity, "fully bright while pulsing");
+            Assert.AreEqual(0.5f, GuessDifferenceScreen.HintPulse(3 * p + AnimationConfig.DifferenceHintFade / 2, false).opacity, 1e-3f, "then it fades");
+            Assert.AreEqual(1f, GuessDifferenceScreen.HintPulse(3 * p + 100, false).scale);
+            Assert.AreEqual(0f, GuessDifferenceScreen.HintPulse(AnimationConfig.DifferenceHintGlow, false).opacity, "gone at 3 s");
+            for (int ms = 0; ms < 3 * p; ms += 50)
+                Assert.AreEqual(1f, GuessDifferenceScreen.HintPulse(ms, true).scale, "reduce motion: no growing");
+            Assert.AreEqual(0.5f, GuessDifferenceScreen.HintPulse(3 * p + AnimationConfig.DifferenceHintFade / 2, true).opacity, 1e-3f, "reduce motion: the same fade");
+        }
+
+        [Test]
+        public void HintStyles_OrangeAndWhiteLines_NoFill_DimmedAround()
+        {
+            var uss = Regex.Replace(Source("UI/Resources/Screens/Puzzles.uss"), @"/\*.*?\*/", "", RegexOptions.Singleline);
+            Assert.AreEqual(DifferenceRules.HintOrange, Px(uss, ".gd-hint", "border-width"));
+            Assert.AreEqual(DifferenceRules.HintWhite, Px(uss, ".gd-hint__white", "border-width"));
+            string Rule(string selector) => Regex.Match(uss, Regex.Escape(selector) + @"\s*\{([^}]*)\}").Groups[1].Value;
+            StringAssert.Contains("border-color: var(--color-brand-orange)", Rule(".gd-hint"), "orange outer line");
+            StringAssert.Contains("background-color: var(--color-transparent)", Rule(".gd-hint"), "an outline, never a filled blob");
+            StringAssert.Contains("border-color: var(--color-on-navy)", Rule(".gd-hint__white"), "white inner line");
+            Assert.IsFalse(Rule(".gd-hint__white").Contains("background-color"), "the white line has no fill");
+            StringAssert.Contains("border-color: var(--color-difference-dim)", Rule(".gd-hint-dim"));
+            StringAssert.Contains("background-color: var(--color-transparent)", Rule(".gd-hint-dim"), "the hole stays clear");
+            var theme = Source("UI/Styles/Theme.uss");
+            StringAssert.Contains("--color-difference-dim:", theme);
+            StringAssert.DoesNotContain("--color-difference-hint-fill", theme, "the old soft yellow glow is gone");
+            StringAssert.Contains("--color-on-navy: #FFFFFF;", theme);
+        }
+
+        [Test]
+        public void Hint_OnBothPictures_Sound_LookHere_NothingWhileShowing()
+        {
+            var code = Source("Scripts/UI/Screens/GuessDifferenceScreen" + ".cs");
+            int show = code.IndexOf("void ShowHint(DifferenceHint h)", StringComparison.Ordinal);
+            Assert.Greater(show, 0);
+            var body = code.Substring(show, code.IndexOf("void StepHint()", show, StringComparison.Ordinal) - show);
+            StringAssert.Contains("foreach (var layer in new[] { marksA, marksB })", body, "both pictures");
+            StringAssert.Contains("Circle(HintDimClass, h.x, h.y, g.DimRadius, rect)", body);
+            StringAssert.Contains("Circle(HintClass, h.x, h.y, g.Orange, rect)", body);
+            StringAssert.Contains("white.AddToClassList(HintWhiteClass);", body);
+            StringAssert.Contains("App.PlaySound(SoundEffect.Tap);", body, "a small sound");
+            StringAssert.Contains("Show(hintToast, true);", body, "Look here! near the Hint button");
+            StringAssert.Contains("if (!CanPlay || hintShowing || !play.TryBegin()) return;", code, "Hint again does nothing: no extra hint used");
+            StringAssert.Contains("if (hintShowing && mark.Index == hintIndex) EndHint();", code, "found: the ring replaces the hint");
+            Assert.AreEqual("Look here!", Strings("en")["puzzle.gd_look_here"]);
+
+            var root = Resources.Load<VisualTreeAsset>("Screens/GuessDifference").Instantiate();
+            var toast = root.Q("hint-toast");
+            Assert.AreEqual(root.Q("hint-button").parent, toast.parent, "in the tools row, next to the Hint button");
+            Assert.IsNotNull(toast.Q<Label>(), "the bubble's text");
+            StringAssert.Contains("text=\"#puzzle.gd_look_here\"", Source("UI/Resources/Screens/GuessDifference.uxml"));
         }
 
         // ---- Errors ----
@@ -503,7 +602,7 @@ namespace SatsangSpark.Tests
         {
             var root = Resources.Load<VisualTreeAsset>("Screens/GuessDifference").Instantiate();
             foreach (var name in ("page pause-button pause-icon puzzle-title timer loading message message-title message-text message-button " +
-                                  "message-back game panel-title dots progress pictures picture-a picture-b hint-button hint-icon " +
+                                  "message-back game panel-title dots progress pictures picture-a picture-b hint-button hint-icon hint-toast " +
                                   "pause-overlay resume-button exit-button").Split(' '))
                 Assert.IsNotNull(root.Q(name), name);
             Assert.AreEqual(0, root.Query<ScrollView>().ToList().Count, "a tap on a picture must never scroll the page");
@@ -524,7 +623,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("Motion.GentleShake(picture);", code);
             StringAssert.Contains("App.PlaySound(SoundEffect.Reward);", code);
             StringAssert.Contains("AnimationConfig.DifferenceHintGlow", code);
-            Assert.AreEqual(3000, AnimationConfig.DifferenceHintGlow, "the hint glows for 3 seconds");
+            Assert.AreEqual(3000, AnimationConfig.DifferenceHintGlow, "the hint shows for 3 seconds");
             StringAssert.Contains("App.Audio?.PlayGameMusic();", code);
             StringAssert.Contains("Application.focusChanged += OnFocusChanged;", code, "time away never counts");
             Assert.IsFalse(code.Contains("Input."), "Input System only (CLAUDE.md)");
@@ -537,7 +636,7 @@ namespace SatsangSpark.Tests
         {
             "puzzle.type.guess_difference", "puzzle.gd_found", "puzzle.gd_picture_a", "puzzle.gd_picture_b", "puzzle.gd_pictures_failed",
             "puzzle.gd_too_many", "puzzle.gd_too_many_note", "puzzle.gd_well_done", "puzzle.gd_exit_message",
-            "puzzle.gd_progress_kept", "puzzle.gd_too_fast", "puzzle.hint", "puzzle.pause", "puzzle.paused", "puzzle.resume", "puzzle.exit",
+            "puzzle.gd_progress_kept", "puzzle.gd_too_fast", "puzzle.gd_look_here", "puzzle.hint", "puzzle.pause", "puzzle.paused", "puzzle.resume", "puzzle.exit",
         };
 
         /// <summary>Written by us in Gujarati: for the client's review (MILESTONES.md).</summary>

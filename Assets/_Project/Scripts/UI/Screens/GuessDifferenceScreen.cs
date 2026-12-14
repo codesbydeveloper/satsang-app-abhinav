@@ -17,7 +17,9 @@ namespace SatsangSpark.UI.Screens
     /// picture (<see cref="DifferenceRules.ToPicture"/>; bars beside a letterboxed picture are ignored); only one request
     /// at a time. Hit → a green ring on BOTH pictures (where the finger was, or on the hint's area when this difference
     /// was hinted) with a small pop + sound, the next progress dot fills. Miss → a small red X that fades and a gentle
-    /// shake (no penalty shown). Already found → nothing. Hint → POST …/hint, its area glows on both pictures for 3 s.
+    /// shake (no penalty shown). Already found → nothing. Hint → POST …/hint, then on both pictures a thick pulsing ring
+    /// around its area (orange outer + white inner line, outline only, never over the object) with the rest of the picture
+    /// dimmed, 3 pulses over 3 s, "Look here!" above the Hint button; Hint does nothing while one shows.
     /// 409 TOO_MANY_WRONG_TAPS → "Too many guesses! Let's try again" + Play again. When every difference is found: a
     /// celebration, the wait until the minimum time (differences × 4 s, or the server's details.minSeconds), one POST
     /// complete { durationSeconds, hintsUsed } → <see cref="PuzzleResultScreen"/>. The app never computes Sparks. Errors as
@@ -25,7 +27,8 @@ namespace SatsangSpark.UI.Screens
     /// </summary>
     public sealed class GuessDifferenceScreen : AppScreen
     {
-        public const string RingClass = "gd-ring", HintClass = "gd-hint", MissClass = "gd-miss", MissBarClass = "gd-miss__bar",
+        public const string RingClass = "gd-ring", HintClass = "gd-hint", HintWhiteClass = "gd-hint__white", HintDimClass = "gd-hint-dim",
+            MissClass = "gd-miss", MissBarClass = "gd-miss__bar",
             MissBarBackClass = "gd-miss__bar--back", DotClass = "gd-dot", DotFilledClass = "gd-dot--filled",
             FrameClass = "gd-picture__frame", MarksClass = "gd-picture__marks", SideBySideClass = "gd__pictures--side";
 
@@ -40,6 +43,13 @@ namespace SatsangSpark.UI.Screens
         readonly string ageGroup;
         readonly List<VisualElement> dots = new List<VisualElement>();
         readonly List<Texture2D> textures = new List<Texture2D>();
+        readonly List<VisualElement> hintRings = new List<VisualElement>();   // both pictures: the rings (pulse + fade) …
+        readonly List<VisualElement> hintDims = new List<VisualElement>();    // … and the dimming covers (fade)
+        VisualElement hintToast;
+        IVisualElementScheduledItem hintAnimation;
+        double hintStarted;
+        int hintIndex = -1;
+        bool hintShowing;
         VisualElement page, loading, message, game, pictures, pictureA, pictureB, marksA, marksB, dotRow, pauseOverlay;
         Label title, panelTitle, timer, progress, messageTitle, messageText;
         Button pauseButton, hintButton, messageButton;
@@ -93,6 +103,7 @@ namespace SatsangSpark.UI.Screens
             pauseButton = OnClick("pause-button", Pause);
             pauseButton.tooltip = Loc.Get("puzzle.pause");
             hintButton = OnClick("hint-button", Hint);
+            hintToast = Q<VisualElement>("hint-toast");
             OnClick("resume-button", Resume);
             OnClick("exit-button", AskToLeave);
             messageButton = OnClick("message-button", () => messageAction?.Invoke());
@@ -145,6 +156,7 @@ namespace SatsangSpark.UI.Screens
         {
             Application.focusChanged -= OnFocusChanged;
             ticker?.Pause();
+            EndHint();
             EndWait();
             App.Audio?.StopGameMusic();
             ReleasePictures();
@@ -301,6 +313,7 @@ namespace SatsangSpark.UI.Screens
             pageSize = size;
             plan = DifferenceLayout.For(size.x, size.y, play?.Aspect ?? 1f);
             pictures.EnableInClassList(SideBySideClass, plan.SideBySide);
+            EndHint();   // its circles were placed for the old size
             foreach (var p in new[] { pictureA, pictureB })
             {
                 p.style.width = plan.PictureW;
@@ -356,7 +369,9 @@ namespace SatsangSpark.UI.Screens
             switch (game.Apply(result, x, y))
             {
                 case TapOutcome.Found:
-                    ShowRing(game.Marks[game.Marks.Count - 1], pop: true);
+                    var mark = game.Marks[game.Marks.Count - 1];
+                    if (hintShowing && mark.Index == hintIndex) EndHint();   // the hinted difference is found: its ring replaces the hint
+                    ShowRing(mark, pop: true);
                     App.PlaySound(SoundEffect.Reward);
                     ShowProgress();
                     if (game.AllFound) Finish();
@@ -399,6 +414,7 @@ namespace SatsangSpark.UI.Screens
 
         void ClearMarks()
         {
+            EndHint();
             marksA?.Clear();
             marksB?.Clear();
         }
@@ -459,9 +475,10 @@ namespace SatsangSpark.UI.Screens
 
         // ---- Hint ----
 
+        /// <summary>Hint does nothing while a hint shows (no extra hint is asked for) or while a request is on its way.</summary>
         async void Hint()
         {
-            if (!CanPlay || !play.TryBegin()) return;
+            if (!CanPlay || hintShowing || !play.TryBegin()) return;
             var game = play;
             DifferenceHint hint = null;
             PuzzleProblem? problem = null;
@@ -488,26 +505,92 @@ namespace SatsangSpark.UI.Screens
             }
             game.Remember(hint);
             ShowProgress();
-            Glow(hint);
+            if (stage == Stage.Playing) ShowHint(hint);
         }
 
-        /// <summary>The hint's area glows on both pictures for 3 s (pulsing; reduce motion: it simply shows).</summary>
-        void Glow(DifferenceHint h)
+        /// <summary>
+        /// The hint on both pictures (client, 14 Dec 2026: visible on any colour): the dimming cover with a hole at the hint,
+        /// then the ring (orange outer line around a white inner line, outline only, just outside the difference so the
+        /// object stays visible). 3 pulses, then a fade (<see cref="HintPulse"/>); a small sound; "Look here!" above Hint.
+        /// </summary>
+        void ShowHint(DifferenceHint h)
         {
+            EndHint();
             var rect = DrawnRect;
             if (rect.W <= 0f || h == null) return;
+            var g = DifferenceRules.Hint(h.r, rect);
             foreach (var layer in new[] { marksA, marksB })
             {
-                var glow = Circle(HintClass, h.x, h.y, DifferenceRules.RingRadius(h.r, rect), rect);
-                layer.Add(glow);
-                if (!AnimationConfig.ReduceMotion)
-                {
-                    int step = 0, steps = AnimationConfig.DifferenceHintGlow / AnimationConfig.DifferenceHintPulse;
-                    glow.schedule.Execute(() => glow.style.opacity = ++step % 2 == 0 ? 1f : 0.45f)
-                        .Every(AnimationConfig.DifferenceHintPulse).Until(() => step >= steps);
-                }
-                glow.schedule.Execute(glow.RemoveFromHierarchy).ExecuteLater(AnimationConfig.DifferenceHintGlow);
+                var dim = Circle(HintDimClass, h.x, h.y, g.DimRadius, rect);
+                dim.style.borderTopWidth = dim.style.borderRightWidth = dim.style.borderBottomWidth = dim.style.borderLeftWidth = g.DimBorder;
+                layer.Add(dim);
+                hintDims.Add(dim);
+                var ring = Circle(HintClass, h.x, h.y, g.Orange, rect);   // the orange line is its border (.gd-hint)
+                var white = new VisualElement { pickingMode = PickingMode.Ignore };
+                white.AddToClassList(HintWhiteClass);   // fills the ring's inside: its border is the white line
+                ring.Add(white);
+                layer.Add(ring);
+                hintRings.Add(ring);
             }
+            hintIndex = h.index;
+            hintShowing = true;
+            Show(hintToast, true);
+            App.PlaySound(SoundEffect.Tap);
+            hintStarted = Now();
+            StepHint();
+            hintAnimation = Root.schedule.Execute(StepHint).Every(AnimationConfig.DifferenceHintTick);
+        }
+
+        void StepHint()
+        {
+            if (!hintShowing) return;
+            var (scale, opacity) = HintPulse((Now() - hintStarted) * 1000.0, AnimationConfig.ReduceMotion);
+            if (opacity <= 0f)
+            {
+                EndHint();
+                return;
+            }
+            foreach (var ring in hintRings)
+            {
+                ring.style.scale = new Scale(new Vector3(scale, scale, 1f));
+                ring.style.opacity = opacity;
+            }
+            foreach (var dim in hintDims) dim.style.opacity = opacity;
+            hintToast.style.opacity = opacity;
+        }
+
+        /// <summary>Removes the hint from both pictures (finished, found, a new layout, finish, leaving).</summary>
+        void EndHint()
+        {
+            hintAnimation?.Pause();
+            hintAnimation = null;
+            foreach (var e in hintRings) e.RemoveFromHierarchy();
+            foreach (var e in hintDims) e.RemoveFromHierarchy();
+            hintRings.Clear();
+            hintDims.Clear();
+            hintIndex = -1;
+            hintShowing = false;
+            if (hintToast != null)
+            {
+                Show(hintToast, false);
+                hintToast.style.opacity = StyleKeyword.Null;
+            }
+        }
+
+        /// <summary>
+        /// The hint at <paramref name="ms"/> after it appeared: 3 pulses (the ring grows by DifferenceHintGrow and back,
+        /// fully bright), then a fade to 0 at DifferenceHintGlow (3 s). Reduce motion: no growing, the same fade.
+        /// Returns the ring's scale and the opacity of the ring, the dimming and "Look here!".
+        /// </summary>
+        public static (float scale, float opacity) HintPulse(double ms, bool reduceMotion)
+        {
+            const int pulses = AnimationConfig.DifferenceHintPulses * AnimationConfig.DifferenceHintPulse;
+            if (ms < 0) ms = 0;
+            if (ms >= AnimationConfig.DifferenceHintGlow) return (1f, 0f);
+            if (ms >= pulses) return (1f, 1f - (float)((ms - pulses) / AnimationConfig.DifferenceHintFade));
+            if (reduceMotion) return (1f, 1f);
+            double phase = (ms % AnimationConfig.DifferenceHintPulse) / AnimationConfig.DifferenceHintPulse;
+            return (1f + AnimationConfig.DifferenceHintGrow * (float)Math.Sin(Math.PI * phase), 1f);
         }
 
         // ---- Progress ----
@@ -583,6 +666,7 @@ namespace SatsangSpark.UI.Screens
         {
             if (stage != Stage.Playing) return;
             SetStage(Stage.Finishing);
+            EndHint();
             SetText(progress, "puzzle.gd_well_done");
             Motion.Celebrate(pictures);
             Root.schedule.Execute(SendWhenReady).ExecuteLater(AnimationConfig.DifferenceFinishPause);

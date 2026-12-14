@@ -155,8 +155,12 @@ namespace SatsangSpark.UI
         public const int WordSearchHintPulse = 400;    // ms per on / off step of the hint glow
         public const int WordSearchFinishPause = 900;  // ms of the "found every word" moment before complete is sent
         // Guess the Difference (Milestone 3)
-        public const int DifferenceHintGlow = 3000;    // ms the hint area glows on both pictures (reduce motion: it simply shows that long)
-        public const int DifferenceHintPulse = 450;    // ms per bright / soft step of the hint glow
+        public const int DifferenceHintPulses = 3;     // the hint ring pulses 3 times …
+        public const int DifferenceHintPulse = 800;    // … ms each (grows by DifferenceHintGrow and back) …
+        public const int DifferenceHintFade = 600;     // … then the ring and the dimming fade out
+        public const int DifferenceHintGlow = DifferenceHintPulses * DifferenceHintPulse + DifferenceHintFade;   // 3000 ms in all
+        public const float DifferenceHintGrow = 0.12f; // the ring's extra scale at the top of a pulse (reduce motion: none)
+        public const int DifferenceHintTick = 33;      // ms between animation steps (~30 fps; opacity / scale only)
         public const int DifferenceMissHold = 450;     // ms the small red X of a miss stays before it fades
         public const int DifferenceMissFade = 350;     // ms of its fade
         public const int DifferenceFinishPause = 900;  // ms of the "found every difference" moment before complete is sent

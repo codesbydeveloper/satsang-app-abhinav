@@ -96,6 +96,47 @@ namespace SatsangSpark.Core
             return Math.Max(MinRingRadius, share * rect.Short);
         }
 
+        // The hint highlight (client, 14 Dec 2026: the old soft yellow glow vanished on yellow objects). dp; the two line
+        // widths are the border widths of .gd-hint (orange) and .gd-hint__white in Puzzles.uss (keep in step).
+        public const float HintGap = 6f;      // between the difference's area and the white line: the object stays uncovered
+        public const float HintWhite = 3f;    // inner line: shows on dark areas
+        public const float HintOrange = 4f;   // outer line: shows on light / white areas
+
+        /// <summary>
+        /// The hint highlight's circles, all centred on the hint (radii in dp): the white line's outer radius, the orange
+        /// line's outer radius (= the ring element), the hole in the dimming cover (= the whole ring stays bright) and the
+        /// cover's border width (the cover is one big circle whose thick border darkens everything outside the hole; it is
+        /// at least the picture's diagonal, so every corner is covered wherever the hint is).
+        /// </summary>
+        public readonly struct HintRings
+        {
+            public readonly float Area, White, Orange, Hole, DimBorder;
+
+            public HintRings(float area, float white, float orange, float hole, float dimBorder)
+            {
+                Area = area;
+                White = white;
+                Orange = orange;
+                Hole = hole;
+                DimBorder = dimBorder;
+            }
+
+            /// <summary>The white line's inner edge: never over the difference itself.</summary>
+            public float InnerEdge => White - HintWhite;
+
+            /// <summary>The dimming circle's radius (hole + border).</summary>
+            public float DimRadius => Hole + DimBorder;
+        }
+
+        public static HintRings Hint(float? r, PictureRect rect)
+        {
+            float area = RingRadius(r, rect);
+            float white = area + HintGap + HintWhite;
+            float orange = white + HintOrange;
+            float diagonal = (float)Math.Sqrt(rect.W * rect.W + rect.H * rect.H);
+            return new HintRings(area, white, orange, orange, (float)Math.Ceiling(diagonal) + 1f);
+        }
+
         /// <summary>When complete may be sent: differences × 4 s, or the server's details.minSeconds when it said more.</summary>
         public static int MinSeconds(int differenceCount, int? serverMinSeconds = null) =>
             Math.Max(Math.Max(0, differenceCount) * MinSecondsPerDifference, serverMinSeconds ?? 0);
