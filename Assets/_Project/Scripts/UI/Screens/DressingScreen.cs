@@ -96,16 +96,24 @@ namespace SatsangSpark.UI.Screens
 
             if (App.DressUpImages != null)
             {
-                preview = new ShangarPreview(App.DressUpImages, thumbnails: false, maxHeight: AnimationConfig.DressUpPreviewMaxHeight);
+                // The figure fills the stage height (FigureFit, 14 Dec 2026): the slot covers the whole stage and the preview
+                // places the canvas inside it, clear of the category column and the Save button.
+                preview = ShangarPreview.ForFigure(App.DressUpImages);
                 preview.Updated += () => { if (!IsDestroyed) missing.style.display = preview.Missing ? DisplayStyle.Flex : DisplayStyle.None; };
+                previewSlot.AddToClassList(FigureSlotClass);
                 previewSlot.Add(preview);
-                // The idol as tall as the stage allows (the slot has fixed edges: its size never depends on the preview).
-                previewSlot.RegisterCallback<GeometryChangedEvent>(_ => FitPreview());
             }
             // 16:9 and other short screens: smaller rail, cards and title (only classes change, never the root's size).
             Root.RegisterCallback<GeometryChangedEvent>(_ => Root.EnableInClassList("dressing--compact", DressUpDesign.Compact(Root.resolvedStyle.height)));
 
             saveButton = OnClick("save-button", Save);
+            if (preview != null)
+            {
+                // None of these sizes depends on the preview (it only moves its canvas inside its own box): no layout loop.
+                preview.RegisterCallback<GeometryChangedEvent>(_ => FitPreview());
+                rail.RegisterCallback<GeometryChangedEvent>(_ => FitPreview());
+                saveButton.RegisterCallback<GeometryChangedEvent>(_ => FitPreview());
+            }
             downloadButton = OnClick("download-button", DownloadLook);
             viewAll = OnClick("view-all", ToggleViewAll);
             OnClick("previous-button", () => App.Screens.Push(new ShangarGalleryScreen(profileId)));
@@ -127,11 +135,26 @@ namespace SatsangSpark.UI.Screens
             Loc.LanguageChanged += Render;
         }
 
+        /// <summary>The slot covers the whole stage in figure mode (DressUp.uss).</summary>
+        public const string FigureSlotClass = "dressing__preview--figure";
+
+        /// <summary>The stage as the preview sees it: its box, where the category column starts, where the Save button is.</summary>
         void FitPreview()
         {
             if (preview == null || IsDestroyed) return;
-            float h = previewSlot.resolvedStyle.height;
-            if (!float.IsNaN(h) && h > 0) preview.MaxHeight = h;
+            var box = preview.worldBound;
+            if (float.IsNaN(box.width) || box.width <= 0f || box.height <= 0f) return;
+            var railBox = rail.worldBound;
+            bool saveShown = saveButton != null && saveButton.resolvedStyle.display != DisplayStyle.None && saveButton.worldBound.width > 0f;
+            var saveBox = saveShown ? saveButton.worldBound : default;
+            preview.Area = new FigureArea
+            {
+                Width = box.width,
+                Height = box.height,
+                RailLeft = railBox.width > 0f ? railBox.xMin - box.xMin : 0f,
+                SaveRight = saveShown ? saveBox.xMax - box.xMin : 0f,
+                SaveTop = saveShown ? saveBox.yMin - box.yMin : 0f,
+            };
         }
 
         protected override void OnDestroy()

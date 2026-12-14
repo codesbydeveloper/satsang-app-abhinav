@@ -615,6 +615,22 @@
     align-items: center;
 }
 
+/* Figure fit (14 Dec 2026, FigureFit): the slot covers the whole stage (also in the compact layout) and the preview fills
+   it; the preview places the canvas so the figure fills the stage height, clear of the category column and the Save
+   button. The canvas' empty sides may run under the column or past the stage edge (the stage clips them). */
+.dressing__stage > .dressing__preview.dressing__preview--figure {
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+.shangar-preview.shangar-preview--figure {
+    width: 100%;
+    height: 100%;
+    flex-grow: 1;
+}
+
 .dressing__notes {
     position: absolute;
     left: var(--space-s);

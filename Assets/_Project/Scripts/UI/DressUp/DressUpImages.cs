@@ -24,6 +24,11 @@ namespace SatsangSpark.UI
         readonly Dictionary<string, Task<Texture2D>> loading = new Dictionary<string, Task<Texture2D>>();
         readonly Dictionary<string, Task<bool>> downloads = new Dictionary<string, Task<bool>>();
 
+        // The base pictures' visible bounds by file name (a file never changes: a new version is a new name). Kept for
+        // the whole session (a few numbers), so each base is measured once (FigureFit, 14 Dec 2026).
+        readonly Dictionary<string, FigureBounds> bounds = new Dictionary<string, FigureBounds>();
+        readonly Dictionary<string, Task<FigureBounds?>> measuring = new Dictionary<string, Task<FigureBounds?>>();
+
         public DressUpImages(string folder) { files = new AudioFileCache(folder); }
 
         public static DressUpImages ForThisDevice() =>
@@ -95,6 +100,45 @@ namespace SatsangSpark.UI
                 return tex;
             }
             finally { loading.Remove(key); }
+        }
+
+        /// <summary>
+        /// The visible (non-transparent) bounds of a picture, measured once per file on a small readable copy (at most
+        /// <see cref="FigureFit.MeasurePixels"/>, destroyed at once) and cached. Null when the file is missing (offline).
+        /// </summary>
+        public Task<FigureBounds?> VisibleBounds(string url, string name, long expectedSize = 0)
+        {
+            if (string.IsNullOrEmpty(name)) return Task.FromResult<FigureBounds?>(null);
+            if (bounds.TryGetValue(name, out var known)) return Task.FromResult<FigureBounds?>(known);
+            if (measuring.TryGetValue(name, out var running)) return running;
+            var run = Measure(url, name, expectedSize);
+            if (!run.IsCompleted) measuring[name] = run;
+            return run;
+        }
+
+        async Task<FigureBounds?> Measure(string url, string name, long expectedSize)
+        {
+            try
+            {
+                if (!await Ensure(url, name, expectedSize)) return null;
+                var tex = ReadFile(files.PathFor(name), FigureFit.MeasurePixels, readable: true);
+                if (tex == null) return null;
+                FigureBounds result;
+                try
+                {
+                    var pixels = tex.GetPixels32();
+                    result = FigureFit.VisibleBounds(tex.width, tex.height, i => pixels[i].a, bottomUp: true);
+                }
+                finally { UnityEngine.Object.Destroy(tex); }
+                bounds[name] = result;
+                return result;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("DressUp: could not measure a picture (" + e.GetType().Name + ")");
+                return null;
+            }
+            finally { measuring.Remove(name); }
         }
 
         /// <summary>A readable full-size copy for the Download render (the caller destroys it). Null when missing.</summary>

@@ -13,6 +13,9 @@ namespace SatsangSpark.UI
     /// with the preview). Big preview: the full layers (at most <see cref="DressUpConfig.PreviewMaxPixels"/>); gallery
     /// cards and idol tiles: the server's thumbnails (each the whole canvas scaled down, so they stack the same way).
     /// The box keeps the canvas' shape: as wide as its parent, never taller than <c>maxHeight</c>.
+    /// Figure mode (the dressing screen, 14 Dec 2026; <see cref="FigureFit"/>): the preview fills its slot and the whole
+    /// canvas (every layer, one transform) is placed so the base picture's visible figure fills the stage height, clear
+    /// of the category column and the Save button (<see cref="Area"/>); the canvas' empty sides may be cut off.
     /// </summary>
     public sealed class ShangarPreview : VisualElement
     {
@@ -30,23 +33,61 @@ namespace SatsangSpark.UI
         int canvasWidth = DressUpConfig.DefaultCanvas, canvasHeight = DressUpConfig.DefaultCanvas;
         int pending;
 
+        // Figure mode only.
+        readonly bool figureMode;
+        FigureArea area;
+        FigureBounds figure = FigureBounds.Whole;
+        string measuredFile;
+        float baseLeft, baseTop;   // the base layer's offset (shares of the canvas)
+
+        /// <summary>The figure fit of the last layout (figure mode; tests and checks).</summary>
+        public FigurePlacement Placement { get; private set; }
+
         /// <summary>A layer could not be shown (not on the device and no internet).</summary>
         public bool Missing { get; private set; }
 
         /// <summary>All requested layers are loaded (or failed): <see cref="Missing"/> is final for this look.</summary>
         public event Action Updated;
 
-        public ShangarPreview(DressUpImages images, bool thumbnails, float maxHeight)
+        public ShangarPreview(DressUpImages images, bool thumbnails, float maxHeight) : this(images, thumbnails, maxHeight, false) { }
+
+        /// <summary>Figure mode: see the class summary; set <see cref="Area"/> from the screen's layout.</summary>
+        public static ShangarPreview ForFigure(DressUpImages images) => new ShangarPreview(images, false, 0f, true);
+
+        ShangarPreview(DressUpImages images, bool thumbnails, float maxHeight, bool figureMode)
         {
             this.images = images;
             this.thumbnails = thumbnails;
             this.maxHeight = maxHeight;
+            this.figureMode = figureMode;
             pickingMode = PickingMode.Ignore;
             AddToClassList(UssClass);
             stage = new VisualElement { name = "stage", pickingMode = PickingMode.Ignore };
             stage.AddToClassList(UssClass + "__stage");
             Add(stage);
-            RegisterCallback<GeometryChangedEvent>(_ => Fit());
+            if (figureMode)
+            {
+                AddToClassList(FigureClass);   // fills the slot; the canvas is placed absolutely inside it
+                stage.style.position = Position.Absolute;
+            }
+            else RegisterCallback<GeometryChangedEvent>(_ => Fit());
+        }
+
+        public const string FigureClass = UssClass + "--figure";
+
+        /// <summary>
+        /// Figure mode: the stage (dp, the preview's own box) with the category column and the Save button. Changes only
+        /// the canvas' position and size, never the preview's own size, so setting it from a GeometryChanged is safe.
+        /// </summary>
+        public FigureArea Area
+        {
+            get => area;
+            set
+            {
+                if (area.Same(value, 0.5f)) return;
+                area = value;
+                Fit();
+            }
         }
 
         /// <summary>
@@ -89,6 +130,12 @@ namespace SatsangSpark.UI
                 el.style.left = Length.Percent(left);
                 el.style.top = Length.Percent(top);
                 var file = DressUpRules.FileName(layer, forIdol.key);
+                if (figureMode && pair.Key == BaseKey)
+                {
+                    baseLeft = left / 100f;
+                    baseTop = top / 100f;
+                    MeasureFigure(layer, file);
+                }
                 if (shownFile.TryGetValue(pair.Key, out var current) && current == file) continue;
                 shownFile[pair.Key] = file;
                 Load(pair.Key, el, layer, file);
@@ -146,8 +193,48 @@ namespace SatsangSpark.UI
             if (pending == 0) Updated?.Invoke();
         }
 
+        /// <summary>The base picture's visible bounds (measured once per file by DressUpImages), then a new fit.</summary>
+        async void MeasureFigure(DressUpLayer layer, string file)
+        {
+            if (file == measuredFile) return;
+            measuredFile = file;
+            figure = FigureBounds.Whole;   // a cached file answers at once (no jump); else the whole canvas until measured
+            FigureBounds? found = null;
+            try { found = await images.VisibleBounds(layer.Url, file, layer.Size); }
+            catch (Exception e) { Debug.LogException(e); }
+            if (measuredFile != file) return;   // another idol meanwhile
+            if (found == null)
+            {
+                measuredFile = null;   // offline: try again next time; until then the whole canvas
+                return;
+            }
+            var b = found.Value;
+            figure = new FigureBounds(b.X + baseLeft, b.Y + baseTop, b.W, b.H);
+            Fit();
+        }
+
+        void FitFigure()
+        {
+            var p = FigureFit.Place(canvasWidth, canvasHeight, figure, area);
+            if (p.CanvasWidth <= 0f) return;
+            Placement = p;
+            if (Differs(stage.resolvedStyle.width, p.CanvasWidth) || Differs(stage.resolvedStyle.height, p.CanvasHeight)
+                || Differs(stage.resolvedStyle.left, p.CanvasLeft) || Differs(stage.resolvedStyle.top, p.CanvasTop))
+            {
+                stage.style.left = p.CanvasLeft;
+                stage.style.top = p.CanvasTop;
+                stage.style.width = p.CanvasWidth;
+                stage.style.height = p.CanvasHeight;
+            }
+        }
+
         void Fit()
         {
+            if (figureMode)
+            {
+                FitFigure();
+                return;
+            }
             float available = resolvedStyle.width;
             if (float.IsNaN(available) || available <= 0) return;
             var (w, h) = DressUpRules.Fit(available, maxHeight, canvasWidth, canvasHeight);

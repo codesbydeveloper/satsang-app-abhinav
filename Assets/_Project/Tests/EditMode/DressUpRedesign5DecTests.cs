@@ -238,7 +238,7 @@ namespace SatsangSpark.Tests
 
             var code = Source("Scripts/UI/Screens/DressingScreen.cs");
             StringAssert.Contains("DressUpArt.ApplyStage(Q<VisualElement>(\"stage\"));", code);
-            StringAssert.Contains("preview.MaxHeight = h;", code, "the idol as tall as the stage");
+            StringAssert.Contains("preview.Area = new FigureArea", code, "the idol as tall as the stage (FigureFit since 14 Dec 2026)");
             StringAssert.Contains("foreach (var entry in DressUpDesign.Rail(idol))", code);
             StringAssert.Contains("if (entry.Locked) button.clicked += () => App.Shell.Toast(Loc.Get(\"home.coming_soon_toast\"));", code);
             StringAssert.Contains("OnClick(\"shorts-button\", () => App.Shell.Toast(Loc.Get(\"home.coming_soon_toast\")));", code);
