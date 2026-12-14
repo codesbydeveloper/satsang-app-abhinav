@@ -366,6 +366,14 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("Every Shangar is a memory of your love.", en["dressup.gallery_quote"]);
             Assert.AreEqual("Download Image", en["dressup.download_image"]);
             Assert.AreEqual("Special Effects", en["dressup.rail_effects"]);
+
+            // The client's spelling (their Dressup tab picture, 14 Dec 2026): "શણગાર" everywhere, never "શૃંગાર".
+            Assert.AreEqual("શણગાર", gu["dressup.shringar_title"]);
+            StringAssert.StartsWith("શણગાર ", gu["dressup.shringar_subtitle"]);
+            StringAssert.Contains("શણગાર", gu["dressup.future_note"]);
+            StringAssert.Contains("શણગાર", gu["dressup.idol_title"], "the dressing screen's title, the same word");
+            foreach (var pair in gu)
+                StringAssert.DoesNotContain("શૃંગાર", pair.Value, pair.Key);
         }
     }
 }
