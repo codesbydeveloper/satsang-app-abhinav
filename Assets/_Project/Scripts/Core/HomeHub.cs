@@ -69,7 +69,7 @@ namespace SatsangSpark.Core
             /// <summary>
             /// The picture to show in the APP language (<c>Loc.Language</c>, never the content language): in Gujarati the
             /// Gujarati copy when it is set and <paramref name="exists"/> finds it, otherwise (English, or no Gujarati
-            /// copy, e.g. News) the English picture. <paramref name="selected"/>: a tab's selected look when it has one.
+            /// copy, e.g. the white Home tab) the English picture. <paramref name="selected"/>: a tab's selected look when it has one.
             /// </summary>
             public string PictureIn(string language, bool selected, Func<string, bool> exists)
             {
@@ -81,8 +81,14 @@ namespace SatsangSpark.Core
             }
         }
 
-        /// <summary>The client's "News &amp; Updates" picture (12 Dec 2026; replaces the drawn frame + symbol). English only.</summary>
+        /// <summary>
+        /// The client's "News &amp; Updates" picture (12 Dec 2026; replaces the drawn frame + symbol); its Gujarati copy
+        /// (14 Dec 2026) is <see cref="NewsPictureGu"/>.
+        /// </summary>
         public const string NewsPicture = Folder + "icon_news";
+
+        /// <summary>The client's Gujarati "News &amp; Updates" picture (14 Dec 2026), shown while the app language is Gujarati.</summary>
+        public const string NewsPictureGu = NewsPicture + GujaratiSuffix;
 
         /// <summary>
         /// The client's Gujarati copy of a picture (12 Dec 2026): the same name + <c>_gu</c> (<c>icon_spin_gu</c>, <c>nav_learn_gu</c>; in
@@ -96,8 +102,8 @@ namespace SatsangSpark.Core
         /// The ring (contract 6.7 + client mockup), each icon on its spot of the gold ring in home_bg: Daily Spark Spin
         /// top-left, Daily Challenge top-right (Coming Soon), Quizzes left (M3), News &amp; Updates right,
         /// Invite Friends lower-left, Puzzles lower-right (M3), Donate bottom-centre (only with a donateUrl).
-        /// Every picture carries its label (Gujarati copies in Gujarati, 12 Dec 2026); News (since 12 Dec 2026 the client's
-        /// picture) has no Gujarati copy: Gujarati shows the English one.
+        /// Every picture carries its label (Gujarati copies in Gujarati, 12 Dec 2026; News since 12 Dec 2026 the client's
+        /// picture, its Gujarati copy since 14 Dec 2026).
         /// </summary>
         public static readonly Icon[] Ring =
         {
@@ -105,7 +111,7 @@ namespace SatsangSpark.Core
             new Icon("challenge-button", Folder + "icon_challenge", "home.section_challenge", textInImage: true, comingSoon: true, spot: HomeRing.Spot.TopRight,
                 pictureGu: Gu(Folder + "icon_challenge")),
             new Icon("quizzes-button", Folder + "icon_quizzes", "home.section_quizzes", textInImage: true, spot: HomeRing.Spot.Left, pictureGu: Gu(Folder + "icon_quizzes")),
-            new Icon("news-button", NewsPicture, "home.section_news", textInImage: true, spot: HomeRing.Spot.Right),
+            new Icon("news-button", NewsPicture, "home.section_news", textInImage: true, spot: HomeRing.Spot.Right, pictureGu: NewsPictureGu),
             new Icon("invite-button", Folder + "icon_invite", "home.section_invite", textInImage: true, spot: HomeRing.Spot.LowerLeft, pictureGu: Gu(Folder + "icon_invite")),
             new Icon("puzzles-button", Folder + "icon_puzzles", "home.section_puzzles", textInImage: true, spot: HomeRing.Spot.LowerRight, pictureGu: Gu(Folder + "icon_puzzles")),
             new Icon("donate-button", Folder + "icon_donate", "home.section_donate", textInImage: true, spot: HomeRing.Spot.Bottom, pictureGu: Gu(Folder + "icon_donate")),

@@ -48,10 +48,19 @@ namespace SatsangSpark.Editor
         public const string SpinTitlePrefix = SpinFolder + "spin_title_logo";
         public const int SpinMaxSize = 1024, SpinTitleMaxSize = 2048;
 
+        /// <summary>
+        /// The client's Shringar art (Art/dressup, 14 Dec 2026): the full-page background up to 2048; the square idol cards
+        /// and the coming-soon tiles (at most ~440 dp) up to 1024. No Read/Write.
+        /// </summary>
+        public const string DressUpFolder = ArtFolder + "dressup/";
+        public const string ShringarBackgroundPath = DressUpFolder + "shringar_bg.png";
+        public const int ShringarBackgroundMaxSize = 2048, DressUpMaxSize = 1024;
+
         // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512;
         // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256; 7: path cards;
-        // 8: the game-style Home art; 9: the Home logo for dark backgrounds; 10: the Daily Spin sprites; 11: the Gujarati title).
-        public override uint GetVersion() => 11;
+        // 8: the game-style Home art; 9: the Home logo for dark backgrounds; 10: the Daily Spin sprites; 11: the Gujarati title;
+        // 12: the Shringar pictures and the Gujarati News icon).
+        public override uint GetVersion() => 12;
 
         void OnPreprocessTexture()
         {
@@ -67,7 +76,9 @@ namespace SatsangSpark.Editor
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
             importer.maxTextureSize = assetPath.StartsWith(HomeFolder) ? HomeMaxSize(assetPath)
                 : assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : assetPath == FestiveBackgroundPath ? FestiveBackgroundMaxSize
-                : assetPath == SparkWhitePath ? SparkWhiteMaxSize : assetPath.StartsWith(PathCardPrefix) ? PathCardMaxSize : 1024;
+                : assetPath == SparkWhitePath ? SparkWhiteMaxSize : assetPath.StartsWith(PathCardPrefix) ? PathCardMaxSize
+                : assetPath == ShringarBackgroundPath ? ShringarBackgroundMaxSize : assetPath.StartsWith(DressUpFolder) ? DressUpMaxSize : 1024;
+            importer.isReadable = false;   // UI textures are only drawn, never read (no Read/Write)
 
             if (!assetPath.StartsWith(SpinFolder)) return;
             importer.textureType = TextureImporterType.Sprite;   // Resources.Load<Texture2D> still returns the texture

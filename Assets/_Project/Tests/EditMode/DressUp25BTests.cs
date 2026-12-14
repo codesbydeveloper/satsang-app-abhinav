@@ -540,14 +540,15 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("if (PlayingId <= 0) return;", home, "only for the profile playing (never the parent area)");
 
             var hub = Load("Screens/DressUp");
-            foreach (var soon in new[] { "soon-backgrounds", "soon-shorts", "soon-abhishek", "soon-dhyan" })
-                Assert.IsNotNull(hub.Q<Button>(soon), soon);
+            // Since 14 Dec 2026 the client's five picture tiles (DressUpShringarArt14DecTests).
+            foreach (var key in ShringarPage.SoonKeys)
+                Assert.IsNotNull(hub.Q<Button>(ShringarPage.SoonButton(key)), key);
             Assert.IsNotNull(hub.Q<VisualElement>("idol-grid"));
             Assert.IsNotNull(hub.Q<Button>("previous-button"));
             Assert.IsNotNull(Load("Screens/Dressing").Q<Button>("save-button"));
             Assert.IsNotNull(Load("Screens/Dressing").Q<VisualElement>("preview-slot"));
             Assert.IsNotNull(Load("Screens/ShangarGallery").Q<VisualElement>("list"));
-            StringAssert.Contains("opacity: 0.55", Source("UI/Resources/Screens/DressUp.uss"), "Coming Soon tiles are greyed");
+            // Coming Soon tiles: the client's pictures show the lock themselves (14 Dec 2026), so they are no longer greyed.
             // Redesign 5 Dec 2026 (contract mockups): the warm cream pages of the mockups, no festive night sky; the
             // categories are a vertical column and the items one sideways strip (DressUpRedesign5DecTests).
             foreach (var s in new[] { "DressUp", "Dressing", "ShangarGallery" })

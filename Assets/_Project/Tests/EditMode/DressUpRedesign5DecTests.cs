@@ -41,6 +41,7 @@ namespace SatsangSpark.Tests
             "dressup.card_other", "dressup.open", "dressup.future_note", "dressup.rail_backgrounds", "dressup.rail_effects",
             "dressup.view_all", "dressup.show_less", "dressup.download_image", "dressup.save_name_label",
             "dressup.save_name_hint", "dressup.save_name_note", "dressup.save_confirm", "dressup.gallery_quote",
+            "dressup.soon_aarti",   // the Aarti tile's name (tooltip / fallback, 14 Dec 2026)
         };
 
         static DressUpCategory Cat(string key, int order) =>
@@ -91,8 +92,9 @@ namespace SatsangSpark.Tests
         public void ClientPictures_OptionalPaths_ReplaceTheDrawnPlaceholders()
         {
             Assert.AreEqual("Art/dressup/stage_bg", DressUpDesign.StageImage);
-            Assert.AreEqual("Art/dressup/card_thakorji", DressUpDesign.CardImage("thakorji"));
-            Assert.AreEqual("Art/dressup/card_krishna", DressUpDesign.CardImage("krishna"));
+            // Since 14 Dec 2026 the client's whole-card pictures (ShringarPage; DressUpShringarArt14DecTests).
+            Assert.AreEqual(ShringarPage.CardPrefix + "thakorji", DressUpDesign.CardImage("thakorji"));
+            Assert.AreEqual(ShringarPage.CardPrefix + "krishna", DressUpDesign.CardImage("Krishna"));
             Assert.AreEqual("Art/dressup/icons/upper_wear", DressUpDesign.CategoryIcon("upper_wear"));
             var art = Source("Scripts/UI/DressUp/DressUpArt.cs");
             StringAssert.Contains("Picture(DressUpDesign.StageImage)", art);
@@ -199,7 +201,8 @@ namespace SatsangSpark.Tests
             Assert.IsNotNull(page.Q<VisualElement>("title-ornament"));
             Assert.IsNotNull(page.Q<VisualElement>("idol-grid"));
             Assert.IsNotNull(page.Q<Button>("previous-button"));
-            Assert.AreEqual(4, page.Query(className: "dressup-soon__lock").ToList().Count, "every future tile has a lock");
+            // Since 14 Dec 2026: five client picture tiles, the lock is in each picture (DressUpShringarArt14DecTests).
+            Assert.AreEqual(ShringarPage.SoonKeys.Length, page.Query<Button>(className: "shringar-soon").ToList().Count);
             var uxml = Source("UI/Resources/Screens/DressUp.uxml");
             StringAssert.Contains("#dressup.shringar_title", uxml);
             StringAssert.Contains("#dressup.future_note", uxml);
@@ -289,7 +292,8 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(ScrollViewMode.Vertical, normal.mode, "every other ScrollView stays vertical only");
             var uxml = Directory.GetFiles(Path.Combine(Project, "UI"), "*.uxml", SearchOption.AllDirectories)
                 .Where(f => File.ReadAllText(f).Contains(ScrollStyle.HorizontalClass)).Select(Path.GetFileName).ToArray();
-            CollectionAssert.AreEqual(new[] { "Dressing.uxml" }, uxml, "only the Dress Up item strip scrolls sideways");
+            CollectionAssert.AreEquivalent(new[] { "DressUp.uxml", "Dressing.uxml" }, uxml,
+                "only the Dress Up item strip and the Shringar coming-soon row (14 Dec 2026) scroll sideways");
         }
 
         [Test]

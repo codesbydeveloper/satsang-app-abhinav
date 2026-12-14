@@ -32,8 +32,11 @@ namespace SatsangSpark.Core
         /// <summary>Optional client picture behind the idol (temple arch). Missing: the drawn warm arch.</summary>
         public const string StageImage = ArtFolder + "stage_bg";
 
-        /// <summary>Optional client picture on an idol's card (Art/dressup/card_thakorji.png …). Missing: the idol's base.</summary>
-        public static string CardImage(string idolKey) => ArtFolder + "card_" + (idolKey ?? "");
+        /// <summary>
+        /// The client's picture of an idol's whole card on the Shringar page (14 Dec 2026: square, title and "Open" drawn in
+        /// it; Art/dressup/shringar_card_ + the idol's key). Missing (an idol added later): the drawn card.
+        /// </summary>
+        public static string CardImage(string idolKey) => ShringarPage.CardPrefix + (idolKey ?? "").ToLowerInvariant();
 
         /// <summary>Optional client icon of a category (Art/dressup/icons/upper_wear.png …). Missing: the drawn icon.</summary>
         public static string CategoryIcon(string key) => ArtFolder + "icons/" + (key ?? "");
@@ -307,6 +310,62 @@ namespace SatsangSpark.Core
             foreach (var ch in key ?? "") if (ch < 128 && (char.IsLetterOrDigit(ch) || ch == '_')) sb.Append(ch);
             return sb.Length > 0 ? sb.ToString() : "look";
         }
+    }
+
+    /// <summary>
+    /// The Shringar page with the client's pictures (14 Dec 2026): a full-page background (shringar_bg, cover scaling,
+    /// centred), one square picture card per idol (about 85 % of the screen width, the whole card is the tap area) and
+    /// five locked "coming soon" tiles in one row that scrolls sideways (their text and lock are in the pictures).
+    /// Pure rules; the screen is DressUpScreen.
+    /// </summary>
+    public static class ShringarPage
+    {
+        public const string Background = DressUpDesign.ArtFolder + "shringar_bg";
+        public const string CardPrefix = DressUpDesign.ArtFolder + "shringar_card_";
+        public const string SoonPrefix = DressUpDesign.ArtFolder + "shringar_soon_";
+
+        /// <summary>The future sections, in the row's order (Backgrounds, 10-Second Shorts, Abhishek, Dhyan, Aarti).</summary>
+        public static readonly string[] SoonKeys = { "backgrounds", "shorts", "abhishek", "dhyan", "aarti" };
+
+        public static string SoonImage(string key) => SoonPrefix + key;
+
+        /// <summary>The tile's Button name in DressUp.uxml.</summary>
+        public static string SoonButton(string key) => "soon-" + key;
+
+        /// <summary>The tile's name (tooltip; shown only when its picture is missing). Full literal keys (LocalizationTests).</summary>
+        public static string SoonLabelKey(string key)
+        {
+            switch (key)
+            {
+                case "backgrounds": return "dressup.soon_backgrounds";
+                case "shorts": return "dressup.soon_shorts";
+                case "abhishek": return "dressup.soon_abhishek";
+                case "dhyan": return "dressup.soon_dhyan";
+                case "aarti": return "dressup.soon_aarti";
+                default: return "home.coming_soon_chip";
+            }
+        }
+
+        /// <summary>A card is this share of the screen width …</summary>
+        public const float CardShare = 0.85f;
+
+        /// <summary>… never wider than its column, never wider than this (tablets, landscape).</summary>
+        public const float CardMax = 440f;
+
+        /// <summary>A tile's side (dp; DressUp.uss .shringar-soon: keep in step). Far above the 44 dp tap minimum.</summary>
+        public const float SoonTileSize = 112f;
+
+        /// <summary>The side of a square card: 85 % of the screen width, at most the column and <see cref="CardMax"/>.</summary>
+        public static float CardSize(float screenWidth, float columnWidth)
+        {
+            if (screenWidth <= 0) return 0f;
+            float size = screenWidth * CardShare;
+            if (columnWidth > 0) size = Math.Min(size, columnWidth);
+            return (float)Math.Floor(Math.Min(size, CardMax));
+        }
+
+        /// <summary>A new size is applied only when it differs by more than this (no layout loop).</summary>
+        public const float ResizeTolerance = 0.5f;
     }
 
     /// <summary>

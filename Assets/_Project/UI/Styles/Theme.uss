@@ -91,6 +91,14 @@
     --color-dressup-locked-text: #8C8279;
     --color-dressup-edge: #EBD3A6;                         /* thin warm borders of panels and cards */
     --color-dressup-shadow: rgba(107, 31, 26, 0.10);
+    /* Shringar page on the client's plum background (14 Dec 2026, Art/dressup/shringar_bg): light text, soft dark bands. */
+    --color-shringar-bg: #6E1A4A;                          /* under the picture (sampled plum) while it loads or is missing */
+    --color-shringar-band: rgba(40, 6, 30, 0.45);          /* soft dark band behind the title and the top bar */
+    --color-shringar-panel: rgba(52, 10, 38, 0.72);        /* the note and Previous Shangars */
+    --color-shringar-panel-pressed: rgba(52, 10, 38, 0.86);
+    --color-shringar-edge: rgba(246, 213, 138, 0.60);      /* thin gold edges */
+    --color-shringar-title: #FFF4DC;                       /* cream title and texts */
+    --color-shringar-gold: #F6D58A;                        /* subtitle, icons, section label */
     --radius-brand-card: 24px;
     --brand-max-width: 480px;          /* Welcome / Explore: centred column on tablets and landscape */
     --font-display: 38px;              /* "Satsang Spark" on Splash and Welcome */

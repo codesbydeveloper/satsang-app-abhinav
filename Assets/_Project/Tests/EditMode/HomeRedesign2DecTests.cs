@@ -50,12 +50,13 @@ namespace SatsangSpark.Tests
 
         /// <summary>
         /// The client's later pictures (12 Dec 2026), renamed to the project's names: the Gujarati copies (the English
-        /// icon's name + "_gu"; Home: its selected, orange look) and the News &amp; Updates icon.
+        /// icon's name + "_gu"; Home: its selected, orange look) and the News &amp; Updates icon (+ its Gujarati copy, 14 Dec 2026).
         /// </summary>
         static readonly string[] LaterClientFiles =
         {
             "icon_spin_gu", "icon_challenge_gu", "icon_quizzes_gu", "icon_invite_gu", "icon_donate_gu", "icon_puzzles_gu",
             "nav_home_gu", "nav_learn_gu", "nav_play_gu", "nav_dressup_gu", "nav_more_gu", "icon_news",
+            "icon_news_gu",   // the Gujarati News & Updates picture (14 Dec 2026)
         };
 
         // ---- Art ----

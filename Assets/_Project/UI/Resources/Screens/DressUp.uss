@@ -389,53 +389,170 @@
     color: var(--color-dressup-text-soft);
 }
 
-/* Future sections: small greyed tiles with a lock, four in a row (two rows when narrow). */
-.dressup-soon-row {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-between;
+/* ============================================== Shringar with the client's pictures (14 Dec 2026) ============================================== */
+
+/* Only the first page (DressUpScreen adds .shringar-screen; Dressing and Previous Shangars keep the cream look). */
+.dressup-screen.shringar-screen {
+    background-color: var(--color-shringar-bg);
 }
 
-.unity-button.dressup-soon,
-.unity-button.dressup-soon:hover,
-.unity-button.dressup-soon:focus,
-.unity-button.dressup-soon:hover:focus,
-.unity-button.dressup-soon:active {
-    width: 23.5%;
-    min-width: 72px;
-    min-height: 92px;
-    margin: 0 0 var(--space-s) 0;
-    padding: 10px 4px 8px 4px;
-    align-items: center;
-    justify-content: flex-start;
-    border-radius: 14px;
-    border-width: 1px;
-    border-color: var(--color-dressup-edge);
-    background-color: var(--color-dressup-locked);
-    opacity: 0.55;
-}
-
-.dressup-soon__icon {
-    width: 32px;
-    height: 32px;
-    margin-bottom: 6px;
-    color: var(--color-dressup-text-soft);
-}
-
-.dressup-soon__title {
-    font-size: 12px;
-    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
-    color: var(--color-dressup-text);
-    -unity-text-align: middle-center;
-    white-space: normal;
-}
-
-.dressup-soon__lock {
+/* The client's background: fixed behind the scrolling page, covers it (scale-and-crop = cover, centred, never
+   stretched, no stripes). */
+.shringar-bg {
     position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 16px;
-    height: 16px;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--color-shringar-bg);
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+/* Top bar on a soft dark band: cream app name, light back arrow. */
+.shringar-screen .dressup-topbar {
+    padding: 0 var(--space-xs);
+    border-radius: 26px;
+    background-color: var(--color-shringar-band);
+}
+
+.shringar-screen .dressup-topbar__app {
+    color: var(--color-shringar-title);
+}
+
+.shringar-screen .unity-button.back-arrow {
+    color: var(--color-shringar-title);
+}
+
+.shringar-screen .unity-button.back-arrow:active,
+.shringar-screen .unity-button.back-arrow:hover:active {
+    background-color: var(--color-back-tile-on-navy);
+}
+
+/* "Shringar" + ornament + subtitle on a soft dark band, cream and gold. */
+.shringar-screen .dressup-hero {
+    padding: var(--space-s) var(--space-m) var(--space-m) var(--space-m);
+    border-radius: var(--radius-card);
+    background-color: var(--color-shringar-band);
+}
+
+.shringar-screen .dressup-hero__title {
+    color: var(--color-shringar-title);
+}
+
+.shringar-screen .dressup-hero__subtitle {
+    color: var(--color-shringar-gold);
+}
+
+.shringar-screen .dressup__note,
+.shringar-screen .dressup-section {
+    color: var(--color-shringar-gold);
+}
+
+/* The idol cards: centred column; each card's square size is set by DressUpScreen (ShringarPage.CardSize). */
+.shringar-cards {
+    align-items: center;
+}
+
+/* One square client picture = the whole card and its tap area: no text, no button, no placeholder figure. */
+.unity-button.shringar-card,
+.unity-button.shringar-card:hover,
+.unity-button.shringar-card:focus,
+.unity-button.shringar-card:hover:focus,
+.unity-button.shringar-card:active {
+    flex-shrink: 0;
+    width: 306px;    /* until the first layout: 85 % of a 360 dp phone; then ShringarPage.CardSize */
+    height: 306px;
+    margin: 0 0 var(--space-m) 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: var(--radius-card);
+    background-color: var(--color-transparent);
+    -unity-background-scale-mode: scale-to-fit;
+    transition-property: scale;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.shringar-card:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+/* "More coming soon": one row of square picture tiles that scrolls sideways (ScrollStyle.HorizontalClass). */
+.shringar-section {
+    margin-top: var(--space-s);
+}
+
+.shringar-soon-row {
+    flex-shrink: 0;
+    height: 120px;
+    margin: 0 -24px var(--space-m) -24px;   /* edge to edge: the page padding (--space-l) */
+}
+
+.shringar-soon-row .unity-scroll-view__content-container {
+    flex-direction: row;
+    padding: 4px var(--space-l);
+}
+
+/* 112 px square (ShringarPage.SoonTileSize): the picture carries the name and the lock. */
+.unity-button.shringar-soon,
+.unity-button.shringar-soon:hover,
+.unity-button.shringar-soon:focus,
+.unity-button.shringar-soon:hover:focus,
+.unity-button.shringar-soon:active {
+    flex-shrink: 0;
+    width: 112px;
+    height: 112px;
+    margin: 0 var(--space-s) 0 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 20px;
+    background-color: var(--color-transparent);
+    color: var(--color-shringar-title);
+    font-size: 13px;
+    white-space: normal;
+    -unity-background-scale-mode: scale-to-fit;
+    transition-property: scale;
+    transition-duration: var(--motion-press);
+}
+
+.unity-button.shringar-soon:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+/* The note and Previous Shangars: translucent plum with a thin gold edge, cream text, gold icons. */
+.shringar-screen .dressup-future {
+    border-width: 1px;
+    border-color: var(--color-shringar-edge);
+    background-color: var(--color-shringar-panel);
+}
+
+.shringar-screen .dressup-future__icon {
+    color: var(--color-shringar-gold);
+}
+
+.shringar-screen .dressup-future__text {
+    color: var(--color-shringar-title);
+}
+
+.shringar-screen .unity-button.dressup-link,
+.shringar-screen .unity-button.dressup-link:hover,
+.shringar-screen .unity-button.dressup-link:focus,
+.shringar-screen .unity-button.dressup-link:hover:focus {
+    border-color: var(--color-shringar-edge);
+    background-color: var(--color-shringar-panel);
+}
+
+.shringar-screen .unity-button.dressup-link:active {
+    border-color: var(--color-shringar-edge);
+    background-color: var(--color-shringar-panel-pressed);
+}
+
+.shringar-screen .dressup-link__icon,
+.shringar-screen .dressup-link__chevron {
+    color: var(--color-shringar-gold);
+}
+
+.shringar-screen .dressup-link__text {
+    color: var(--color-shringar-title);
 }
 
 /* ================================================================ Dressing ================================================================ */
