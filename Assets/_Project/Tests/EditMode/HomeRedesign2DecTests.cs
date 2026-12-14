@@ -108,7 +108,8 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("assetPath.StartsWith(HomeFolder) ? HomeMaxSize(assetPath)", import);
             StringAssert.Contains("importer.mipmapEnabled = false;", import);
             StringAssert.Contains("importer.alphaIsTransparency = true;", import);
-            StringAssert.Contains("GetVersion() => 11", import, "re-imports the art");
+            // At least the version that brought the Home art (later art bumps it again: never an exact number here).
+            Assert.GreaterOrEqual(new SatsangSpark.Editor.ArtImportSettings().GetVersion(), 11u, "re-imports the art");
             StringAssert.Contains("*.png filter=lfs", File.ReadAllText(Path.Combine(Repo, ".gitattributes")), "PNGs in Git LFS");
         }
 
