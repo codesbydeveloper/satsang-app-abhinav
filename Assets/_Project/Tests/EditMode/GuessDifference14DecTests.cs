@@ -9,6 +9,7 @@ using NUnit.Framework;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
 using SatsangSpark.Networking;
+using SatsangSpark.UI;
 using SatsangSpark.UI.Screens;
 using UnityEngine;
 using UnityEngine.UIElements;
