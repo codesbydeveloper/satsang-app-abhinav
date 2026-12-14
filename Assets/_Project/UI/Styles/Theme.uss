@@ -83,6 +83,8 @@
     --color-wordsearch-7: #4DD0C0;
     --color-wordsearch-8: #C5E1A5;
     --color-wordsearch-cell: #FFF8EC;                      /* the word panel and the board (cream) */
+    --color-difference-hint-fill: rgba(255, 194, 58, 0.28);  /* Guess the Difference: the hint area (gold, see-through) */
+    --color-difference-ring-glow: rgba(76, 175, 122, 0.22);  /* a found difference: soft green inside the ring */
     --color-wordsearch-letter: #0B1733;                    /* its letter (navy) */
     --color-dressup-note: #EFE9FB;                         /* "More Shringar themes …" note */
     --color-dressup-note-text: #4B3A8C;

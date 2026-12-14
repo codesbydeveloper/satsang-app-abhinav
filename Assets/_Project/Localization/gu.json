@@ -1112,5 +1112,15 @@
   "puzzle.tap_word": "સંકેત જોવા માટે શબ્દ પર ટેપ કરો.",
   "puzzle.well_done": "શાબાશ! તમે દરેક શબ્દ શોધી કાઢ્યો.",
   "puzzle.send_failed_title": "તમારી પઝલ મોકલાઈ નથી",
-  "puzzle.progress_kept": "તમે શોધેલા શબ્દો સચવાયેલા છે."
+  "puzzle.progress_kept": "તમે શોધેલા શબ્દો સચવાયેલા છે.",
+  "puzzle.gd_found": "{1}માંથી {0} તફાવત મળ્યા",
+  "puzzle.gd_picture_a": "પહેલું ચિત્ર",
+  "puzzle.gd_picture_b": "બીજું ચિત્ર",
+  "puzzle.gd_pictures_failed": "ચિત્રો લોડ થઈ શક્યાં નહીં. ઇન્ટરનેટ કનેક્શન તપાસીને ફરી પ્રયાસ કરો.",
+  "puzzle.gd_too_many": "ઘણા બધા અનુમાન! ચાલો ફરી પ્રયાસ કરીએ",
+  "puzzle.gd_too_many_note": "બંને ચિત્રો ધ્યાનથી જુઓ અને જ્યાં તફાવત દેખાય ત્યાં જ ટૅપ કરો.",
+  "puzzle.gd_well_done": "શાબાશ! તમે દરેક તફાવત શોધી કાઢ્યો.",
+  "puzzle.gd_exit_message": "આ પઝલમાં શોધેલા તફાવત જતા રહેશે.",
+  "puzzle.gd_progress_kept": "તમે શોધેલા તફાવત સચવાયેલા છે.",
+  "puzzle.gd_too_fast": "આરામથી રમો અને ધ્યાનથી જુઓ!"
 }

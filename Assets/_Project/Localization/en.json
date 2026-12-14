@@ -1112,5 +1112,15 @@
   "puzzle.tap_word": "Tap a word to see its hint.",
   "puzzle.well_done": "Well done! You found every word.",
   "puzzle.send_failed_title": "Your puzzle was not sent",
-  "puzzle.progress_kept": "The words you found are kept."
+  "puzzle.progress_kept": "The words you found are kept.",
+  "puzzle.gd_found": "{0} of {1} found",
+  "puzzle.gd_picture_a": "First picture",
+  "puzzle.gd_picture_b": "Second picture",
+  "puzzle.gd_pictures_failed": "The pictures could not be loaded. Please check your internet connection and try again.",
+  "puzzle.gd_too_many": "Too many guesses! Let's try again",
+  "puzzle.gd_too_many_note": "Look closely at both pictures and tap only where you see a difference.",
+  "puzzle.gd_well_done": "Well done! You found every difference.",
+  "puzzle.gd_exit_message": "The differences you found in this puzzle will be lost.",
+  "puzzle.gd_progress_kept": "The differences you found are kept.",
+  "puzzle.gd_too_fast": "Take your time and look closely!"
 }

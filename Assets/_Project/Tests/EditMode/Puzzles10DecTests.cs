@@ -111,7 +111,8 @@ namespace SatsangSpark.Tests
                 Assert.IsNotEmpty(Strings(lang)[PuzzleRules.TypeKey(type)], type + " " + lang);
             Assert.IsNull(PuzzleRules.TypeKey("maze"));
             Assert.IsTrue(PuzzleTypes.Playable(PuzzleTypes.WordSearch));
-            Assert.IsFalse(PuzzleTypes.All.Skip(1).Any(PuzzleTypes.Playable), "only Word Search can be played so far");
+            Assert.IsTrue(PuzzleTypes.Playable(PuzzleTypes.GuessDifference), "Guess the Difference since 14 Dec 2026");
+            Assert.IsFalse(PuzzleTypes.All.Skip(2).Any(PuzzleTypes.Playable), "Jigsaw and the Coming Soon types cannot be played yet");
         }
 
         [Test]
@@ -533,6 +534,8 @@ namespace SatsangSpark.Tests
                 try { return Task.FromResult(OnComplete()); }
                 catch (ApiException e) { return Task.FromException<PuzzleResult>(e); }
             }
+            public Task<DifferenceTapResult> TapDifference(string sessionId, DifferenceTapRequest request) => Task.FromResult<DifferenceTapResult>(null);
+            public Task<DifferenceHint> HintDifference(string sessionId) => Task.FromResult<DifferenceHint>(null);
         }
 
         [Test]

@@ -10,7 +10,8 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// Puzzles hub (Milestone 3, contract 6.6; the Puzzles icon on Home and Explore Home): GET /puzzles for the profile
     /// playing on this device. Featured Today on top ("+N bonus", "Done today"), then one section per type: Word Search
-    /// rows open <see cref="WordSearchScreen"/>; Guess the Difference and Jigsaw show "Coming soon" while empty; Connect
+    /// rows open <see cref="WordSearchScreen"/>, Guess the Difference rows <see cref="GuessDifferenceScreen"/>
+    /// (<see cref="GameFor"/>; Featured Today too); a type shows "Coming soon" while empty (Jigsaw); Connect
     /// the Dots, Coloring and Crossword are Coming Soon. Titles follow the profile's content language, everything else
     /// the app language. Loaded again whenever it is shown ("Done today" changes after a puzzle). Explore mode
     /// (<c>guest</c>): GET /puzzles needs an account, so nothing is asked; the sections and a sign-up prompt show, and a
@@ -124,7 +125,7 @@ namespace SatsangSpark.UI.Screens
                 var key = PuzzleRules.TypeKey(s.type);
                 if (key == null) continue;
                 sections.Add(QuizzesScreen.Text(Loc.Get(key), "puzzle-section__title"));
-                if (guest && s.type == PuzzleTypes.WordSearch)
+                if (guest && PuzzleTypes.Playable(s.type))
                 {
                     sections.Add(Row(Loc.Get(key), Loc.Get("puzzle.signup_row"), false, locked: true, AskSignUp));
                     continue;
@@ -192,8 +193,14 @@ namespace SatsangSpark.UI.Screens
             if (item == null) return;
             if (guest) { AskSignUp(); return; }
             if (!PuzzleTypes.Playable(item.type)) { App.Shell.Toast(Loc.Get("home.coming_soon_toast")); return; }
-            if (App.Screens.Current == this) App.Screens.Push(new WordSearchScreen(item, hub?.ageGroup));   // a double tap opens one
+            if (App.Screens.Current == this) App.Screens.Push(GameFor(item, hub?.ageGroup));   // a double tap opens one
         }
+
+        /// <summary>The game screen of a puzzle's type (the hub, Featured Today and the result's "Play again").</summary>
+        internal static AppScreen GameFor(PuzzleItem item, string ageGroup) =>
+            item?.type == PuzzleTypes.GuessDifference
+                ? new GuessDifferenceScreen(item, ageGroup)
+                : (AppScreen)new WordSearchScreen(item, ageGroup);
 
         async void AskSignUp()
         {

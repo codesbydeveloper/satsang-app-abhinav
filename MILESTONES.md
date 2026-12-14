@@ -359,6 +359,14 @@
 - [ ] Unity Test Runner green; phone test (en + gu content, every age group's grid, drag on small phones and tablets, offline during complete)
 - [ ] Gujarati review by the client of the `puzzle.*` texts
 
+### Guess the Difference in the app (app `main`, 14 Dec 2026; contract 6.6; backend 8b4bb52: POST /puzzles/{id}/start with pictures, POST /puzzle-sessions/{id}/tap and /hint)
+- [x] Hub: the Guess the Difference section lists its puzzles ("Done today"), Featured Today and "Play again" open the right game (`PuzzlesScreen.GameFor`); Explore mode: a sign-up row, never a start
+- [x] `GuessDifferenceScreen`: both pictures downloaded before the timer starts (loading; Try again keeps the session), picture A above B (same size, ratio kept, both shrink on short phones; side by side only on a wide, low page: `DifferenceLayout`), a tap on either picture → POST tap with x, y in 0..1 of that picture (bars of a letterboxed picture ignored; one request at a time); hit → green ring on both pictures (tap point, or the hint's area) with a pop + sound and the next progress dot; miss → small red X that fades + gentle shake; already found → nothing; Hint → the area glows on both pictures for 3 s; Pause (timer stops, also when the app leaves); TOO_MANY_WRONG_TAPS → "Too many guesses! Let's try again" + Play again
+- [x] Finish: celebration, wait until differences × 4 s (or the server's `details.minSeconds`), POST complete { durationSeconds, hintsUsed } (no foundWords) → `PuzzleResultScreen`; errors as Word Search (expired, already completed, offline, 429, too fast)
+- [x] Texts en + gu (`puzzle.gd_*`); EditMode tests `GuessDifference14DecTests` (+ `Puzzles10DecTests` updated); not compiled or run here
+- [ ] Unity Test Runner green; phone test (en + gu, 16:9 / 20:9 phones and a tablet in landscape, offline during a tap and during complete)
+- [ ] Gujarati review by the client of the `puzzle.gd_*` texts (list in `GuessDifference14DecTests.GujaratiNeedsClientReview`)
+
 ### Streak milestones in the app (app `main`, 11 Dec 2026; client request; backend 9d5bcf4 + c9dd8a4)
 - [x] Streak card (Home → Streak pill): "Next milestone" with the Sparks, a progress bar, the days left and badges (reached days ticked + the next day); "All milestones reached!" when none is left; hidden while nothing is known
 - [x] Celebration `StreakMilestoneScreen`: opened by Home for any streak answer (check-in, GET, claim) with `milestoneCelebrationPending`, once per milestone and app session; "Awesome!" → POST …/seen → the next pending one or Home with a fresh balance; "seen" not sent → no second celebration, sent again with the next streak answer. The Daily Spin popup waits for it

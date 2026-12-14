@@ -36,7 +36,7 @@ namespace SatsangSpark.UI.Screens
         {
             Q<Label>("puzzle-title").text = PuzzleRules.Title(item, App.Settings.ContentLanguage);
             SetText(Q<Label>("time"), "puzzle.time", PuzzleRules.Time(seconds));
-            OnClick("again-button", () => App.Screens.Replace(new WordSearchScreen(item, ageGroup)));
+            OnClick("again-button", () => App.Screens.Replace(PuzzlesScreen.GameFor(item, ageGroup)));
             OnClick("list-button", () => App.Screens.Back());
             sparks = Q<Label>("sparks");
             var bonus = Q<Label>("bonus");

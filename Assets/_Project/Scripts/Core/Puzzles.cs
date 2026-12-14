@@ -8,7 +8,8 @@ using SatsangSpark.Networking;
 namespace SatsangSpark.Core
 {
     // ---- API models (Milestone 3, contract 6.6: GET /puzzles, POST /puzzles/{id}/start,
-    //      POST /puzzle-sessions/{id}/complete; see /api-docs.json). Every call is for the profile playing on this device. ----
+    //      POST /puzzle-sessions/{id}/complete, Guess the Difference: POST /puzzle-sessions/{id}/tap and /hint; see
+    //      /api-docs.json). Every call is for the profile playing on this device. ----
 
     /// <summary>One row of a type's list (and the Featured puzzle). The title follows the content language.</summary>
     public class PuzzleItem
@@ -45,10 +46,29 @@ namespace SatsangSpark.Core
         public string hint;          // in the same language as the word, or null
     }
 
+    /// <summary>A Guess the Difference picture: a public URL (the file name is its hash), its version and pixel size.</summary>
+    public class PuzzleImage
+    {
+        public string url;
+        public string version;
+        public int width;
+        public int height;
+    }
+
+    /// <summary>
+    /// The start's content. Word Search: <see cref="language"/> + <see cref="words"/>. Guess the Difference: pictures A
+    /// (the original) and B, their size and how MANY differences there are (never where: every tap is checked by the server).
+    /// </summary>
     public class PuzzleContent
     {
         public string language;      // en / gu: the profile's content language, or the other one when the puzzle has none
         public List<PuzzleWord> words;
+
+        public PuzzleImage imageA;   // Guess the Difference
+        public PuzzleImage imageB;
+        public int width;            // picture A's size in pixels (B has the same shape)
+        public int height;
+        public int differenceCount;
     }
 
     /// <summary>POST /puzzles/{id}/start (201): a new session, valid for 30 minutes.</summary>
@@ -60,6 +80,7 @@ namespace SatsangSpark.Core
         public PuzzleContent content;
     }
 
+    /// <summary>Complete. Guess the Difference sends no <see cref="foundWords"/> (null is left out of the JSON).</summary>
     public class PuzzleCompleteRequest
     {
         public List<string> foundWords;
@@ -78,11 +99,47 @@ namespace SatsangSpark.Core
         public SparksBalance balance;  // without a profileId: PuzzleService fills it in
     }
 
+    /// <summary>POST /puzzle-sessions/{id}/tap body: the point in 0..1 of the picture (either picture).</summary>
+    public class DifferenceTapRequest
+    {
+        public float x;
+        public float y;
+    }
+
+    /// <summary>
+    /// The tap's answer. Hit: { hit, index, found, total, alreadyFound }. Miss: { hit: false, found, total, wrongTapsLeft }.
+    /// The server sends no area for a hit (the ring goes where the finger was, or on the hint's area when known).
+    /// </summary>
+    public class DifferenceTapResult
+    {
+        public bool hit;
+        public int? index;
+        public int found;
+        public int total;
+        public bool alreadyFound;
+        public int? wrongTapsLeft;
+        public float? x, y, r;   // not sent today; used when a later server adds the area
+    }
+
+    /// <summary>POST /puzzle-sessions/{id}/hint: ONE difference not found yet (x, y in 0..1; r of the shorter side).</summary>
+    public class DifferenceHint
+    {
+        public int index;
+        public float x;
+        public float y;
+        public float r;
+        public int hintsUsed;
+        public int found;
+        public int total;
+    }
+
     public interface IPuzzleApi
     {
         Task<PuzzleHub> GetPuzzles();
         Task<PuzzleSession> StartPuzzle(long puzzleId);
         Task<PuzzleResult> CompletePuzzle(string sessionId, PuzzleCompleteRequest request);
+        Task<DifferenceTapResult> TapDifference(string sessionId, DifferenceTapRequest request);
+        Task<DifferenceHint> HintDifference(string sessionId);
     }
 
     public static class PuzzleTypes
@@ -93,8 +150,8 @@ namespace SatsangSpark.Core
         /// <summary>The hub's order, and what a guest (no account, no GET /puzzles) sees.</summary>
         public static readonly string[] All = { WordSearch, GuessDifference, Jigsaw, ConnectDots, Coloring, Crossword };
 
-        /// <summary>Only Word Search can be played in this version.</summary>
-        public static bool Playable(string type) => type == WordSearch;
+        /// <summary>Word Search and Guess the Difference can be played in this version.</summary>
+        public static bool Playable(string type) => type == WordSearch || type == GuessDifference;
     }
 
     // ---- Rules (pure, EditMode-tested). No Sparks are computed here: the complete response has them. ----
@@ -148,6 +205,7 @@ namespace SatsangSpark.Core
     public enum PuzzleProblem
     {
         Offline, RateLimited, Server, ChooseProfile, NotAvailable, TimesUp, AlreadyCompleted, TooFast, NotComplete, SignedOut, Other,
+        TooManyWrongTaps, AllFound,   // Guess the Difference: tap / hint
     }
 
     public static class PuzzleErrors
@@ -169,6 +227,8 @@ namespace SatsangSpark.Core
                 case "PUZZLE_TOO_FAST": return PuzzleProblem.TooFast;
                 case "PUZZLE_NOT_COMPLETE":
                 case "WORD_NOT_IN_PUZZLE": return PuzzleProblem.NotComplete;
+                case "TOO_MANY_WRONG_TAPS": return PuzzleProblem.TooManyWrongTaps;
+                case "ALL_DIFFERENCES_FOUND": return PuzzleProblem.AllFound;
             }
             return e.IsUnauthorized ? PuzzleProblem.SignedOut : PuzzleProblem.Other;
         }
@@ -193,12 +253,16 @@ namespace SatsangSpark.Core
                 case PuzzleProblem.AlreadyCompleted: return "puzzle.complete_title";
                 case PuzzleProblem.TooFast: return "puzzle.too_fast";
                 case PuzzleProblem.NotComplete: return "puzzle.keep_playing";
+                case PuzzleProblem.TooManyWrongTaps: return "puzzle.gd_too_many";
                 default: return "common.error";
             }
         }
     }
 
-    /// <summary>The puzzle calls. Nothing is cached: the server picks the words, checks the finish and pays the Sparks.</summary>
+    /// <summary>
+    /// The puzzle calls. Nothing is cached: the server picks the words, keeps where the differences are, checks every tap
+    /// and the finish, and pays the Sparks.
+    /// </summary>
     public sealed class PuzzleService
     {
         readonly IPuzzleApi api;
@@ -215,10 +279,18 @@ namespace SatsangSpark.Core
             return hub;
         }
 
-        /// <summary>A new session; one without usable words is a server problem (never an empty grid).</summary>
+        /// <summary>
+        /// A new session; one without usable words (Word Search) or without both pictures and a difference (Guess the
+        /// Difference) is a server problem (never an empty game).
+        /// </summary>
         public async Task<PuzzleSession> Start(long puzzleId)
         {
             var session = await api.StartPuzzle(puzzleId);
+            if (session?.puzzle?.type == PuzzleTypes.GuessDifference || session?.content?.imageA != null)
+            {
+                if (string.IsNullOrEmpty(session.sessionId) || !DifferenceRules.Usable(session.content)) throw Unusable();
+                return session;
+            }
             var words = session?.content?.words?.Where(WordSearchRules.Usable).ToList();
             if (string.IsNullOrEmpty(session?.sessionId) || words == null || words.Count == 0) throw Unusable();
             session.content.words = words;
@@ -236,6 +308,14 @@ namespace SatsangSpark.Core
             }
             return result;
         }
+
+        /// <summary>One tap (Guess the Difference). The point is clamped to 0..1 (the server refuses anything else).</summary>
+        public async Task<DifferenceTapResult> Tap(string sessionId, float x, float y) =>
+            await api.TapDifference(sessionId, new DifferenceTapRequest { x = DifferenceRules.Clamp01(x), y = DifferenceRules.Clamp01(y) })
+            ?? throw Unusable();
+
+        /// <summary>The area of one difference not found yet (the same one until it is found).</summary>
+        public async Task<DifferenceHint> Hint(string sessionId) => await api.HintDifference(sessionId) ?? throw Unusable();
 
         static ApiException Unusable() => new ApiException(500, "ERROR", "Empty answer from the server");
     }

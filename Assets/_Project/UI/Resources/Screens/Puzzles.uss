@@ -466,6 +466,157 @@
     max-width: var(--content-max-width);
 }
 
+/* ---- Guess the Difference (Milestone 3): the page never scrolls (the pictures need the touch). The dp values below =
+   DifferenceLayout (keep in step; GuessDifference14DecTests). Picture sizes and A ↔ B direction are set from code. ---- */
+.gd__game {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+.gd__progress {
+    height: 60px;
+    flex-shrink: 0;
+    margin-top: 8px;
+    align-self: stretch;
+    align-items: center;
+}
+
+.gd__puzzle-title {
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    color: var(--color-festive-gold);
+}
+
+.gd__dots {
+    height: 16px;
+    margin-top: 2px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+.gd-dot {
+    width: 12px;
+    height: 12px;
+    margin: 0 4px;
+    border-radius: 6px;
+    border-width: 2px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-navy-card);
+}
+
+.gd-dot--filled {
+    background-color: var(--color-festive-gold);
+}
+
+.gd__count {
+    height: 18px;
+    margin-top: 2px;
+    padding: 0;
+    font-size: var(--font-small);
+    -unity-text-align: middle-center;
+    color: var(--color-on-navy-secondary);
+}
+
+.gd__pictures {
+    flex-shrink: 0;
+    margin-top: 8px;
+    flex-direction: column;
+    align-items: center;
+}
+
+.gd__pictures--side {
+    flex-direction: row;
+}
+
+/* One picture: its size from DifferenceLayout, the photo drawn "scale to fit" (no border: a tap's point is measured in
+   this box); the frame and the marks are absolute children that never take a tap. */
+.gd-picture {
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background-color: var(--color-wordsearch-cell);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.gd-picture--second {
+    margin-top: 8px;
+}
+
+.gd__pictures--side > .gd-picture--second {
+    margin-top: 0;
+    margin-left: 8px;
+}
+
+.gd-picture__frame {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 12px;
+    border-width: 2px;
+    border-color: var(--color-festive-gold);
+}
+
+.gd-picture__marks {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* A found difference: a green ring (its size and place from code). */
+.gd-ring {
+    position: absolute;
+    border-width: 3px;
+    border-radius: 50%;
+    border-color: var(--color-success);
+    background-color: var(--color-difference-ring-glow);
+}
+
+/* The hint area: a glowing gold ring that pulses (opacity only) for 3 s. */
+.gd-hint {
+    position: absolute;
+    border-width: 3px;
+    border-radius: 50%;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-difference-hint-fill);
+}
+
+/* A miss: a small soft-red X that fades (two crossed bars). */
+.gd-miss {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+}
+
+.gd-miss__bar {
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 24px;
+    height: 4px;
+    border-radius: 2px;
+    background-color: var(--color-error);
+    rotate: 45deg;
+}
+
+.gd-miss__bar--back {
+    rotate: -45deg;
+}
+
+.ws__tools.gd__tools {
+    margin-top: 8px;
+}
+
 /* ---- Result ---- */
 .puzzle-result__sparks {
     margin-top: var(--space-s);

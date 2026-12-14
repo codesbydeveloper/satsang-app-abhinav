@@ -201,6 +201,14 @@ namespace SatsangSpark.Networking
         public Task<SatsangSpark.Core.PuzzleResult> CompletePuzzle(string sessionId, SatsangSpark.Core.PuzzleCompleteRequest request) =>
             api.Post<SatsangSpark.Core.PuzzleResult>("/puzzle-sessions/" + Uri.EscapeDataString(sessionId) + "/complete", request);
 
+        /// <summary>POST /puzzle-sessions/{id}/tap { x, y }: Guess the Difference, checked by the server (it knows where).</summary>
+        public Task<SatsangSpark.Core.DifferenceTapResult> TapDifference(string sessionId, SatsangSpark.Core.DifferenceTapRequest request) =>
+            api.Post<SatsangSpark.Core.DifferenceTapResult>("/puzzle-sessions/" + Uri.EscapeDataString(sessionId) + "/tap", request);
+
+        /// <summary>POST /puzzle-sessions/{id}/hint (no body): the area of one difference not found yet.</summary>
+        public Task<SatsangSpark.Core.DifferenceHint> HintDifference(string sessionId) =>
+            api.Post<SatsangSpark.Core.DifferenceHint>("/puzzle-sessions/" + Uri.EscapeDataString(sessionId) + "/hint");
+
         public Task<SatsangSpark.Core.FeedbackResponse> SendFeedback(SatsangSpark.Core.FeedbackRequest request) =>
             api.Post<SatsangSpark.Core.FeedbackResponse>("/feedback", request);
 

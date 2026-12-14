@@ -154,6 +154,12 @@ namespace SatsangSpark.UI
         public const int WordSearchHintFlash = 1600;   // ms the hint cell glows (reduce motion: it simply shows that long)
         public const int WordSearchHintPulse = 400;    // ms per on / off step of the hint glow
         public const int WordSearchFinishPause = 900;  // ms of the "found every word" moment before complete is sent
+        // Guess the Difference (Milestone 3)
+        public const int DifferenceHintGlow = 3000;    // ms the hint area glows on both pictures (reduce motion: it simply shows that long)
+        public const int DifferenceHintPulse = 450;    // ms per bright / soft step of the hint glow
+        public const int DifferenceMissHold = 450;     // ms the small red X of a miss stays before it fades
+        public const int DifferenceMissFade = 350;     // ms of its fade
+        public const int DifferenceFinishPause = 900;  // ms of the "found every difference" moment before complete is sent
         public const float WordSearchCapsuleAlpha = 0.55f;   // a found word's capsule: its colour, see-through (the letters stay readable)
         public const float WordSearchDragAlpha = 0.45f;      // the capsule following the finger (brand orange)
 
