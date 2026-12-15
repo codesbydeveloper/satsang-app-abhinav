@@ -101,6 +101,10 @@
     --color-shringar-edge: rgba(246, 213, 138, 0.60);      /* thin gold edges */
     --color-shringar-title: #FFF4DC;                       /* cream title and texts */
     --color-shringar-gold: #F6D58A;                        /* subtitle, icons, section label */
+    /* The dressing screen with the client's pictures (15 Dec 2026, Art/dressup/thakorji_page_bg and _cat_). */
+    --color-dressing-bg: #7E003F;                          /* under the picture (sampled) while it loads; the column's fade */
+    --color-dressing-select: #FFD75E;                      /* the open category's gold outline */
+    --color-dressing-select-glow: rgba(255, 215, 94, 0.45);
     --radius-brand-card: 24px;
     --brand-max-width: 480px;          /* Welcome / Explore: centred column on tablets and landscape */
     --font-display: 38px;              /* "Satsang Spark" on Splash and Welcome */

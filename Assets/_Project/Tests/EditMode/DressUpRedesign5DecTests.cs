@@ -62,14 +62,14 @@ namespace SatsangSpark.Tests
         public void Rail_MockupOrder_ThenUnknownByLayer_ThenLockedFutureEntries()
         {
             var rail = DressUpDesign.Rail(Krishna());
-            CollectionAssert.AreEqual(new[] { "upper_wear", "lower_wear", "headwear", "flute", "garland", "backgrounds", "effects" },
+            CollectionAssert.AreEqual(new[] { "upper_wear", "lower_wear", "headwear", "flute", "garland", "backgrounds", "special_effects" },
                 rail.Select(e => e.Key).ToArray());
             Assert.IsTrue(rail.Take(5).All(e => !e.Locked && e.Category != null), "the server's categories open their items");
             Assert.IsTrue(rail.Skip(5).All(e => e.Locked && e.Category == null), "Backgrounds / Special Effects: locked, Coming Soon");
             Assert.AreEqual("dressup.rail_effects", rail.Last().LabelKey);
             Assert.AreEqual("upper_wear", DressUpDesign.FirstCategory(Krishna()), "the first open entry");
             Assert.IsNull(DressUpDesign.FirstCategory(new DressUpIdol { key = "thakorji" }), "no categories yet: nothing to open");
-            CollectionAssert.AreEqual(new[] { "backgrounds", "effects" }, DressUpDesign.Rail(null).Select(e => e.Key).ToArray());
+            CollectionAssert.AreEqual(new[] { "backgrounds", "special_effects" }, DressUpDesign.Rail(null).Select(e => e.Key).ToArray());
             CollectionAssert.AreEqual(new[] { "upper_wear", "lower_wear", "shoes", "earrings", "bracelets", "headwear", "accessories", "flute" },
                 DressUpDesign.RailOrder, "the mockup's column, top to bottom");
         }
@@ -201,7 +201,7 @@ namespace SatsangSpark.Tests
             Assert.IsNotNull(page.Q<VisualElement>("title-ornament"));
             Assert.IsNotNull(page.Q<VisualElement>("idol-grid"));
             Assert.IsNotNull(page.Q<Button>("previous-button"));
-            // Since 14 Dec 2026: five client picture tiles, the lock is in each picture (DressUpShringarArt14DecTests).
+            // Since 14 Dec 2026: client picture tiles (four since 15 Dec 2026), the lock is in each picture (DressUpShringarArt14DecTests).
             Assert.AreEqual(ShringarPage.SoonKeys.Length, page.Query<Button>(className: "shringar-soon").ToList().Count);
             var uxml = Source("UI/Resources/Screens/DressUp.uxml");
             StringAssert.Contains("#dressup.shringar_title", uxml);
@@ -237,9 +237,9 @@ namespace SatsangSpark.Tests
             StringAssert.IsMatch(@"\.unity-button\.dressup-item\.dressup-item--worn[^{]*\{[^}]*border-color: var\(--color-brand-orange\);", uss, "worn = orange border");
 
             var code = Source("Scripts/UI/Screens/DressingScreen.cs");
-            StringAssert.Contains("DressUpArt.ApplyStage(Q<VisualElement>(\"stage\"));", code);
+            StringAssert.Contains("else DressUpArt.ApplyStage(Q<VisualElement>(\"stage\"));", code, "the arch, unless the client drew the page (Thakorji, 15 Dec 2026)");
             StringAssert.Contains("preview.Area = new FigureArea", code, "the idol as tall as the stage (FigureFit since 14 Dec 2026)");
-            StringAssert.Contains("foreach (var entry in DressUpDesign.Rail(idol))", code);
+            StringAssert.Contains("foreach (var entry in DressUpDesign.Rail(idol, pictures))", code);
             StringAssert.Contains("if (entry.Locked) button.clicked += () => App.Shell.Toast(Loc.Get(\"home.coming_soon_toast\"));", code);
             StringAssert.Contains("OnClick(\"shorts-button\", () => App.Shell.Toast(Loc.Get(\"home.coming_soon_toast\")));", code);
             StringAssert.Contains("PhotoGallery.Save(result.Png, DressUpDesign.LookFileName(idol.key, DateTime.Now), Loc.Get(\"dressup.share_title\"))", code,

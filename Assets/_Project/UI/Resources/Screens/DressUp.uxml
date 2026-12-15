@@ -3,7 +3,7 @@
     <!-- Shringar (client pictures, 14 Dec 2026; layout from the 5 Dec 2026 redesign): the client's full-page background
          (fixed, cover, centred), "Shringar" + ornament + subtitle on a soft dark band, one square picture card per idol
          from GET /dressup/idols (built by DressUpScreen; the whole card opens the idol; an idol without a picture gets the
-         drawn card), the future sections as five picture tiles in one row that scrolls sideways, the future-themes note
+         drawn card), the future sections as four picture tiles in one row that scrolls sideways, the future-themes note
          and Previous Shangars. -->
     <ui:VisualElement name="page-bg" class="shringar-bg" picking-mode="Ignore" />
     <ui:ScrollView name="scroll" class="screen__scroll">
@@ -38,7 +38,6 @@
                  scrolls sideways; a tap says "Coming soon!". -->
             <ui:Label text="#dressup.more_soon" class="dressup-section shringar-section" />
             <ui:ScrollView name="soon-row" class="app-scroll--horizontal shringar-soon-row">
-                <ui:Button name="soon-backgrounds" class="shringar-soon" />
                 <ui:Button name="soon-shorts" class="shringar-soon" />
                 <ui:Button name="soon-abhishek" class="shringar-soon" />
                 <ui:Button name="soon-dhyan" class="shringar-soon" />

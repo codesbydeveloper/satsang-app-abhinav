@@ -16,7 +16,7 @@ namespace SatsangSpark.Tests
     /// The Shringar (Dress Up) first page with the client's pictures (14 Dec 2026): the plum background covers the page
     /// (fixed, centred), the top bar and the title stay (light text on soft dark bands), each idol is ONE square picture
     /// card (about 85 % of the screen width, the whole card opens it, no text / button / placeholder figure of ours), the
-    /// five future sections are picture tiles in one sideways row (no labels or lock icons of ours; a tap = "Coming soon"),
+    /// four future sections (Backgrounds removed by the client, 15 Dec 2026) are picture tiles in one sideways row (no labels or lock icons of ours; a tap = "Coming soon"),
     /// the note and Previous Shangars restyled. Fits 360 × 640 (the page scrolls) and tall phones.
     /// </summary>
     public class DressUpShringarArt14DecTests
@@ -62,10 +62,10 @@ namespace SatsangSpark.Tests
         // ---- Pictures and import ----
 
         [Test]
-        public void EightPictures_InTheDressUpArtFolder_WithMeta_ProjectNames()
+        public void SevenPictures_InTheDressUpArtFolder_WithMeta_ProjectNames()
         {
             var pictures = Pictures();
-            Assert.AreEqual(8, pictures.Length);
+            Assert.AreEqual(7, pictures.Length);
             foreach (var p in pictures)
             {
                 StringAssert.StartsWith(DressUpDesign.ArtFolder + "shringar_", p, "one folder, one prefix");
@@ -224,15 +224,17 @@ namespace SatsangSpark.Tests
         // ---- Coming soon tiles ----
 
         [Test]
-        public void FiveSoonTiles_OneSidewaysRow_InOrder()
+        public void FourSoonTiles_OneSidewaysRow_InOrder_NoBackgrounds()
         {
-            CollectionAssert.AreEqual(new[] { "backgrounds", "shorts", "abhishek", "dhyan", "aarti" }, ShringarPage.SoonKeys);
+            CollectionAssert.AreEqual(new[] { "shorts", "abhishek", "dhyan", "aarti" }, ShringarPage.SoonKeys);
             var page = Load("Screens/DressUp");
             var row = page.Q<ScrollView>("soon-row");
             Assert.IsNotNull(row);
             Assert.IsTrue(row.ClassListContains(ScrollStyle.HorizontalClass), "scrolls sideways");
             var tiles = row.Query<Button>(className: "shringar-soon").ToList();
-            Assert.AreEqual(5, tiles.Count);
+            Assert.AreEqual(4, tiles.Count);
+            Assert.IsNull(page.Q(ShringarPage.SoonButton("backgrounds")), "removed (client, 15 Dec 2026)");
+            Assert.IsNull(Resources.Load<Texture2D>(ShringarPage.SoonImage("backgrounds")), "its picture is no longer shipped");
             CollectionAssert.AreEqual(ShringarPage.SoonKeys.Select(ShringarPage.SoonButton).ToArray(), tiles.Select(t => t.name).ToArray());
             foreach (var tile in tiles)
                 Assert.AreEqual(0, tile.childCount, tile.name + ": no label or lock icon of ours (both are in the picture)");

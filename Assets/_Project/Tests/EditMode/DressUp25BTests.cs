@@ -33,7 +33,7 @@ namespace SatsangSpark.Tests
         public static readonly string[] GujaratiNeedsClientReview =
         {
             "home.section_dressup", "home.dressup_hint", "dressup.title", "dressup.subtitle", "dressup.choose",
-            "dressup.idol_title", "dressup.more_soon", "dressup.soon_backgrounds", "dressup.soon_shorts",
+            "dressup.idol_title", "dressup.more_soon", "dressup.soon_shorts",
             "dressup.soon_abhishek", "dressup.soon_dhyan", "dressup.previous", "dressup.load_error", "dressup.offline_empty",
             "dressup.offline", "dressup.connect", "dressup.missing", "dressup.hint", "dressup.free", "dressup.owned",
             "dressup.empty_category", "dressup.buy_title", "dressup.buy_message", "dressup.buy_ok", "dressup.bought",
@@ -540,7 +540,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("if (PlayingId <= 0) return;", home, "only for the profile playing (never the parent area)");
 
             var hub = Load("Screens/DressUp");
-            // Since 14 Dec 2026 the client's five picture tiles (DressUpShringarArt14DecTests).
+            // Since 14 Dec 2026 the client's picture tiles, four since 15 Dec 2026 (DressUpShringarArt14DecTests).
             foreach (var key in ShringarPage.SoonKeys)
                 Assert.IsNotNull(hub.Q<Button>(ShringarPage.SoonButton(key)), key);
             Assert.IsNotNull(hub.Q<VisualElement>("idol-grid"));

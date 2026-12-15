@@ -213,7 +213,7 @@ namespace SatsangSpark.UI
             ["upper_wear"] = Kind.UpperWear, ["lower_wear"] = Kind.LowerWear, ["shoes"] = Kind.Shoes,
             ["earrings"] = Kind.Earrings, ["bracelets"] = Kind.Bracelets, ["headwear"] = Kind.Headwear,
             ["accessories"] = Kind.Accessories, ["flute"] = Kind.Flute, ["backgrounds"] = Kind.Backgrounds,
-            ["effects"] = Kind.Effects,
+            ["special_effects"] = Kind.Effects,
         };
 
         /// <summary>The drawn icon of a category key (a category added later: a generic garment).</summary>

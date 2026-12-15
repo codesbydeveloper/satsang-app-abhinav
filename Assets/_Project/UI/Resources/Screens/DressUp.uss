@@ -1236,6 +1236,163 @@
     max-height: 220px;
 }
 
+/* ============================================== Dressing with the client's pictures (15 Dec 2026) ============================================== */
+
+/* Only an idol with a page background (DressingPage; Thakorji). Krishna keeps the cream look above. The sizes are
+   DressingPage's (keep in step). */
+.dressing-bg {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    -unity-background-scale-mode: scale-and-crop;   /* cover, centred, never stretched */
+}
+
+.dressing--pictures .dressing-bg {
+    display: flex;
+}
+
+.dressup-screen.dressing--pictures {
+    background-color: var(--color-dressing-bg);
+}
+
+.dressing--pictures .dressing {
+    background-color: var(--color-transparent);
+}
+
+.dressing--pictures .dressing__title {
+    color: var(--color-shringar-title);
+}
+
+.dressing--pictures .dressing__ornament {
+    color: var(--color-shringar-gold);
+}
+
+.dressing--pictures .unity-button.back-arrow {
+    color: var(--color-shringar-title);
+}
+
+.dressing--pictures .unity-button.back-arrow:active,
+.dressing--pictures .unity-button.back-arrow:hover:active {
+    background-color: var(--color-back-tile-on-navy);
+}
+
+/* No arch and no frame: the idol stands on the page background. */
+.dressing--pictures .dressing__stage {
+    border-width: 0;
+}
+
+.dressing--pictures .dressing__notes {
+    right: 102px;
+}
+
+.dressing--pictures .dressing__rail {
+    width: 90px;
+}
+
+.dressing--pictures .dressing__rail .unity-scroll-view__content-container {
+    padding: 8px 0 28px 0;   /* room for the glow of the first picture; the last one scrolls clear of the fade */
+}
+
+.dressing--pictures .dressing__rail-fade {
+    width: 90px;
+    -unity-background-image-tint-color: var(--color-dressing-bg);
+}
+
+.dressing--pictures .dressing__rail-fade-chevron {
+    color: var(--color-shringar-title);
+}
+
+/* One category = one client picture (name, frame and lock drawn in it). */
+.unity-button.dressing-pic,
+.unity-button.dressing-pic:hover,
+.unity-button.dressing-pic:focus,
+.unity-button.dressing-pic:hover:focus,
+.unity-button.dressing-pic:active {
+    flex-shrink: 0;
+    width: 74px;
+    height: 74px;
+    margin: 0 0 10px 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 15px;
+    background-color: var(--color-transparent);
+    -unity-background-scale-mode: scale-to-fit;
+    overflow: visible;
+    transition-property: scale;
+    transition-duration: var(--motion-press);
+}
+
+/* The open category: a little larger, with a glowing gold outline. */
+.unity-button.dressing-pic.dressing-pic--selected {
+    scale: 1.07 1.07;
+}
+
+.unity-button.dressing-pic:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.dressing-pic__glow,
+.dressing-pic__ring {
+    display: none;
+    position: absolute;
+}
+
+.dressing-pic--selected > .dressing-pic__glow,
+.dressing-pic--selected > .dressing-pic__ring {
+    display: flex;
+}
+
+.dressing-pic__glow {
+    left: -5px;
+    top: -5px;
+    right: -5px;
+    bottom: -5px;
+    border-width: 4px;
+    border-radius: 20px;
+    border-color: var(--color-dressing-select-glow);
+}
+
+.dressing-pic__ring {
+    left: -2px;
+    top: -2px;
+    right: -2px;
+    bottom: -2px;
+    border-width: 3px;
+    border-radius: 17px;
+    border-color: var(--color-dressing-select);
+}
+
+/* An item of this category is worn. */
+.dressing-pic__worn {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    border-width: 2px;
+    border-color: var(--color-dressup-cream);
+    background-color: var(--color-dressup-green);
+}
+
+/* Short (16:9) or narrow (360 dp) phones: smaller pictures, so the idol keeps the whole stage height. */
+.dressing--pictures.dressing--small-pictures .dressing__rail,
+.dressing--pictures.dressing--small-pictures .dressing__rail-fade {
+    width: 82px;
+}
+
+.dressing--pictures.dressing--small-pictures .dressing__notes {
+    right: 94px;
+}
+
+.dressing--small-pictures .unity-button.dressing-pic {
+    width: 66px;
+    height: 66px;
+}
+
 /* ============================================================ Previous Shangars ============================================================ */
 
 /* The back arrow and the title in one row; the title on ONE line, its font shrunk to fit (TightLines, line height 1.1;

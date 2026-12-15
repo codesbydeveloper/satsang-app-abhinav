@@ -15,4 +15,9 @@ each replacing the drawn placeholder when present (`Core/DressUpDesign.cs`, `UI/
 `dressup/stage_bg.png` (the temple arch behind the idol, portrait, about 1080 × 1600, opaque, shown with "cover"),
 `dressup/card_thakorji.png` / `dressup/card_krishna.png` (the picture on the Shringar cards, about 3 : 4, rounded
 corners are added by the app), `dressup/icons/<category>.png` (category buttons, 256 × 256 transparent: upper_wear,
-lower_wear, shoes, earrings, bracelets, headwear, accessories, flute, backgrounds, effects).
+lower_wear, shoes, earrings, bracelets, headwear, accessories, flute, backgrounds, special_effects).
+
+The dressing screen with the client's pictures (15 Dec 2026, `DressingPage`; Thakorji is there, Krishna later needs only the
+same names): `dressup/<idol>_page_bg.png` (full-page background, portrait, opaque, shown with "cover") and
+`dressup/<idol>_cat_<category>.png` (square, name + frame drawn in it, transparent corners; Backgrounds and Special Effects
+with a lock). The background switches the look on; a missing category picture keeps the drawn button.

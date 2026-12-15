@@ -19,6 +19,8 @@ namespace SatsangSpark.UI.Screens
     /// with "View all", a sideways strip of item cards (thumbnail, name, Spark price or Owned / Free, lock, worn = orange
     /// border), then Previous Shangars, Download Image (the look being dressed, full canvas size) and 10-Second Shorts
     /// (locked, Coming Soon).
+    /// An idol with the client's pictures (<see cref="DressingPage"/>; Thakorji since 15 Dec 2026): the page background instead
+    /// of the arch and one picture per category in the column; the open one has a glowing gold outline and is a little larger.
     /// Items: an owned / free item → tap to wear, tap again to take it off; a locked item → "Buy X for N Sparks?" →
     /// POST …/buy with a transactionId (the same id again after a network error, so the server charges once) → the
     /// balance updates and the item is worn. Not enough Sparks: the balance and how to earn them (the Daily Spin). Save
@@ -36,6 +38,7 @@ namespace SatsangSpark.UI.Screens
         FormField nameField;
         string category;
         bool expanded;
+        bool pictures;   // the client's page background and category pictures for this idol (DressingPage)
         Dictionary<string, long> look = new Dictionary<string, long>();
         bool busy;
 
@@ -92,7 +95,16 @@ namespace SatsangSpark.UI.Screens
             Q<VisualElement>("save-icon").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Heart));
             Q<VisualElement>("previous-icon").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.History));
             Q<VisualElement>("download-icon").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Download));
-            DressUpArt.ApplyStage(Q<VisualElement>("stage"));
+            var background = DressUpArt.Picture(DressingPage.Background(idolKey));
+            pictures = background != null;
+            if (pictures)
+            {
+                Root.AddToClassList(PicturesClass);
+                Q<VisualElement>("page-bg").style.backgroundImage = new StyleBackground(background);
+                Root.RegisterCallback<GeometryChangedEvent>(_ =>
+                    Root.EnableInClassList(SmallPicturesClass, DressingPage.Small(Root.resolvedStyle.width, Root.resolvedStyle.height)));
+            }
+            else DressUpArt.ApplyStage(Q<VisualElement>("stage"));
 
             if (App.DressUpImages != null)
             {
@@ -134,6 +146,11 @@ namespace SatsangSpark.UI.Screens
             if (App.Sparks != null) App.Sparks.Changed += OnSparksChanged;
             Loc.LanguageChanged += Render;
         }
+
+        /// <summary>The client's background and category pictures (DressUp.uss); the small pictures on short or narrow phones.</summary>
+        public const string PicturesClass = "dressing--pictures", SmallPicturesClass = "dressing--small-pictures";
+
+        public const string PictureClass = "dressing-pic", PictureSelectedClass = "dressing-pic--selected";
 
         /// <summary>The slot covers the whole stage in figure mode (DressUp.uss).</summary>
         public const string FigureSlotClass = "dressing__preview--figure";
@@ -244,11 +261,59 @@ namespace SatsangSpark.UI.Screens
 
         // ---- The category column ----
 
+        void Open(string key)
+        {
+            if (category == key) return;
+            category = key;
+            Render();
+            if (strip is ScrollView s) s.scrollOffset = Vector2.zero;   // a new category starts at its first item
+            if (allItems is ScrollView a) a.scrollOffset = Vector2.zero;
+        }
+
+        /// <summary>
+        /// A category as the client's picture: the whole picture is the button; its name, frame and lock are drawn in it, so
+        /// nothing of ours but the gold outline of the open one and the small dot of a worn item. A locked one calls
+        /// <paramref name="comingSoon"/>, never <paramref name="open"/>.
+        /// </summary>
+        public static Button PictureButton(RailEntry entry, Texture2D picture, string name, bool selected, bool worn, Action open, Action comingSoon)
+        {
+            var button = new Button { name = "cat-" + entry.Key, tooltip = name };
+            button.AddToClassList(PictureClass);
+            button.EnableInClassList(PictureSelectedClass, selected && !entry.Locked);
+            button.style.backgroundImage = new StyleBackground(picture);
+            foreach (var part in new[] { "dressing-pic__glow", "dressing-pic__ring" })
+            {
+                var line = new VisualElement { pickingMode = PickingMode.Ignore };
+                line.AddToClassList(part);
+                button.Add(line);
+            }
+            if (worn && !entry.Locked)
+            {
+                var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+                dot.AddToClassList("dressing-pic__worn");
+                button.Add(dot);
+            }
+            var tap = TapOf(entry, open, comingSoon);
+            if (tap != null) button.clicked += tap;
+            return button;
+        }
+
+        /// <summary>What a tap on a category does: a locked one only says "Coming soon!".</summary>
+        public static Action TapOf(RailEntry entry, Action open, Action comingSoon) => entry.Locked ? comingSoon : open;
+
         void BuildRail(DressUpIdol idol)
         {
             rail.Clear();
-            foreach (var entry in DressUpDesign.Rail(idol))
+            foreach (var entry in DressUpDesign.Rail(idol, pictures))
             {
+                var picture = pictures ? DressUpArt.Picture(DressingPage.CategoryImage(idolKey, entry.Key)) : null;
+                if (picture != null)
+                {
+                    var name = entry.Locked ? Loc.Get(entry.LabelKey) : DressUpRules.Text(entry.Category.name, Loc.Language);
+                    rail.Add(PictureButton(entry, picture, name, entry.Key == category, look.ContainsKey(entry.Key),
+                        () => Open(entry.Key), () => App.Shell.Toast(Loc.Get("home.coming_soon_toast"))));
+                    continue;
+                }
                 var button = new Button { name = "cat-" + entry.Key };
                 button.AddToClassList("dressing-cat");
                 button.EnableInClassList("dressing-cat--selected", !entry.Locked && entry.Key == category);
@@ -276,14 +341,7 @@ namespace SatsangSpark.UI.Screens
                 button.Add(label);
                 var key = entry.Key;
                 if (entry.Locked) button.clicked += () => App.Shell.Toast(Loc.Get("home.coming_soon_toast"));
-                else button.clicked += () =>
-                {
-                    if (category == key) return;
-                    category = key;
-                    Render();
-                    if (strip is ScrollView s) s.scrollOffset = Vector2.zero;   // a new category starts at its first item
-                    if (allItems is ScrollView a) a.scrollOffset = Vector2.zero;
-                };
+                else button.clicked += () => Open(key);
                 rail.Add(button);
             }
             Decorations.Apply(rail);
@@ -304,6 +362,7 @@ namespace SatsangSpark.UI.Screens
         void SizeRail()
         {
             if (IsDestroyed) return;
+            if (pictures) { UpdateRailFade(); return; }   // the pictures' sizes are in DressUp.uss; the column scrolls
             float h = rail.resolvedStyle.height;
             int count = rail.childCount;
             if (float.IsNaN(h) || h <= 0) return;

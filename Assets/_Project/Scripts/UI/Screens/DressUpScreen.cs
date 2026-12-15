@@ -18,7 +18,7 @@ namespace SatsangSpark.UI.Screens
     /// Dress Up frees its textures.
     /// Client pictures (14 Dec 2026, <see cref="ShringarPage"/>): the plum background covers the page (fixed, centred),
     /// title and top bar on soft dark bands; each idol with a picture is ONE square picture card (about 85 % of the screen
-    /// width, the whole card opens the idol; an idol without a picture keeps the drawn card); the five future sections are
+    /// width, the whole card opens the idol; an idol without a picture keeps the drawn card); the four future sections are
     /// picture tiles in one sideways row (their name and lock are in the pictures).
     /// </summary>
     public sealed class DressUpScreen : AppScreen

@@ -5,6 +5,8 @@
          ornament, Sparks); the stage (most of the screen: temple arch, the idol LARGE, the category column on the right,
          Save Shangar on the left); the bottom panel (category title + View all, a sideways strip of item cards, then
          Previous Shangars / Download Image / 10-Second Shorts (locked)). -->
+    <!-- The client's full-page background of this idol (DressingPage, 15 Dec 2026); hidden for an idol without one. -->
+    <ui:VisualElement name="page-bg" picking-mode="Ignore" class="dressing-bg" />
     <ui:VisualElement name="dressing" class="dressing">
         <ui:VisualElement name="top-bar" class="dressing__topbar">
             <ui:VisualElement class="dressing__heading">

@@ -62,8 +62,8 @@ namespace SatsangSpark.Core
         public static readonly string[] RailOrder =
             { "upper_wear", "lower_wear", "shoes", "earrings", "bracelets", "headwear", "accessories", "flute" };
 
-        /// <summary>Not in Version 1: shown at the end of the column with a lock (a tap says "Coming soon!").</summary>
-        public static readonly string[] LockedRail = { "backgrounds", "effects" };
+        /// <summary>No items yet: at the end of the column, locked (a tap says "Coming soon!") until the server has items for them.</summary>
+        public static readonly string[] LockedRail = { "backgrounds", "special_effects" };
 
         /// <summary>
         /// The label key of a locked entry: full literal keys only (LocalizationTests checks every key in code exists in
@@ -74,28 +74,34 @@ namespace SatsangSpark.Core
             switch (key)
             {
                 case "backgrounds": return "dressup.rail_backgrounds";
-                case "effects": return "dressup.rail_effects";
+                case "special_effects": return "dressup.rail_effects";
                 default: return "home.coming_soon_chip";   // a future entry without its own text yet
             }
         }
 
-        /// <summary>The idol's categories in the mockup's order, then the locked future entries.</summary>
-        public static List<RailEntry> Rail(DressUpIdol idol)
+        /// <summary>
+        /// The idol's categories in the mockup's order (<paramref name="pictures"/>: in the order of the client's pictures,
+        /// <see cref="DressingPage.Order"/>), then Backgrounds and Special Effects: locked until the server has items for them.
+        /// </summary>
+        public static List<RailEntry> Rail(DressUpIdol idol, bool pictures = false)
         {
-            var list = DressUpRules.Categories(idol)
-                .Select((c, i) => (c, i))
-                .OrderBy(x => Rank(x.c.key))
-                .ThenBy(x => x.i)   // same rank (not in RailOrder): the server's layer order
-                .Select(x => new RailEntry { Key = x.c.key, Category = x.c })
+            var order = pictures ? DressingPage.Order : RailOrder;
+            var open = DressUpRules.Categories(idol)
+                .Where(c => Array.IndexOf(LockedRail, c.key) < 0 || DressUpRules.Items(c).Count > 0)
+                .Select(c => new RailEntry { Key = c.key, Category = c })
                 .ToList();
-            foreach (var key in LockedRail) list.Add(new RailEntry { Key = key, Locked = true, LabelKey = LockedLabelKey(key) });
-            return list;
+            var locked = LockedRail.Where(key => open.TrueForAll(e => e.Key != key))
+                .Select(key => new RailEntry { Key = key, Locked = true, LabelKey = LockedLabelKey(key) });
+            // OrderBy is stable: the same rank (a category not in the order) keeps the server's layer order.
+            return open.Concat(locked).OrderBy(e => Rank(order, e.Key)).ToList();
         }
 
-        static int Rank(string key)
+        static int Rank(string[] order, string key)
         {
-            int i = Array.IndexOf(RailOrder, key);
-            return i >= 0 ? i : RailOrder.Length;
+            int i = Array.IndexOf(order, key);
+            if (i >= 0) return i;
+            int last = Array.IndexOf(LockedRail, key);
+            return last >= 0 ? order.Length + 1 + last : order.Length;
         }
 
         /// <summary>The first category of the column (opened when the screen opens).</summary>
@@ -313,9 +319,41 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
+    /// The dressing screen of an idol with the client's pictures (Thakorji, 15 Dec 2026): a full-page background
+    /// (Art/dressup/ + idol key + _page_bg, cover scaling) and one square picture per category in the side column
+    /// (idol key + _cat_ + category key; name, frame and the lock of Backgrounds / Special Effects are drawn in it). An idol
+    /// without a page background (Krishna for now) keeps the drawn look; its pictures only need the same names.
+    /// Sizes in dp = DressUp.uss .dressing--pictures (keep in step).
+    /// </summary>
+    public static class DressingPage
+    {
+        /// <summary>The column, top to bottom (flute: Krishna's, later); Backgrounds and Special Effects follow at the end.</summary>
+        public static readonly string[] Order =
+            { "upper_wear", "lower_wear", "headwear", "shoes", "earrings", "bracelets", "accessories", "flute" };
+
+        public static string Background(string idolKey) => Prefix(idolKey) + "_page_bg";
+
+        public static string CategoryImage(string idolKey, string category) => Prefix(idolKey) + "_cat_" + (category ?? "");
+
+        static string Prefix(string idolKey) => DressUpDesign.ArtFolder + (idolKey ?? "").ToLowerInvariant();
+
+        /// <summary>A picture's side and the column around it; the small size on short or narrow phones.</summary>
+        public const float Tile = 74f, SmallTile = 66f, Column = 90f, SmallColumn = 82f;
+
+        /// <summary>The open category is a little larger; its gold glow reaches this far outside the picture (before scaling).</summary>
+        public const float SelectedScale = 1.07f, GlowOutset = 5f;
+
+        /// <summary>Below this width the pictures are the small size, so the idol keeps the whole stage height.</summary>
+        public const float NarrowWidth = 380f;
+
+        public static bool Small(float screenWidth, float screenHeight) =>
+            DressUpDesign.Compact(screenHeight) || (screenWidth > 0f && screenWidth < NarrowWidth);
+    }
+
+    /// <summary>
     /// The Shringar page with the client's pictures (14 Dec 2026): a full-page background (shringar_bg, cover scaling,
     /// centred), one square picture card per idol (about 85 % of the screen width, the whole card is the tap area) and
-    /// five locked "coming soon" tiles in one row that scrolls sideways (their text and lock are in the pictures).
+    /// four locked "coming soon" tiles (Backgrounds removed by the client, 15 Dec 2026) in one row that scrolls sideways (their text and lock are in the pictures).
     /// Pure rules; the screen is DressUpScreen.
     /// </summary>
     public static class ShringarPage
@@ -324,8 +362,8 @@ namespace SatsangSpark.Core
         public const string CardPrefix = DressUpDesign.ArtFolder + "shringar_card_";
         public const string SoonPrefix = DressUpDesign.ArtFolder + "shringar_soon_";
 
-        /// <summary>The future sections, in the row's order (Backgrounds, 10-Second Shorts, Abhishek, Dhyan, Aarti).</summary>
-        public static readonly string[] SoonKeys = { "backgrounds", "shorts", "abhishek", "dhyan", "aarti" };
+        /// <summary>The future sections, in the row's order (10-Second Shorts, Abhishek, Dhyan, Aarti).</summary>
+        public static readonly string[] SoonKeys = { "shorts", "abhishek", "dhyan", "aarti" };
 
         public static string SoonImage(string key) => SoonPrefix + key;
 
@@ -337,7 +375,6 @@ namespace SatsangSpark.Core
         {
             switch (key)
             {
-                case "backgrounds": return "dressup.soon_backgrounds";
                 case "shorts": return "dressup.soon_shorts";
                 case "abhishek": return "dressup.soon_abhishek";
                 case "dhyan": return "dressup.soon_dhyan";
