@@ -57,6 +57,7 @@ namespace SatsangSpark.Tests
             "icon_spin_gu", "icon_challenge_gu", "icon_quizzes_gu", "icon_invite_gu", "icon_donate_gu", "icon_puzzles_gu",
             "nav_home_gu", "nav_learn_gu", "nav_play_gu", "nav_dressup_gu", "nav_more_gu", "icon_news",
             "icon_news_gu",   // the Gujarati News & Updates picture (14 Dec 2026)
+            "nav_home_white_gu",   // the Gujarati white, unselected Home tab (15 Dec 2026)
         };
 
         // ---- Art ----

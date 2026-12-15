@@ -69,7 +69,7 @@ namespace SatsangSpark.Core
             /// <summary>
             /// The picture to show in the APP language (<c>Loc.Language</c>, never the content language): in Gujarati the
             /// Gujarati copy when it is set and <paramref name="exists"/> finds it, otherwise (English, or no Gujarati
-            /// copy, e.g. the white Home tab) the English picture. <paramref name="selected"/>: a tab's selected look when it has one.
+            /// copy) the English picture. <paramref name="selected"/>: a tab's selected look when it has one.
             /// </summary>
             public string PictureIn(string language, bool selected, Func<string, bool> exists)
             {
@@ -92,7 +92,7 @@ namespace SatsangSpark.Core
 
         /// <summary>
         /// The client's Gujarati copy of a picture (12 Dec 2026): the same name + <c>_gu</c> (<c>icon_spin_gu</c>, <c>nav_learn_gu</c>; in
-        /// the bottom bar the Home tab's is its selected, orange look <c>nav_home_gu</c>).
+        /// the bottom bar the Home tab has <c>nav_home_gu</c>, selected and orange, and <c>nav_home_white_gu</c>, unselected, 15 Dec 2026).
         /// </summary>
         public const string GujaratiSuffix = "_gu";
 
@@ -119,11 +119,12 @@ namespace SatsangSpark.Core
 
         /// <summary>
         /// The bottom bar: Home, Learn (Coming Soon), Play (Coming Soon), Dressup, More. Gujarati copies (12 Dec 2026); the
-        /// Home tab's Gujarati copy is its selected look (Home has no Gujarati copy of the white, unselected icon).
+        /// Home tab has two: its selected, orange look and the white, unselected icon (15 Dec 2026).
         /// </summary>
         public static readonly Icon[] Nav =
         {
-            new Icon("nav-home", Folder + "nav_home_white", "home.nav_home", textInImage: true, selectedPicture: Folder + "nav_home", selectedPictureGu: Gu(Folder + "nav_home")),
+            new Icon("nav-home", Folder + "nav_home_white", "home.nav_home", textInImage: true, selectedPicture: Folder + "nav_home",
+                pictureGu: Gu(Folder + "nav_home_white"), selectedPictureGu: Gu(Folder + "nav_home")),
             new Icon("nav-learn", Folder + "nav_learn", "home.nav_learn", textInImage: true, comingSoon: true, pictureGu: Gu(Folder + "nav_learn")),
             new Icon("nav-play", Folder + "nav_play", "home.nav_play", textInImage: true, comingSoon: true, pictureGu: Gu(Folder + "nav_play")),
             new Icon("nav-dressup", Folder + "nav_dressup", "home.nav_dressup", textInImage: true, pictureGu: Gu(Folder + "nav_dressup")),

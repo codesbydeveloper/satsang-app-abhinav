@@ -12,7 +12,7 @@ namespace SatsangSpark.Tests
 {
     /// <summary>
     /// The client's Home pictures in Gujarati (12 Dec 2026): every ring icon and every bottom-bar tab has a Gujarati copy
-    /// (News since 14 Dec 2026), shown while the APP language is Gujarati (live on a language change); a missing copy falls
+    /// (News since 14 Dec 2026, the white, unselected Home tab since 15 Dec 2026), shown while the APP language is Gujarati (live on a language change); a missing copy falls
     /// back to the English picture. News uses the client's new picture (English) and its Gujarati copy. The pictures carry
     /// their labels, so our own label stays hidden. The Explore Home is the same screen.
     /// </summary>
@@ -57,13 +57,16 @@ namespace SatsangSpark.Tests
             }
             foreach (var icon in HomeIcons.Nav)
             {
-                // Home: the Gujarati copy is its selected (orange) look; the others: their only picture.
-                var gu = icon.Name == "nav-home" ? icon.SelectedPictureGu : icon.PictureGu;
-                Assert.IsNotNull(gu, icon.Name);
-                Assert.IsNotNull(Resources.Load<Texture2D>(gu), icon.Name + ": " + gu);
+                Assert.IsNotNull(icon.PictureGu, icon.Name);
+                Assert.IsNotNull(Resources.Load<Texture2D>(icon.PictureGu), icon.Name + ": " + icon.PictureGu);
             }
+            // Home has two: the white, unselected icon (15 Dec 2026) and the selected, orange button.
+            var home = Tab("nav-home");
+            Assert.IsNotNull(home.SelectedPictureGu);
+            Assert.IsNotNull(Resources.Load<Texture2D>(home.SelectedPictureGu), home.SelectedPictureGu);
+            Assert.AreNotEqual(home.PictureGu, home.SelectedPictureGu);
             Assert.AreEqual(7, HomeIcons.Ring.Count(i => i.PictureGu != null), "every ring icon, News too (14 Dec 2026)");
-            Assert.AreEqual(5, HomeIcons.Nav.Count(i => (i.PictureGu ?? i.SelectedPictureGu) != null), "every tab");
+            Assert.AreEqual(5, HomeIcons.Nav.Count(i => i.PictureGu != null), "every tab");
         }
 
         [Test]
@@ -92,6 +95,16 @@ namespace SatsangSpark.Tests
                 Assert.AreEqual(Tab(name).PictureGu, Tab(name).PictureIn(Loc.Gujarati, false, null), name);
             var home = Tab("nav-home");
             Assert.AreEqual(home.SelectedPictureGu, home.PictureIn(Loc.Gujarati, true, null), "Home selected: the Gujarati orange button");
+            Assert.AreEqual("Art/home/nav_home_white_gu", home.PictureIn(Loc.Gujarati, false, null), "Home not selected: the Gujarati white icon (15 Dec 2026)");
+
+            // The element, with the real pictures: select another tab and come back.
+            var el = new VisualElement();
+            HomeScreen.ShowIconPicture(el, home, Loc.Gujarati, false);
+            Assert.AreEqual("nav_home_white_gu", Name(el));
+            HomeScreen.ShowIconPicture(el, home, Loc.Gujarati, true);
+            Assert.AreEqual("nav_home_gu", Name(el));
+            HomeScreen.ShowIconPicture(el, home, Loc.English, false);
+            Assert.AreEqual("nav_home_white", Name(el), "English keeps the English white icon");
         }
 
         [Test]
@@ -112,10 +125,10 @@ namespace SatsangSpark.Tests
                 Assert.AreEqual(icon.Picture, icon.PictureIn(Loc.Gujarati, false, _ => false), icon.Name + ": copy missing");
                 Assert.AreEqual(icon.SelectedPicture ?? icon.Picture, icon.PictureIn(Loc.Gujarati, true, _ => false), icon.Name);
             }
-            // No copy at all (the white, unselected Home tab): English in Gujarati too.
+            // No copy at all: English in Gujarati too.
             var news = Ring(HomeIcons.NewsName);
-            var home = Tab("nav-home");
-            Assert.AreEqual(home.Picture, home.PictureIn(Loc.Gujarati, false, null));
+            var noCopy = new HomeIcons.Icon("x", news.Picture, news.LabelKey, textInImage: true);
+            Assert.AreEqual(news.Picture, noCopy.PictureIn(Loc.Gujarati, false, null));
             // A copy that is set but not in the project: the element still gets the English picture.
             var ghost = new HomeIcons.Icon("x", news.Picture, news.LabelKey, textInImage: true, pictureGu: news.Picture + "_missing" + HomeIcons.GujaratiSuffix);
             var el = new VisualElement();
@@ -187,9 +200,9 @@ namespace SatsangSpark.Tests
         {
             var reference = (TextureImporter)AssetImporter.GetAtPath("Assets/_Project/UI/Resources/" + Ring(HomeIcons.SpinName).Picture + ".png");
             Assert.IsNotNull(reference);
-            var pictures = HomeIcons.Ring.Select(i => i.PictureGu).Concat(HomeIcons.Nav.Select(i => i.PictureGu ?? i.SelectedPictureGu))
+            var pictures = HomeIcons.Ring.Select(i => i.PictureGu).Concat(HomeIcons.Nav.SelectMany(i => new[] { i.PictureGu, i.SelectedPictureGu }))
                 .Append(HomeIcons.NewsPicture).Where(p => p != null).ToList();
-            Assert.AreEqual(13, pictures.Count, "12 Dec 2026 + the Gujarati News (14 Dec 2026)");
+            Assert.AreEqual(14, pictures.Count, "12 Dec 2026 + the Gujarati News (14 Dec 2026) + the Gujarati white Home tab (15 Dec 2026)");
             foreach (var p in pictures)
             {
                 var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/_Project/UI/Resources/" + p + ".png");
