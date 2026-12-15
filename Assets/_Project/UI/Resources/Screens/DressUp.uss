@@ -1240,22 +1240,9 @@
 
 /* Only an idol with a page background (DressingPage; Thakorji). Krishna keeps the cream look above. The sizes are
    DressingPage's (keep in step). */
-.dressing-bg {
-    display: none;
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    -unity-background-scale-mode: scale-and-crop;   /* cover, centred, never stretched */
-}
-
-.dressing--pictures .dressing-bg {
-    display: flex;
-}
-
 .dressup-screen.dressing--pictures {
     background-color: var(--color-dressing-bg);
+    -unity-background-scale-mode: scale-and-crop;   /* the screen's own background: cover, centred, never stretched */
 }
 
 .dressing--pictures .dressing {
@@ -1279,9 +1266,16 @@
     background-color: var(--color-back-tile-on-navy);
 }
 
-/* No arch and no frame: the idol stands on the page background. */
+/* No arch and no frame: the idol stands on the page background. The stage has nothing of its own to round or clip; only
+   the preview cuts off the canvas' empty sides, so the column and Save are never inside a mask. */
 .dressing--pictures .dressing__stage {
     border-width: 0;
+    border-radius: 0;
+    overflow: visible;
+}
+
+.dressing--pictures .dressing__preview {
+    overflow: hidden;
 }
 
 .dressing--pictures .dressing__notes {
@@ -1312,8 +1306,6 @@
 .unity-button.dressing-pic:hover:focus,
 .unity-button.dressing-pic:active {
     flex-shrink: 0;
-    width: 74px;
-    height: 74px;
     margin: 0 0 10px 0;
     padding: 0;
     border-width: 0;
@@ -1325,9 +1317,16 @@
     transition-duration: var(--motion-press);
 }
 
+/* Sizes apart from the states above: a hovered or focused picture keeps the size of its phone and state. */
+.unity-button.dressing-pic {
+    width: 74px;
+    height: 74px;
+}
+
 /* The open category: a little larger, with a glowing gold outline. */
 .unity-button.dressing-pic.dressing-pic--selected {
-    scale: 1.07 1.07;
+    width: 80px;
+    height: 80px;
 }
 
 .unity-button.dressing-pic:active {
@@ -1391,6 +1390,11 @@
 .dressing--small-pictures .unity-button.dressing-pic {
     width: 66px;
     height: 66px;
+}
+
+.dressing--small-pictures .unity-button.dressing-pic.dressing-pic--selected {
+    width: 72px;
+    height: 72px;
 }
 
 /* ============================================================ Previous Shangars ============================================================ */

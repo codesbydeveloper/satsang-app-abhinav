@@ -1,14 +1,19 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
 using NUnit.Framework;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
+using SatsangSpark.Networking;
 using SatsangSpark.UI;
 using SatsangSpark.UI.Screens;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
 namespace SatsangSpark.Tests
@@ -175,9 +180,10 @@ namespace SatsangSpark.Tests
             Assert.IsNull(off.Q(className: "dressing-pic__worn"));
             Assert.IsNull(locked.Q(className: "dressing-pic__worn"));
 
-            string scale = DressingPage.SelectedScale.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-            Assert.Greater(DressingPage.SelectedScale, 1f);
-            StringAssert.Contains("scale: " + scale + " " + scale + ";", Rule(".unity-button.dressing-pic.dressing-pic--selected"));
+            Assert.Greater(DressingPage.SelectedTile, DressingPage.Tile);
+            Assert.Greater(DressingPage.SmallSelectedTile, DressingPage.SmallTile);
+            StringAssert.Contains("width: " + Px(DressingPage.SelectedTile), Rule(".unity-button.dressing-pic.dressing-pic--selected"));
+            StringAssert.Contains("width: " + Px(DressingPage.SmallSelectedTile), Rule(".dressing--small-pictures .unity-button.dressing-pic.dressing-pic--selected"));
             StringAssert.Contains("display: flex;", Rule(".dressing-pic--selected > .dressing-pic__ring"));
             StringAssert.Contains("border-color: var(--color-dressing-select);", RingRule());
             StringAssert.Contains("var(--color-dressing-select-glow)", Rule(".dressing-pic__glow"));
@@ -197,10 +203,9 @@ namespace SatsangSpark.Tests
         [Test]
         public void Sizes_MatchTheStylesheet_SelectedOneAndItsGlowFitTheColumn()
         {
-            foreach (var (tile, column) in new[] { (DressingPage.Tile, DressingPage.Column), (DressingPage.SmallTile, DressingPage.SmallColumn) })
+            foreach (var (tile, column) in new[] { (DressingPage.SelectedTile, DressingPage.Column), (DressingPage.SmallSelectedTile, DressingPage.SmallColumn) })
             {
-                Assert.GreaterOrEqual(tile, 44f, "tap target");
-                Assert.LessOrEqual((tile + 2f * DressingPage.GlowOutset) * DressingPage.SelectedScale, column, "the glow is never cut at the sides");
+                Assert.LessOrEqual(tile + 2f * DressingPage.GlowOutset, column, "the glow is never cut at the sides");
             }
             StringAssert.Contains("width: " + Px(DressingPage.Column), Rule(".dressing--pictures .dressing__rail"));
             StringAssert.Contains("width: " + Px(DressingPage.SmallColumn), Rule(".dressing--pictures.dressing--small-pictures .dressing__rail-fade"));
@@ -208,8 +213,10 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("width: " + Px(DressingPage.SmallTile), small);
             StringAssert.Contains("height: " + Px(DressingPage.SmallTile), small);
             var normal = Rule(".unity-button.dressing-pic:hover:focus,\n.unity-button.dressing-pic:active");
-            StringAssert.Contains("width: " + Px(DressingPage.Tile), normal);
-            StringAssert.Contains("height: " + Px(DressingPage.Tile), normal);
+            Assert.GreaterOrEqual(DressingPage.SmallTile, 44f, "tap target");
+            Assert.IsFalse(Regex.IsMatch(normal, @"(?<![-\w])(width|height):"), "a hovered or focused picture keeps its size");
+            StringAssert.Contains("width: " + Px(DressingPage.Tile), Rule(".unity-button.dressing-pic"));
+            StringAssert.Contains("height: " + Px(DressingPage.Tile), Rule(".unity-button.dressing-pic"));
             StringAssert.Contains("-unity-background-scale-mode: scale-to-fit;", normal, "never stretched or cropped");
 
             Assert.IsTrue(DressingPage.Small(360f, 640f));
@@ -240,20 +247,134 @@ namespace SatsangSpark.Tests
         // ---- The page ----
 
         [Test]
-        public void Background_CoversThePage_BehindEverything()
+        public void Background_IsThePagesOwn_NeverInFrontOfTheContent()
         {
             var page = Resources.Load<VisualTreeAsset>("Screens/Dressing").Instantiate();
-            var bg = page.Q("page-bg");
-            var content = page.Q("dressing");
-            Assert.IsNotNull(bg);
-            Assert.AreEqual(PickingMode.Ignore, bg.pickingMode);
-            Assert.AreSame(content.parent, bg.parent);
-            Assert.Less(bg.parent.IndexOf(bg), bg.parent.IndexOf(content));
-            var rule = Rule(".dressing-bg");
-            StringAssert.Contains("position: absolute;", rule);
-            StringAssert.Contains("display: none;", rule, "hidden for an idol without a background");
-            StringAssert.Contains("-unity-background-scale-mode: scale-and-crop;", rule, "cover");
+            Assert.IsNull(page.Q("page-bg"), "no separate element that could cover the content");
+            StringAssert.Contains("Root.style.backgroundImage = new StyleBackground(background);", Source("Scripts/UI/Screens/DressingScreen.cs"));
+            StringAssert.Contains("-unity-background-scale-mode: scale-and-crop;", Rule(".dressup-screen.dressing--pictures"), "cover");
             Assert.IsInstanceOf<ScrollView>(page.Q("rail"), "the column scrolls");
+            var stage = Rule(".dressing--pictures .dressing__stage");
+            StringAssert.Contains("overflow: visible;", stage, "the column and Save are never inside a mask");
+            StringAssert.Contains("overflow: hidden;", Rule(".dressing--pictures .dressing__preview"), "only the preview cuts the canvas");
+        }
+
+        // ---- The real screen, laid out (bug 15 Dec 2026: only the background and the title showed) ----
+
+        sealed class FakeApi : IDressUpApi
+        {
+            public DressUpCatalog Catalog;
+            public Task<DressUpCatalog> GetDressUpCatalog() => Task.FromResult(Catalog);
+            public Task<DressUpState> GetDressUp(long profileId) => Task.FromResult(State());
+            public Task<DressUpBuyResult> BuyDressUpItem(long profileId, long itemId, string transactionId) => Task.FromResult<DressUpBuyResult>(null);
+            public Task<ShangarResponse> SaveShangar(long profileId, ShangarRequest request) => Task.FromResult<ShangarResponse>(null);
+            public Task<ShangarDeleted> DeleteShangar(long profileId, long shangarId) => Task.FromResult<ShangarDeleted>(null);
+        }
+
+        static DressUpState State() => new DressUpState
+        {
+            profileId = 7, sparks = 100, ownedItemIds = new List<long>(), purchasedItemIds = new List<long>(), shangars = new List<Shangar>(),
+        };
+
+        static DressUpIdol WithItems(string key)
+        {
+            var idol = Thakorji();
+            idol.key = key;
+            idol.name = new DressUpName { en = key, gu = key };
+            foreach (var c in idol.categories)
+            {
+                c.name = new DressUpName { en = c.key, gu = c.key };
+                for (int i = 1; i <= 5; i++)
+                    c.items.Add(new DressUpItem { id = c.layerOrder * 100 + i, sortOrder = i, name = new DressUpName { en = "Item", gu = "Item" } });
+            }
+            return idol;
+        }
+
+        static void AssertOnScreen(VisualElement el, Rect screen, string label)
+        {
+            Assert.IsNotNull(el, label);
+            Assert.AreEqual(DisplayStyle.Flex, el.resolvedStyle.display, label + ": shown");
+            var r = el.worldBound;
+            Assert.Greater(r.width, 20f, label + ": width");
+            Assert.Greater(r.height, 20f, label + ": height");
+            Assert.GreaterOrEqual(r.xMin, screen.xMin - 1f, label + ": left edge");
+            Assert.LessOrEqual(r.xMax, screen.xMax + 1f, label + ": right edge");
+            Assert.GreaterOrEqual(r.yMin, screen.yMin - 1f, label + ": top edge");
+            Assert.LessOrEqual(r.yMax, screen.yMax + 1f, label + ": bottom edge");
+        }
+
+        [UnityTest]
+        public IEnumerator RealScreen_StageColumnAndItems_AreOnThePage(
+            [Values("thakorji", "krishna")] string idol, [Values(0, 1, 2)] int phone)
+        {
+            var size = new[] { new Vector2(360f, 640f), new Vector2(412f, 822f), new Vector2(412f, 915f) }[phone];
+            var catalog = new DressUpCatalog { idols = new List<DressUpIdol> { WithItems(idol) } };
+            var plain = new MemoryStore();
+            plain.Set(DressUpService.CatalogKey, JsonConvert.SerializeObject(catalog));
+            var service = new DressUpService(new FakeApi { Catalog = catalog }, plain, new DressUpCache(new MemoryStore()),
+                new RewardAttempts(new MemoryStore(), () => "tx"));
+            var api = new ApiClient(new MemoryTokenStore());
+            var auth = new AuthService(api);
+            var app = new AppServices(api, auth, null, new UserSettings(new MemoryStore(), auth), null, null);
+            typeof(AppServices).GetProperty(nameof(AppServices.DressUp)).GetSetMethod(true).Invoke(app, new object[] { service });
+
+            var window = ScriptableObject.CreateInstance<EditorWindow>();
+            try
+            {
+                window.Show();
+                var host = new VisualElement();
+                host.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Project/UI/Styles/Theme.uss"));
+                host.style.position = Position.Absolute;
+                host.style.width = size.x;
+                host.style.height = size.y;
+                window.rootVisualElement.Add(host);
+                var screen = new DressingScreen(7, idol);
+                new ScreenManager(host, app).Push(screen);
+                var root = screen.Root;
+                for (int i = 0; i < 60 && !(root.Q("stage").layout.height > 0f && root.Q("rail").layout.height > 0f); i++)
+                {
+                    window.Repaint();
+                    yield return null;
+                }
+                for (int i = 0; i < 5; i++) { window.Repaint(); yield return null; }   // the size classes and the second layout
+
+                var page = root.worldBound;
+                Assert.AreEqual(size.y, page.height, 1f, "the screen fills the phone");
+                var stage = root.Q("stage");
+                AssertOnScreen(stage, page, "stage");
+                Assert.GreaterOrEqual(stage.layout.height, 199f, "room for the idol");
+                var rail = root.Q<ScrollView>("rail");
+                AssertOnScreen(rail, page, "category column");
+                Assert.AreEqual(9, rail.childCount, "nine categories");
+                foreach (var button in rail.Children())
+                {
+                    Assert.Greater(button.layout.width, 40f, button.name);
+                    Assert.Greater(button.layout.height, 40f, button.name);
+                }
+                AssertOnScreen(rail.Children().First(), page, "the first category");
+                Assert.AreEqual(idol == Idol ? 9 : 0, rail.Query(className: DressingScreen.PictureClass).ToList().Count, "the client's pictures");
+                Assert.AreEqual(idol == Idol, root.style.backgroundImage.value.texture != null, "the page background");
+                var strip = root.Q<ScrollView>("strip");
+                AssertOnScreen(strip, page, "items row");
+                Assert.AreEqual(5, strip.childCount, "the open category's items");
+                Assert.Greater(strip.Children().First().layout.width, 20f);
+                AssertOnScreen(root.Q("panel"), page, "bottom panel");
+                foreach (var name in new[] { "save-button", "previous-button", "download-button", "shorts-button" })
+                    AssertOnScreen(root.Q(name), page, name);
+                Assert.LessOrEqual(stage.worldBound.yMax, root.Q("panel").worldBound.yMin + 1f, "the panel is below the stage");
+            }
+            finally { window.Close(); }
+        }
+
+        [Test]
+        public void PlaceholderIdol_IsNotMeasuredWithItsHalo_SoItIsNotTiny()
+        {
+            var area = new FigureArea { Width = 396f, Height = 470f, RailLeft = 396f - 94f, SaveRight = 100f, SaveTop = 398f };
+            var halo = FigureFit.Place(2048, 2048, FigureBounds.Whole, area);
+            var doll = FigureFit.Place(2048, 2048, FigureFit.PlaceholderFigure, area);
+            Assert.Greater(doll.Scale, halo.Scale * 1.6f, "much larger than with the halo");
+            Assert.LessOrEqual(doll.FigureRight, area.RailLeft);
+            StringAssert.Contains("figure = FigureFit.PlaceholderFigure;", Source("Scripts/UI/DressUp/ShangarPreview.cs"));
         }
 
         [Test]

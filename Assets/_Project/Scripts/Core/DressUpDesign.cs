@@ -340,8 +340,11 @@ namespace SatsangSpark.Core
         /// <summary>A picture's side and the column around it; the small size on short or narrow phones.</summary>
         public const float Tile = 74f, SmallTile = 66f, Column = 90f, SmallColumn = 82f;
 
-        /// <summary>The open category is a little larger; its gold glow reaches this far outside the picture (before scaling).</summary>
-        public const float SelectedScale = 1.07f, GlowOutset = 5f;
+        /// <summary>
+        /// The open category is a little larger (its real size, no scale transform inside the scrolling column); its gold glow
+        /// reaches <see cref="GlowOutset"/> outside the picture.
+        /// </summary>
+        public const float SelectedTile = 80f, SmallSelectedTile = 72f, GlowOutset = 5f;
 
         /// <summary>Below this width the pictures are the small size, so the idol keeps the whole stage height.</summary>
         public const float NarrowWidth = 380f;

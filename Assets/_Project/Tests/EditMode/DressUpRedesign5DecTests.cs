@@ -237,7 +237,7 @@ namespace SatsangSpark.Tests
             StringAssert.IsMatch(@"\.unity-button\.dressup-item\.dressup-item--worn[^{]*\{[^}]*border-color: var\(--color-brand-orange\);", uss, "worn = orange border");
 
             var code = Source("Scripts/UI/Screens/DressingScreen.cs");
-            StringAssert.Contains("else DressUpArt.ApplyStage(Q<VisualElement>(\"stage\"));", code, "the arch, unless the client drew the page (Thakorji, 15 Dec 2026)");
+            StringAssert.Contains("else DressUpArt.ApplyStage(stageBox);", code, "the arch, unless the client drew the page (Thakorji, 15 Dec 2026)");
             StringAssert.Contains("preview.Area = new FigureArea", code, "the idol as tall as the stage (FigureFit since 14 Dec 2026)");
             StringAssert.Contains("foreach (var entry in DressUpDesign.Rail(idol, pictures))", code);
             StringAssert.Contains("if (entry.Locked) button.clicked += () => App.Shell.Toast(Loc.Get(\"home.coming_soon_toast\"));", code);

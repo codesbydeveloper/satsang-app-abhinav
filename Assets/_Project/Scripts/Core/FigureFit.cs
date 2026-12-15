@@ -84,6 +84,12 @@ namespace SatsangSpark.Core
         public const int MeasurePixels = 512;
 
         /// <summary>
+        /// The figure in the server's placeholder base (a grey doll with a soft halo and a caption, dressupPlaceholders.js). The
+        /// halo and the caption fill the whole canvas, so measuring them would make the figure tiny (15 Dec 2026).
+        /// </summary>
+        public static readonly FigureBounds PlaceholderFigure = new FigureBounds(0.21f, 0.145f, 0.58f, 0.765f);
+
+        /// <summary>
         /// Places the canvas (<paramref name="canvasWidth"/> × <paramref name="canvasHeight"/> px) so that
         /// <paramref name="bounds"/> fills the stage height (minus the margins), centred in the free width.
         /// </summary>

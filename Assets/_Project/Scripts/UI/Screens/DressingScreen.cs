@@ -37,6 +37,7 @@ namespace SatsangSpark.UI.Screens
         Button saveButton, downloadButton, viewAll;
         FormField nameField;
         string category;
+        VisualElement stageBox, panel;
         bool expanded;
         bool pictures;   // the client's page background and category pictures for this idol (DressingPage)
         Dictionary<string, long> look = new Dictionary<string, long>();
@@ -95,16 +96,18 @@ namespace SatsangSpark.UI.Screens
             Q<VisualElement>("save-icon").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Heart));
             Q<VisualElement>("previous-icon").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.History));
             Q<VisualElement>("download-icon").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Download));
+            stageBox = Q<VisualElement>("stage");
+            panel = Q<VisualElement>("panel");
             var background = DressUpArt.Picture(DressingPage.Background(idolKey));
             pictures = background != null;
             if (pictures)
             {
                 Root.AddToClassList(PicturesClass);
-                Q<VisualElement>("page-bg").style.backgroundImage = new StyleBackground(background);
+                Root.style.backgroundImage = new StyleBackground(background);   // the page's own background: never in front of its content
                 Root.RegisterCallback<GeometryChangedEvent>(_ =>
                     Root.EnableInClassList(SmallPicturesClass, DressingPage.Small(Root.resolvedStyle.width, Root.resolvedStyle.height)));
             }
-            else DressUpArt.ApplyStage(Q<VisualElement>("stage"));
+            else DressUpArt.ApplyStage(stageBox);
 
             if (App.DressUpImages != null)
             {
@@ -191,6 +194,16 @@ namespace SatsangSpark.UI.Screens
             if (App.DressUp != null) _ = App.DressUp.RefreshState(profileId);   // owned items may have changed
             _ = App.RefreshSparks();
             PrefetchOwned();
+            if (BootLog.Enabled) Root.schedule.Execute(LogLayout).ExecuteLater(1000);
+        }
+
+        /// <summary>Development builds: the sizes of the page's parts in the Console (a part with size 0 is not on the screen).</summary>
+        void LogLayout()
+        {
+            if (IsDestroyed || Root.panel == null) return;
+            string Size(VisualElement e) => string.Format(CultureInfo.InvariantCulture, "{0:0}×{1:0} at y {2:0}", e.layout.width, e.layout.height, e.worldBound.y - Root.worldBound.y);
+            BootLog.Step($"Dressing {idolKey}: client pictures {pictures}; stage {Size(stageBox)}; column {Size(rail)}, {rail.childCount} categories; "
+                + $"items {Size(strip)}, {strip.childCount} shown; panel {Size(panel)}");
         }
 
         protected override void OnHide() => CloseSaveSheet();

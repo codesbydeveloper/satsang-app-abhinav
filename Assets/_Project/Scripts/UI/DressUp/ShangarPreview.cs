@@ -198,6 +198,12 @@ namespace SatsangSpark.UI
         {
             if (file == measuredFile) return;
             measuredFile = file;
+            if (idol?.baseImage?.placeholder == true)   // its halo and caption are not the figure
+            {
+                figure = FigureFit.PlaceholderFigure;
+                Fit();
+                return;
+            }
             figure = FigureBounds.Whole;   // a cached file answers at once (no jump); else the whole canvas until measured
             FigureBounds? found = null;
             try { found = await images.VisibleBounds(layer.Url, file, layer.Size); }
