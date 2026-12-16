@@ -88,6 +88,7 @@
     --color-difficulty-easy: #4CAF7A;                      /* difficulty pill: green (= success) */
     --color-difficulty-medium: #FFC23A;                    /* amber */
     --color-difficulty-hard: #E06A5A;                      /* soft red (= error) */
+    --color-featured-pill: #FFE58A;                        /* a game's Featured pill: light gold (not the amber of Medium) */
     --color-difficulty-text: #0B1733;                      /* navy: readable on all three */
     --color-difference-dim: rgba(11, 23, 51, 0.5);          /* Guess the Difference: dims the picture around the hint (navy, see-through) */
     --color-difference-ring-glow: rgba(76, 175, 122, 0.22);  /* a found difference: soft green inside the ring */

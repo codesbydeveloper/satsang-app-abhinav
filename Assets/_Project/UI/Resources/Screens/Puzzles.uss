@@ -43,6 +43,41 @@
     background-color: var(--color-difficulty-hard);
 }
 
+/* A game's top bar: the difficulty pill, then the gold "Featured" pill with its star. Both shrink together on a narrow
+   screen (DifficultyPill.Fit), so nothing here may wrap or shrink by itself. */
+.ws__pills {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+}
+
+.difficulty-pill.difficulty-pill--featured {
+    flex-direction: row;
+    align-items: center;
+    margin-left: var(--space-xs);
+    padding: 0 8px;
+    border-width: 1px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-featured-pill);
+}
+
+.difficulty-pill__star {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    margin-right: 3px;
+}
+
+.difficulty-pill__text {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0;
+    font-size: var(--font-difficulty);
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: var(--color-difficulty-text);
+}
+
 /* Hub: a puzzle's title and its pill on one line (a long title wraps, the pill stays beside it). */
 .puzzle-title-line {
     align-self: stretch;

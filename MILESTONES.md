@@ -371,7 +371,8 @@
 
 ### Puzzle difficulty in the app (app `main`, 16 Dec 2026; backend migration 040)
 - [x] `difficulty` of every puzzle (hub rows, Featured Today, the start's puzzle) as a small pill: Easy green, Medium amber, Hard red (સરળ / મધ્યમ / મુશ્કેલ); at the very top of Word Search and Guess the Difference (above the title), next to the title on the hub rows and the Featured card; missing or unknown = no pill; the server's order is kept; EditMode tests `PuzzleDifficulty16DecTests`; not compiled or run here
-- [ ] Jigsaw: the same pill when its game screen is built (`DifficultyPill.ShowInHeading`)
+- [x] Today's Featured puzzle: a light gold pill with a drawn star ("Featured · +10", "આજનું વિશેષ · +10") next to the difficulty pill in both games (start's `featured`, or opened as Featured from the hub); the hub card checked: at the top whenever the server sends `featured` (test on the real screen added); not compiled or run here
+- [ ] Jigsaw: the same pills when its game screen is built (`DifficultyPill.ShowInHeading`)
 - [ ] Unity Test Runner green; phone test (en + gu, 360 dp wide)
 
 ### Guess the Difference in the app (app `main`, 14 Dec 2026; contract 6.6; backend 8b4bb52: POST /puzzles/{id}/start with pictures, POST /puzzle-sessions/{id}/tap and /hint)

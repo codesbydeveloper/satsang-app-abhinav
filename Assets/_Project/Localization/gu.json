@@ -1063,6 +1063,8 @@
   "puzzle.title": "પઝલ",
   "puzzle.featured": "આજની ખાસ પઝલ",
   "puzzle.bonus": "+{0} બોનસ",
+  "puzzle.featured_pill": "આજનું વિશેષ · +{0}",
+  "puzzle.featured_pill_plain": "આજનું વિશેષ",
   "puzzle.done_today": "આજે પૂર્ણ",
   "puzzle.coming_soon": "ટૂંક સમયમાં",
   "puzzle.coming_soon_note": "નવી પઝલ આવી રહી છે.",

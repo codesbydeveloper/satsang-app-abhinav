@@ -10,9 +10,16 @@
             <ui:Button name="pause-button" class="ws-icon-button">
                 <ui:VisualElement name="pause-icon" class="ws-icon-button__icon" />
             </ui:Button>
-            <!-- The difficulty pill at the very top, above the title (client, 16 Dec 2026; DifficultyPill). -->
+            <!-- The difficulty pill and, for today's Featured puzzle, the gold one at the very top, above the title (client,
+                 16 Dec 2026; DifficultyPill). The star is drawn: the fonts have none. -->
             <ui:VisualElement name="heading" class="ws__heading">
-                <SatsangSpark.UI.StartsHiddenLabel name="difficulty" class="difficulty-pill" />
+                <ui:VisualElement name="pills" class="ws__pills">
+                    <SatsangSpark.UI.StartsHiddenLabel name="difficulty" class="difficulty-pill text-fit--off" />
+                    <SatsangSpark.UI.StartsHidden name="featured-pill" class="difficulty-pill difficulty-pill--featured">
+                        <SatsangSpark.UI.StarGlyph class="difficulty-pill__star" />
+                        <ui:Label name="featured-text" class="difficulty-pill__text text-fit--off" />
+                    </SatsangSpark.UI.StartsHidden>
+                </ui:VisualElement>
                 <ui:Label name="puzzle-title" class="ws__title" />
             </ui:VisualElement>
             <ui:Label name="timer" class="ws__timer" />

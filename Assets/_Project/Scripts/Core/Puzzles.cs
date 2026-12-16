@@ -20,7 +20,7 @@ namespace SatsangSpark.Core
         public QuizText title;       // { en, gu }; either can be null (PuzzleRules.Title picks)
         public bool doneToday;       // today's Sparks for this puzzle are earned; it can still be played for 0
         public bool featured;
-        public int bonusSparks;      // only on GET /puzzles "featured" (Admin setting puzzle_featured_bonus)
+        public int bonusSparks;      // GET /puzzles "featured" only (Admin setting puzzle_featured_bonus); PuzzleRules.ShareFeatured gives it to the puzzle's row too
     }
 
     public class PuzzleTypeSection
@@ -175,6 +175,30 @@ namespace SatsangSpark.Core
         /// <summary>A puzzle's title: the profile's content language, else the other one (as quiz texts).</summary>
         public static string Title(PuzzleItem p, string contentLanguage) => QuizRules.Text(p?.title, contentLanguage);
 
+        /// <summary>
+        /// The server sends bonusSparks only on the hub's "featured": the same puzzle's row gets it too, so the game shows
+        /// its Featured pill whichever of the two was tapped (and after "Play again").
+        /// </summary>
+        public static void ShareFeatured(PuzzleHub hub)
+        {
+            if (hub?.featured == null) return;
+            hub.featured.featured = true;
+            if (hub.types == null) return;
+            foreach (var row in hub.types.Where(t => t?.puzzles != null).SelectMany(t => t.puzzles))
+            {
+                if (row == null || row.id != hub.featured.id) continue;
+                row.featured = true;
+                row.bonusSparks = hub.featured.bonusSparks;
+            }
+        }
+
+        /// <summary>A game's Featured pill: the started puzzle is today's Featured, or it was opened as it from the hub.</summary>
+        public static bool ShowsFeatured(PuzzleItem opened, PuzzleItem started) =>
+            (started?.featured ?? false) || (opened?.featured ?? false);
+
+        /// <summary>"Featured · +10"; just "Featured" while the bonus is not known or 0.</summary>
+        public static string FeaturedKey(int bonusSparks) => bonusSparks > 0 ? "puzzle.featured_pill" : "puzzle.featured_pill_plain";
+
         /// <summary>The section heading of a type; null for a type this version does not know (not shown).</summary>
         public static string TypeKey(string type) =>
             Array.IndexOf(PuzzleTypes.All, type) < 0 ? null : "puzzle.type." + type;
@@ -291,6 +315,7 @@ namespace SatsangSpark.Core
         {
             var hub = await api.GetPuzzles() ?? throw Unusable();
             hub.types = hub.types?.Where(t => t != null).ToList() ?? new List<PuzzleTypeSection>();
+            PuzzleRules.ShareFeatured(hub);
             return hub;
         }
 

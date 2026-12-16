@@ -3,11 +3,13 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
 using SatsangSpark.Networking;
 using SatsangSpark.UI;
+using SatsangSpark.UI.Screens;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,7 +18,7 @@ namespace SatsangSpark.Tests
     /// <summary>
     /// Puzzle difficulty (client, 16 Dec 2026; backend migration 040): parsing on the hub, Featured and the start, the
     /// pill's text (en / gu) and colour per level, no pill for a missing or unknown value, its place on the pages, and the
-    /// server's order kept.
+    /// server's order kept. Today's Featured puzzle: the gold pill in the games, the card at the top of the hub.
     /// </summary>
     public class PuzzleDifficulty16DecTests
     {
@@ -131,7 +133,10 @@ namespace SatsangSpark.Tests
             var root = Resources.Load<VisualTreeAsset>("Screens/" + page).Instantiate();
             var heading = root.Q("heading");
             Assert.IsTrue(heading.parent.ClassListContains("ws__top"), "in the top bar");
-            Assert.AreEqual(0, heading.IndexOf(heading.Q("difficulty")));
+            var pills = heading.Q("pills");
+            Assert.AreEqual(0, heading.IndexOf(pills));
+            Assert.AreEqual(0, pills.IndexOf(pills.Q("difficulty")));
+            Assert.AreEqual(1, pills.IndexOf(pills.Q("featured-pill")), "Featured next to the difficulty");
             Assert.AreEqual(1, heading.IndexOf(heading.Q("puzzle-title")));
             Assert.AreEqual(DisplayStyle.None, heading.Q("difficulty").style.display.value, "starts hidden");
 
@@ -143,7 +148,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(DisplayStyle.None, heading.Q("difficulty").style.display.value);
 
             var code = Source("Scripts/UI/Screens/" + page + "Screen" + ".cs");
-            StringAssert.Contains("play?.Session?.puzzle?.difficulty ?? item.difficulty", code, "the started puzzle's, else the hub's");
+            StringAssert.Contains("started?.difficulty ?? item.difficulty", code, "the started puzzle's, else the hub's");
         }
 
         [Test]
@@ -152,6 +157,117 @@ namespace SatsangSpark.Tests
             float needed = Px(Rule(Uss, "." + DifficultyPill.ClassName), "height") + Px(Rule(Uss, ".ws__heading--pill > .ws__title"), "height");
             Assert.LessOrEqual(needed, WordSearchLayout.TopBar);
             Assert.LessOrEqual(needed, DifferenceLayout.Top);
+        }
+
+        // ---- Today's Featured puzzle ----
+
+        sealed class HubApi : IPuzzleApi
+        {
+            public string Json = HubJson;
+            public Task<PuzzleHub> GetPuzzles() => Task.FromResult(ApiClient.Deserialize<PuzzleHub>(Json));
+            public Task<PuzzleSession> StartPuzzle(long puzzleId) => Task.FromResult<PuzzleSession>(null);
+            public Task<PuzzleResult> CompletePuzzle(string sessionId, PuzzleCompleteRequest request) => Task.FromResult<PuzzleResult>(null);
+            public Task<DifferenceTapResult> TapDifference(string sessionId, DifferenceTapRequest request) => Task.FromResult<DifferenceTapResult>(null);
+            public Task<DifferenceHint> HintDifference(string sessionId) => Task.FromResult<DifferenceHint>(null);
+        }
+
+        [Test]
+        public void Hub_TheFeaturedRow_KnowsTheBonusToo()
+        {
+            var hub = new PuzzleService(new HubApi()).Load().GetAwaiter().GetResult();
+            Assert.IsTrue(hub.featured.featured, "opened from the card");
+            var rows = hub.types.Single().puzzles;
+            CollectionAssert.AreEqual(new long[] { 9 }, rows.Where(p => p.featured).Select(p => p.id));
+            Assert.AreEqual(10, rows[0].bonusSparks);
+            Assert.IsTrue(rows.Skip(1).All(p => p.bonusSparks == 0));
+            Assert.DoesNotThrow(() => PuzzleRules.ShareFeatured(null));
+            Assert.DoesNotThrow(() => PuzzleRules.ShareFeatured(new PuzzleHub { featured = new PuzzleItem() }));
+        }
+
+        [Test]
+        public void ShowsFeatured_StartSaysSo_OrOpenedFromTheCard()
+        {
+            var yes = new PuzzleItem { featured = true };
+            var no = new PuzzleItem();
+            Assert.IsTrue(PuzzleRules.ShowsFeatured(no, yes));
+            Assert.IsTrue(PuzzleRules.ShowsFeatured(yes, no));
+            Assert.IsTrue(PuzzleRules.ShowsFeatured(yes, null), "before the start answers");
+            Assert.IsFalse(PuzzleRules.ShowsFeatured(no, no));
+            Assert.IsFalse(PuzzleRules.ShowsFeatured(null, null));
+        }
+
+        [TestCase("WordSearch")]
+        [TestCase("GuessDifference")]
+        public void Game_FeaturedPill_TextEnglishAndGujarati(string page)
+        {
+            LoadStrings();
+            var heading = Resources.Load<VisualTreeAsset>("Screens/" + page).Instantiate().Q("heading");
+            var pill = heading.Q("featured-pill");
+            Assert.AreEqual(DisplayStyle.None, pill.style.display.value, "starts hidden");
+            Assert.IsNotNull(pill.Q<StarGlyph>(), "the star is drawn: the fonts have none");
+
+            DifficultyPill.ShowInHeading(heading, PuzzleDifficulty.Hard, true, 10);
+            Assert.AreEqual(DisplayStyle.Flex, pill.style.display.value);
+            Assert.AreEqual("Featured · +10", heading.Q<Label>("featured-text").text);
+            Loc.SetLanguage(Loc.Gujarati);
+            DifficultyPill.ShowInHeading(heading, PuzzleDifficulty.Hard, true, 25);
+            Assert.AreEqual("આજનું વિશેષ · +25", heading.Q<Label>("featured-text").text);
+            DifficultyPill.ShowInHeading(heading, PuzzleDifficulty.Hard, true, 0);
+            Assert.AreEqual("આજનું વિશેષ", heading.Q<Label>("featured-text").text, "no bonus known: never +0");
+
+            DifficultyPill.ShowInHeading(heading, null, true, 10);
+            Assert.IsTrue(heading.ClassListContains(DifficultyPill.HeadingClass), "Featured alone (older server without a difficulty)");
+            DifficultyPill.ShowInHeading(heading, PuzzleDifficulty.Hard);
+            Assert.AreEqual(DisplayStyle.None, pill.style.display.value, "not today's Featured");
+
+            var code = Source("Scripts/UI/Screens/" + page + "Screen" + ".cs");
+            StringAssert.Contains("PuzzleRules.ShowsFeatured(item, started), item.bonusSparks", code);
+        }
+
+        [Test]
+        public void Pills_ShrinkTogether_OnlyWhenTheBarIsNarrow()
+        {
+            StringAssert.Contains("--font-difficulty: " + DifficultyPill.Font.ToString(CultureInfo.InvariantCulture) + "px;", Source("UI/Styles/Theme.uss"));
+            Assert.AreEqual(DifficultyPill.Font, DifficultyPill.FitFont(220f, 60f, 150f), "fits: full size");
+            float font = DifficultyPill.FitFont(220f, 60f, 190f);
+            Assert.Less(font, DifficultyPill.Font);
+            Assert.LessOrEqual(190f * font / DifficultyPill.Font, 160f, "inside the room that is left");
+        }
+
+        [Test]
+        public void Hub_FeaturedCard_AtTheVeryTop_WheneverTheServerSendsOne()
+        {
+            LoadStrings();
+            var api = new HubApi();
+            var root = ShowHub(api);
+            var card = root.Q("featured");
+            Assert.AreEqual(DisplayStyle.Flex, card.style.display.value);
+            Assert.AreEqual("Festivals", card.Q<Label>("featured-title").text);
+            Assert.AreEqual("Hard", card.Q<Label>("featured-difficulty").text);
+            Assert.AreEqual("+10 bonus", card.Q<Label>("featured-bonus").text);
+            var content = card.parent;
+            Assert.Less(content.IndexOf(card), content.IndexOf(content.Q("sections")), "above every type");
+            for (int i = 0; i < content.IndexOf(card); i++)
+                Assert.IsTrue(content[i].ClassListContains("brand-header") || content[i].style.display.value == DisplayStyle.None,
+                    "only the page title stands above the card: " + content[i].name);
+
+            // Any type, also one this version cannot play yet, and also without a row in the list.
+            api.Json = @"{ ""featured"": { ""id"": 1, ""type"": ""jigsaw"", ""title"": { ""en"": ""Temple"", ""gu"": null }, ""bonusSparks"": 5 }, ""types"": [] }";
+            Assert.AreEqual(DisplayStyle.Flex, ShowHub(api).Q("featured").style.display.value);
+            api.Json = @"{ ""featured"": null, ""types"": [] }";
+            Assert.AreEqual(DisplayStyle.None, ShowHub(api).Q("featured").style.display.value, "none today");
+        }
+
+        /// <summary>The real hub screen with this server answer.</summary>
+        static VisualElement ShowHub(IPuzzleApi puzzles)
+        {
+            var client = new ApiClient(new MemoryTokenStore());
+            var auth = new AuthService(client);
+            var app = new AppServices(client, auth, null, new UserSettings(new MemoryStore(), auth), null, null);
+            typeof(AppServices).GetProperty(nameof(AppServices.Puzzles)).GetSetMethod(true).Invoke(app, new object[] { new PuzzleService(puzzles) });
+            var screen = new PuzzlesScreen();
+            new ScreenManager(new VisualElement(), app).Push(screen);
+            return screen.Root;
         }
 
         [Test]

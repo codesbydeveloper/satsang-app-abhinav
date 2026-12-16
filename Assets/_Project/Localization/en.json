@@ -1063,6 +1063,8 @@
   "puzzle.title": "Puzzles",
   "puzzle.featured": "Featured Today",
   "puzzle.bonus": "+{0} bonus",
+  "puzzle.featured_pill": "Featured · +{0}",
+  "puzzle.featured_pill_plain": "Featured",
   "puzzle.done_today": "Done today",
   "puzzle.coming_soon": "Coming soon",
   "puzzle.coming_soon_note": "New puzzles are on the way.",

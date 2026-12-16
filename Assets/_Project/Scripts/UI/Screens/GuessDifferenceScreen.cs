@@ -181,9 +181,13 @@ namespace SatsangSpark.UI.Screens
             pictureB.tooltip = Loc.Get("puzzle.gd_picture_b");
         }
 
-        /// <summary>The pill above the title: the started puzzle's difficulty, until then (or without one) the hub's.</summary>
-        void ShowDifficulty() =>
-            DifficultyPill.ShowInHeading(Q<VisualElement>("heading"), play?.Session?.puzzle?.difficulty ?? item.difficulty);
+        /// <summary>The pills above the title: the started puzzle's difficulty, until then (or without one) the hub's; today's Featured.</summary>
+        void ShowDifficulty()
+        {
+            var started = play?.Session?.puzzle;
+            DifficultyPill.ShowInHeading(Q<VisualElement>("heading"), started?.difficulty ?? item.difficulty,
+                PuzzleRules.ShowsFeatured(item, started), item.bonusSparks);
+        }
 
         static double Now() => Time.realtimeSinceStartupAsDouble;
 

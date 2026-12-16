@@ -114,6 +114,35 @@ namespace SatsangSpark.UI
         }
     }
 
+    /// <summary>The star of a game's Featured pill (navy on gold), drawn: none of the app's fonts has a star.</summary>
+    [UxmlElement]
+    public partial class StarGlyph : VisualElement
+    {
+        public StarGlyph()
+        {
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += Draw;
+        }
+
+        static void Draw(MeshGenerationContext mgc)
+        {
+            var r = mgc.visualElement.contentRect;
+            if (r.width <= 0 || r.height <= 0) return;
+            float outer = Mathf.Min(r.width, r.height) * 0.5f;
+            var p = mgc.painter2D;
+            p.fillColor = AnimationConfig.NavyDeep;
+            p.BeginPath();
+            for (int i = 0; i < 10; i++)
+            {
+                float angle = (-90f + i * 36f) * Mathf.Deg2Rad, radius = i % 2 == 0 ? outer : outer * 0.45f;
+                var point = r.center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                if (i == 0) p.MoveTo(point);
+                else p.LineTo(point);
+            }
+            p.Fill();
+        }
+    }
+
     /// <summary>The Word Search icons (no art yet, Noto Sans has no emoji): Pause, Hint (light bulb), Shuffle.</summary>
     public sealed class WordSearchGlyph : VisualElement
     {
