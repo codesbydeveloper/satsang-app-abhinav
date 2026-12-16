@@ -1,0 +1,49 @@
+using SatsangSpark.Core;
+using SatsangSpark.Localization;
+using UnityEngine.UIElements;
+
+namespace SatsangSpark.UI
+{
+    /// <summary>
+    /// The small difficulty pill of a puzzle (client, 16 Dec 2026; backend migration 040): Easy green, Medium amber, Hard
+    /// red, in the app language. The same pill on the hub rows, the Featured card and at the very top of every puzzle game
+    /// (above the title in the top bar). A missing or unknown difficulty shows no pill. Looks: Puzzles.uss.
+    /// </summary>
+    public static class DifficultyPill
+    {
+        public const string ClassName = "difficulty-pill";
+
+        /// <summary>On the game's title block while the pill shows: the title is one line, a little smaller (the bar keeps its height).</summary>
+        public const string HeadingClass = "ws__heading--pill";
+
+        /// <summary>The colour class of a level; null when it is not known.</summary>
+        public static string LevelClass(string difficulty) =>
+            PuzzleDifficulty.Known(difficulty) ? ClassName + "--" + difficulty : null;
+
+        /// <summary>Text, colour and visibility of a pill that is already on the page.</summary>
+        public static void Show(Label pill, string difficulty)
+        {
+            foreach (var level in PuzzleDifficulty.All) pill.EnableInClassList(LevelClass(level), level == difficulty);
+            bool known = PuzzleDifficulty.Known(difficulty);
+            pill.text = known ? Loc.Get(PuzzleDifficulty.TextKey(difficulty)) : "";
+            pill.style.display = known ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        /// <summary>The pill above a game's title ("difficulty" inside "heading" in its top bar).</summary>
+        public static void ShowInHeading(VisualElement heading, string difficulty)
+        {
+            Show(heading.Q<Label>("difficulty"), difficulty);
+            heading.EnableInClassList(HeadingClass, PuzzleDifficulty.Known(difficulty));
+        }
+
+        /// <summary>A new pill; null when there is nothing to show.</summary>
+        public static Label Create(string difficulty)
+        {
+            if (!PuzzleDifficulty.Known(difficulty)) return null;
+            var pill = new Label { pickingMode = PickingMode.Ignore };
+            pill.AddToClassList(ClassName);
+            Show(pill, difficulty);
+            return pill;
+        }
+    }
+}

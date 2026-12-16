@@ -100,6 +100,7 @@ namespace SatsangSpark.UI.Screens
             messageText = Q<Label>("message-text");
             panelTitle.text = PuzzleRules.Title(item, App.Settings.ContentLanguage);
             SetText(title, PuzzleRules.TypeKey(PuzzleTypes.GuessDifference));
+            ShowDifficulty();
             Q<VisualElement>("pause-icon").Add(new WordSearchGlyph(WordSearchGlyph.Kind.Pause));
             Q<VisualElement>("hint-icon").Add(new WordSearchGlyph(WordSearchGlyph.Kind.Bulb));
             pauseButton = OnClick("pause-button", Pause);
@@ -167,6 +168,7 @@ namespace SatsangSpark.UI.Screens
         protected override void RefreshLanguage()
         {
             SetText(title, PuzzleRules.TypeKey(PuzzleTypes.GuessDifference));
+            ShowDifficulty();
             pauseButton.tooltip = Loc.Get("puzzle.pause");
             ShowPictureTooltips();
             instruction.schedule.Execute(FitInstruction);   // the new language has another width
@@ -178,6 +180,10 @@ namespace SatsangSpark.UI.Screens
             pictureA.tooltip = Loc.Get("puzzle.gd_picture_a");
             pictureB.tooltip = Loc.Get("puzzle.gd_picture_b");
         }
+
+        /// <summary>The pill above the title: the started puzzle's difficulty, until then (or without one) the hub's.</summary>
+        void ShowDifficulty() =>
+            DifficultyPill.ShowInHeading(Q<VisualElement>("heading"), play?.Session?.puzzle?.difficulty ?? item.difficulty);
 
         static double Now() => Time.realtimeSinceStartupAsDouble;
 
@@ -203,6 +209,7 @@ namespace SatsangSpark.UI.Screens
                 var session = await App.Puzzles.Start(item.id);
                 if (IsDestroyed || mine != attempt) return;
                 play = new DifferenceGame(session);
+                ShowDifficulty();
             }
             catch (ApiException e)
             {

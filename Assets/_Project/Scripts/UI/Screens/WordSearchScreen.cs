@@ -92,6 +92,7 @@ namespace SatsangSpark.UI.Screens
             messageText = Q<Label>("message-text");
             Q<Label>("panel-title").text = PuzzleRules.Title(item, App.Settings.ContentLanguage);
             SetText(title, PuzzleRules.TypeKey(PuzzleTypes.WordSearch));
+            ShowDifficulty();
             Q<VisualElement>("pause-icon").Add(new WordSearchGlyph(WordSearchGlyph.Kind.Pause));
             Q<VisualElement>("hint-icon").Add(new WordSearchGlyph(WordSearchGlyph.Kind.Bulb));
             Q<VisualElement>("shuffle-icon").Add(new WordSearchGlyph(WordSearchGlyph.Kind.Shuffle));
@@ -151,9 +152,14 @@ namespace SatsangSpark.UI.Screens
         protected override void RefreshLanguage()
         {
             SetText(title, PuzzleRules.TypeKey(PuzzleTypes.WordSearch));
+            ShowDifficulty();
             pauseButton.tooltip = Loc.Get("puzzle.pause");
             if (play != null) ShowProgress();
         }
+
+        /// <summary>The pill above the title: the started puzzle's difficulty, until then (or without one) the hub's.</summary>
+        void ShowDifficulty() =>
+            DifficultyPill.ShowInHeading(Q<VisualElement>("heading"), play?.Session?.puzzle?.difficulty ?? item.difficulty);
 
         static double Now() => Time.realtimeSinceStartupAsDouble;
 
@@ -176,6 +182,7 @@ namespace SatsangSpark.UI.Screens
                 var session = await App.Puzzles.Start(item.id);
                 if (IsDestroyed) return;
                 play = new WordSearchGame(session, ageGroup);
+                ShowDifficulty();
                 SetStage(Stage.Playing);
                 BuildWords();
                 BuildGrid();

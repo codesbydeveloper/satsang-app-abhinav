@@ -10,7 +10,11 @@
             <ui:Button name="pause-button" class="ws-icon-button">
                 <ui:VisualElement name="pause-icon" class="ws-icon-button__icon" />
             </ui:Button>
-            <ui:Label name="puzzle-title" class="ws__title" />
+            <!-- The difficulty pill at the very top, above the title (client, 16 Dec 2026; DifficultyPill). -->
+            <ui:VisualElement name="heading" class="ws__heading">
+                <SatsangSpark.UI.StartsHiddenLabel name="difficulty" class="difficulty-pill" />
+                <ui:Label name="puzzle-title" class="ws__title" />
+            </ui:VisualElement>
             <ui:Label name="timer" class="ws__timer" />
         </ui:VisualElement>
         <ui:VisualElement name="loading" class="spark-loader puzzle__loading" />

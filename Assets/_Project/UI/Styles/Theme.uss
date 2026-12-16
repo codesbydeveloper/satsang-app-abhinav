@@ -85,6 +85,10 @@
     --color-wordsearch-7: #4DD0C0;
     --color-wordsearch-8: #C5E1A5;
     --color-wordsearch-cell: #FFF8EC;                      /* the word panel and the board (cream) */
+    --color-difficulty-easy: #4CAF7A;                      /* difficulty pill: green (= success) */
+    --color-difficulty-medium: #FFC23A;                    /* amber */
+    --color-difficulty-hard: #E06A5A;                      /* soft red (= error) */
+    --color-difficulty-text: #0B1733;                      /* navy: readable on all three */
     --color-difference-dim: rgba(11, 23, 51, 0.5);          /* Guess the Difference: dims the picture around the hint (navy, see-through) */
     --color-difference-ring-glow: rgba(76, 175, 122, 0.22);  /* a found difference: soft green inside the ring */
     --color-wordsearch-letter: #0B1733;                    /* its letter (navy) */
@@ -127,6 +131,8 @@
     --font-subheading: 17px;           /* a second question inside a step (student follow-up) */
     --font-body: 18px;
     --font-small: 14px;
+    --font-difficulty: 12px;           /* the puzzles' difficulty pill */
+    --font-puzzle-title-pill: 16px;    /* a puzzle game's name under that pill (one line) */
     --font-wordsearch-word: 16px;      /* Word Search word list (= WordSearchLayout.WordFont) */
 
     /* ---- Shape and space ---- */

@@ -17,6 +17,47 @@
     margin-bottom: var(--space-s);
 }
 
+/* ---- Difficulty pill (client, 16 Dec 2026; DifficultyPill): Easy green, Medium amber, Hard red, navy text. ---- */
+.difficulty-pill {
+    flex-shrink: 0;
+    height: 20px;
+    margin: 0;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: var(--font-difficulty);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    color: var(--color-difficulty-text);
+}
+
+.difficulty-pill--easy {
+    background-color: var(--color-difficulty-easy);
+}
+
+.difficulty-pill--medium {
+    background-color: var(--color-difficulty-medium);
+}
+
+.difficulty-pill--hard {
+    background-color: var(--color-difficulty-hard);
+}
+
+/* Hub: a puzzle's title and its pill on one line (a long title wraps, the pill stays beside it). */
+.puzzle-title-line {
+    align-self: stretch;
+    flex-direction: row;
+    align-items: center;
+}
+
+.puzzle-title-line--featured {
+    margin-top: var(--space-xs);
+}
+
+.difficulty-pill--beside {
+    margin-left: var(--space-s);
+}
+
 /* ---- Hub: Featured Today ---- */
 .unity-button.puzzle-featured,
 .unity-button.puzzle-featured:hover,
@@ -45,7 +86,7 @@
 }
 
 .puzzle-featured__title {
-    margin-top: var(--space-xs);
+    flex-shrink: 1;
     font-size: var(--font-heading);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     white-space: normal;
@@ -113,6 +154,7 @@
 }
 
 .puzzle-row__name {
+    flex-shrink: 1;
     font-size: var(--font-body);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     white-space: normal;
@@ -206,15 +248,32 @@
     scale: var(--motion-press-scale) var(--motion-press-scale);
 }
 
-.ws__title {
+/* Between Pause and the timer: the difficulty pill above the game's name. The bar's height never changes. */
+.ws__heading {
     flex-grow: 1;
     flex-shrink: 1;
+    flex-basis: 0;
     margin: 0 var(--space-s);
+    align-items: center;
+    justify-content: center;
+}
+
+.ws__title {
+    align-self: stretch;
+    margin: 0;
+    padding: 0;
     font-size: var(--font-body);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     -unity-text-align: middle-center;
     white-space: normal;
     color: var(--color-on-navy);
+}
+
+/* With the pill: one line, a little smaller, so pill 20 + title 26 stay inside the 48 dp bar. */
+.ws__heading--pill > .ws__title {
+    height: 26px;
+    font-size: var(--font-puzzle-title-pill);
+    white-space: nowrap;
 }
 
 .ws__timer {

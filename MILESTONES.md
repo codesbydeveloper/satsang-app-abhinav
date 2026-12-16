@@ -369,6 +369,11 @@
 - [ ] Unity Test Runner green; phone test (en + gu content, every age group's grid, drag on small phones and tablets, offline during complete)
 - [ ] Gujarati review by the client of the `puzzle.*` texts
 
+### Puzzle difficulty in the app (app `main`, 16 Dec 2026; backend migration 040)
+- [x] `difficulty` of every puzzle (hub rows, Featured Today, the start's puzzle) as a small pill: Easy green, Medium amber, Hard red (સરળ / મધ્યમ / મુશ્કેલ); at the very top of Word Search and Guess the Difference (above the title), next to the title on the hub rows and the Featured card; missing or unknown = no pill; the server's order is kept; EditMode tests `PuzzleDifficulty16DecTests`; not compiled or run here
+- [ ] Jigsaw: the same pill when its game screen is built (`DifficultyPill.ShowInHeading`)
+- [ ] Unity Test Runner green; phone test (en + gu, 360 dp wide)
+
 ### Guess the Difference in the app (app `main`, 14 Dec 2026; contract 6.6; backend 8b4bb52: POST /puzzles/{id}/start with pictures, POST /puzzle-sessions/{id}/tap and /hint)
 - [x] Hub: the Guess the Difference section lists its puzzles ("Done today"), Featured Today and "Play again" open the right game (`PuzzlesScreen.GameFor`); Explore mode: a sign-up row, never a start
 - [x] `GuessDifferenceScreen`: both pictures downloaded before the timer starts (loading; Try again keeps the session), picture A above B (same size, ratio kept, both shrink on short phones; side by side only on a wide, low page: `DifferenceLayout`), a tap on either picture → POST tap with x, y in 0..1 of that picture (bars of a letterboxed picture ignored; one request at a time); hit → green ring on both pictures (tap point, or the hint's area) with a pop + sound and the next progress dot; miss → small red X that fades + gentle shake; already found → nothing; Hint → the area glows on both pictures for 3 s; Pause (timer stops, also when the app leaves); TOO_MANY_WRONG_TAPS → "Too many guesses! Let's try again" + Play again

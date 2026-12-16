@@ -21,7 +21,7 @@ namespace SatsangSpark.UI.Screens
     {
         readonly bool guest;
         VisualElement loading, sections, empty, error, signup;
-        Label errorText, featuredTitle, featuredBonus, featuredDone;
+        Label errorText, featuredTitle, featuredDifficulty, featuredBonus, featuredDone;
         Button featured;
         PuzzleHub hub;
         int request;   // only the newest request's answer counts
@@ -44,6 +44,7 @@ namespace SatsangSpark.UI.Screens
             signup = Q<VisualElement>("signup");
             featured = OnClick("featured", () => Open(hub?.featured));
             featuredTitle = Q<Label>("featured-title");
+            featuredDifficulty = Q<Label>("featured-difficulty");
             featuredBonus = Q<Label>("featured-bonus");
             featuredDone = Q<Label>("featured-done");
             OnClick("retry-button", Load);
@@ -127,7 +128,7 @@ namespace SatsangSpark.UI.Screens
                 sections.Add(QuizzesScreen.Text(Loc.Get(key), "puzzle-section__title"));
                 if (guest && PuzzleTypes.Playable(s.type))
                 {
-                    sections.Add(Row(Loc.Get(key), Loc.Get("puzzle.signup_row"), false, locked: true, AskSignUp));
+                    sections.Add(Row(Loc.Get(key), Loc.Get("puzzle.signup_row"), null, false, locked: true, AskSignUp));
                     continue;
                 }
                 if (PuzzleRules.ShowsComingSoon(s))
@@ -135,11 +136,11 @@ namespace SatsangSpark.UI.Screens
                     sections.Add(Soon());
                     continue;
                 }
-                foreach (var p in s.puzzles)
+                foreach (var p in s.puzzles)   // the server's order (mixed, new every day): never sorted here
                 {
                     anyPuzzle = true;
                     var item = p;
-                    sections.Add(Row(PuzzleRules.Title(item, ContentLanguage), null, item.doneToday, locked: false, () => Open(item)));
+                    sections.Add(Row(PuzzleRules.Title(item, ContentLanguage), null, item.difficulty, item.doneToday, locked: false, () => Open(item)));
                 }
             }
             Show(empty, !guest && !anyPuzzle && hub.featured == null);
@@ -150,18 +151,28 @@ namespace SatsangSpark.UI.Screens
             Show(featured, item != null);
             if (item == null) return;
             featuredTitle.text = PuzzleRules.Title(item, ContentLanguage);
+            DifficultyPill.Show(featuredDifficulty, item.difficulty);
             SetText(featuredBonus, "puzzle.bonus", item.bonusSparks);
             Show(featuredBonus, item.bonusSparks > 0);
             Show(featuredDone, item.doneToday);
         }
 
-        Button Row(string title, string note, bool doneToday, bool locked, Action tap)
+        Button Row(string title, string note, string difficulty, bool doneToday, bool locked, Action tap)
         {
             var row = new Button();
             row.AddToClassList("puzzle-row");
             var text = new VisualElement { pickingMode = PickingMode.Ignore };
             text.AddToClassList("puzzle-row__text");
-            text.Add(QuizzesScreen.Text(title, "puzzle-row__name"));
+            var line = new VisualElement { pickingMode = PickingMode.Ignore };
+            line.AddToClassList("puzzle-title-line");
+            line.Add(QuizzesScreen.Text(title, "puzzle-row__name"));
+            var pill = DifficultyPill.Create(difficulty);
+            if (pill != null)
+            {
+                pill.AddToClassList("difficulty-pill--beside");
+                line.Add(pill);
+            }
+            text.Add(line);
             if (note != null) text.Add(QuizzesScreen.Text(note, "puzzle-row__note"));
             if (doneToday)
             {

@@ -16,6 +16,7 @@ namespace SatsangSpark.Core
     {
         public long id;
         public string type;          // PuzzleTypes
+        public string difficulty;    // PuzzleDifficulty; null from an older server (no pill)
         public QuizText title;       // { en, gu }; either can be null (PuzzleRules.Title picks)
         public bool doneToday;       // today's Sparks for this puzzle are earned; it can still be played for 0
         public bool featured;
@@ -154,6 +155,19 @@ namespace SatsangSpark.Core
         public static bool Playable(string type) => type == WordSearch || type == GuessDifference;
     }
 
+    /// <summary>A puzzle's difficulty (backend migration 040): on GET /puzzles (rows and Featured) and in the start's puzzle.</summary>
+    public static class PuzzleDifficulty
+    {
+        public const string Easy = "easy", Medium = "medium", Hard = "hard";
+
+        public static readonly string[] All = { Easy, Medium, Hard };
+
+        /// <summary>False for a missing value (older server) or one this version does not know: no pill.</summary>
+        public static bool Known(string difficulty) => Array.IndexOf(All, difficulty) >= 0;
+
+        public static string TextKey(string difficulty) => Known(difficulty) ? "puzzle.difficulty." + difficulty : null;
+    }
+
     // ---- Rules (pure, EditMode-tested). No Sparks are computed here: the complete response has them. ----
 
     public static class PuzzleRules
@@ -166,7 +180,8 @@ namespace SatsangSpark.Core
             Array.IndexOf(PuzzleTypes.All, type) < 0 ? null : "puzzle.type." + type;
 
         /// <summary>
-        /// The hub's sections in our order: the server's known types (unknown ones are skipped). A guest gets every type
+        /// The hub's sections in our order: the server's known types (unknown ones are skipped). The puzzles of a type keep
+        /// the server's order (mixed by difficulty, new every day): never sort them here. A guest gets every type
         /// with no puzzles (Connect the Dots, Coloring, Crossword Coming Soon, as on the server).
         /// </summary>
         public static List<PuzzleTypeSection> Sections(PuzzleHub hub)

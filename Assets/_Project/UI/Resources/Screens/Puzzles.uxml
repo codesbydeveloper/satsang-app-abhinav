@@ -20,7 +20,10 @@
             </SatsangSpark.UI.StartsHidden>
             <SatsangSpark.UI.StartsHiddenButton name="featured" class="puzzle-featured">
                 <ui:Label text="#puzzle.featured" class="puzzle-featured__label" />
-                <ui:Label name="featured-title" class="puzzle-featured__title" />
+                <ui:VisualElement class="puzzle-title-line puzzle-title-line--featured">
+                    <ui:Label name="featured-title" class="puzzle-featured__title" />
+                    <SatsangSpark.UI.StartsHiddenLabel name="featured-difficulty" class="difficulty-pill difficulty-pill--beside" />
+                </ui:VisualElement>
                 <ui:VisualElement class="puzzle-featured__chips">
                     <ui:Label name="featured-bonus" class="chip puzzle-chip puzzle-chip--bonus" />
                     <SatsangSpark.UI.StartsHiddenLabel name="featured-done" text="#puzzle.done_today" class="chip puzzle-chip" />
