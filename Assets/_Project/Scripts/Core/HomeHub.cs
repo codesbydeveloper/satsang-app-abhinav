@@ -116,7 +116,7 @@ namespace SatsangSpark.Core
         /// </summary>
         public static readonly IReadOnlyDictionary<string, float> GujaratiScales = new Dictionary<string, float>
         {
-            ["news-button"] = 0.88f,      // સમાચાર
+            ["news-button"] = 0.80f,      // સમાચાર
             ["puzzles-button"] = 0.90f,   // પઝલ્સ
             ["donate-button"] = 0.90f,    // સેવા
             ["nav-dressup"] = 0.88f,      // શણગાર
