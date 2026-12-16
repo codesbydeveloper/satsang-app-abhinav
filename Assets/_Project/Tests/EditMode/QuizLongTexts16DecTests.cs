@@ -107,6 +107,7 @@ namespace SatsangSpark.Tests
 
         static IEnumerator Settle(EditorWindow window, VisualElement part)
         {
+            Assert.IsNotNull(part, "the part of the screen this test waits for");
             for (int i = 0; i < 60 && !(part.layout.height > 0f); i++) { window.Repaint(); yield return null; }
             for (int i = 0; i < 8; i++) { window.Repaint(); yield return null; }   // the fonts, then the picture
             Assert.Greater(part.layout.height, 0f, "laid out");
@@ -119,6 +120,7 @@ namespace SatsangSpark.Tests
 
         static void AssertNotCut(Label label, string expected)
         {
+            Assert.IsNotNull(label, "no label for: " + expected);
             Assert.AreEqual(expected, label.text);
             Assert.AreEqual(WhiteSpace.Normal, label.resolvedStyle.whiteSpace, "wraps: " + expected);
             Assert.GreaterOrEqual(label.contentRect.height, TextHeight(label, label.text) - 1.5f, "every line has its room: " + expected);
@@ -144,11 +146,16 @@ namespace SatsangSpark.Tests
         /// <summary>The whole page can be reached: it fits, or it scrolls to its very end; never sideways.</summary>
         static void AssertReachable(ScrollView scroll, VisualElement last)
         {
-            var content = last.GetFirstAncestorOfType<ScrollView>().contentContainer;
-            Assert.AreSame(scroll.contentContainer, content, "inside the scrolling page");
-            float end = 0f;
-            for (var e = last; e != content; e = e.parent) end += e.layout.y;
-            end += last.layout.height;
+            Assert.IsNotNull(scroll, "the page has a ScrollView named scroll");
+            Assert.IsNotNull(last, "the last element of the page");
+            Assert.AreSame(scroll, last.GetFirstAncestorOfType<ScrollView>(), last.name + ": inside the scrolling page");
+            var content = scroll.contentContainer;
+            float end = last.layout.height;
+            // hierarchy.parent, not parent: the logical parent of the page is the ScrollView itself, so going up with
+            // "parent" skips the content container and runs past the root.
+            var e = last;
+            for (; e != null && e != content; e = e.hierarchy.parent) end += e.layout.y;
+            Assert.IsNotNull(e, last.name + ": inside the ScrollView's content container");
             float room = scroll.contentViewport.layout.height;
             Assert.LessOrEqual(end, content.layout.height + 1f, "the page is as long as its content");
             Assert.GreaterOrEqual(scroll.verticalScroller.highValue, content.layout.height - room - 1f, "scrolls to the end");
@@ -192,7 +199,9 @@ namespace SatsangSpark.Tests
                 Assert.GreaterOrEqual(text.resolvedStyle.fontSize, QuizRules.QuestionMinFont, "readable");
                 Assert.LessOrEqual(Lines(text), 5);
 
-                var options = root.Q("options").Children().ToList();
+                var optionList = root.Q("options");
+                Assert.IsNotNull(optionList, "the option list");
+                var options = optionList.Children().ToList();
                 Assert.AreEqual(q.options.Count, options.Count);
                 var fonts = new List<float>();
                 for (int i = 0; i < options.Count; i++)
@@ -214,6 +223,7 @@ namespace SatsangSpark.Tests
 
                 if (type != PictureQuestion) yield break;
                 var image = root.Q("image");
+                Assert.IsNotNull(image, "the question's picture");
                 Assert.AreEqual(QuizRules.ImageMinHeight, image.layout.height, 2f, "the picture gave way to the long texts");
                 Assert.AreEqual(800f / 600f, image.layout.width / image.layout.height, 0.03f, "never stretched");
             }
