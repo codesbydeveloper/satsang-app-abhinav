@@ -17,7 +17,7 @@
             </ui:VisualElement>
             <ui:VisualElement name="loading" class="spark-loader quiz__loading" />
             <SatsangSpark.UI.StartsHidden name="question" class="quiz-play__question no-stagger">
-                <ui:Label name="question-text" class="heading" />
+                <ui:Label name="question-text" class="heading quiz-play__question-text text-fit--off" />
                 <ui:Label name="hint" class="quiz-play__hint" />
                 <SatsangSpark.UI.StartsHidden name="image-slot" class="quiz-play__image-slot">
                     <ui:VisualElement name="image" class="quiz-play__image" />

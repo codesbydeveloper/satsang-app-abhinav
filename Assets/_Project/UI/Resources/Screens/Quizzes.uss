@@ -125,6 +125,14 @@
 
 .quiz-play__question {
     margin-top: var(--space-l);
+    flex-shrink: 0;
+}
+
+/* Long texts (up to 120 characters, options up to 75): the boxes grow, the page scrolls, nothing is squeezed. The font is
+   chosen by QuizPlayScreen (QuizRules.FitFont; full sizes = --font-heading and --font-body). */
+.quiz-play__question-text {
+    flex-shrink: 0;
+    white-space: normal;
 }
 
 .quiz-play__hint {
@@ -152,9 +160,11 @@
 .quiz-play__image-slot {
     margin-top: var(--space-m);
     align-items: center;
+    flex-shrink: 0;
 }
 
 .quiz-play__image {
+    flex-shrink: 0;
     background-size: 100% 100%;
 }
 
@@ -165,6 +175,7 @@
 .unity-button.quiz-option:hover:focus {
     flex-direction: row;
     align-items: center;
+    flex-shrink: 0;
     min-height: 64px;
     margin: var(--space-s) 0 0 0;
     padding: var(--space-s) var(--space-m);
@@ -296,6 +307,7 @@
 }
 
 .quiz-review__question {
+    flex-shrink: 0;
     font-size: var(--font-body);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     white-space: normal;
@@ -309,7 +321,13 @@
 }
 
 .quiz-review__value {
+    flex-shrink: 0;
     font-size: var(--font-body);
     white-space: normal;
     color: var(--color-on-navy);
+}
+
+/* Several answers (choose several, put in order): a gap between them, so two long ones never read as one. */
+.quiz-review__value--next {
+    margin-top: var(--space-s);
 }

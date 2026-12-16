@@ -186,6 +186,41 @@ namespace SatsangSpark.Core
             return (width * scale, height * scale);
         }
 
+        // ---- Long texts (client, 16 Dec 2026: questions up to 120 characters, options up to 75, en + gu; dp) ----
+
+        /// <summary>The question: .heading in Theme.uss, smaller when it needs more than 4 lines (at the smallest size it may take 5).</summary>
+        public const float QuestionFont = 24f, QuestionMinFont = 18f;
+        public const int QuestionLines = 4;
+
+        /// <summary>The options: .quiz-option__text in Quizzes.uss, smaller when one needs more than 3 lines.</summary>
+        public const float OptionFont = 18f, OptionMinFont = 15f;
+        public const int OptionLines = 3;
+
+        /// <summary>The picture's height: it gives way first, so the options and Next stay near; below the minimum the page scrolls.</summary>
+        public const float ImageMaxHeight = 220f, ImageMinHeight = 120f;
+
+        const float LineFill = 0.9f;          // lines break at words, so they are never completely full
+        const float LongWordMinFont = 12f;    // only for one word wider than the whole line
+
+        /// <summary>
+        /// The largest font (whole dp) at which a text takes at most <paramref name="lines"/> lines, never below
+        /// <paramref name="min"/>: then it takes more lines and the page grows. Widths are measured at <paramref name="font"/>.
+        /// </summary>
+        public static float FitFont(float textWidth, float longestWord, float available, int lines, float font, float min)
+        {
+            if (!(available > 0)) return font;
+            float size = font;
+            while (size > min && (textWidth * size / font > available * lines * LineFill || longestWord * size / font > available)) size -= 1f;
+            size = Math.Max(size, min);
+            if (longestWord * size / font > available)   // never cut a word
+                size = Math.Max(LongWordMinFont, (float)Math.Floor(font * available / longestWord));
+            return size;
+        }
+
+        /// <summary>The height left for the picture when everything else on the page takes <paramref name="other"/>.</summary>
+        public static float ImageHeightFor(float page, float other) =>
+            !(page > 0) ? ImageMaxHeight : Math.Max(ImageMinHeight, Math.Min(ImageMaxHeight, (float)Math.Floor(page - other)));
+
         /// <summary>The picture's file on this device: a new version is a new file. Null without a picture.</summary>
         public static string ImageFile(QuizQuestion q)
         {

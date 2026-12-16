@@ -14,10 +14,11 @@ namespace SatsangSpark.UI.Screens
     /// <see cref="QuizResultScreen"/>. Next needs an answer, Skip leaves the question unanswered. A countdown shows in the
     /// last 5 minutes. A failed submit keeps every answer for "Try again" (409 QUIZ_ALREADY_SUBMITTED = the first try did
     /// arrive). Questions and options are in the profile's content language, everything else in the app language. Back asks before the answers are lost. Nothing is graded or stored here.
+    /// Long texts: the question and the options wrap and get a little smaller (<see cref="QuizRules.FitFont"/>), an option
+    /// grows with its text, the picture gives way first, and the page scrolls (Next is always below the last option).
     /// </summary>
     public sealed class QuizPlayScreen : AppScreen
     {
-        const float ImageMaxHeight = 220f;   // dp: the options stay near the picture
         const int ImageMaxPixels = 1024;
         const string SelectedClass = "quiz-option--selected";
 
@@ -95,6 +96,7 @@ namespace SatsangSpark.UI.Screens
 
         readonly QuizGroup group;
         readonly List<(long id, Button button, VisualElement badge, Label number)> optionButtons = new List<(long, Button, VisualElement, Label)>();
+        readonly List<Label> optionTexts = new List<Label>();
         ScrollView scroll;
         VisualElement loading, question, message, progressArea, bar, options, imageSlot, image;
         Label progress, countdown, questionText, hint, imageFailed, messageTitle, messageText;
@@ -106,7 +108,8 @@ namespace SatsangSpark.UI.Screens
         long profileId;      // who plays this quiz: the balance in the answer is theirs
         bool busy, clockUsable;
         int imageWidth, imageHeight;
-        float imageSlotWidth = -1f;
+        float imageSlotWidth = -1f, imageMaxHeight = QuizRules.ImageMaxHeight;
+        float questionFitWidth = -1f, optionsFitWidth = -1f;   // the width the fonts were chosen for; -1 = new texts
 
         public QuizPlayScreen(QuizGroup group) { this.group = group; }
 
@@ -137,8 +140,12 @@ namespace SatsangSpark.UI.Screens
             OnClick("skip-button", () => GoOn(skip: true));
             messageButton = OnClick("message-button", () => messageAction?.Invoke());
             OnClick("message-back", () => App.Screens.Back());
-            // Only the slot's width matters and nothing here changes it, so this never loops.
+            // Fonts depend on widths only, which nothing here changes, so this never loops. The picture's height depends on
+            // everything else on the page, which the picture does not change.
             imageSlot.RegisterCallback<GeometryChangedEvent>(_ => FitImage());
+            questionText.RegisterCallback<GeometryChangedEvent>(_ => FitQuestion());
+            question.RegisterCallback<GeometryChangedEvent>(_ => FitImageHeight());
+            scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => FitImageHeight());
             StartQuiz();
         }
 
@@ -203,12 +210,15 @@ namespace SatsangSpark.UI.Screens
             progress.text = QuizRules.Fraction(play.Number, play.Total);
             bar.style.width = Length.Percent(100f * play.Number / Mathf.Max(1, play.Total));
             questionText.text = QuizRules.Text(q.text, App.Settings.ContentLanguage);
+            questionFitWidth = optionsFitWidth = -1f;
+            FitQuestion();   // the next question can have the same size as the last one: then no geometry event comes
             hint.text = Loc.Get(q.type == QuizTypes.MultiSelect ? "quiz.hint_many"
                 : q.type == QuizTypes.ArrangeOrder ? "quiz.hint_order" : "quiz.hint_one");
             SetText(next, play.IsLast ? "quiz.finish" : "quiz.next");
 
             options.Clear();
             optionButtons.Clear();
+            optionTexts.Clear();
             if (q.options != null)
                 foreach (var option in q.options) AddOption(q, option);
             ShowChoices();
@@ -223,7 +233,10 @@ namespace SatsangSpark.UI.Screens
             button.AddToClassList("quiz-option");
             var badge = BuildMarker(q.type, out var number);
             button.Add(badge);
-            button.Add(QuizzesScreen.Text(QuizRules.Text(option.text, App.Settings.ContentLanguage), "quiz-option__text"));
+            var text = QuizzesScreen.Text(QuizRules.Text(option.text, App.Settings.ContentLanguage), "quiz-option__text");
+            text.RegisterCallback<GeometryChangedEvent>(_ => FitOptions());
+            button.Add(text);
+            optionTexts.Add(text);
             var id = option.id;
             button.clicked += () =>
             {
@@ -234,6 +247,46 @@ namespace SatsangSpark.UI.Screens
             options.Add(button);
             optionButtons.Add((id, button, badge, number));
         }
+
+        void FitQuestion()
+        {
+            float width = questionText.contentRect.width;
+            if (!(width > 1f) || Mathf.Abs(width - questionFitWidth) < 0.5f) return;
+            questionFitWidth = width;
+            questionText.style.fontSize = FontFor(questionText, width, QuizRules.QuestionLines, QuizRules.QuestionFont, QuizRules.QuestionMinFont);
+        }
+
+        /// <summary>One size for all options of a question: the one the longest text needs.</summary>
+        void FitOptions()
+        {
+            if (optionTexts.Count == 0) return;
+            float width = float.MaxValue;
+            foreach (var label in optionTexts)
+            {
+                float w = label.contentRect.width;
+                if (!(w > 1f)) return;   // not laid out yet
+                width = Mathf.Min(width, w);
+            }
+            if (Mathf.Abs(width - optionsFitWidth) < 0.5f) return;
+            optionsFitWidth = width;
+            float font = QuizRules.OptionFont;
+            foreach (var label in optionTexts)
+                font = Mathf.Min(font, FontFor(label, width, QuizRules.OptionLines, QuizRules.OptionFont, QuizRules.OptionMinFont));
+            foreach (var label in optionTexts) label.style.fontSize = font;
+        }
+
+        static float FontFor(Label label, float width, int lines, float font, float min)
+        {
+            float now = label.resolvedStyle.fontSize;
+            if (!(now > 0f) || string.IsNullOrEmpty(label.text)) return font;
+            float WidthOf(string text) => font / now *
+                label.MeasureTextSize(text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            float longest = 0f;
+            foreach (var word in label.text.Split(WordBreaks, StringSplitOptions.RemoveEmptyEntries)) longest = Mathf.Max(longest, WidthOf(word));
+            return QuizRules.FitFont(WidthOf(label.text), longest, width, lines, font, min);
+        }
+
+        static readonly char[] WordBreaks = { ' ', '\n', '\t' };
 
         void ShowChoices()
         {
@@ -296,9 +349,24 @@ namespace SatsangSpark.UI.Screens
             float available = imageSlot.contentRect.width;
             if (float.IsNaN(available) || Mathf.Abs(available - imageSlotWidth) < 0.5f) return;
             imageSlotWidth = available;
-            var (w, h) = QuizRules.ImageSize(available, ImageMaxHeight, imageWidth, imageHeight);
+            var (w, h) = QuizRules.ImageSize(available, imageMaxHeight, imageWidth, imageHeight);
             image.style.width = w;
             image.style.height = h;
+        }
+
+        /// <summary>The picture gives way to long texts: only as high as the page has room for (down to its minimum).</summary>
+        void FitImageHeight()
+        {
+            if (stage != Stage.Playing || imageSlot.resolvedStyle.display == DisplayStyle.None) return;
+            var content = question.parent;
+            float page = scroll.contentViewport.layout.height;
+            float other = content.layout.y + question.layout.yMax + content.resolvedStyle.paddingBottom - image.layout.height;
+            if (!(page > 0f) || float.IsNaN(other)) return;
+            float height = QuizRules.ImageHeightFor(page, other);
+            if (Mathf.Abs(height - imageMaxHeight) < 2f) return;   // pixel rounding never starts another round
+            imageMaxHeight = height;
+            imageSlotWidth = -1f;
+            FitImage();
         }
 
         // ---- Time ----

@@ -86,19 +86,32 @@ namespace SatsangSpark.UI.Screens
                 var mark = QuizzesScreen.Text(Loc.Get(r.correct ? "quiz.right" : "quiz.wrong"), "quiz-review__mark");
                 mark.EnableInClassList("quiz-review__mark--right", r.correct);
                 card.Add(mark);
-                if (q != null) card.Add(QuizzesScreen.Text(QuizRules.Text(q.text, language), "quiz-review__question"));
-                Add(card, "quiz.your_answer", QuizRules.YourAnswer(q, r, language) ?? Loc.Get("quiz.not_answered"));
-                Add(card, "quiz.correct_answer", QuizRules.RightAnswer(r, language));
+                if (q != null) card.Add(Fitted(QuizRules.Text(q.text, language), "quiz-review__question"));
+                Add(card, "quiz.your_answer", (QuizRules.YourAnswer(q, r, language) ?? Loc.Get("quiz.not_answered")).Split('\n'));
+                Add(card, "quiz.correct_answer", QuizRules.RightAnswer(r, language)?.Split('\n'));
                 Add(card, "quiz.explanation", QuizRules.Explanation(r, language));
                 list.Add(card);
             }
         }
 
-        static void Add(VisualElement card, string labelKey, string value)
+        /// <summary>A small label and its texts, one wrapping line group each (several answers: with a gap between them).</summary>
+        static void Add(VisualElement card, string labelKey, params string[] values)
         {
-            if (string.IsNullOrEmpty(value)) return;
+            if (values == null || values.All(string.IsNullOrEmpty)) return;
             card.Add(QuizzesScreen.Text(Loc.Get(labelKey), "quiz-review__label"));
-            card.Add(QuizzesScreen.Text(value, "quiz-review__value"));
+            for (int i = 0; i < values.Length; i++)
+            {
+                var value = Fitted(values[i], "quiz-review__value");
+                if (i > 0) value.AddToClassList("quiz-review__value--next");
+                card.Add(value);
+            }
+        }
+
+        static Label Fitted(string text, string className)
+        {
+            var label = QuizzesScreen.Text(text, className);
+            TextFit.Attach(label);   // built after the screen's own decoration: a word wider than the card shrinks, never cut
+            return label;
         }
 
         static void Show(VisualElement e, bool show) => e.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;

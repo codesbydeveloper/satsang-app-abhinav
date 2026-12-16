@@ -356,6 +356,7 @@
 ### Quizzes in the app (app `main`, 8 Dec 2026; backend chunk 3.2: GET /quizzes, POST /quizzes/{groupId}/start, POST /quiz-sessions/{id}/submit)
 - [x] Quizzes icon on Home / Explore Home → `QuizzesScreen` (Satsang / Sanatan filter, question count, "Sparks earned today", loading / empty / error) → `QuizPlayScreen` (four question types, skip, picture, countdown in the last 5 minutes, confirm before leaving, retry) → `QuizResultScreen` (score, Sparks or the reason, review). Rules in `Core/Quizzes.cs`; the server grades and pays
 - [x] EditMode tests `Quizzes8DecTests` (+ `HomeRedesign2DecTests`, `ExploreHome3DecTests` updated); not compiled or run here
+- [x] Long texts (questions up to 120 characters, options up to 75, en + gu; 16 Dec 2026): question and options wrap, get a little smaller (never below 18 / 15 dp) and grow their boxes, the page scrolls, Next stays below the last option; a picture shrinks first; the review shows every answer as its own text. EditMode tests `QuizLongTexts16DecTests` (real screens, 360 × 640 and 412 × 915); not compiled or run here
 - [ ] Backend: GET /quizzes needs an account, so Explore mode shows the sign-up card instead of the list until it is public
 - [ ] Unity Test Runner green; phone test (en + gu, all question types, offline during submit)
 - [ ] Gujarati review by the client of the `quiz.*` texts
