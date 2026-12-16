@@ -19,7 +19,7 @@
                             <ui:VisualElement name="avatar-slot" class="home__avatar home-top__avatar" />
                         </ui:VisualElement>
                         <ui:VisualElement class="home-top__who">
-                            <ui:Label name="username" class="home-top__name" />
+                            <ui:Label name="username" class="home-top__name text-fit--off" />
                             <ui:VisualElement name="badges" class="home__badges home-top__badges">
                                 <!-- Explore mode (ExploreHomeScreen): this chip instead of the age group (added in code). -->
                                 <SatsangSpark.UI.StartsHiddenLabel name="explore-chip" text="#explore.chip" class="chip chip--explore home-top__explore text-fit--off" />
@@ -27,7 +27,7 @@
                         </ui:VisualElement>
                         <ui:Button name="music-button" class="home-tap home-top__music" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="home-top__pills">
+                    <ui:VisualElement name="top-pills" class="home-top__pills">
                         <!-- The playing profile's balance from the server (cached first; "–" until known) + "Sparks". The pill
                              texts never wrap: HomeScreen.FitPill shrinks them a little instead, and on a very narrow screen shows
                              the short form (.home-pill__full hidden, .home-pill__short shown: the number next to its icon). -->

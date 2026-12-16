@@ -324,7 +324,9 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(DifferenceLayout.Gap, Px(uss, ".gd-picture--second", "margin-top"));
             Assert.AreEqual(DifferenceLayout.Tools, Px(uss, ".ws__tools", "height"));
             Assert.AreEqual(DifferenceLayout.Gap, Px(uss, ".ws__tools.gd__tools", "margin-top"));
-            Assert.AreEqual(22f + 2f + 16f + 2f + 18f, DifferenceLayout.Progress, 0.01f, "title + dots + count");
+            Assert.AreEqual(22f + 20f + 2f + 16f + 2f + 18f, DifferenceLayout.Progress, 0.01f, "title + instruction + dots + count");
+            Assert.AreEqual(20f, Px(uss, ".gd__instruction", "height"));
+            Assert.AreEqual(DifferenceLayout.InstructionFont, Px(uss, ".gd__instruction", "font-size"));
             Assert.IsFalse(Regex.IsMatch(uss, @"#[0-9A-Fa-f]{3,8}\b|rgba?\("), "colours only from Theme.uss variables");
         }
 
@@ -634,7 +636,7 @@ namespace SatsangSpark.Tests
 
         static readonly string[] Keys =
         {
-            "puzzle.type.guess_difference", "puzzle.gd_found", "puzzle.gd_picture_a", "puzzle.gd_picture_b", "puzzle.gd_pictures_failed",
+            "puzzle.type.guess_difference", "puzzle.gd_found", "puzzle.gd_instruction", "puzzle.gd_picture_a", "puzzle.gd_picture_b", "puzzle.gd_pictures_failed",
             "puzzle.gd_too_many", "puzzle.gd_too_many_note", "puzzle.gd_well_done", "puzzle.gd_exit_message",
             "puzzle.gd_progress_kept", "puzzle.gd_too_fast", "puzzle.gd_look_here", "puzzle.hint", "puzzle.pause", "puzzle.paused", "puzzle.resume", "puzzle.exit",
         };

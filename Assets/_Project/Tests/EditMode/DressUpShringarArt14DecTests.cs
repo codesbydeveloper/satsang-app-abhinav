@@ -15,9 +15,9 @@ namespace SatsangSpark.Tests
     /// <summary>
     /// The Shringar (Dress Up) first page with the client's pictures (14 Dec 2026): the plum background covers the page
     /// (fixed, centred), the top bar and the title stay (light text on soft dark bands), each idol is ONE square picture
-    /// card (about 85 % of the screen width, the whole card opens it, no text / button / placeholder figure of ours), the
-    /// four future sections (Backgrounds removed by the client, 15 Dec 2026) are picture tiles in one sideways row (no labels or lock icons of ours; a tap = "Coming soon"),
-    /// the note and Previous Shangars restyled. Fits 360 × 640 (the page scrolls) and tall phones.
+    /// card (two side by side, about 46 % of the screen width each since 16 Dec 2026; the whole card opens it, no text / button / placeholder figure of ours), the
+    /// four future sections (Backgrounds removed by the client, 15 Dec 2026) are picture tiles in one row (no labels or lock icons of ours; a tap = "Coming soon"),
+    /// the note and Previous Shangars restyled. Fits 360 × 640 and tall phones without scrolling (client, 16 Dec 2026).
     /// </summary>
     public class DressUpShringarArt14DecTests
     {
@@ -188,20 +188,22 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("background-color: var(--color-transparent);", normal);
             StringAssert.Contains("-unity-background-scale-mode: scale-to-fit;", normal, "the square picture is never cropped or stretched");
             StringAssert.Contains("transition-property: scale;", normal);
-            StringAssert.Contains("align-items: center;", Rule(uss, ".shringar-cards"), "stacked, centred");
+            var cards = Rule(uss, ".shringar-cards");
+            StringAssert.Contains("flex-direction: row;", cards, "side by side");
+            StringAssert.Contains("justify-content: space-around;", cards, "centred");
         }
 
-        [TestCase(360f, 312f, 306f)]    // 360 × 640 / 360 × 800: the page padding leaves 312
-        [TestCase(393f, 345f, 334f)]
-        [TestCase(412f, 364f, 350f)]
-        [TestCase(600f, 520f, 440f)]    // tablet: never larger than CardMax
-        [TestCase(1000f, 520f, 440f)]   // landscape
-        [TestCase(300f, 240f, 240f)]    // a very narrow window: never wider than its column
-        public void CardSize_About85PercentOfTheScreen_FitsItsColumn(float screen, float column, float expected)
+        [TestCase(360f, 344f, 165f)]    // 360 × 640 / 360 × 800: the page padding leaves 344
+        [TestCase(393f, 377f, 180f)]
+        [TestCase(412f, 396f, 189f)]
+        [TestCase(600f, 504f, 249f)]    // tablet: half of its column
+        [TestCase(1000f, 504f, 249f)]   // landscape
+        [TestCase(300f, 240f, 117f)]    // a very narrow window: never wider than half its column
+        public void CardSize_About46PercentOfTheScreen_TwoFitTheColumn(float screen, float column, float expected)
         {
             float size = ShringarPage.CardSize(screen, column);
             Assert.AreEqual(expected, size, 0.01f);
-            Assert.LessOrEqual(size, column);
+            Assert.LessOrEqual(2f * size + ShringarPage.CardGap, column, "two side by side");
             Assert.LessOrEqual(size, ShringarPage.CardMax);
             Assert.AreEqual(0f, ShringarPage.CardSize(0f, column), "before the first layout: nothing applied");
         }
@@ -212,25 +214,25 @@ namespace SatsangSpark.Tests
             var code = Source("Scripts/UI/Screens/DressUpScreen.cs");
             StringAssert.Contains("Math.Abs(size - cardSize) <= ShringarPage.ResizeTolerance) return;", code);
             StringAssert.Contains("idolGrid.RegisterCallback<GeometryChangedEvent>(_ => SizeCards());", code);
-            Assert.AreEqual(306f, ShringarPage.CardSize(360f, 312f), "the USS default before the first layout");
+            Assert.AreEqual(165f, ShringarPage.CardSize(360f, 344f), "the USS default before the first layout");
             var uss = Uss;
             int at = uss.IndexOf(".unity-button.shringar-card,", System.StringComparison.Ordinal);
             Assert.GreaterOrEqual(at, 0);
             var normal = uss.Substring(at, uss.IndexOf('}', at) - at);
-            StringAssert.Contains("width: 306px;", normal);
-            StringAssert.Contains("height: 306px;", normal);
+            StringAssert.Contains("width: 165px;", normal);
+            StringAssert.Contains("height: 165px;", normal);
         }
 
         // ---- Coming soon tiles ----
 
         [Test]
-        public void FourSoonTiles_OneSidewaysRow_InOrder_NoBackgrounds()
+        public void FourSoonTiles_OneRow_InOrder_NoBackgrounds()
         {
             CollectionAssert.AreEqual(new[] { "shorts", "abhishek", "dhyan", "aarti" }, ShringarPage.SoonKeys);
             var page = Load("Screens/DressUp");
-            var row = page.Q<ScrollView>("soon-row");
+            var row = page.Q<VisualElement>("soon-row");
             Assert.IsNotNull(row);
-            Assert.IsTrue(row.ClassListContains(ScrollStyle.HorizontalClass), "scrolls sideways");
+            Assert.IsNotInstanceOf<ScrollView>(row, "all four are visible: nothing scrolls (16 Dec 2026)");
             var tiles = row.Query<Button>(className: "shringar-soon").ToList();
             Assert.AreEqual(4, tiles.Count);
             Assert.IsNull(page.Q(ShringarPage.SoonButton("backgrounds")), "removed (client, 15 Dec 2026)");
@@ -275,15 +277,16 @@ namespace SatsangSpark.Tests
             int at = uss.IndexOf(".unity-button.shringar-soon,", System.StringComparison.Ordinal);
             Assert.GreaterOrEqual(at, 0);
             var rule = uss.Substring(at, uss.IndexOf('}', at) - at);
-            string size = ShringarPage.SoonTileSize.ToString("0") + "px;";
-            StringAssert.Contains("width: " + size, rule, "ShringarPage.SoonTileSize = the stylesheet");
+            string size = ShringarPage.SoonTileSize(344f).ToString("0") + "px;";
+            StringAssert.Contains("width: " + size, rule, "ShringarPage.SoonTileSize at 360 dp = the stylesheet");
             StringAssert.Contains("height: " + size, rule);
-            Assert.GreaterOrEqual(ShringarPage.SoonTileSize, 44f, "tap target");
+            foreach (var column in new[] { 304f, 344f, 377f, 396f, 504f })
+            {
+                float tile = ShringarPage.SoonTileSize(column);
+                Assert.GreaterOrEqual(tile, 44f, "tap target");
+                Assert.LessOrEqual(tile * 4f + ShringarPage.SoonGap * 3f, column, "all four across the page");
+            }
             StringAssert.Contains("scale: var(--motion-press-scale) var(--motion-press-scale);", LastRule(uss, ".unity-button.shringar-soon:active"));
-            var rowHeight = Regex.Match(Rule(uss, ".shringar-soon-row"), @"(?<![-\w])height: (\d+)px;");
-            Assert.IsTrue(rowHeight.Success);
-            Assert.GreaterOrEqual(float.Parse(rowHeight.Groups[1].Value), ShringarPage.SoonTileSize + 8f, "the row shows the whole tile (press scale too)");
-            Assert.Less(ShringarPage.SoonTileSize * 3f, 360f, "at 360 dp the third tile is cut: the row clearly scrolls");
         }
 
         // ---- No placeholder left ----
@@ -325,13 +328,29 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void Fits360x640_PageScrolls_NothingWiderThanTheScreen()
+        public void Fits360x640_NoScrolling_NothingWiderThanTheScreen()
         {
-            // 360 dp wide: the page padding (24 each side) leaves 312; the card is 306, the tile row runs edge to edge.
-            Assert.LessOrEqual(ShringarPage.CardSize(360f, 312f), 312f);
-            StringAssert.Contains("margin: 0 -24px var(--space-m) -24px;", Rule(Uss, ".shringar-soon-row"), "edge to edge, exactly the page padding");
-            var page = Load("Screens/DressUp");
-            Assert.IsNotNull(page.Q<ScrollView>("scroll"), "the page scrolls on short phones (640 dp)");
+            float Px(string selector, string property)
+            {
+                var m = Regex.Match(LastRule(Uss, selector), @"(?<![-\w])" + property + @": (\d+)px");
+                Assert.IsTrue(m.Success, selector + " " + property);
+                return float.Parse(m.Groups[1].Value);
+            }
+            string pad = ShringarPage.PagePad.ToString("0") + "px";
+            StringAssert.Contains($"padding: 4px {pad} 8px {pad};", Rule(Uss, ".shringar-screen .dressup-page"));
+            foreach (var (w, h) in new[] { (360f, 592f), (360f, 640f), (360f, 800f), (393f, 873f), (412f, 915f) })   // 592: 640 minus system bars
+            {
+                float column = w - 2f * ShringarPage.PagePad;
+                const float line = 1.7f;   // a line of Gujarati text, generously
+                float hero = 4f + Px(".shringar-screen .dressup-hero__title", "height") + 2f + Px(".shringar-screen .dressup-hero__ornament", "height") + 4f
+                    + 2f * Px(".shringar-screen .dressup-hero__subtitle", "font-size") * line + 6f;
+                float note = 2f * 4f + 2f + 2f * Px(".shringar-screen .dressup-future__text", "font-size") * line;
+                float page = 4f + Px(".shringar-screen .dressup-topbar", "min-height") + 4f + hero
+                    + 6f + ShringarPage.CardSize(w, column) + 4f + (2f + 14f * line + 4f) + ShringarPage.SoonTileSize(column) + 6f
+                    + note + 6f + 44f + 8f;
+                Assert.LessOrEqual(page, h, $"{w} x {h}: one screen, no scrolling");
+            }
+            StringAssert.Contains("justify-content: space-between;", Rule(Uss, ".shringar-screen .dressup-page"), "a tall phone spreads the free height");
             var uss = Regex.Replace(Uss, @"/\*.*?\*/", "", RegexOptions.Singleline);
             Assert.IsFalse(Regex.IsMatch(uss, @"#[0-9A-Fa-f]{3,8}\b|rgba?\("), "colours only from Theme.uss variables");
             Assert.IsFalse(uss.Contains("calc("), "USS has no calc()");

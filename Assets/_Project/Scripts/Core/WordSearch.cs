@@ -151,13 +151,29 @@ namespace SatsangSpark.Core
         public static bool Inside(GridCell c, int size) => c.Row >= 0 && c.Col >= 0 && c.Row < size && c.Col < size;
 
         /// <summary>
-        /// The font size as a share of the cell: one letter large, a Gujarati letter group with more letters smaller so it
-        /// stays inside its cell. Vowel signs take no width; a letter after the virama (half form) counts half.
+        /// Every cell of a grid has the SAME font size (client, 16 Dec 2026: conjuncts were drawn smaller than single
+        /// letters and looked like another size): this share of the cell. A line of Gujarati with a sign above and below
+        /// (about 1.2 × the font) still fits the cell's height.
         /// </summary>
-        public static float FontShare(string cell)
+        public const float GridFontShare = 0.56f;
+
+        /// <summary>The widest a cell's text may be, as a share of the cell: only a group wider than this is drawn smaller.</summary>
+        public const float LetterRoomShare = 0.88f;
+
+        public const float MinLetterFont = 8f;
+
+        /// <summary>The grid's one font size (whole dp).</summary>
+        public static float GridFont(float cellSize) => Math.Max(MinLetterFont, (float)Math.Round(cellSize * GridFontShare));
+
+        /// <summary>
+        /// The font size of one cell: <see cref="GridFont"/>, or just as much smaller as its text needs to fit the cell's
+        /// width. <paramref name="widthAtGridFont"/> = its measured width at the grid font (0 = not measured yet).
+        /// </summary>
+        public static float LetterFont(float cellSize, float widthAtGridFont)
         {
-            float units = Math.Max(1f, TextUnits(cell));
-            return 0.58f / (0.55f + 0.45f * units);
+            float font = GridFont(cellSize), room = cellSize * LetterRoomShare;
+            if (float.IsNaN(widthAtGridFont) || widthAtGridFont <= room) return font;
+            return Math.Max(MinLetterFont, (float)Math.Floor(font * room / widthAtGridFont * 4f) / 4f);
         }
 
         /// <summary>How many letter widths a text takes: vowel signs none, a letter after the virama (half form) half.</summary>

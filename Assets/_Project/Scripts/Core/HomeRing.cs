@@ -207,6 +207,16 @@ namespace SatsangSpark.Core
             return Math.Max(0f, Math.Min(IconShare * column, bySides));
         }
 
+        /// <summary>Where the top icons' visible part starts on a screen this size (the picture on the screen's bottom).</summary>
+        public static float TopIconsY(float width, float height)
+        {
+            float column = Math.Min(width, Input.DefaultMaxWidth);
+            float s = Math.Max(MinIconShare * column, IconForWidth(width, column));
+            var image = Fit(width, height);
+            PointOf(image, Spot.TopLeft, out _, out float y);
+            return y - TopReach * s;
+        }
+
         public static Scene For(Input input)
         {
             var scene = new Scene();

@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="Puzzles.uss" />
     <!-- Guess the Difference (Milestone 3, contract 6.6): one session from POST /puzzles/{id}/start. Top bar (Pause,
-         "Guess the Difference", timer), the puzzle title + one progress dot per difference + "N of M found", picture A
+         "Guess the Difference", timer), the puzzle title + what to do + one progress dot per difference + "N of M found", picture A
          above picture B (same size, ratio kept; DifferenceLayout sets their size from the page size only; side by side
          only on a wide, low page), the round Hint button. A tap on either picture is checked by the server. The page never
          scrolls (the pictures need the touch). -->
@@ -23,6 +23,8 @@
         <SatsangSpark.UI.StartsHidden name="game" class="gd__game">
             <ui:VisualElement name="progress-block" class="gd__progress">
                 <ui:Label name="panel-title" class="gd__puzzle-title" />
+                <!-- What to do (client, 16 Dec 2026): one line, shrunk to fit (GuessDifferenceScreen.FitInstruction). -->
+                <ui:Label name="instruction" text="#puzzle.gd_instruction" class="gd__instruction text-fit--off" />
                 <ui:VisualElement name="dots" class="gd__dots" />
                 <ui:Label name="progress" class="gd__count" />
             </ui:VisualElement>

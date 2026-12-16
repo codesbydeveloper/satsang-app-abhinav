@@ -51,7 +51,7 @@ namespace SatsangSpark.UI.Screens
         int hintIndex = -1;
         bool hintShowing;
         VisualElement page, loading, message, game, pictures, pictureA, pictureB, marksA, marksB, dotRow, pauseOverlay;
-        Label title, panelTitle, timer, progress, messageTitle, messageText;
+        Label title, panelTitle, instruction, timer, progress, messageTitle, messageText;
         Button pauseButton, hintButton, messageButton;
         Action messageAction;
         IVisualElementScheduledItem ticker;
@@ -92,6 +92,8 @@ namespace SatsangSpark.UI.Screens
             pauseOverlay = Q<VisualElement>("pause-overlay");
             title = Q<Label>("puzzle-title");
             panelTitle = Q<Label>("panel-title");
+            instruction = Q<Label>("instruction");
+            instruction.RegisterCallback<GeometryChangedEvent>(_ => FitInstruction());   // once it is laid out its text can be measured
             timer = Q<Label>("timer");
             progress = Q<Label>("progress");
             messageTitle = Q<Label>("message-title");
@@ -167,6 +169,7 @@ namespace SatsangSpark.UI.Screens
             SetText(title, PuzzleRules.TypeKey(PuzzleTypes.GuessDifference));
             pauseButton.tooltip = Loc.Get("puzzle.pause");
             ShowPictureTooltips();
+            instruction.schedule.Execute(FitInstruction);   // the new language has another width
             if (play != null) ShowProgress();
         }
 
@@ -320,6 +323,21 @@ namespace SatsangSpark.UI.Screens
                 p.style.height = plan.PictureH;
             }
             PlaceMarks();
+        }
+
+        /// <summary>
+        /// The instruction on one line: its full size, or smaller when the screen is narrow (English at 360 dp). Its box
+        /// has a fixed height and the page's width, so a new font size never changes the layout (no loop).
+        /// </summary>
+        void FitInstruction()
+        {
+            if (IsDestroyed || instruction.panel == null) return;
+            float size = instruction.resolvedStyle.fontSize, room = page.contentRect.width;
+            if (!(size > 0f) || !(room > 0f)) return;
+            float width = instruction.MeasureTextSize(instruction.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            if (!(width > 0f)) return;
+            float fit = DifferenceLayout.InstructionFont * HomePills.FitScale(room, width * DifferenceLayout.InstructionFont / size);
+            if (Mathf.Abs(fit - size) > 0.2f) instruction.style.fontSize = fit;
         }
 
         /// <summary>Where the picture is drawn in its box (the box has the picture's shape, so normally the whole box).</summary>

@@ -79,6 +79,17 @@ namespace SatsangSpark.Core
                 var gujarati = useSelected ? SelectedPictureGu : PictureGu;
                 return gujarati != null && (exists == null || exists(gujarati)) ? gujarati : english;
             }
+
+            /// <summary>
+            /// How large the picture <see cref="PictureIn"/> chooses is drawn: <see cref="GujaratiScales"/> while the
+            /// Gujarati copy itself is shown, 1 for English (and for an English picture shown because the copy is missing).
+            /// </summary>
+            public float ScaleIn(string language, bool selected, Func<string, bool> exists)
+            {
+                var gujarati = selected && SelectedPicture != null ? SelectedPictureGu : PictureGu;
+                if (language != Loc.Gujarati || gujarati == null || PictureIn(language, selected, exists) != gujarati) return 1f;
+                return GujaratiScales.TryGetValue(Name, out float scale) ? scale : 1f;
+            }
         }
 
         /// <summary>
@@ -97,6 +108,19 @@ namespace SatsangSpark.Core
         public const string GujaratiSuffix = "_gu";
 
         public static string Gu(string picture) => picture + GujaratiSuffix;
+
+        /// <summary>
+        /// The label text in some Gujarati pictures is drawn larger than in the others (client, 16 Dec 2026): those icons are
+        /// drawn a little smaller so the labels look alike. By icon name, Gujarati only; every other icon is 1. The ONE
+        /// place to tune them (0.88–0.92).
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, float> GujaratiScales = new Dictionary<string, float>
+        {
+            ["news-button"] = 0.88f,      // સમાચાર
+            ["puzzles-button"] = 0.90f,   // પઝલ્સ
+            ["donate-button"] = 0.90f,    // સેવા
+            ["nav-dressup"] = 0.88f,      // શણગાર
+        };
 
         /// <summary>
         /// The ring (contract 6.7 + client mockup), each icon on its spot of the gold ring in home_bg: Daily Spark Spin
@@ -315,7 +339,12 @@ namespace SatsangSpark.Core
         }
 
         // ---- HomeHub.uss in dp (keep in step: HomeLayoutTests compare them) ----
-        public const float SidePadding = 8f, TopPadding = 4f, AvatarFrame = 76f, AvatarFrameCompact = 60f, PillsGap = 4f;
+        public const float SidePadding = 8f, TopPadding = 4f, AvatarFrame = 91f, AvatarFrameCompact = 70f, PillsGap = 4f;
+        /// <summary>The avatar picture in the frame (client, 16 Dec 2026): its face fills the frame's whole inner disc, its own
+        /// thin gold edge lies on the frame's gold ring (≈ 91 % of the frame), so only the ring shows around it.</summary>
+        public const float AvatarArt = 83f, AvatarArtCompact = 64f;
+        /// <summary>The username: one line, at full size; a long one shrinks (never below <see cref="NameMinFont"/>, then "…").</summary>
+        public const float NameFont = 22f, NameFontCompact = 20f, NameMinFont = 13f;
         public const float PillHeight = 44f, PillHeightCompact = 36f, PillMargin = 4f, PillPadding = 8f, PillBorder = 2f;
         public const float PillIcon = 24f, PillIconCompact = 20f, PillIconGap = 4f, MusicButton = 48f, MusicButtonCompact = 40f;
         public const float NameGap = 8f, ChipBlock = 26f, LineHeight = 1.35f;
@@ -324,6 +353,35 @@ namespace SatsangSpark.Core
         /// <summary>The top bar's height: the avatar row (the frame or the name + age chip, whichever is taller) + the pills.</summary>
         public static float TopBarHeight(bool compact, float nameHeight) =>
             TopPadding + Math.Max(compact ? AvatarFrameCompact : AvatarFrame, nameHeight + ChipBlock) + PillsGap + (compact ? PillHeightCompact : PillHeight);
+
+        /// <summary>The username's font size: its full size while its one line fits <paramref name="room"/>, else just as much smaller.</summary>
+        public static float NameSize(bool compact, float widthAtFullSize, float room)
+        {
+            float full = compact ? NameFontCompact : NameFont;
+            if (widthAtFullSize <= room || widthAtFullSize <= 0f || room <= 0f) return full;
+            return Math.Max(NameMinFont, (float)Math.Floor(full * room / widthAtFullSize * 0.98f * 2f) / 2f);
+        }
+
+        /// <summary>
+        /// The glowing divider line of home_bg under the header (client, 16 Dec 2026: it must stay visible): the gold line's
+        /// top and bottom as shares of the picture's height (300 and 404 of 3840), and the gap the pills keep from it.
+        /// </summary>
+        public const float LineTopV = 300f / 3840f, LineBottomV = 404f / 3840f, LineGap = 3f;
+
+        /// <summary>
+        /// How far the Sparks / Rank / Streak pills move down so they never cover the divider line: 0 while they end above
+        /// it (tall phones) or already start below it (16:9), else to just below it; never so far that the ring's top icons
+        /// would have to move (<paramref name="below"/> = the height of the small lines under the pills).
+        /// </summary>
+        public static float PillsShift(float width, float height, float pillsTop, float pillHeight, float below = 0f)
+        {
+            if (width <= 0f || height <= 0f) return 0f;
+            var image = HomeRing.Fit(width, height);
+            float lineTop = image.Y + LineTopV * image.Height - LineGap, lineBottom = image.Y + LineBottomV * image.Height + LineGap;
+            if (pillsTop + pillHeight <= lineTop || pillsTop >= lineBottom) return 0f;
+            float most = HomeRing.TopIconsY(width, height) - HomeRing.Gap - below - pillHeight;
+            return Math.Max(0f, Math.Min(lineBottom, most) - pillsTop);
+        }
 
         /// <summary>The room for the username next to the avatar and the Music button.</summary>
         public static float NameWidth(float column, bool compact) =>

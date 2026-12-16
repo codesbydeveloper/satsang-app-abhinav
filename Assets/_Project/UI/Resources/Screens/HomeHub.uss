@@ -50,10 +50,11 @@
     align-items: center;
 }
 
-/* The client's round gold frame (its gold ring is ~5 % thick); the avatar fills its inner disc (80 %). */
+/* The client's round gold frame; the avatar covers its whole inner disc, so only the gold ring shows around it
+   (16 Dec 2026; sizes = HomeLayout.AvatarFrame / AvatarArt). */
 .home-top__avatar-frame {
-    width: 76px;
-    height: 76px;
+    width: 91px;
+    height: 91px;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
@@ -61,8 +62,8 @@
 
 .home__avatar.home-top__avatar,
 .home__avatar.home-top__avatar > .avatar {
-    width: 61px;
-    height: 61px;
+    width: 83px;
+    height: 83px;
     margin: 0;
 }
 
@@ -72,11 +73,16 @@
     margin-left: var(--space-s);
 }
 
+/* One line; HomeScreen shrinks a long name (HomeLayout.NameSize), then "…". The size = HomeLayout.NameFont. */
 .home-top__name {
-    font-size: var(--font-subheading);
+    font-size: 22px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-on-navy);
-    white-space: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+    padding: 0;
 }
 
 .home-top__badges > .age-badge {
@@ -117,6 +123,7 @@
     height: 24px;
 }
 
+/* Its margin-top is set by HomeScreen: this gap, more when the pills would cover the picture's divider line (HomeLayout.PillsShift). */
 .home-top__pills {
     flex-direction: row;
     justify-content: space-between;
@@ -297,6 +304,12 @@
     top: 0;
     right: 0;
     bottom: 0;
+}
+
+/* Pictures drawn smaller in Gujarati (HomeIcons.GujaratiScales) shrink towards their label: the labels stay level. */
+.home-ring__picture,
+.home-nav__icon {
+    transform-origin: 50% 92%;
 }
 
 /* The soft orange glow behind an icon (the ready spin breathes). */
@@ -522,14 +535,24 @@
 }
 /* ---- Short screens (16:9; HomeScreen.CompactClass): a compact top bar, so the ring's top icons fit below it ---- */
 .home--compact .home-top__avatar-frame {
-    width: 60px;
-    height: 60px;
+    width: 70px;
+    height: 70px;
+}
+
+/* 16:9: the name and the chip sit at the top of the row, above the picture's divider line. */
+.home--compact .home-top__who,
+.home--compact .home-top__music {
+    align-self: flex-start;
+}
+
+.home--compact .home-top__name {
+    font-size: 20px;
 }
 
 .home--compact .home__avatar.home-top__avatar,
 .home--compact .home__avatar.home-top__avatar > .avatar {
-    width: 48px;
-    height: 48px;
+    width: 64px;
+    height: 64px;
 }
 
 .home--compact .unity-button.home-tap.home-top__music {

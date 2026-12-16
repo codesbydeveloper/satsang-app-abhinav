@@ -24,6 +24,7 @@ namespace SatsangSpark.UI.Screens
     {
         readonly long profileId;
         SpinWheel wheel;
+        SpinWinBurst winBurst;
         VisualElement loading, stage, result, error, glowSlot, wheelSlot, hubSlot, pointerSlot, title, buttonPicture, statusPill, clock;
         Label status, resultSparks, winnersTitle, winnersNames;
         VisualElement winnersPill;
@@ -49,6 +50,7 @@ namespace SatsangSpark.UI.Screens
             loading = Q<VisualElement>("loading");
             stage = Q<VisualElement>("stage");
             result = Q<VisualElement>("result");
+            winBurst = SpinWin.Dress(result);
             error = Q<VisualElement>("error");
             status = Q<Label>("status");
             statusPill = Q<VisualElement>("status-pill");
@@ -159,7 +161,7 @@ namespace SatsangSpark.UI.Screens
             pointerSlot.style.top = 0f;
             pointerSlot.style.width = pw;
             pointerSlot.style.height = SpinLayout.PointerHeight(size);
-            result.style.maxWidth = size * 0.8f;
+            result.style.maxWidth = size * 0.9f;
         }
 
         static void Place(VisualElement e, float left, float top, float size)
@@ -442,7 +444,8 @@ namespace SatsangSpark.UI.Screens
                 if (IsDestroyed) return;
                 SetText(resultSparks, SparksText.AddedKey, SparksText.Number(reward));
                 result.style.display = DisplayStyle.Flex;
-                Motion.FadeIn(result);
+                Motion.PopWin(result);
+                winBurst.Play();
                 if (!AnimationConfig.ReduceMotion) Motion.Celebrate(hubSlot);   // the burst from the middle of the wheel
                 Motion.Celebrate(result);
                 App.PlaySound(SoundEffect.Reward);

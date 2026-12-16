@@ -386,22 +386,35 @@ namespace SatsangSpark.Core
             }
         }
 
-        /// <summary>A card is this share of the screen width …</summary>
-        public const float CardShare = 0.85f;
+        // One screen without scrolling (client, 16 Dec 2026): the two cards side by side, the four tiles in one row below.
 
-        /// <summary>… never wider than its column, never wider than this (tablets, landscape).</summary>
-        public const float CardMax = 440f;
+        /// <summary>A card is this share of the screen width (two side by side) …</summary>
+        public const float CardShare = 0.46f;
 
-        /// <summary>A tile's side (dp; DressUp.uss .shringar-soon: keep in step). Far above the 44 dp tap minimum.</summary>
-        public const float SoonTileSize = 112f;
+        /// <summary>… never wider than half its column (this gap between the two), never wider than this (tablets, landscape).</summary>
+        public const float CardGap = 6f, CardMax = 260f;
 
-        /// <summary>The side of a square card: 85 % of the screen width, at most the column and <see cref="CardMax"/>.</summary>
+        /// <summary>The page's padding left and right (DressUp.uss .shringar-screen .dressup-page: keep in step).</summary>
+        public const float PagePad = 8f;
+
+        /// <summary>The tiles: as many as <see cref="SoonKeys"/> across the column with this gap, at most this side.</summary>
+        public const float SoonGap = 8f, SoonTileMax = 112f;
+
+        /// <summary>The side of a square card: 46 % of the screen width, so two fit next to each other in the column.</summary>
         public static float CardSize(float screenWidth, float columnWidth)
         {
             if (screenWidth <= 0) return 0f;
             float size = screenWidth * CardShare;
-            if (columnWidth > 0) size = Math.Min(size, columnWidth);
-            return (float)Math.Floor(Math.Min(size, CardMax));
+            if (columnWidth > 0) size = Math.Min(size, (columnWidth - CardGap) / 2f);
+            return (float)Math.Floor(Math.Max(0f, Math.Min(size, CardMax)));
+        }
+
+        /// <summary>The side of a square Coming soon tile: all of them fit across the column, nothing scrolls sideways.</summary>
+        public static float SoonTileSize(float columnWidth)
+        {
+            int n = SoonKeys.Length;
+            float size = (columnWidth - SoonGap * (n - 1)) / n;
+            return (float)Math.Floor(Math.Max(0f, Math.Min(size, SoonTileMax)));
         }
 
         /// <summary>A new size is applied only when it differs by more than this (no layout loop).</summary>

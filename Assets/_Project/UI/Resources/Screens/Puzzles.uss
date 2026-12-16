@@ -476,7 +476,7 @@
 }
 
 .gd__progress {
-    height: 60px;
+    height: 80px;
     flex-shrink: 0;
     margin-top: 8px;
     align-self: stretch;
@@ -491,6 +491,17 @@
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     -unity-text-align: middle-center;
     color: var(--color-festive-gold);
+}
+
+/* "Tap on the bottom picture …" (client, 16 Dec 2026): one line; the font = DifferenceLayout.InstructionFont, shrunk to fit. */
+.gd__instruction {
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: var(--color-on-navy);
 }
 
 .gd__dots {

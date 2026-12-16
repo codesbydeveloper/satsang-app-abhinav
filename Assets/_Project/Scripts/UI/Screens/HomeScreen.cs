@@ -76,7 +76,7 @@ namespace SatsangSpark.UI.Screens
         string selectedTab = TabHome;
 
         VisualElement profileCard, ring, hubContent, streakPopup, moreSheet, celebrationPopup, celebration, bottomNav, navBar, featuredFrame;
-        VisualElement topBlock, homeLogo, logoShade, greetingRow;
+        VisualElement topBlock, pillsRow, homeLogo, logoShade, greetingRow;
         Label featuredTitle;
         HomeBackground background;
         ScrollView scroll;
@@ -119,13 +119,14 @@ namespace SatsangSpark.UI.Screens
             background = new HomeBackground();
             hubContent.Insert(0, background);   // behind everything; scrolls together with the icons on its ring
             topBlock = Q<VisualElement>("top-block");
+            pillsRow = Q<VisualElement>("top-pills");
             // The ONLY layout trigger from the layout system: the visible size (ignored when it did not really change).
             scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => OnViewportSize());
 
             // Top bar
             profileCard = Q<VisualElement>("profile-card");
             HomeArt.Show(Q<VisualElement>("avatar-frame"), HomeIcons.AvatarFrame);
-            avatar = new AvatarImage();
+            avatar = new AvatarImage { Inset = 0f };   // fills the frame: only the gold ring shows around it
             Q<VisualElement>("avatar-slot").Add(avatar);
             ageBadge = new AgeGroupBadge();
             Q<VisualElement>("badges").Add(ageBadge);
@@ -542,8 +543,11 @@ namespace SatsangSpark.UI.Screens
         static bool PictureExists(string resource) => HomeArt.Load(resource) != null;
 
         /// <summary>An icon's picture in <paramref name="language"/> on its element (no picture at all: the round frame).</summary>
-        public static void ShowIconPicture(VisualElement picture, HomeIcons.Icon icon, string language, bool selected) =>
+        public static void ShowIconPicture(VisualElement picture, HomeIcons.Icon icon, string language, bool selected)
+        {
             HomeArt.Show(picture, icon.PictureIn(language, selected, PictureExists) ?? HomeIcons.AvatarFrame);
+            Motion.SetRestScale(picture, icon.ScaleIn(language, selected, PictureExists));   // labels of one size (Gujarati)
+        }
 
         static void ShowRingPicture(RingItem item) => ShowIconPicture(item.Picture, item.Icon, AppLanguage, false);
 
@@ -649,8 +653,15 @@ namespace SatsangSpark.UI.Screens
             if (apply) LayoutBar(barWidth, barHeight);
 
             // Top bar (computed, not read) and its pills.
-            float topBottom = TopBlockHeight(column, compact);
+            float topBottom = TopBlockHeight(column, compact, w, h, out float nameSize, out float pillsShift);
             plan.Add(topBottom);
+            plan.Add(nameSize);
+            plan.Add(pillsShift);
+            if (apply)
+            {
+                username.style.fontSize = nameSize;
+                pillsRow.style.marginTop = HomeLayout.PillsGap + pillsShift;
+            }
             FitPills(column, compact, plan, apply);
 
             // The greeting: font from the width (two lines at most), height from the font.
@@ -774,21 +785,26 @@ namespace SatsangSpark.UI.Screens
             return measured * size / current;
         }
 
-        /// <summary>The top block's height: computed from HomeHub.uss sizes and text measurement (never read back).</summary>
-        float TopBlockHeight(float column, bool compact)
+        /// <summary>
+        /// The top block's height: computed from HomeHub.uss sizes and text measurement (never read back), with the
+        /// username's font size (one line) and how far the pills move down below the picture's divider line.
+        /// </summary>
+        float TopBlockHeight(float column, bool compact, float w, float h, out float nameSize, out float pillsShift)
         {
-            float height = HomeLayout.TopPadding;
+            float height = HomeLayout.TopPadding, below = 0f;
+            nameSize = compact ? HomeLayout.NameFontCompact : HomeLayout.NameFont;
+            pillsShift = 0f;
+            if (parentMode.style.display != DisplayStyle.None) below += LineOf(parentMode, column);
+            if (homeOffline.style.display != DisplayStyle.None) below += LineOf(homeOffline, column);
             if (profileCard.style.display != DisplayStyle.None)
             {
-                float nameSize = username.resolvedStyle.fontSize > 0 ? username.resolvedStyle.fontSize : 17f;
-                float nameWidth = TextWidth(username.text, nameSize);
-                float lines = Mathf.Max(1f, Mathf.Ceil(nameWidth / Mathf.Max(1f, HomeLayout.NameWidth(column, compact))));
-                height = HomeLayout.TopBarHeight(compact, lines * nameSize * HomeLayout.LineHeight);
-                if (sparksOffline.style.display != DisplayStyle.None) height += LineOf(sparksOffline, column);
+                nameSize = HomeLayout.NameSize(compact, TextWidth(username.text, nameSize), HomeLayout.NameWidth(column, compact));
+                height = HomeLayout.TopBarHeight(compact, nameSize * HomeLayout.LineHeight);
+                if (sparksOffline.style.display != DisplayStyle.None) below += LineOf(sparksOffline, column);
+                float pill = compact ? HomeLayout.PillHeightCompact : HomeLayout.PillHeight;
+                pillsShift = HomeLayout.PillsShift(w, h, height - pill, pill, below);
             }
-            if (parentMode.style.display != DisplayStyle.None) height += LineOf(parentMode, column);
-            if (homeOffline.style.display != DisplayStyle.None) height += LineOf(homeOffline, column);
-            return height;
+            return height + pillsShift + below;
         }
 
         /// <summary>A wrapping label's height in the column (text measurement only) + its margins.</summary>
@@ -907,7 +923,7 @@ namespace SatsangSpark.UI.Screens
             BrandArt.Apply(button);
             button.clicked += () =>
             {
-                Motion.TapBounce(item.Picture);
+                Motion.TapBounce(item.Picture, item.Icon.ScaleIn(AppLanguage, item.Icon.Name == selectedTab, PictureExists));
                 OnTab(icon);
             };
             row.Add(button);

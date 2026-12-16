@@ -128,27 +128,121 @@
     height: 100%;
 }
 
-/* ---- The win over the middle of the wheel ---- */
-.card.spin__result {
+/* ---- The win over the middle of the wheel (client, 16 Dec 2026): a glossy deep purple panel with a glowing gold border,
+   a big title on a soft glow, the Sparks in a gold pill, sparkles bursting out behind it. Its max-width is set in code;
+   the gradients, the glow and the burst come from SpinWin.cs (colours in AnimationConfig). ---- */
+.spin__result {
     position: absolute;
     left: 50%;
     top: 55%;
     translate: -50% -50%;
-    min-width: 200px;
+    min-width: 230px;
+}
+
+/* Both reach past the panel (SpinWin.GlowReach / BurstReach) and never take a tap. */
+.spin__result-glow {
+    position: absolute;
+    left: -24px;
+    top: -24px;
+    right: -24px;
+    bottom: -24px;
+}
+
+.spin__result-burst {
+    position: absolute;
+    left: -52px;
+    top: -52px;
+    right: -52px;
+    bottom: -52px;
+}
+
+.spin__result-panel {
     align-items: center;
-    border-width: 2px;
+    padding: 18px 16px 20px 16px;
+    border-radius: 28px;
+    border-width: 3px;
     border-color: var(--color-festive-gold);
     background-color: var(--color-navy-deep);
+    background-size: 100% 100%;
+    overflow: hidden;
+}
+
+/* The light on the glass: a soft band over the panel's upper part. */
+.spin__result-gloss {
+    position: absolute;
+    left: 5px;
+    top: 4px;
+    right: 5px;
+    height: 42%;
+    border-radius: 22px;
+    background-color: var(--color-spin-win-gloss);
+}
+
+.spin__result-title-box {
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+}
+
+.spin__result-title-glow {
+    position: absolute;
+    left: 0;
+    top: -20px;
+    right: 0;
+    bottom: -20px;
+    background-size: 100% 100%;
 }
 
 .spin__result-title {
+    margin: 0;
+    padding: 0;
+    font-size: 36px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    -unity-text-align: middle-center;
     white-space: normal;
-    color: var(--color-festive-gold);
+    color: var(--color-spin-win-title);
 }
 
-.chip.spin__result-sparks {
+.spin__result-sparks {
+    flex-direction: row;
     align-self: center;
-    margin-top: var(--space-s);
+    align-items: center;
+    min-height: 44px;
+    margin-top: 10px;
+    padding: 0 var(--space-m) 0 8px;
+    border-radius: 22px;
+    border-width: 2px;
+    border-color: var(--color-spin-win-title);
+    background-color: var(--color-festive-gold);
+    background-size: 100% 100%;
+}
+
+/* The Spark in a navy circle: it never disappears on the gold. */
+.spin__result-badge {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    margin-right: var(--space-s);
+    border-radius: 15px;
+    background-color: var(--color-navy-deep);
+}
+
+.spin__result-icon {
+    width: 22px;
+    height: 22px;
+}
+
+.spin__result-text {
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: var(--color-navy-deep);
 }
 
 /* ---- Countdown pill: a small clock + the time; keeps its room while empty (visibility only) ---- */

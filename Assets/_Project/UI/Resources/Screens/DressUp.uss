@@ -408,8 +408,24 @@
     -unity-background-scale-mode: scale-and-crop;
 }
 
+/* One screen, no scrolling (client, 16 Dec 2026): the page is at least as tall as the screen and spreads what is left
+   evenly between its rows (tall phones); at 360 × 640 the rows fill it. Side padding = ShringarPage.PagePad. */
+.shringar-screen .unity-scroll-view__content-container {
+    flex-grow: 1;
+    flex-shrink: 0;
+}
+
+.shringar-screen .dressup-page {
+    flex-grow: 1;
+    justify-content: space-between;
+    padding: 4px 8px 8px 8px;
+}
+
 /* Top bar on a soft dark band: cream app name, light back arrow. */
 .shringar-screen .dressup-topbar {
+    flex-shrink: 0;
+    min-height: 44px;
+    margin-bottom: 4px;
     padding: 0 var(--space-xs);
     border-radius: 26px;
     background-color: var(--color-shringar-band);
@@ -428,18 +444,27 @@
     background-color: var(--color-back-tile-on-navy);
 }
 
-/* "Shringar" + ornament + subtitle on a soft dark band, cream and gold. */
+/* "Shringar" + ornament + subtitle on a soft dark band, cream and gold; compact (16 Dec 2026). */
 .shringar-screen .dressup-hero {
-    padding: var(--space-s) var(--space-m) var(--space-m) var(--space-m);
+    margin: 0;
+    padding: 4px var(--space-s) 6px var(--space-s);
     border-radius: var(--radius-card);
     background-color: var(--color-shringar-band);
 }
 
 .shringar-screen .dressup-hero__title {
+    height: 33px;
+    font-size: 30px;
     color: var(--color-shringar-title);
 }
 
+.shringar-screen .dressup-hero__ornament {
+    height: 14px;
+    margin: 2px 0 4px 0;
+}
+
 .shringar-screen .dressup-hero__subtitle {
+    font-size: 14px;
     color: var(--color-shringar-gold);
 }
 
@@ -448,9 +473,19 @@
     color: var(--color-shringar-gold);
 }
 
-/* The idol cards: centred column; each card's square size is set by DressUpScreen (ShringarPage.CardSize). */
+/* The idol cards: side by side, centred; each card's square size is set by DressUpScreen (ShringarPage.CardSize). */
 .shringar-cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
     align-items: center;
+    justify-content: space-around;
+    margin-top: 6px;
+}
+
+/* An idol without a client picture keeps the drawn card, in a row of its own. */
+.shringar-cards > .unity-button.dressup-card {
+    width: 100%;
 }
 
 /* One square client picture = the whole card and its tap area: no text, no button, no placeholder figure. */
@@ -460,9 +495,9 @@
 .unity-button.shringar-card:hover:focus,
 .unity-button.shringar-card:active {
     flex-shrink: 0;
-    width: 306px;    /* until the first layout: 85 % of a 360 dp phone; then ShringarPage.CardSize */
-    height: 306px;
-    margin: 0 0 var(--space-m) 0;
+    width: 165px;    /* until the first layout: 46 % of a 360 dp phone; then ShringarPage.CardSize */
+    height: 165px;
+    margin: 0 0 4px 0;
     padding: 0;
     border-width: 0;
     border-radius: var(--radius-card);
@@ -476,35 +511,33 @@
     scale: var(--motion-press-scale) var(--motion-press-scale);
 }
 
-/* "More coming soon": one row of square picture tiles that scrolls sideways (ScrollStyle.HorizontalClass). */
-.shringar-section {
-    margin-top: var(--space-s);
+/* "More coming soon": all four square picture tiles in one row across the page. */
+.shringar-screen .shringar-section {
+    flex-shrink: 0;
+    margin: 2px 0 4px var(--space-xs);
+    padding: 0;
 }
 
 .shringar-soon-row {
-    flex-shrink: 0;
-    height: 120px;
-    margin: 0 -24px var(--space-m) -24px;   /* edge to edge: the page padding (--space-l) */
-}
-
-.shringar-soon-row .unity-scroll-view__content-container {
     flex-direction: row;
-    padding: 4px var(--space-l);
+    flex-shrink: 0;
+    justify-content: space-between;
+    margin-bottom: 6px;
 }
 
-/* 112 px square (ShringarPage.SoonTileSize): the picture carries the name and the lock. */
+/* A square set by DressUpScreen (ShringarPage.SoonTileSize; 80 = a 360 dp phone): the picture carries the name and the lock. */
 .unity-button.shringar-soon,
 .unity-button.shringar-soon:hover,
 .unity-button.shringar-soon:focus,
 .unity-button.shringar-soon:hover:focus,
 .unity-button.shringar-soon:active {
     flex-shrink: 0;
-    width: 112px;
-    height: 112px;
-    margin: 0 var(--space-s) 0 0;
+    width: 80px;
+    height: 80px;
+    margin: 0;
     padding: 0;
     border-width: 0;
-    border-radius: 20px;
+    border-radius: 14px;
     background-color: var(--color-transparent);
     color: var(--color-shringar-title);
     font-size: 13px;
@@ -520,6 +553,9 @@
 
 /* The note and Previous Shangars: translucent plum with a thin gold edge, cream text, gold icons. */
 .shringar-screen .dressup-future {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 4px 12px;
     border-width: 1px;
     border-color: var(--color-shringar-edge);
     background-color: var(--color-shringar-panel);
@@ -530,6 +566,7 @@
 }
 
 .shringar-screen .dressup-future__text {
+    font-size: 13px;
     color: var(--color-shringar-title);
 }
 
@@ -537,6 +574,9 @@
 .shringar-screen .unity-button.dressup-link:hover,
 .shringar-screen .unity-button.dressup-link:focus,
 .shringar-screen .unity-button.dressup-link:hover:focus {
+    flex-shrink: 0;
+    min-height: 44px;
+    margin: 6px 0 0 0;
     border-color: var(--color-shringar-edge);
     background-color: var(--color-shringar-panel);
 }

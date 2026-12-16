@@ -236,7 +236,8 @@ namespace SatsangSpark.UI.Screens
                 cell.AddToClassList(CellClass);
                 var letter = new Label(play.Grid[r, c]) { pickingMode = PickingMode.Ignore, enableRichText = false };
                 letter.AddToClassList(LetterClass);
-                letter.AddToClassList(TextFit.OptOutClass);   // sized here from the cell (WordSearchRules.FontShare)
+                letter.AddToClassList(TextFit.OptOutClass);   // sized here from the cell (FitLetter)
+                letter.RegisterCallback<GeometryChangedEvent>(_ => FitLetter(letter));   // laid out: its text can be measured
                 cell.Add(letter);
                 grid.Add(cell);
                 cells[r, c] = cell;
@@ -276,11 +277,28 @@ namespace SatsangSpark.UI.Screens
                 s.top = r * cellSize;
                 s.width = cellSize;
                 s.height = cellSize;
-                letters[r, c].style.fontSize = Mathf.Max(8f, Mathf.Round(cellSize * WordSearchRules.FontShare(letters[r, c].text)));
+                FitLetter(letters[r, c]);
             }
             capsules.SetCellSize(cellSize);
             ShowFound();
             ShowDrag(null);
+        }
+
+        /// <summary>
+        /// The grid's one font size, smaller only for a letter group that is wider than its cell (its measured width).
+        /// Settles at once: the width grows with the font, so the next call gives the same size.
+        /// </summary>
+        void FitLetter(Label letter)
+        {
+            if (cellSize <= 0) return;
+            float size = letter.resolvedStyle.fontSize, width = 0f;
+            if (letter.panel != null && size > 0f)
+                width = letter.MeasureTextSize(letter.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x
+                    * WordSearchRules.GridFont(cellSize) / size;
+            float font = WordSearchRules.LetterFont(cellSize, width);
+            var current = letter.style.fontSize;
+            if (current.keyword == StyleKeyword.Undefined && Mathf.Abs(current.value.value - font) < 0.5f) return;
+            letter.style.fontSize = font;
         }
 
         /// <summary>Every found word on this grid: a capsule in its own colour from its first to its last letter.</summary>

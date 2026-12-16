@@ -292,8 +292,8 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(ScrollViewMode.Vertical, normal.mode, "every other ScrollView stays vertical only");
             var uxml = Directory.GetFiles(Path.Combine(Project, "UI"), "*.uxml", SearchOption.AllDirectories)
                 .Where(f => File.ReadAllText(f).Contains(ScrollStyle.HorizontalClass)).Select(Path.GetFileName).ToArray();
-            CollectionAssert.AreEquivalent(new[] { "DressUp.uxml", "Dressing.uxml" }, uxml,
-                "only the Dress Up item strip and the Shringar coming-soon row (14 Dec 2026) scroll sideways");
+            CollectionAssert.AreEquivalent(new[] { "Dressing.uxml" }, uxml,
+                "only the Dress Up item strip scrolls sideways (the Shringar coming-soon row fits the screen since 16 Dec 2026)");
         }
 
         [Test]

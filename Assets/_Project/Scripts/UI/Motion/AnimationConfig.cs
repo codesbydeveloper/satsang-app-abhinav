@@ -122,6 +122,13 @@ namespace SatsangSpark.UI
         public const int SpinFlash = 220;                                  // after it stops: the lights flash this often …
         public const int SpinFlashCount = 6;                               // … this many times (reduce motion: none)
 
+        // The result box (client, 16 Dec 2026; SpinWin): glossy panel top → middle → bottom, the gold pill, the pop and burst.
+        public static readonly Color SpinWinTop = Hex("#5A22B8"), SpinWinMiddle = Hex("#35127F"), SpinWinBottom = Hex("#0B0F3F");
+        public static readonly Color SpinWinPillTop = Hex("#FFE58A"), SpinWinPillBottom = Hex("#F2A51E");
+        public const int SpinWinPop = 420;                                 // the box pops in with a small overshoot (ms)
+        public const float SpinWinPopStart = 0.55f;                        // … from this scale
+        public const int SpinWinBurst = 700;                               // the sparkles fly out behind it (ms), then rest there
+
         /// <summary>Orange selection glow on navy (language cards, Sign Up card).</summary>
         public static readonly Color BrandGlow = new Color(OrangeGlow.r, OrangeGlow.g, OrangeGlow.b, 0.70f);
 

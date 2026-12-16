@@ -17,15 +17,16 @@ namespace SatsangSpark.UI.Screens
     /// locked Coming Soon tiles. Offline: the saved catalogue and pictures; the first opening needs the internet. Closing
     /// Dress Up frees its textures.
     /// Client pictures (14 Dec 2026, <see cref="ShringarPage"/>): the plum background covers the page (fixed, centred),
-    /// title and top bar on soft dark bands; each idol with a picture is ONE square picture card (about 85 % of the screen
-    /// width, the whole card opens the idol; an idol without a picture keeps the drawn card); the four future sections are
-    /// picture tiles in one sideways row (their name and lock are in the pictures).
+    /// title and top bar on soft dark bands; each idol with a picture is ONE square picture card (the whole card opens the
+    /// idol; an idol without a picture keeps the drawn card); the four future sections are picture tiles (their name and
+    /// lock are in the pictures). One screen, no scrolling (client, 16 Dec 2026): the two cards side by side (about 46 % of
+    /// the width each), a compact title, all four tiles in one row; a tall phone spreads the free height evenly.
     /// </summary>
     public sealed class DressUpScreen : AppScreen
     {
         VisualElement idolGrid, loading, error, topBar;
         Label offline, errorText, sparksBalance;
-        float cardSize;
+        float cardSize, tileSize;
 
         /// <summary>The first page's look on the client's background (DressUp.uss).</summary>
         public const string ScreenClass = "shringar-screen";
@@ -121,8 +122,14 @@ namespace SatsangSpark.UI.Screens
         void SizeCards()
         {
             if (IsDestroyed) return;
+            float tile = ShringarPage.SoonTileSize(idolGrid.layout.width);
+            if (tile > 0 && Math.Abs(tile - tileSize) > ShringarPage.ResizeTolerance)
+            {
+                tileSize = tile;
+                foreach (var key in ShringarPage.SoonKeys) SetCardSize(Q<Button>(ShringarPage.SoonButton(key)), tile);
+            }
             float size = ShringarPage.CardSize(Root.layout.width, idolGrid.layout.width);
-            if (size <= 0 || Math.Abs(size - cardSize) <= ShringarPage.ResizeTolerance) return;   // nothing new: no layout loop
+            if (!(size > 0) || Math.Abs(size - cardSize) <= ShringarPage.ResizeTolerance) return;   // nothing new: no layout loop
             cardSize = size;
             idolGrid.Query<Button>(className: PictureCardClass).ForEach(c => SetCardSize(c, size));
         }

@@ -25,12 +25,24 @@
                 <ui:VisualElement name="wheel-slot" class="spin__wheel-slot" />
                 <ui:VisualElement name="hub-slot" class="spin__hub-slot" />
                 <ui:VisualElement name="pointer-slot" class="spin__pointer-slot" />
-                <!-- The win, over the middle of the wheel: "Wonderful!" + "+X Sparks added" (a tap hides it). -->
-                <SatsangSpark.UI.StartsHidden name="result" class="card spin__result">
-                    <ui:Label text="#spin.result_title" class="heading text-center spin__result-title" />
-                    <ui:VisualElement class="chip chip--sparks spin__result-sparks">
-                        <ui:VisualElement class="art art--spark chip__icon" />
-                        <ui:Label name="result-sparks" class="chip__text" />
+                <!-- The win, over the middle of the wheel (redesign 16 Dec 2026, like the wheel's art; a tap hides it), back
+                     to front: the sparkle burst, the gold glow, the glossy purple panel with the gold border: "Wonderful!" on
+                     a soft glow and the gold pill "+X Sparks added". Burst, glow and fills: SpinWin (SpinWin.cs). -->
+                <SatsangSpark.UI.StartsHidden name="result" class="spin__result">
+                    <ui:VisualElement name="result-burst" picking-mode="Ignore" class="spin__result-burst" />
+                    <ui:VisualElement name="result-glow" picking-mode="Ignore" class="spin__result-glow" />
+                    <ui:VisualElement name="result-panel" class="spin__result-panel">
+                        <ui:VisualElement picking-mode="Ignore" class="spin__result-gloss" />
+                        <ui:VisualElement class="spin__result-title-box">
+                            <ui:VisualElement name="result-title-glow" picking-mode="Ignore" class="spin__result-title-glow" />
+                            <ui:Label text="#spin.result_title" class="spin__result-title" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="result-pill" class="spin__result-sparks">
+                            <ui:VisualElement class="spin__result-badge">
+                                <ui:VisualElement class="art art--spark spin__result-icon" />
+                            </ui:VisualElement>
+                            <ui:Label name="result-sparks" class="spin__result-text" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </SatsangSpark.UI.StartsHidden>
             </ui:VisualElement>

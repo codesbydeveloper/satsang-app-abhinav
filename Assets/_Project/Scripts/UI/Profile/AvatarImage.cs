@@ -24,12 +24,25 @@ namespace SatsangSpark.UI
         /// <summary>Inner padding on each side, as a fraction of the smaller side (the art is 90% of the circle).</summary>
         public const float InsetFraction = 0.05f;
 
+        /// <summary>The inset of this avatar (a share of the smaller side): 0 where a frame around it already keeps the distance (Home).</summary>
+        public float Inset
+        {
+            get => inset;
+            set
+            {
+                inset = Mathf.Clamp(value, 0f, 0.5f);
+                FitArt();
+            }
+        }
+
+        float inset = InsetFraction;
+
         /// <summary>Side of the drawn picture for an element of <paramref name="width"/> × <paramref name="height"/>:
         /// the largest square that fits (contain), minus the inset on both sides.</summary>
-        public static float ArtSize(float width, float height)
+        public static float ArtSize(float width, float height, float inset = InsetFraction)
         {
             if (float.IsNaN(width) || float.IsNaN(height)) return 0f;
-            return Mathf.Max(0f, Mathf.Min(width, height) * (1f - 2f * InsetFraction));
+            return Mathf.Max(0f, Mathf.Min(width, height) * (1f - 2f * inset));
         }
 
         readonly Label number;
@@ -76,7 +89,7 @@ namespace SatsangSpark.UI
         /// <summary>Contain + centre + inset, in pixels from the real size (USS gives the same as a percentage until then).</summary>
         void FitArt()
         {
-            float side = ArtSize(resolvedStyle.width, resolvedStyle.height);
+            float side = ArtSize(resolvedStyle.width, resolvedStyle.height, inset);
             if (side <= 0f) return;
             var length = new Length(side, LengthUnit.Pixel);
             style.backgroundSize = new StyleBackgroundSize(new BackgroundSize(length, length));

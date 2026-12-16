@@ -311,13 +311,25 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void CellFont_GujaratiGroupsFit()
+        public void CellFont_OneSizeForTheGrid_OnlyTooWideGroupsShrink()
         {
-            Assert.AreEqual(WordSearchRules.FontShare("D"), WordSearchRules.FontShare("દિ"), 1e-4, "a vowel sign takes no width");
-            Assert.Less(WordSearchRules.FontShare("ન્મા"), WordSearchRules.FontShare("ન"), "a conjunct is drawn smaller");
-            Assert.Less(WordSearchRules.FontShare("સ્વા"), WordSearchRules.FontShare("સ"));
-            foreach (var cell in new[] { "D", "દિ", "ન્મા", "ષ્ટ", "ત્રી" })
-                Assert.That(WordSearchRules.FontShare(cell), Is.InRange(0.25f, 0.6f), cell);
+            foreach (var cell in new[] { 28f, 40f, 56f })
+            {
+                float font = WordSearchRules.GridFont(cell), room = cell * WordSearchRules.LetterRoomShare;
+                Assert.That(font / cell, Is.InRange(0.5f, 0.6f), "large letters");
+                Assert.LessOrEqual(font * 1.2f, cell, "a sign above and one below still fit the cell's height");
+                Assert.AreEqual(font, WordSearchRules.LetterFont(cell, 0f), "not measured yet: the grid's size");
+                Assert.AreEqual(font, WordSearchRules.LetterFont(cell, float.NaN));
+                Assert.AreEqual(font, WordSearchRules.LetterFont(cell, font * 0.6f), "a single letter");
+                Assert.AreEqual(font, WordSearchRules.LetterFont(cell, font * 1.3f), "a conjunct that fits has the SAME size");
+                float wide = font * 2.2f, smaller = WordSearchRules.LetterFont(cell, wide);
+                Assert.Less(smaller, font, "wider than its cell: smaller");
+                Assert.LessOrEqual(wide * smaller / font, room + 0.01f, "and it fits");
+                Assert.AreEqual(room, wide * smaller / font, 1.5f, "only as much smaller as needed");
+            }
+            var code = Source("Scripts/UI/Screens/WordSearchScreen.cs");
+            StringAssert.Contains("letter.MeasureTextSize(letter.text", code, "each group's real width");
+            StringAssert.Contains("letter.RegisterCallback<GeometryChangedEvent>(_ => FitLetter(letter));", code);
         }
 
         // ---- Selecting ----

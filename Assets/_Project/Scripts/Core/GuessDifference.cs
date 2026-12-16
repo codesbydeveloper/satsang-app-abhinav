@@ -153,9 +153,10 @@ namespace SatsangSpark.Core
         public const float PagePad = 8f;        // .ws padding (every side)
         public const float Top = 48f;           // .ws__top
         public const float Gap = 8f;            // margin-top of the progress block, the pictures and the tools; the gap A ↔ B
-        public const float Progress = 60f;      // .gd__progress: puzzle title 22 + dots 16 + "N of M found" 18 + 4
+        public const float Progress = 80f;      // .gd__progress: puzzle title 22 + instruction 20 + dots 16 + "N of M found" 18 + 4
         public const float Tools = 76f;         // .ws__tools
         public const float ContentMax = 520f;   // --content-max-width
+        public const float InstructionFont = 14f;   // .gd__instruction at full size (one line, shrunk to fit)
         public const float MinPicture = 80f;    // never smaller (a tiny screen scrolls nothing: the pictures just get small)
         public const float SideBySideGain = 1.15f;
 

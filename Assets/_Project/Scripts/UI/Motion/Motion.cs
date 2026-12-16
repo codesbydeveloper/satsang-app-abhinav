@@ -166,7 +166,8 @@ namespace SatsangSpark.UI
         /// Game-style tap (Home ring and bottom bar, 2 Dec 2026): dips to <see cref="AnimationConfig.HomeTapScale"/> and
         /// springs back with a small overshoot. Never delays the action. Reduce motion: nothing.
         /// </summary>
-        public static void TapBounce(VisualElement el)
+        /// <param name="rest">The element's own scale (Gujarati Home pictures: HomeIcons.GujaratiScales); it ends there again.</param>
+        public static void TapBounce(VisualElement el, float rest = 1f)
         {
             if (AnimationConfig.ReduceMotion) return;
             const float down = 0.35f;
@@ -179,8 +180,15 @@ namespace SatsangSpark.UI
                     float u = (t - down) / (1f - down);   // 0 → 1: back up, a little past 1, settle
                     s = 1f + (AnimationConfig.HomeTapScale - 1f) * Mathf.Cos(u * Mathf.PI * 1.5f) * (1f - u);
                 }
-                SetScale(el, s);
-            }, () => el.style.scale = StyleKeyword.Null, ease: x => x);
+                SetScale(el, s * rest);
+            }, () => SetRestScale(el, rest), ease: x => x);
+        }
+
+        /// <summary>An element's lasting scale (1 = the stylesheet's own value again).</summary>
+        public static void SetRestScale(VisualElement el, float scale)
+        {
+            if (Mathf.Approximately(scale, 1f)) el.style.scale = StyleKeyword.Null;
+            else SetScale(el, scale);
         }
 
         /// <summary>Scales up from 0.6 while fading in (selection check mark, small icons). Reduce motion: fade.</summary>
@@ -210,6 +218,26 @@ namespace SatsangSpark.UI
                 el.style.opacity = t;
                 SetScale(el, Mathf.Lerp(AnimationConfig.PopupStartScale, 1f, t));
             }, () => ClearTransform(el));
+        }
+
+        /// <summary>A win pops in: fades in while growing a little past its size, then settles. Reduce motion: fade.</summary>
+        public static void PopWin(VisualElement el)
+        {
+            Stop(el, "fade");   // a fade-out of the last win may still run
+            if (AnimationConfig.ReduceMotion) { FadeIn(el); return; }
+            Tween(el, "pop", AnimationConfig.SpinWinPop, t =>
+            {
+                el.style.opacity = Mathf.Clamp01(t * 3f);
+                SetScale(el, Mathf.LerpUnclamped(AnimationConfig.SpinWinPopStart, 1f, BackOut(t)));
+            }, () => ClearTransform(el), ease: x => x);
+        }
+
+        /// <summary>0 → 1 with a small overshoot (about 10 %) before it settles.</summary>
+        public static float BackOut(float t)
+        {
+            const float c = 1.70158f;
+            float u = t - 1f;
+            return 1f + (c + 1f) * u * u * u + c * u * u;
         }
 
         /// <summary>Wrong answer: a small damped side-to-side move. Never a red flash. Reduce motion: a short dim.</summary>
