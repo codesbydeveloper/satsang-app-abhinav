@@ -1113,7 +1113,7 @@
   "puzzle.send_failed_title": "Your puzzle was not sent",
   "puzzle.progress_kept": "The words you found are kept.",
   "puzzle.gd_found": "{0} of {1} found",
-  "puzzle.gd_instruction": "Tap on the bottom picture where you see a difference",
+  "puzzle.gd_instruction": "Tap where the two pictures are different",
   "puzzle.gd_picture_a": "First picture",
   "puzzle.gd_picture_b": "Second picture",
   "puzzle.gd_pictures_failed": "The pictures could not be loaded. Please check your internet connection and try again.",

@@ -284,8 +284,14 @@ namespace SatsangSpark.Tests
             {
                 float tile = ShringarPage.SoonTileSize(column);
                 Assert.GreaterOrEqual(tile, 44f, "tap target");
-                Assert.LessOrEqual(tile * 4f + ShringarPage.SoonGap * 3f, column, "all four across the page");
+                Assert.LessOrEqual(tile * 4f, column + 2f * ShringarPage.PagePad, "all four across the page");
+                if (column >= 344f) Assert.GreaterOrEqual(tile, ShringarPage.SoonTileMin, column + ": the spacing shrinks before the tiles (client, 16 Dec 2026)");
+                if (tile > ShringarPage.SoonTileMin) Assert.LessOrEqual(tile * 4f + ShringarPage.SoonGap * 3f, column, "with room: the normal spacing");
             }
+            Assert.AreEqual(90f, ShringarPage.SoonTileSize(343.99f), "360 dp with rounding: still 90");
+            var row = LastRule(uss, ".shringar-soon-row");
+            StringAssert.Contains($"margin: 0 -{ShringarPage.PagePad}px 6px -{ShringarPage.PagePad}px;", row, "over the page's side padding");
+            StringAssert.Contains("justify-content: space-around;", row);
             StringAssert.Contains("scale: var(--motion-press-scale) var(--motion-press-scale);", LastRule(uss, ".unity-button.shringar-soon:active"));
         }
 

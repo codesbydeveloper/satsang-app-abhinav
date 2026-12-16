@@ -397,8 +397,12 @@ namespace SatsangSpark.Core
         /// <summary>The page's padding left and right (DressUp.uss .shringar-screen .dressup-page: keep in step).</summary>
         public const float PagePad = 8f;
 
-        /// <summary>The tiles: as many as <see cref="SoonKeys"/> across the column with this gap, at most this side.</summary>
-        public const float SoonGap = 8f, SoonTileMax = 112f;
+        /// <summary>
+        /// The tiles: as many as <see cref="SoonKeys"/> across the column with this gap, at most SoonTileMax. On a narrow phone
+        /// the spacing shrinks first (client, 16 Dec 2026): down to none, over the page's side padding too, to keep SoonTileMin
+        /// (360 dp = 4 × 90; the pictures have 7–10 % transparent margins, so they still look apart).
+        /// </summary>
+        public const float SoonGap = 8f, SoonTileMax = 112f, SoonTileMin = 90f;
 
         /// <summary>The side of a square card: 46 % of the screen width, so two fit next to each other in the column.</summary>
         public static float CardSize(float screenWidth, float columnWidth)
@@ -409,12 +413,14 @@ namespace SatsangSpark.Core
             return (float)Math.Floor(Math.Max(0f, Math.Min(size, CardMax)));
         }
 
-        /// <summary>The side of a square Coming soon tile: all of them fit across the column, nothing scrolls sideways.</summary>
+        /// <summary>The side of a square Coming soon tile: all of them fit across the page (the column + its side padding), nothing scrolls sideways.</summary>
         public static float SoonTileSize(float columnWidth)
         {
             int n = SoonKeys.Length;
+            if (!(columnWidth > 0f)) return 0f;
             float size = (columnWidth - SoonGap * (n - 1)) / n;
-            return (float)Math.Floor(Math.Max(0f, Math.Min(size, SoonTileMax)));
+            if (size < SoonTileMin) size = Math.Min(SoonTileMin, (columnWidth + 2f * PagePad) / n);
+            return (float)Math.Floor(Math.Min(size, SoonTileMax) + 0.01f);   // 0.01: a 359.99 dp layout is 360
         }
 
         /// <summary>A new size is applied only when it differs by more than this (no layout loop).</summary>

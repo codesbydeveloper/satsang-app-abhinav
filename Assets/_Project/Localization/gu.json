@@ -1113,7 +1113,7 @@
   "puzzle.send_failed_title": "તમારી પઝલ મોકલાઈ નથી",
   "puzzle.progress_kept": "તમે શોધેલા શબ્દો સચવાયેલા છે.",
   "puzzle.gd_found": "{1} માંથી {0} તફાવત મળ્યા",
-  "puzzle.gd_instruction": "નીચેના ચિત્રમાં જ્યાં તફાવત દેખાય ત્યાં ટેપ કરો",
+  "puzzle.gd_instruction": "બંને ચિત્રોમાં જ્યાં તફાવત છે ત્યાં ટેપ કરો",
   "puzzle.gd_picture_a": "પહેલું ચિત્ર",
   "puzzle.gd_picture_b": "બીજું ચિત્ર",
   "puzzle.gd_pictures_failed": "ચિત્રો લોડ થઈ શક્યાં નહીં. ઇન્ટરનેટ કનેક્શન તપાસીને ફરી પ્રયાસ કરો.",

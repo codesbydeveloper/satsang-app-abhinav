@@ -16,6 +16,9 @@ namespace SatsangSpark.Core
     ///  * the logo and the greeting above the ring when there is room (tall phones, <see cref="Scene.HeroAbove"/>), else
     ///    inside it; Featured Today in the ring's centre (<see cref="PlaceInside"/>).
     ///  * a screen shorter than 16:9 (tablets, landscape) gets a taller scene that scrolls (picture and icons together).
+    ///  * the glowing divider line is its own picture (home_header, <see cref="HeaderFor"/>), always right below the top bar
+    ///    (client, 16 Dec 2026). On a short phone the scene makes room for it: the picture moves down a little behind the
+    ///    bottom bar (<see cref="MaxDropV"/>), then the two top icons slide down along the ring (<see cref="MaxSlideV"/>).
     /// Re-measure the constants if the client changes home_bg.
     /// </summary>
     public static class HomeRing
@@ -30,6 +33,22 @@ namespace SatsangSpark.Core
 
         /// <summary>The Mandir: its flag starts at <see cref="MandirTopV"/>, its lowest step ends at <see cref="MandirBaseV"/> of the height.</summary>
         public const float MandirTopV = 0.60f, MandirBaseV = 0.912f;
+
+        /// <summary>
+        /// home_header (2160 × 880, cut from the top of the client's home_bg; docs/client-home-originals/make_home_header.ps1):
+        /// its height as a share of home_bg's, and the divider line's top and bottom rows in the same measure.
+        /// </summary>
+        public const float HeaderShare = 880f / 3840f, LineTopV = 300f / 3840f, LineBottomV = 404f / 3840f;
+
+        /// <summary>The gap between the pills (the lowest thing of the top bar) and the divider line (dp).</summary>
+        public const float LineGap = 4f;
+
+        /// <summary>
+        /// Upright phones too short for everything: how far the picture may move down (only the foot of the Mandir's steps
+        /// goes behind the bottom bar), then how far the top icons may slide down the ring (they still cover its dots).
+        /// Shares of the picture's height.
+        /// </summary>
+        public const float MaxDropV = 0.04f, MaxSlideV = 0.0225f;
 
         /// <summary>Inside the ring (shares of the picture height): below the top ornament, above the bottom ornament.</summary>
         public const float InsideTopV = 0.215f, InsideBottomV = 0.565f;
@@ -132,7 +151,7 @@ namespace SatsangSpark.Core
             public float MaxWidth = DefaultMaxWidth;
             /// <summary>From the bottom bar's top edge to the screen's bottom.</summary>
             public float BarClear;
-            /// <summary>The bottom of the top bar (and of the parent-area / offline lines under it).</summary>
+            /// <summary>Where the scene may start: below the top bar (and the small lines under it) and the divider line (<see cref="LineBlock"/>).</summary>
             public float TopBottom;
             /// <summary>The greeting row's height at <see cref="Scene.GreetingWidth"/> (0 when hidden).</summary>
             public float GreetingHeight;
@@ -145,8 +164,10 @@ namespace SatsangSpark.Core
 
         public sealed class Scene
         {
-            /// <summary>home_bg's rectangle: as wide as the screen, bottom on the scene's bottom, never stretched.</summary>
+            /// <summary>home_bg's rectangle: as wide as the screen, bottom on the scene's bottom (+ <see cref="Drop"/>), never stretched.</summary>
             public Box Image;
+            /// <summary>Short phones: how far the picture's bottom is below the scene's, and the top icons slid down the ring (dp; else 0).</summary>
+            public float Drop, Slide;
             public float IconSize;
             /// <summary>Per <see cref="Spot"/>: the icon's box (empty when not shown) and its status pill (empty when none).</summary>
             public Box[] Icons = new Box[7], Status = new Box[7];
@@ -196,6 +217,20 @@ namespace SatsangSpark.Core
             return new Box(0f, contentHeight - ih, width, ih);
         }
 
+        /// <summary>The room the divider line takes below the top bar: the gap and the line itself.</summary>
+        public static float LineBlock(float width) => LineGap + (LineBottomV - LineTopV) * width / ImageAspect;
+
+        /// <summary>
+        /// home_header for a top bar that ends at <paramref name="barBottom"/>: as wide as the screen, its divider line
+        /// <see cref="LineGap"/> below the bar. The room above is filled with its own top-row colours (HomeBackground).
+        /// </summary>
+        public static Box HeaderFor(float width, float barBottom)
+        {
+            if (width <= 0) return default;
+            float ih = width / ImageAspect;
+            return new Box(0f, barBottom + LineGap - LineTopV * ih, width, HeaderShare * ih);
+        }
+
         /// <summary>
         /// Icon size: <see cref="IconShare"/> of the column, but never so large that a side icon (on the ring's side
         /// ornament) comes closer than <see cref="SideMargin"/> to the screen edge: the icons scale with the screen width.
@@ -207,16 +242,6 @@ namespace SatsangSpark.Core
             return Math.Max(0f, Math.Min(IconShare * column, bySides));
         }
 
-        /// <summary>Where the top icons' visible part starts on a screen this size (the picture on the screen's bottom).</summary>
-        public static float TopIconsY(float width, float height)
-        {
-            float column = Math.Min(width, Input.DefaultMaxWidth);
-            float s = Math.Max(MinIconShare * column, IconForWidth(width, column));
-            var image = Fit(width, height);
-            PointOf(image, Spot.TopLeft, out _, out float y);
-            return y - TopReach * s;
-        }
-
         public static Scene For(Input input)
         {
             var scene = new Scene();
@@ -226,12 +251,23 @@ namespace SatsangSpark.Core
             float s = Math.Max(least, IconForWidth(w, column));
 
             // The top icons' visible top stays below the top bar: phones always fit; a screen shorter than 16:9
-            // (tablets, landscape) gets a taller scene that scrolls, picture and icons together.
+            // (tablets, landscape) gets a taller scene that scrolls, picture and icons together. A short upright phone first
+            // lets the picture move down a little, then the top icons slide down the ring: no scrolling at 360 × 640.
             float ih = w / ImageAspect;
             float needed = input.TopBottom + Gap + TopReach * s + ih * (1f - RingCenterY + RingRadiusY * (float)Math.Sin(-AngleOf(Spot.TopLeft) * Math.PI / 180.0));
-            scene.ContentHeight = Math.Max(input.Height, needed);
-            scene.Image = Fit(w, scene.ContentHeight);
             scene.StatusScale = StatusScaleFor(column);
+            float missing = Math.Max(0f, needed - input.Height);
+            float maxDrop = input.Height >= 1.5f * w ? MaxDropV * ih : 0f;
+            if (missing > 0f && maxDrop > 0f)
+            {
+                scene.Drop = Math.Min(missing, maxDrop);
+                missing -= scene.Drop;
+                scene.Slide = Math.Min(missing, SlideRoom(input, s, ih, scene.StatusScale));
+                missing -= scene.Slide;
+            }
+            float contentHeight = input.Height + missing;
+            scene.ContentHeight = contentHeight;
+            scene.Image = Fit(w, contentHeight + scene.Drop);
             // Inside the ring there is room for Featured Today (and, when there is no room above, the logo and the
             // greeting); if not, the icons get a little smaller (never below MinIconShare).
             for (float size = s; ; size = Math.Max(least, size * 0.97f))
@@ -240,19 +276,45 @@ namespace SatsangSpark.Core
                 Arrange(scene, input, column);
                 if (scene.Fits || size <= least) break;
             }
-            // Still no room (a short screen with a large font): never overlap; the scene gets taller (the picture moves
-            // down with it, so the logo and the greeting fit above the ring) and scrolls.
+            // Still no room (a short screen with a large font): never overlap; the picture moves down (first behind the bar
+            // as far as it may, then the scene gets taller and scrolls), so the logo and the greeting fit above the ring.
             if (!scene.Fits)
             {
                 scene.IconSize = s;
+                float dropped = scene.Drop;
                 for (float grow = 8f; !scene.Fits && grow <= input.Height * 2f; grow += 8f)
                 {
-                    scene.ContentHeight = Math.Max(input.Height, needed) + grow;
-                    scene.Image = Fit(w, scene.ContentHeight);
+                    scene.Drop = Math.Max(dropped, Math.Min(dropped + grow, maxDrop));
+                    scene.ContentHeight = contentHeight + grow - (scene.Drop - dropped);
+                    scene.Image = Fit(w, scene.ContentHeight + scene.Drop);
                     Arrange(scene, input, column);
                 }
             }
             return scene;
+        }
+
+        /// <summary>How far the top icons may slide down the ring: at most <see cref="MaxSlideV"/>, their status pills never on the side icons.</summary>
+        static float SlideRoom(Input input, float s, float ih, float statusScale)
+        {
+            float room = MaxSlideV * ih;
+            float apart = RingRadiusY * ih * (float)Math.Sin(-AngleOf(Spot.TopLeft) * Math.PI / 180.0);   // side icon below top icon
+            foreach (var pair in new[] { (Top: Spot.TopLeft, Side: Spot.Left), (Top: Spot.TopRight, Side: Spot.Right) })
+            {
+                if (!input.Shown[(int)pair.Top] || !input.Shown[(int)pair.Side] || !(input.StatusWidth[(int)pair.Top] > 0f)) continue;
+                float pillBottom = (StatusTop - 0.5f) * s + input.StatusHeight * statusScale;   // below the top icon's centre
+                room = Math.Min(room, apart - BadgeRadius * s - pillBottom - 1f);
+            }
+            return Math.Max(0f, room);
+        }
+
+        /// <summary>A top icon's place after sliding <paramref name="slide"/> dp down along the ring.</summary>
+        static void SlideDown(Box image, float slide, ref float x, ref float y)
+        {
+            float cx = image.X + RingCenterX * image.Width, cy = image.Y + RingCenterY * image.Height;
+            y += slide;
+            double v = (y - cy) / (RingRadiusY * image.Height);
+            float reach = RingRadiusX * image.Width * (float)Math.Sqrt(Math.Max(0.0, 1.0 - v * v));
+            x = x < cx ? cx - reach : cx + reach;
         }
 
         static void Arrange(Scene scene, Input input, float column)
@@ -300,6 +362,7 @@ namespace SatsangSpark.Core
                     continue;
                 }
                 PointOf(scene.Image, spot, out float cx, out float cy);
+                if (scene.Slide > 0f && (spot == Spot.TopLeft || spot == Spot.TopRight)) SlideDown(scene.Image, scene.Slide, ref cx, ref cy);
                 if (maxX >= minX) cx = Math.Max(minX, Math.Min(maxX, cx));   // never closer than SideMargin to an edge
                 // Donate sits on the ring's bottom ornament, right above the Mandir's flag: it moves up so it (and its
                 // label) ends above the flag pole's tip with a small gap; the flag and spire stay visible.

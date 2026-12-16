@@ -76,7 +76,7 @@ namespace SatsangSpark.UI.Screens
         string selectedTab = TabHome;
 
         VisualElement profileCard, ring, hubContent, streakPopup, moreSheet, celebrationPopup, celebration, bottomNav, navBar, featuredFrame;
-        VisualElement topBlock, pillsRow, homeLogo, logoShade, greetingRow;
+        VisualElement topBlock, homeLogo, logoShade, greetingRow;
         Label featuredTitle;
         HomeBackground background;
         ScrollView scroll;
@@ -119,7 +119,6 @@ namespace SatsangSpark.UI.Screens
             background = new HomeBackground();
             hubContent.Insert(0, background);   // behind everything; scrolls together with the icons on its ring
             topBlock = Q<VisualElement>("top-block");
-            pillsRow = Q<VisualElement>("top-pills");
             // The ONLY layout trigger from the layout system: the visible size (ignored when it did not really change).
             scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => OnViewportSize());
 
@@ -653,15 +652,10 @@ namespace SatsangSpark.UI.Screens
             if (apply) LayoutBar(barWidth, barHeight);
 
             // Top bar (computed, not read) and its pills.
-            float topBottom = TopBlockHeight(column, compact, w, h, out float nameSize, out float pillsShift);
+            float topBottom = TopBlockHeight(column, compact, out float nameSize);
             plan.Add(topBottom);
             plan.Add(nameSize);
-            plan.Add(pillsShift);
-            if (apply)
-            {
-                username.style.fontSize = nameSize;
-                pillsRow.style.marginTop = HomeLayout.PillsGap + pillsShift;
-            }
+            if (apply) username.style.fontSize = nameSize;
             FitPills(column, compact, plan, apply);
 
             // The greeting: font from the width (two lines at most), height from the font.
@@ -673,7 +667,7 @@ namespace SatsangSpark.UI.Screens
             float bannerHeight = BannerHeightFor(aboveWidth, hasBanner);
             var input = new HomeRing.Input
             {
-                Width = w, Height = h, BarClear = barHeight, TopBottom = topBottom,
+                Width = w, Height = h, BarClear = barHeight, TopBottom = topBottom + HomeRing.LineBlock(w),   // the divider line right below the top bar
                 GreetingHeight = HomeLayout.Stack(greetHeight, bannerHeight), StatusHeight = PillHeight,
             };
             float pillScale = HomeRing.StatusScaleFor(column);
@@ -685,6 +679,15 @@ namespace SatsangSpark.UI.Screens
                 input.StatusWidth[i] = pill ? TextWidth(item.Pill.text, PillFont) + 2f * PillPadding : 0f;
             }
             var scene = HomeRing.For(input);
+            if (scene.HeroAbove && scene.ContentHeight > h + HomeLayout.SizeTolerance && hasGreeting)
+            {
+                // It would scroll (a short phone, a long greeting): inside the ring with the smaller font may fit on one screen.
+                float above = input.GreetingHeight;
+                input.GreetingHeight = HomeLayout.Stack(HomeGreetingFit.MaxLines * GreetingFontInside * HomeLayout.LineHeight, bannerHeight);
+                var inside = HomeRing.For(input);
+                if (!inside.HeroAbove && inside.ContentHeight < scene.ContentHeight) scene = inside;
+                else input.GreetingHeight = above;
+            }
             if (!scene.HeroAbove && (hasGreeting || hasBanner))
             {
                 // Inside the ring: the narrower row and the smaller font; plan once more with that height.
@@ -700,7 +703,7 @@ namespace SatsangSpark.UI.Screens
             if (!apply) return plan;
 
             hubContent.style.height = scene.ContentHeight;
-            background.Place(scene.Image);
+            background.Place(scene.Image, HomeRing.HeaderFor(w, topBottom));
             pillScale = scene.StatusScale;
             foreach (var item in ringItems)
             {
@@ -787,13 +790,12 @@ namespace SatsangSpark.UI.Screens
 
         /// <summary>
         /// The top block's height: computed from HomeHub.uss sizes and text measurement (never read back), with the
-        /// username's font size (one line) and how far the pills move down below the picture's divider line.
+        /// username's font size (one line). The divider line goes right below it.
         /// </summary>
-        float TopBlockHeight(float column, bool compact, float w, float h, out float nameSize, out float pillsShift)
+        float TopBlockHeight(float column, bool compact, out float nameSize)
         {
-            float height = HomeLayout.TopPadding, below = 0f;
+            float height = compact ? 0f : HomeLayout.TopPadding, below = 0f;
             nameSize = compact ? HomeLayout.NameFontCompact : HomeLayout.NameFont;
-            pillsShift = 0f;
             if (parentMode.style.display != DisplayStyle.None) below += LineOf(parentMode, column);
             if (homeOffline.style.display != DisplayStyle.None) below += LineOf(homeOffline, column);
             if (profileCard.style.display != DisplayStyle.None)
@@ -801,10 +803,8 @@ namespace SatsangSpark.UI.Screens
                 nameSize = HomeLayout.NameSize(compact, TextWidth(username.text, nameSize), HomeLayout.NameWidth(column, compact));
                 height = HomeLayout.TopBarHeight(compact, nameSize * HomeLayout.LineHeight);
                 if (sparksOffline.style.display != DisplayStyle.None) below += LineOf(sparksOffline, column);
-                float pill = compact ? HomeLayout.PillHeightCompact : HomeLayout.PillHeight;
-                pillsShift = HomeLayout.PillsShift(w, h, height - pill, pill, below);
             }
-            return height + pillsShift + below;
+            return height + below;
         }
 
         /// <summary>A wrapping label's height in the column (text measurement only) + its margins.</summary>

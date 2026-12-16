@@ -18,7 +18,7 @@ namespace SatsangSpark.Tests
     /// <summary>
     /// Client feedback of 16 Dec 2026 (UI only): the missing space in Gujarati counts and the Guess the Difference
     /// instruction; per-icon scales of the Gujarati Home pictures; the bigger avatar that fills its frame, the one-line
-    /// username and the pills that leave the divider line free; the Daily Spin result box. The Word Search letters are in
+    /// username, the divider line as its own picture right below the pills (16 Dec 2026); the Daily Spin result box. The Word Search letters are in
     /// Puzzles10DecTests, the one-screen Shangar page in DressUpShringarArt14DecTests.
     /// </summary>
     public class ClientFeedback16DecTests
@@ -50,8 +50,8 @@ namespace SatsangSpark.Tests
         [Test]
         public void GuessDifference_InstructionUnderTheTitle_OneLine()
         {
-            Assert.AreEqual("Tap on the bottom picture where you see a difference", Strings("en")["puzzle.gd_instruction"]);
-            Assert.AreEqual("નીચેના ચિત્રમાં જ્યાં તફાવત દેખાય ત્યાં ટેપ કરો", Strings("gu")["puzzle.gd_instruction"]);
+            Assert.AreEqual("Tap where the two pictures are different", Strings("en")["puzzle.gd_instruction"]);
+            Assert.AreEqual("બંને ચિત્રોમાં જ્યાં તફાવત છે ત્યાં ટેપ કરો", Strings("gu")["puzzle.gd_instruction"]);
             var block = Load("Screens/GuessDifference").Q("progress-block");
             Assert.AreEqual(block.IndexOf(block.Q("panel-title")) + 1, block.IndexOf(block.Q("instruction")), "right under the title");
             StringAssert.Contains("white-space: nowrap;", Rule(Source("UI/Resources/Screens/Puzzles.uss").Replace("\r\n", "\n"), ".gd__instruction"));
@@ -116,44 +116,82 @@ namespace SatsangSpark.Tests
             StringAssert.Contains($"font-size: {HomeLayout.NameFontCompact}px;", Rule(uss, ".home--compact .home-top__name"));
         }
 
-        [Test]
-        public void Pills_NeverCoverTheDividerLine_NothingElseMoves()
+        static HomeRing.Input TopBar(float w, float h, float greeting, out float bar)
         {
-            for (float h = 640f; h <= 960f; h += 4f)
-            foreach (var w in new[] { 360f, 393f, 412f })
+            bool compact = HomeRing.CompactTopBar(w, h);
+            bar = HomeLayout.TopBarHeight(compact, (compact ? HomeLayout.NameFontCompact : HomeLayout.NameFont) * HomeLayout.LineHeight);
+            var input = new HomeRing.Input
             {
-                if (h / w < 16f / 9f - 0.001f) continue;
-                string what = $"{w} x {h}";
-                bool compact = HomeRing.CompactTopBar(w, h);
-                float pill = compact ? HomeLayout.PillHeightCompact : HomeLayout.PillHeight;
-                float natural = HomeLayout.TopBarHeight(compact, HomeLayout.NameFont * HomeLayout.LineHeight) - pill;
-                float shift = HomeLayout.PillsShift(w, h, natural, pill);
-                float top = natural + shift, bottom = top + pill;
-                var image = HomeRing.Fit(w, h);
-                float lineTop = image.Y + HomeLayout.LineTopV * image.Height, lineBottom = image.Y + HomeLayout.LineBottomV * image.Height;
-                Assert.GreaterOrEqual(shift, 0f, what);
-                Assert.IsTrue(bottom <= lineTop + 0.01f || top >= lineBottom - 0.01f, what + $": pills {top}–{bottom}, line {lineTop}–{lineBottom}");
-                Assert.LessOrEqual(bottom + HomeRing.Gap, HomeRing.TopIconsY(w, h) + 0.01f, what + ": the ring's icons stay where they are");
-            }
-            Assert.AreEqual(0f, HomeLayout.PillsShift(360f, 640f, 78f, 36f), "360 x 640: already below the line");
+                Width = w, Height = h, BarClear = HomeScreen.BarHeightFor(Math.Min(w, 520f) - 16f), TopBottom = bar + HomeRing.LineBlock(w),
+                GreetingHeight = greeting, StatusHeight = 22f,
+            };
+            input.StatusWidth[(int)HomeRing.Spot.TopLeft] = 112f;
+            foreach (var soon in new[] { HomeRing.Spot.TopRight, HomeRing.Spot.Left, HomeRing.Spot.LowerRight }) input.StatusWidth[(int)soon] = 44f;
+            return input;
         }
 
         [Test]
-        public void Home_360x640_StillOneScreen()
+        public void DividerLine_FullyVisible_BelowTheTopBar_AboveEverythingElse()
         {
-            float top = HomeLayout.TopBarHeight(true, HomeLayout.NameFontCompact * HomeLayout.LineHeight);
-            foreach (var greeting in new[] { 22f * 1.35f, 2f * 22f * 1.35f })
+            foreach (var w in new[] { 360f, 393f, 412f })
+            for (float h = 592f; h <= 960f; h += 8f)
+            foreach (var greeting in new[] { 0f, 22f * 1.35f, 2f * 22f * 1.35f })
             {
-                var input = new HomeRing.Input
-                {
-                    Width = 360f, Height = 640f, BarClear = HomeScreen.BarHeightFor(344f), TopBottom = top, GreetingHeight = greeting, StatusHeight = 22f,
-                };
-                input.StatusWidth[(int)HomeRing.Spot.TopLeft] = 112f;
+                if (h / w < 1.6f) continue;
+                string what = $"{w} x {h}, greeting {greeting}";
+                var input = TopBar(w, h, greeting, out float bar);
                 var scene = HomeRing.For(input);
-                Assert.IsTrue(scene.Fits);
-                Assert.AreEqual(640f, scene.ContentHeight, 0.01f, "no scrolling");
-                Assert.IsEmpty(HomeRing.Overlaps(scene, top));
+                var header = HomeRing.HeaderFor(w, bar);
+                float ih = w / HomeRing.ImageAspect;
+                float lineTop = header.Y + HomeRing.LineTopV * ih, lineBottom = header.Y + HomeRing.LineBottomV * ih;
+                Assert.AreEqual(bar + HomeRing.LineGap, lineTop, 0.01f, what + ": a small gap below the avatar row and the pills");
+                Assert.AreEqual(input.TopBottom, lineBottom, 0.01f, what);
+                Assert.AreEqual(w, header.Width, 0.01f);
+                Assert.AreEqual(2160f / 880f, header.Width / header.Height, 0.001f, "never stretched");
+                foreach (var icon in scene.Icons) Assert.GreaterOrEqual(HomeRing.Visible(icon).Y, lineBottom, what + ": icons below the line");
+                Assert.GreaterOrEqual(scene.LogoVisible.Y, lineBottom, what + ": the logo below the line");
+                Assert.GreaterOrEqual(scene.Greeting.Y, lineBottom, what + ": the greeting below the line");
+                Assert.GreaterOrEqual(scene.Card.Y, lineBottom, what);
+                Assert.IsEmpty(HomeRing.Overlaps(scene, input.TopBottom), what);
+                Assert.IsFalse(HomeRing.CoversFlag(scene), what);
             }
+            Assert.That(HomeRing.LineGap, Is.InRange(3f, 8f), "a small gap");
+        }
+
+        [Test]
+        public void DividerLine_OwnPicture_OverTheBackground()
+        {
+            var header = Resources.Load<Texture2D>(HomeIcons.Header);
+            Assert.IsNotNull(header);
+            Assert.AreEqual(2160f / 880f, (float)header.width / header.height, 0.01f, "= HomeRing.HeaderShare");
+            var background = new HomeBackground();
+            Assert.Less(background.IndexOf(background.Q("image")), background.IndexOf(background.Q("header")), "the line is over the picture");
+            background.Place(HomeRing.Fit(412f, 915f), HomeRing.HeaderFor(412f, 143f));
+            Assert.AreEqual(DisplayStyle.Flex, background.Q("header").style.display.value);
+            Assert.AreEqual(DisplayStyle.Flex, background.Q("sky").style.display.value, "a tall phone: sky above the header");
+            Assert.AreEqual(DisplayStyle.Flex, background.Q("navy").style.display.value, "and navy above the picture");
+            background.Place(HomeRing.Fit(360f, 640f), HomeRing.HeaderFor(360f, 106f));
+            Assert.AreEqual(DisplayStyle.None, background.Q("navy").style.display.value, "16:9: the picture fills the screen");
+        }
+
+        [Test]
+        public void Home_360x640_OneScreen_AlsoWithAStatusBar()
+        {
+            // 616 = 640 minus a 24 dp status bar; the greeting inside the ring has the smaller font (18).
+            foreach (var h in new[] { 616f, 640f })
+            foreach (var greeting in new[] { 18f * 1.35f, 2f * 18f * 1.35f })
+            {
+                var input = TopBar(360f, h, greeting, out _);
+                var scene = HomeRing.For(input);
+                string what = $"360 x {h}, greeting {greeting}";
+                Assert.IsTrue(scene.Fits, what);
+                Assert.AreEqual(h, scene.ContentHeight, 0.01f, what + ": no scrolling");
+                Assert.IsEmpty(HomeRing.Overlaps(scene, input.TopBottom), what);
+                Assert.IsEmpty(HomeRing.OutsideScreen(scene, 360f), what);
+                Assert.LessOrEqual(scene.MandirBase - (h - input.BarClear), HomeRing.MaxDropV * scene.Image.Height, what + ": only the foot of the steps behind the bar");
+            }
+            Assert.AreEqual(0f, HomeRing.For(TopBar(360f, 640f, 24f, out _)).Slide, "360 x 640: the icons stay on the ring's dots");
+            Assert.AreEqual(0f, HomeRing.For(TopBar(412f, 915f, 24f, out _)).Drop, "tall phones: the picture stays on the bottom");
         }
 
         // ---- 6. Daily Spin result ----

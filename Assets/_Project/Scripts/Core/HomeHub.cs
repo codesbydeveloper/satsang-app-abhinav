@@ -14,7 +14,7 @@ namespace SatsangSpark.Core
         /// <summary>Resources folder of the client's Home art.</summary>
         public const string Folder = "Art/home/";
 
-        public const string Background = Folder + "home_bg", CardFrame = Folder + "home_middle_frame",
+        public const string Background = Folder + "home_bg", Header = Folder + "home_header", CardFrame = Folder + "home_middle_frame",
             AvatarFrame = Folder + "home_avatar_frame", BottomBar = Folder + "home_bottom_bar";
 
         /// <summary>
@@ -347,12 +347,18 @@ namespace SatsangSpark.Core
         public const float NameFont = 22f, NameFontCompact = 20f, NameMinFont = 13f;
         public const float PillHeight = 44f, PillHeightCompact = 36f, PillMargin = 4f, PillPadding = 8f, PillBorder = 2f;
         public const float PillIcon = 24f, PillIconCompact = 20f, PillIconGap = 4f, MusicButton = 48f, MusicButtonCompact = 40f;
+        /// <summary>16:9: the name and the Music button start this far below the screen's top.</summary>
+        public const float NameTopCompact = 4f;
         public const float NameGap = 8f, ChipBlock = 26f, LineHeight = 1.35f;
         public const float GreetingDecoration = 2f * 18f + 2f * (12f + 2f * 4f) + 2f * 4f;   // lines, sparkles + margins, text margins
 
-        /// <summary>The top bar's height: the avatar row (the frame or the name + age chip, whichever is taller) + the pills.</summary>
-        public static float TopBarHeight(bool compact, float nameHeight) =>
-            TopPadding + Math.Max(compact ? AvatarFrameCompact : AvatarFrame, nameHeight + ChipBlock) + PillsGap + (compact ? PillHeightCompact : PillHeight);
+        /// <summary>
+        /// The top bar's height: the avatar row (the frame or the name + age chip, whichever is taller) + the pills. Compact
+        /// (16:9): no padding and no gap of its own, the avatar frame picture has 5 % transparent margins.
+        /// </summary>
+        public static float TopBarHeight(bool compact, float nameHeight) => compact
+            ? Math.Max(AvatarFrameCompact, nameHeight + NameTopCompact + ChipBlock) + PillHeightCompact
+            : TopPadding + Math.Max(AvatarFrame, nameHeight + ChipBlock) + PillsGap + PillHeight;
 
         /// <summary>The username's font size: its full size while its one line fits <paramref name="room"/>, else just as much smaller.</summary>
         public static float NameSize(bool compact, float widthAtFullSize, float room)
@@ -360,27 +366,6 @@ namespace SatsangSpark.Core
             float full = compact ? NameFontCompact : NameFont;
             if (widthAtFullSize <= room || widthAtFullSize <= 0f || room <= 0f) return full;
             return Math.Max(NameMinFont, (float)Math.Floor(full * room / widthAtFullSize * 0.98f * 2f) / 2f);
-        }
-
-        /// <summary>
-        /// The glowing divider line of home_bg under the header (client, 16 Dec 2026: it must stay visible): the gold line's
-        /// top and bottom as shares of the picture's height (300 and 404 of 3840), and the gap the pills keep from it.
-        /// </summary>
-        public const float LineTopV = 300f / 3840f, LineBottomV = 404f / 3840f, LineGap = 3f;
-
-        /// <summary>
-        /// How far the Sparks / Rank / Streak pills move down so they never cover the divider line: 0 while they end above
-        /// it (tall phones) or already start below it (16:9), else to just below it; never so far that the ring's top icons
-        /// would have to move (<paramref name="below"/> = the height of the small lines under the pills).
-        /// </summary>
-        public static float PillsShift(float width, float height, float pillsTop, float pillHeight, float below = 0f)
-        {
-            if (width <= 0f || height <= 0f) return 0f;
-            var image = HomeRing.Fit(width, height);
-            float lineTop = image.Y + LineTopV * image.Height - LineGap, lineBottom = image.Y + LineBottomV * image.Height + LineGap;
-            if (pillsTop + pillHeight <= lineTop || pillsTop >= lineBottom) return 0f;
-            float most = HomeRing.TopIconsY(width, height) - HomeRing.Gap - below - pillHeight;
-            return Math.Max(0f, Math.Min(lineBottom, most) - pillsTop);
         }
 
         /// <summary>The room for the username next to the avatar and the Music button.</summary>

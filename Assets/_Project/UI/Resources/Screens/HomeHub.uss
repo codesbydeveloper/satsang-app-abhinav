@@ -123,7 +123,7 @@
     height: 24px;
 }
 
-/* Its margin-top is set by HomeScreen: this gap, more when the pills would cover the picture's divider line (HomeLayout.PillsShift). */
+/* The divider line of home_header is placed right below this row (HomeRing.HeaderFor). */
 .home-top__pills {
     flex-direction: row;
     justify-content: space-between;
@@ -539,10 +539,20 @@
     height: 70px;
 }
 
-/* 16:9: the name and the chip sit at the top of the row, above the picture's divider line. */
+/* 16:9: no padding or gap of its own (HomeLayout.TopBarHeight; the avatar frame picture has transparent margins), so the
+   divider line fits between the pills and the ring without scrolling. */
+.home--compact .home-top-block {
+    padding-top: 0;
+}
+
+.home--compact .home-top__pills {
+    margin-top: 0;
+}
+
 .home--compact .home-top__who,
 .home--compact .home-top__music {
     align-self: flex-start;
+    top: 4px;   /* HomeLayout.NameTopCompact */
 }
 
 .home--compact .home-top__name {

@@ -86,7 +86,7 @@ namespace SatsangSpark.Tests
         {
             var names = Directory.GetFiles(HomeArtFolder, "*.png").Select(Path.GetFileNameWithoutExtension).ToList();
             Assert.IsFalse(names.Any(n => n.Contains("ChatGPT") || n.Contains(" ")), "clear names only: " + string.Join(", ", names));
-            CollectionAssert.IsSubsetOf(names, ClientFiles.Concat(LaterClientFiles).Append("nav_home_white").Append("home_logo_dark_bg").ToList());
+            CollectionAssert.IsSubsetOf(names, ClientFiles.Concat(LaterClientFiles).Append("nav_home_white").Append("home_logo_dark_bg").Append("home_header").ToList());
             Assert.AreEqual(6, PngColorType(Path.Combine(HomeArtFolder, "nav_home_white.png")), "the white Home tab icon is transparent");
             foreach (var later in LaterClientFiles)
             {
@@ -95,7 +95,7 @@ namespace SatsangSpark.Tests
                 int type = PngColorType(Path.Combine(HomeArtFolder, later + ".png"));
                 Assert.IsTrue(type == 6 || type == 4, later + ": transparent background (alpha channel)");
             }
-            foreach (var script in new[] { "clean_specks.ps1", "make_nav_home_white.ps1", "make_logo_dark_bg.ps1" })
+            foreach (var script in new[] { "clean_specks.ps1", "make_nav_home_white.ps1", "make_logo_dark_bg.ps1", "make_home_header.ps1" })
                 Assert.IsTrue(File.Exists(Path.Combine(Repo, "docs/client-home-originals", script)), script + ": the one-time script is kept with the originals");
             Assert.IsFalse(Directory.Exists(Path.Combine(Project, "UI/Resources/Art/home/originals")), "originals never in Assets");
         }
@@ -124,7 +124,7 @@ namespace SatsangSpark.Tests
                 // The client's pictures carry their (English) label: our own label is hidden so it never shows twice.
                 Assert.AreEqual(icon.Picture == null, icon.ShowsOwnLabel, icon.Name);
             }
-            foreach (var path in new[] { HomeIcons.Background, HomeIcons.Logo, HomeIcons.LogoOriginal, HomeIcons.CardFrame, HomeIcons.AvatarFrame, HomeIcons.BottomBar })
+            foreach (var path in new[] { HomeIcons.Background, HomeIcons.Header, HomeIcons.Logo, HomeIcons.LogoOriginal, HomeIcons.CardFrame, HomeIcons.AvatarFrame, HomeIcons.BottomBar })
                 Assert.IsNotNull(Resources.Load<Texture2D>(path), path);
 
             Assert.AreEqual(new[] { "spin-button", "challenge-button", "quizzes-button", "news-button", "invite-button", "puzzles-button", "donate-button" },
@@ -166,8 +166,7 @@ namespace SatsangSpark.Tests
             float name = (compact ? HomeLayout.NameFontCompact : HomeLayout.NameFont) * HomeLayout.LineHeight;
             float row = Math.Max(compact ? HomeLayout.AvatarFrameCompact : HomeLayout.AvatarFrame, (name + HomeLayout.ChipBlock) * fs);
             float pill = (compact ? 36f : 44f) * Math.Max(1f, fs * 0.9f);
-            float top = 4f + row + 4f;
-            top += HomeLayout.PillsShift(w, h, top, pill) + pill;
+            float top = (compact ? row + 4f * (fs - 1f) : 4f + row + 4f) + pill + HomeRing.LineBlock(w);   // the divider line right below the pills
             var input = new HomeRing.Input
             {
                 Width = w, Height = h, BarClear = HomeScreen.BarHeightFor(Math.Min(w, 520f) - 16f), TopBottom = top,
@@ -187,7 +186,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("protected override bool NavyGradient => false;", code);
             StringAssert.Contains("public override bool FestiveBackground => false;", code, "no festive background on Home");
             StringAssert.Contains("hubContent.Insert(0, background);", code, "first child of the scene: scrolls with the icons");
-            StringAssert.Contains("background.Place(scene.Image);", code);
+            StringAssert.Contains("background.Place(scene.Image, HomeRing.HeaderFor(w, topBottom));", code);
             var bg = Source("Scripts/UI/Art/HomeBackground.cs");
             StringAssert.Contains("Length.Percent(100), Length.Percent(100)", bg, "the picture exactly once in its own rect: UVs 0–1");
             StringAssert.Contains("Repeat.NoRepeat", bg);
@@ -225,14 +224,15 @@ namespace SatsangSpark.Tests
                 Assert.IsEmpty(HomeRing.Overlaps(scene, input.TopBottom), what);
                 Assert.IsEmpty(HomeRing.OutsideScreen(scene, w), what + ": every icon 10 dp inside, no pill clipped");
                 Assert.IsFalse(HomeRing.CoversFlag(scene), what + ": the Mandir's flag and spire tip stay visible");
-                Assert.LessOrEqual(scene.MandirBase, h - input.BarClear + 0.5f, what + ": the Mandir whole above the bar");
+                // Only the largest font may push the foot of the steps behind the bar (instead of scrolling).
+                Assert.LessOrEqual(scene.MandirBase, h - input.BarClear + (fs > 1.2f ? HomeRing.MaxDropV * scene.Image.Height : 0f) + 0.5f, what + ": the Mandir whole above the bar");
                 // The gold ring with its side ornaments (x 208–1940 of 2160) inside the screen with a margin.
                 Assert.GreaterOrEqual(scene.Image.X + 208f / 2160f * scene.Image.Width, 8f, what + ": ring whole (left)");
                 Assert.LessOrEqual(scene.Image.X + 1940f / 2160f * scene.Image.Width, w - 8f, what + ": ring whole (right)");
                 Assert.IsTrue(scene.HeroAbove, what + ": logo + greeting above the ring, Featured Today in its centre");
                 float ring = 2f * HomeRing.RingRadiusX * scene.Image.Width;
                 Assert.GreaterOrEqual(scene.Card.Width, 0.55f * ring, what + ": a big Featured Today");
-                Assert.GreaterOrEqual(scene.Logo.Width, (fs > 1.2f ? HomeRing.LogoMinShare : 0.30f) * w, what + ": a big logo (40–58 % at font 1.0; the bigger avatar takes a little since 16 Dec 2026)");
+                Assert.GreaterOrEqual(scene.Logo.Width, (fs > 1.2f ? HomeRing.LogoMinShare : 0.22f) * w, what + ": a readable logo below the divider line, even with two lines of greeting");
             }
         }
 
@@ -290,7 +290,7 @@ namespace SatsangSpark.Tests
                 Assert.IsEmpty(HomeRing.OutsideScreen(scene, w), what);
                 Assert.IsFalse(HomeRing.CoversFlag(scene), what);
                 Assert.GreaterOrEqual(scene.ContentHeight, h - 0.01f, what);
-                Assert.AreEqual(scene.ContentHeight, scene.Image.Bottom, 0.01f, what + ": the picture moves with the scene");
+                Assert.AreEqual(scene.ContentHeight + scene.Drop, scene.Image.Bottom, 0.01f, what + ": the picture moves with the scene");
             }
             Assert.Greater(HomeRing.For(Phone(915, 412)).ContentHeight, 412f, "landscape: scrolls instead of overlapping");
             Assert.IsTrue(HomeRing.CompactTopBar(412, 732), "16:9");
@@ -464,6 +464,10 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("padding: var(--space-xs) var(--space-s) 0 var(--space-s);", Rule(".home-top-block"), "TopPadding 4, SidePadding 8");
             Assert.AreEqual(4f + 91f + 4f + 44f, HomeLayout.TopBarHeight(false, 20f), "the avatar frame decides the row");
             Assert.AreEqual(4f + (70f + 26f) + 4f + 44f, HomeLayout.TopBarHeight(false, 70f), "a taller name makes the row taller");
+            Assert.AreEqual(70f + 36f, HomeLayout.TopBarHeight(true, 27f), "16:9: no padding of its own");
+            StringAssert.Contains("padding-top: 0;", Rule(".home--compact .home-top-block"));
+            StringAssert.Contains("margin-top: 0;", Rule(".home--compact .home-top__pills"));
+            StringAssert.Contains($"top: {HomeLayout.NameTopCompact}px;", Rule(".home--compact .home-top__music"));
             Assert.AreEqual((412f - 16f - 24f) / 3f, HomeLayout.PillWidth(412f), 0.01f);
         }
 
@@ -481,7 +485,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(root.Q("nav-dock").parent, root.Q("scroll").parent, "the bar is outside the scrolling scene, fixed at the bottom");
             var code = Source("Scripts/UI/Screens/HomeScreen.cs");
             StringAssert.Contains("if (apply) LayoutBar(barWidth, barHeight);", code, "the bar's size from the screen width");
-            StringAssert.Contains("float topBottom = TopBlockHeight(column, compact);", code, "the top bar's height computed, not read back");
+            StringAssert.Contains("float topBottom = TopBlockHeight(column, compact, out float nameSize);", code, "the top bar's height computed, not read back");
             StringAssert.Contains("profileCard.style.display = hasProfile ? DisplayStyle.Flex : DisplayStyle.None;", code, "hidden only in the parent area");
         }
         /// <summary>Pixels of "Satsang" (x 700–1774, y 120–560 of the 1774 × 887 logo) that are still dark navy.</summary>

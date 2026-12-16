@@ -105,11 +105,13 @@ namespace SatsangSpark.UI
         public const int HomePulse = 3200;                                // one slow pulse (ms)
         public const float HomeTapScale = 0.92f;                          // a ring / bar icon dips to this on a tap, then springs back
         public const int HomeTap = 220;                                   // the whole tap bounce (ms)
-        /// <summary>home_bg's top row, sampled at 9 points left → right (phone fit, 2 Dec 2026): the sky above the picture on tall phones.</summary>
+        /// <summary>home_header's top row, sampled at 9 points left → right (phone fit, 2 Dec 2026): the sky above it, behind the top bar.</summary>
         public static readonly Color[] HomeSkyTop =
         {
             Hex("#240361"), Hex("#2D0275"), Hex("#300278"), Hex("#30037A"), Hex("#30027E"), Hex("#2F037A"), Hex("#30037A"), Hex("#2B0272"), Hex("#230361"),
         };
+        /// <summary>The plain navy of home_bg below its divider line (its top rows since 16 Dec 2026): the room above the picture on tall phones.</summary>
+        public static readonly Color HomeNavy = Hex("#001D75");
         public static readonly Color HomeLogoShade = new Color(0.02f, 0.02f, 0.12f, 0.55f);   // the soft dark glow behind the Home logo (centre alpha)
         public static readonly Color HomeGold = CongratsGold;             // status pills, sparkles, greeting lines (= --color-festive-gold)
 

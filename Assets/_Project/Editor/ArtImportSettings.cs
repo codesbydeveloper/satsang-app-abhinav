@@ -34,13 +34,13 @@ namespace SatsangSpark.Editor
         /// avatar frame (shown at most ~130 dp) up to 512. No mipmaps, alpha kept (the settings above).
         /// </summary>
         public const string HomeFolder = ArtFolder + "home/";
-        public const string HomeBackgroundPath = HomeFolder + "home_bg.png";
+        public const string HomeBackgroundPath = HomeFolder + "home_bg.png", HomeHeaderPath = HomeFolder + "home_header.png";
         public const int HomeBackgroundMaxSize = 2048, HomeWideMaxSize = 1024, HomeIconMaxSize = 512;
         public static readonly string[] HomeWide = { "home_logo.png", "home_logo_dark_bg.png", "home_middle_frame.png", "home_bottom_bar.png" };
 
         /// <summary>The largest import size for a texture in Art/home.</summary>
         public static int HomeMaxSize(string assetPath) =>
-            assetPath == HomeBackgroundPath ? HomeBackgroundMaxSize
+            assetPath == HomeBackgroundPath || assetPath == HomeHeaderPath ? HomeBackgroundMaxSize   // the header as sharp as the picture it was cut from
             : System.Array.IndexOf(HomeWide, assetPath.Substring(HomeFolder.Length)) >= 0 ? HomeWideMaxSize : HomeIconMaxSize;
 
         /// <summary>The client's final Daily Spin art (Art/spin, 7 Dec 2026): sprites, 1024 (the wide titles, en + gu, up to 2048).</summary>
@@ -72,8 +72,9 @@ namespace SatsangSpark.Editor
         // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512;
         // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256; 7: path cards;
         // 8: the game-style Home art; 9: the Home logo for dark backgrounds; 10: the Daily Spin sprites; 11: the Gujarati title;
-        // 12: the Shringar pictures and the Gujarati News icon; 13: the Thakorji dressing pictures).
-        public override uint GetVersion() => 13;
+        // 12: the Shringar pictures and the Gujarati News icon; 13: the Thakorji dressing pictures;
+        // 14: the Home header with the divider line).
+        public override uint GetVersion() => 14;
 
         void OnPreprocessTexture()
         {

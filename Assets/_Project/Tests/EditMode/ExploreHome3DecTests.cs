@@ -158,9 +158,9 @@ namespace SatsangSpark.Tests
             foreach (var fs in new[] { 1f, 1.15f, 1.3f })
             {
                 bool compact = HomeRing.CompactTopBar(w, h);
-                float top = 4f + Math.Max(compact ? HomeLayout.AvatarFrameCompact : HomeLayout.AvatarFrame, (HomeLayout.NameFont * HomeLayout.LineHeight + HomeLayout.ChipBlock) * fs) + 4f;
+                float top = (compact ? 0f : 8f) + Math.Max(compact ? HomeLayout.AvatarFrameCompact : HomeLayout.AvatarFrame, (HomeLayout.NameFont * HomeLayout.LineHeight + HomeLayout.ChipBlock) * fs);
                 float pill = compact ? HomeLayout.PillHeightCompact : HomeLayout.PillHeight;
-                top += HomeLayout.PillsShift(w, h, top, pill) + pill;
+                top += pill + HomeRing.LineBlock(w);
                 float banner = HomeLayout.BannerHeight(430f * fs, Math.Min(w, 520f) - 2f * HomeRing.SideMargin);
                 var input = new HomeRing.Input
                 {

@@ -511,7 +511,7 @@
     scale: var(--motion-press-scale) var(--motion-press-scale);
 }
 
-/* "More coming soon": all four square picture tiles in one row across the page. */
+/* "More coming soon": all four square picture tiles in one row across the page, over its side padding (ShringarPage.PagePad). */
 .shringar-screen .shringar-section {
     flex-shrink: 0;
     margin: 2px 0 4px var(--space-xs);
@@ -521,19 +521,19 @@
 .shringar-soon-row {
     flex-direction: row;
     flex-shrink: 0;
-    justify-content: space-between;
-    margin-bottom: 6px;
+    justify-content: space-around;
+    margin: 0 -8px 6px -8px;
 }
 
-/* A square set by DressUpScreen (ShringarPage.SoonTileSize; 80 = a 360 dp phone): the picture carries the name and the lock. */
+/* A square set by DressUpScreen (ShringarPage.SoonTileSize; 90 = a 360 dp phone): the picture carries the name and the lock. */
 .unity-button.shringar-soon,
 .unity-button.shringar-soon:hover,
 .unity-button.shringar-soon:focus,
 .unity-button.shringar-soon:hover:focus,
 .unity-button.shringar-soon:active {
     flex-shrink: 0;
-    width: 80px;
-    height: 80px;
+    width: 90px;
+    height: 90px;
     margin: 0;
     padding: 0;
     border-width: 0;
