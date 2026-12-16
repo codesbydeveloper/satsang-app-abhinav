@@ -103,7 +103,7 @@ namespace SatsangSpark.UI
         }
 
         /// <summary>
-        /// The visible (non-transparent) bounds of a picture, measured once per file on a small readable copy (at most
+        /// The bounds of the figure in a base picture (<see cref="FigureFit.SolidBounds"/>), measured once per file on a small readable copy (at most
         /// <see cref="FigureFit.MeasurePixels"/>, destroyed at once) and cached. Null when the file is missing (offline).
         /// </summary>
         public Task<FigureBounds?> VisibleBounds(string url, string name, long expectedSize = 0)
@@ -127,7 +127,7 @@ namespace SatsangSpark.UI
                 try
                 {
                     var pixels = tex.GetPixels32();
-                    result = FigureFit.VisibleBounds(tex.width, tex.height, i => pixels[i].a, bottomUp: true);
+                    result = FigureFit.SolidBounds(tex.width, tex.height, i => pixels[i].a, bottomUp: true);
                 }
                 finally { UnityEngine.Object.Destroy(tex); }
                 bounds[name] = result;

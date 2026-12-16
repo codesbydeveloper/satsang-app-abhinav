@@ -200,6 +200,27 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(1f, w.H);
         }
 
+        [Test]
+        public void SolidBounds_SameRuleForEveryPicture_NoHaloNoCaption()
+        {
+            // 40 × 40: a solid figure (10–19, 5–34), a soft glow over the whole canvas, one solid speck in a corner.
+            var a = new byte[1600];
+            for (int i = 0; i < a.Length; i++) a[i] = 120;
+            for (int y = 5; y < 35; y++) for (int x = 10; x < 20; x++) a[y * 40 + x] = 255;
+            a[0] = 255;
+            var b = FigureFit.SolidBounds(40, 40, i => a[i], bottomUp: false);
+            Assert.AreEqual(0.25f, b.X, 1e-4f);
+            Assert.AreEqual(5f / 40f, b.Y, 1e-4f);
+            Assert.AreEqual(0.25f, b.W, 1e-4f);
+            Assert.AreEqual(0.75f, b.H, 1e-4f);
+            for (int x = 25; x < 30; x++) for (int y = 5; y < 15; y++) a[y * 40 + x] = 255;   // a separate, larger piece: part of the figure
+            var u = FigureFit.SolidBounds(40, 40, i => a[i], bottomUp: true);
+            Assert.AreEqual(0.5f, u.W, 1e-4f);
+            Assert.AreEqual(5f / 40f, u.Y, 1e-4f, "rows 5–34 of 40, also counted from the bottom");
+            for (int i = 0; i < a.Length; i++) a[i] = (byte)(i == 820 ? 100 : 0);
+            Assert.AreEqual(1f / 40f, FigureFit.SolidBounds(40, 40, i => a[i], bottomUp: false).W, 1e-4f, "nothing solid: the visible part");
+        }
+
         // ---- Wiring: once per file, only the dressing screen ----
 
         [Test]

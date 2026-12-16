@@ -370,11 +370,32 @@ namespace SatsangSpark.Tests
         public void PlaceholderIdol_IsNotMeasuredWithItsHalo_SoItIsNotTiny()
         {
             var area = new FigureArea { Width = 396f, Height = 470f, RailLeft = 396f - 94f, SaveRight = 100f, SaveTop = 398f };
+            // The server's placeholder base (dressupPlaceholders.js): a doll at 85 % on a halo fading from 90 % to the corners,
+            // with an opaque caption at the top left.
+            const int n = 256;
+            byte Alpha(int i)
+            {
+                float x = (i % n + 0.5f) / n, y = (i / n + 0.5f) / n;
+                if (x > 0.05f && x < 0.35f && y > 0.015f && y < 0.045f && i % n % 8 != 0) return 255;   // the caption's letters
+                float halfHalo = Mathf.Max(0f, 0.9f * (1f - Vector2.Distance(new Vector2(x, y), new Vector2(0.5f, 0.45f)) / 0.55f));
+                bool In(float l, float t, float w, float h) => x >= l && x <= l + w && y >= t && y <= t + h;
+                bool figure = Vector2.Distance(new Vector2(x, y), new Vector2(0.5f, 0.22f)) <= 0.075f || In(0.47f, 0.28f, 0.06f, 0.04f)
+                    || In(0.36f, 0.31f, 0.28f, 0.25f) || In(0.21f, 0.32f, 0.06f, 0.24f) || In(0.73f, 0.32f, 0.06f, 0.24f)
+                    || In(0.39f, 0.55f, 0.09f, 0.36f) || In(0.52f, 0.55f, 0.09f, 0.36f);
+                return (byte)(255f * (figure ? 1f - 0.15f * (1f - halfHalo) : halfHalo));
+            }
+            var measured = FigureFit.SolidBounds(n, n, Alpha, bottomUp: false);
+            Assert.AreEqual(0.21f, measured.X, 0.01f, "the arms (separate, but not small) belong to the figure: " + measured);
+            Assert.AreEqual(0.145f, measured.Y, 0.01f, "from the head, not the caption: " + measured);
+            Assert.AreEqual(0.58f, measured.W, 0.015f, measured.ToString());
+            Assert.AreEqual(0.765f, measured.H, 0.015f, measured.ToString());
+            Assert.AreEqual(1f, FigureFit.VisibleBounds(n, n, Alpha, bottomUp: false).W, 0.2f, "the halo alone reaches almost across the canvas");
+
             var halo = FigureFit.Place(2048, 2048, FigureBounds.Whole, area);
-            var doll = FigureFit.Place(2048, 2048, FigureFit.PlaceholderFigure, area);
+            var doll = FigureFit.Place(2048, 2048, measured, area);
             Assert.Greater(doll.Scale, halo.Scale * 1.6f, "much larger than with the halo");
             Assert.LessOrEqual(doll.FigureRight, area.RailLeft);
-            StringAssert.Contains("figure = FigureFit.PlaceholderFigure;", Source("Scripts/UI/DressUp/ShangarPreview.cs"));
+            StringAssert.Contains("result = FigureFit.SolidBounds(", Source("Scripts/UI/DressUp/DressUpImages.cs"), "one rule for every base picture, no placeholder flag");
         }
 
         [Test]

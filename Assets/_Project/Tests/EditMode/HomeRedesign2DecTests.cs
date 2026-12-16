@@ -532,7 +532,12 @@ namespace SatsangSpark.Tests
         public void TopBar_BiggerAvatar_PillsWithIcons_GreetingWithLinesAndSparkles()
         {
             var uss = Source("UI/Resources/Screens/HomeHub.uss");
-            StringAssert.Contains("width: 76px;", uss, "a bigger avatar frame");
+            // 76 dp on 2 Dec 2026, 20 % bigger since 16 Dec 2026: the size comes from the layout code, in step with the stylesheet.
+            var frame = uss.Substring(uss.IndexOf("\n.home-top__avatar-frame {", StringComparison.Ordinal));
+            frame = frame.Substring(0, frame.IndexOf('}'));
+            StringAssert.Contains($"width: {HomeLayout.AvatarFrame}px;", frame, "a bigger avatar frame");
+            StringAssert.Contains($"height: {HomeLayout.AvatarFrame}px;", frame);
+            Assert.Greater(HomeLayout.AvatarFrame, 76f, "bigger than the first game-style Home");
             var code = Source("Scripts/UI/Screens/HomeScreen.cs");
             StringAssert.Contains("OnClick(\"rank-pill\", ComingSoon).Insert(0, new HomeGlyph(HomeGlyph.Kind.Trophy));", code);
             StringAssert.Contains("streakPillButton.Insert(0, new HomeGlyph(HomeGlyph.Kind.Flame));", code);

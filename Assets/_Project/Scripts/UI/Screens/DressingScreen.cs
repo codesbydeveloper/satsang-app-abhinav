@@ -118,6 +118,8 @@ namespace SatsangSpark.UI.Screens
                 previewSlot.AddToClassList(FigureSlotClass);
                 previewSlot.Add(preview);
             }
+            stageBox.RegisterCallback<GeometryChangedEvent>(_ => LogLayout());
+            strip.RegisterCallback<GeometryChangedEvent>(_ => LogLayout());
             // 16:9 and other short screens: smaller rail, cards and title (only classes change, never the root's size).
             Root.RegisterCallback<GeometryChangedEvent>(_ => Root.EnableInClassList("dressing--compact", DressUpDesign.Compact(Root.resolvedStyle.height)));
 
@@ -194,16 +196,23 @@ namespace SatsangSpark.UI.Screens
             if (App.DressUp != null) _ = App.DressUp.RefreshState(profileId);   // owned items may have changed
             _ = App.RefreshSparks();
             PrefetchOwned();
-            if (BootLog.Enabled) Root.schedule.Execute(LogLayout).ExecuteLater(1000);
         }
 
-        /// <summary>Development builds: the sizes of the page's parts in the Console (a part with size 0 is not on the screen).</summary>
+        string loggedLayout;
+
+        /// <summary>
+        /// Development builds: the sizes of the page's parts in the Console (a part with size 0 is not on the screen). Called
+        /// when the layout changed (no timer); the same sizes are logged once.
+        /// </summary>
         void LogLayout()
         {
-            if (IsDestroyed || Root.panel == null) return;
+            if (!BootLog.Enabled || IsDestroyed || Root.panel == null) return;
             string Size(VisualElement e) => string.Format(CultureInfo.InvariantCulture, "{0:0}×{1:0} at y {2:0}", e.layout.width, e.layout.height, e.worldBound.y - Root.worldBound.y);
-            BootLog.Step($"Dressing {idolKey}: client pictures {pictures}; stage {Size(stageBox)}; column {Size(rail)}, {rail.childCount} categories; "
-                + $"items {Size(strip)}, {strip.childCount} shown; panel {Size(panel)}");
+            var sizes = $"Dressing {idolKey}: client pictures {pictures}; stage {Size(stageBox)}; column {Size(rail)}, {rail.childCount} categories; "
+                + $"items {Size(strip)}, {strip.childCount} shown; panel {Size(panel)}";
+            if (sizes == loggedLayout) return;
+            loggedLayout = sizes;
+            BootLog.Step(sizes);
         }
 
         protected override void OnHide() => CloseSaveSheet();

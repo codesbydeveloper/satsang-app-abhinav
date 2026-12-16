@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace SatsangSpark.Core
@@ -84,10 +85,13 @@ namespace SatsangSpark.Core
         public const int MeasurePixels = 512;
 
         /// <summary>
-        /// The figure in the server's placeholder base (a grey doll with a soft halo and a caption, dressupPlaceholders.js). The
-        /// halo and the caption fill the whole canvas, so measuring them would make the figure tiny (15 Dec 2026).
+        /// A pixel with an alpha above this is solid: the figure itself, not a soft halo, glow or shadow around it
+        /// (<see cref="SolidBounds"/>).
         /// </summary>
-        public static readonly FigureBounds PlaceholderFigure = new FigureBounds(0.21f, 0.145f, 0.58f, 0.765f);
+        public const byte SolidThreshold = 216;
+
+        /// <summary>A separate solid piece smaller than this share of the largest one (a caption, a speck) is not the figure.</summary>
+        public const float SmallPieceShare = 0.05f;
 
         /// <summary>
         /// Places the canvas (<paramref name="canvasWidth"/> × <paramref name="canvasHeight"/> px) so that
@@ -125,6 +129,56 @@ namespace SatsangSpark.Core
         static float Clamp(float v, float min, float max) => max < min ? min : Math.Max(min, Math.Min(max, v));
 
         /// <summary>
+        /// The bounds of the figure in a base picture, the same rule for every picture: its solid pixels (above
+        /// <see cref="SolidThreshold"/>) without small separate pieces (<see cref="SmallPieceShare"/>), so a soft halo or a
+        /// caption that fills the canvas does not make the figure tiny. No solid pixel → <see cref="VisibleBounds"/>.
+        /// </summary>
+        public static FigureBounds SolidBounds(int width, int height, Func<int, byte> alphaAt, bool bottomUp)
+        {
+            if (width <= 0 || height <= 0 || alphaAt == null) return FigureBounds.Whole;
+            int count = width * height;
+            var open = new bool[count];   // solid and not yet part of a piece
+            for (int i = 0; i < count; i++) open[i] = alphaAt(i) > SolidThreshold;
+            var pieces = new List<(int Area, int MinX, int MaxX, int MinRow, int MaxRow)>();
+            var next = new Stack<int>();
+            int largest = 0;
+            for (int start = 0; start < count; start++)
+            {
+                if (!open[start]) continue;
+                int area = 0, minX = width, maxX = -1, minRow = height, maxRow = -1;
+                open[start] = false;
+                next.Push(start);
+                while (next.Count > 0)
+                {
+                    int i = next.Pop(), x = i % width, row = i / width;
+                    area++;
+                    minX = Math.Min(minX, x);
+                    maxX = Math.Max(maxX, x);
+                    minRow = Math.Min(minRow, row);
+                    maxRow = Math.Max(maxRow, row);
+                    if (x > 0 && open[i - 1]) { open[i - 1] = false; next.Push(i - 1); }
+                    if (x < width - 1 && open[i + 1]) { open[i + 1] = false; next.Push(i + 1); }
+                    if (row > 0 && open[i - width]) { open[i - width] = false; next.Push(i - width); }
+                    if (row < height - 1 && open[i + width]) { open[i + width] = false; next.Push(i + width); }
+                }
+                pieces.Add((area, minX, maxX, minRow, maxRow));
+                largest = Math.Max(largest, area);
+            }
+            if (largest == 0) return VisibleBounds(width, height, alphaAt, bottomUp);
+
+            int left = width, right = -1, first = height, last = -1;
+            foreach (var p in pieces)
+            {
+                if (p.Area < largest * SmallPieceShare) continue;
+                left = Math.Min(left, p.MinX);
+                right = Math.Max(right, p.MaxX);
+                first = Math.Min(first, p.MinRow);
+                last = Math.Max(last, p.MaxRow);
+            }
+            return FromPixels(width, height, left, right, first, last, bottomUp);
+        }
+
+        /// <summary>
         /// The visible bounds of a picture: every pixel whose alpha is above <see cref="AlphaThreshold"/>.
         /// <paramref name="alphaAt"/> gives the alpha of pixel index <c>y * width + x</c>; <paramref name="bottomUp"/> =
         /// row 0 is the bottom (Unity's GetPixels32). Fully transparent → <see cref="FigureBounds.Whole"/>.
@@ -146,6 +200,11 @@ namespace SatsangSpark.Core
                 }
             }
             if (maxX < 0) return FigureBounds.Whole;
+            return FromPixels(width, height, minX, maxX, minRow, maxRow, bottomUp);
+        }
+
+        static FigureBounds FromPixels(int width, int height, int minX, int maxX, int minRow, int maxRow, bool bottomUp)
+        {
             int top = bottomUp ? height - 1 - maxRow : minRow;
             int bottom = bottomUp ? height - 1 - minRow : maxRow;
             return new FigureBounds((float)minX / width, (float)top / height, (float)(maxX - minX + 1) / width, (float)(bottom - top + 1) / height);
