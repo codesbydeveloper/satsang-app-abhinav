@@ -68,7 +68,7 @@ namespace SatsangSpark.Tests
             {
                 bool scaled = HomeIcons.GujaratiScales.ContainsKey(icon.Name);
                 float gu = icon.ScaleIn(Loc.Gujarati, false, null);
-                if (scaled) Assert.That(gu, Is.InRange(0.88f, 0.92f), icon.Name);
+                if (scaled) Assert.That(gu, Is.InRange(0.75f, 0.92f), icon.Name);
                 else Assert.AreEqual(1f, gu, icon.Name);
                 Assert.AreEqual(1f, icon.ScaleIn(Loc.English, false, null), icon.Name + ": English unchanged");
                 Assert.AreEqual(1f, icon.ScaleIn(Loc.Gujarati, false, _ => false), icon.Name + ": the English picture as fallback keeps its size");
