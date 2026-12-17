@@ -1,0 +1,71 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Puzzles.uss" />
+    <!-- Jigsaw (Milestone 3, contract 6.6): one session from POST /puzzles/{id}/start. Top bar (Pause, difficulty and
+         Featured pills above "Jigsaw", timer), the puzzle title + what to do + "N of M pieces placed", the field (the board
+         with the faint picture, the tray of pieces below it or, on a wide low page, beside it), the round Hint and Picture
+         buttons. Sizes: JigsawLayout, from the page size only. The page never scrolls (the pieces need the touch); the tray
+         moves its own content (JigsawScreen), so it is no ScrollView. -->
+    <ui:VisualElement name="page" class="ws jg">
+        <ui:VisualElement class="ws__top">
+            <ui:Button name="pause-button" class="ws-icon-button">
+                <ui:VisualElement name="pause-icon" class="ws-icon-button__icon" />
+            </ui:Button>
+            <ui:VisualElement name="heading" class="ws__heading">
+                <ui:VisualElement name="pills" class="ws__pills">
+                    <SatsangSpark.UI.StartsHiddenLabel name="difficulty" class="difficulty-pill text-fit--off" />
+                    <SatsangSpark.UI.StartsHidden name="featured-pill" class="difficulty-pill difficulty-pill--featured">
+                        <SatsangSpark.UI.StarGlyph class="difficulty-pill__star" />
+                        <ui:Label name="featured-text" class="difficulty-pill__text text-fit--off" />
+                    </SatsangSpark.UI.StartsHidden>
+                </ui:VisualElement>
+                <ui:Label name="puzzle-title" class="ws__title" />
+            </ui:VisualElement>
+            <ui:Label name="timer" class="ws__timer" />
+        </ui:VisualElement>
+        <ui:VisualElement name="loading" class="spark-loader puzzle__loading" />
+        <SatsangSpark.UI.StartsHidden name="message" class="card puzzle__message ws__message">
+            <ui:Label name="message-title" class="heading text-center" />
+            <ui:Label name="message-text" class="body text-center" />
+            <ui:Button name="message-button" class="btn" />
+            <ui:Button name="message-back" text="#puzzle.back_to_list" class="btn btn--secondary" />
+        </SatsangSpark.UI.StartsHidden>
+        <SatsangSpark.UI.StartsHidden name="game" class="gd__game">
+            <ui:VisualElement name="progress-block" class="jg__progress">
+                <ui:Label name="panel-title" class="gd__puzzle-title" />
+                <ui:Label name="instruction" class="gd__instruction text-fit--off" />
+                <ui:Label name="progress" class="gd__count" />
+            </ui:VisualElement>
+            <ui:VisualElement name="field" class="jg__field">
+                <ui:VisualElement name="board" class="jg-board">
+                    <ui:VisualElement name="ghost" picking-mode="Ignore" class="jg-fill jg-ghost" />
+                    <ui:VisualElement name="placed" picking-mode="Ignore" class="jg-fill" />
+                    <ui:VisualElement picking-mode="Ignore" class="jg-board__frame" />
+                </ui:VisualElement>
+                <ui:VisualElement name="tray" class="jg-tray">
+                    <ui:VisualElement name="tray-view" picking-mode="Ignore" class="jg-fill jg-tray__view">
+                        <ui:VisualElement name="tray-content" picking-mode="Ignore" class="jg-layer" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="loose" picking-mode="Ignore" class="jg-layer" />
+                <ui:VisualElement name="hints" picking-mode="Ignore" class="jg-layer" />
+            </ui:VisualElement>
+            <ui:VisualElement class="ws__tools gd__tools">
+                <ui:Button name="hint-button" class="ws-tool">
+                    <ui:VisualElement name="hint-icon" class="ws-tool__circle" />
+                    <ui:Label text="#puzzle.hint" class="ws-tool__label" />
+                </ui:Button>
+                <ui:Button name="ghost-button" class="ws-tool">
+                    <ui:VisualElement name="ghost-icon" class="ws-tool__circle" />
+                    <ui:Label text="#puzzle.jg_picture" class="ws-tool__label" />
+                </ui:Button>
+            </ui:VisualElement>
+        </SatsangSpark.UI.StartsHidden>
+        <SatsangSpark.UI.StartsHidden name="pause-overlay" class="ws__overlay">
+            <ui:VisualElement class="card puzzle__message ws__pause-card">
+                <ui:Label text="#puzzle.paused" class="heading text-center" />
+                <ui:Button name="resume-button" text="#puzzle.resume" class="btn" />
+                <ui:Button name="exit-button" text="#puzzle.exit" class="btn btn--secondary" />
+            </ui:VisualElement>
+        </SatsangSpark.UI.StartsHidden>
+    </ui:VisualElement>
+</ui:UXML>

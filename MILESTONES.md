@@ -373,7 +373,7 @@
 ### Puzzle difficulty in the app (app `main`, 16 Dec 2026; backend migration 040)
 - [x] `difficulty` of every puzzle (hub rows, Featured Today, the start's puzzle) as a small pill: Easy green, Medium amber, Hard red (સરળ / મધ્યમ / મુશ્કેલ); at the very top of Word Search and Guess the Difference (above the title), next to the title on the hub rows and the Featured card; missing or unknown = no pill; the server's order is kept; EditMode tests `PuzzleDifficulty16DecTests`; not compiled or run here
 - [x] Today's Featured puzzle: a light gold pill with a drawn star ("Featured · +10", "આજનું વિશેષ · +10") next to the difficulty pill in both games (start's `featured`, or opened as Featured from the hub); the hub card checked: at the top whenever the server sends `featured` (test on the real screen added); not compiled or run here
-- [ ] Jigsaw: the same pills when its game screen is built (`DifficultyPill.ShowInHeading`)
+- [x] Jigsaw: the same pills in its game (17 Dec 2026)
 - [ ] Unity Test Runner green; phone test (en + gu, 360 dp wide)
 
 ### Guess the Difference in the app (app `main`, 14 Dec 2026; contract 6.6; backend 8b4bb52: POST /puzzles/{id}/start with pictures, POST /puzzle-sessions/{id}/tap and /hint)
@@ -384,6 +384,14 @@
 - [x] Hint visible on any picture colour (client, 14 Dec 2026): a thick pulsing ring (orange outer + white inner line, outline only, just outside the difference) on both pictures, the rest of the pictures dimmed (a hole at the hint), 3 pulses over 3 s then a fade, a small sound, "Look here!" above the Hint button; Hint does nothing while one shows (no extra hint used); tests in `GuessDifference14DecTests`; not compiled or run here
 - [ ] Unity Test Runner green; phone test (en + gu, 16:9 / 20:9 phones and a tablet in landscape, offline during a tap and during complete)
 - [ ] Gujarati review by the client of the `puzzle.gd_*` texts (list in `GuessDifference14DecTests.GujaratiNeedsClientReview`)
+
+### Jigsaw in the app (app `main`, 17 Dec 2026; contract 6.6: Hint, Rotate, Pause; backend 7573339, 77b6aa7, migration 040)
+- [x] Hub: the Jigsaw section lists its puzzles with the difficulty pill (no title → "Jigsaw" / "જિગ્સૉ પઝલ"), Featured Today and "Play again" open it; Explore mode: a sign-up row, never a start
+- [x] `JigsawScreen`: the picture is downloaded before the timer starts and cut once into rows × cols classic jigsaw pieces (round tabs, `Core/Jigsaw.cs`; drawn as triangles over the one picture, `UI/Art/JigsawArt.cs`); board with the faint picture (Picture button on / off), the pieces mixed in a tray below (beside the board on a wide, low page) that scrolls along its long side; drag → snaps and locks near its place when upright, else lies loose, or back to the tray; every drop is a move; rotation on: random quarter turns, a tap turns 90°; Hint: glowing outline on the board and around the piece for 3 s (hintsUsed); Pause (timer stops, also when the app leaves), Exit asks first
+- [x] Finish: celebration, wait until pieces × 2 s (or the server's `details.minSeconds`), POST complete { durationSeconds, hintsUsed, moves } → `PuzzleResultScreen`; errors as the other puzzles, plus TOO_FEW_MOVES (`details.minMoves`)
+- [x] Texts en + gu (`puzzle.jg_*`); EditMode tests `Jigsaw17DecTests` (+ `Puzzles10DecTests`, `PuzzleDifficulty16DecTests` updated); not compiled or run here
+- [ ] Unity Test Runner green; phone test (en + gu, 4 to 100 pieces, rotation on and off, a low-end phone, a tablet in landscape, offline during complete)
+- [ ] Gujarati review by the client of the `puzzle.jg_*` texts (list in `Jigsaw17DecTests.GujaratiNeedsClientReview`)
 
 ### Streak milestones in the app (app `main`, 11 Dec 2026; client request; backend 9d5bcf4 + c9dd8a4)
 - [x] Streak card (Home → Streak pill): "Next milestone" with the Sparks, a progress bar, the days left and badges (reached days ticked + the next day); "All milestones reached!" when none is left; hidden while nothing is known

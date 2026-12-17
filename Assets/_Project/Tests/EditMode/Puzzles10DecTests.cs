@@ -112,7 +112,8 @@ namespace SatsangSpark.Tests
             Assert.IsNull(PuzzleRules.TypeKey("maze"));
             Assert.IsTrue(PuzzleTypes.Playable(PuzzleTypes.WordSearch));
             Assert.IsTrue(PuzzleTypes.Playable(PuzzleTypes.GuessDifference), "Guess the Difference since 14 Dec 2026");
-            Assert.IsFalse(PuzzleTypes.All.Skip(2).Any(PuzzleTypes.Playable), "Jigsaw and the Coming Soon types cannot be played yet");
+            Assert.IsTrue(PuzzleTypes.Playable(PuzzleTypes.Jigsaw), "Jigsaw since 17 Dec 2026");
+            Assert.IsFalse(PuzzleTypes.All.Skip(3).Any(PuzzleTypes.Playable), "the Coming Soon types cannot be played yet");
         }
 
         [Test]
@@ -195,8 +196,8 @@ namespace SatsangSpark.Tests
             foreach (var screen in new[] { "PuzzlesScreen", "WordSearchScreen", "PuzzleResultScreen" })
             {
                 var code = Source("Scripts/UI/Screens/" + screen + ".cs");
-                StringAssert.Contains("PuzzleRules.Title(", code, screen);
-                Assert.IsFalse(code.Contains("PuzzleRules.Title(item, Loc.Language)"), screen + ": never the app language for a title");
+                StringAssert.IsMatch(@"PuzzleRules\.(Shown)?Title\(", code, screen);
+                Assert.IsFalse(code.Contains("Title(item, Loc.Language)"), screen + ": never the app language for a title");
             }
             StringAssert.Contains("App.Settings.ContentLanguage", Source("Scripts/UI/Screens/PuzzlesScreen" + ".cs"));
             StringAssert.Contains("PuzzleRules.Title(item, App.Settings.ContentLanguage)", Source("Scripts/UI/Screens/WordSearchScreen" + ".cs"));

@@ -11,9 +11,9 @@ namespace SatsangSpark.UI.Screens
     /// Puzzles hub (Milestone 3, contract 6.6; the Puzzles icon on Home and Explore Home): GET /puzzles for the profile
     /// playing on this device. Featured Today on top ("+N bonus", "Done today"), then one section per type: Word Search
     /// rows open <see cref="WordSearchScreen"/>, Guess the Difference rows <see cref="GuessDifferenceScreen"/>
-    /// (<see cref="GameFor"/>; Featured Today too); a type shows "Coming soon" while empty (Jigsaw); Connect
-    /// the Dots, Coloring and Crossword are Coming Soon. Titles follow the profile's content language, everything else
-    /// the app language. Loaded again whenever it is shown ("Done today" changes after a puzzle). Explore mode
+    /// and Jigsaw rows <see cref="JigsawScreen"/> (<see cref="GameFor"/>; Featured Today too); a type shows "Coming
+    /// soon" while empty; Connect the Dots, Coloring and Crossword are Coming Soon. A Jigsaw without a title shows "Jigsaw".
+    /// Titles follow the profile's content language, everything else the app language. Loaded again whenever it is shown ("Done today" changes after a puzzle). Explore mode
     /// (<c>guest</c>): GET /puzzles needs an account, so nothing is asked; the sections and a sign-up prompt show, and a
     /// tap asks to sign up (never a start).
     /// </summary>
@@ -140,7 +140,7 @@ namespace SatsangSpark.UI.Screens
                 {
                     anyPuzzle = true;
                     var item = p;
-                    sections.Add(Row(PuzzleRules.Title(item, ContentLanguage), null, item.difficulty, item.doneToday, locked: false, () => Open(item)));
+                    sections.Add(Row(PuzzleRules.ShownTitle(item, ContentLanguage), null, item.difficulty, item.doneToday, locked: false, () => Open(item)));
                 }
             }
             Show(empty, !guest && !anyPuzzle && hub.featured == null);
@@ -150,7 +150,7 @@ namespace SatsangSpark.UI.Screens
         {
             Show(featured, item != null);
             if (item == null) return;
-            featuredTitle.text = PuzzleRules.Title(item, ContentLanguage);
+            featuredTitle.text = PuzzleRules.ShownTitle(item, ContentLanguage);
             DifficultyPill.Show(featuredDifficulty, item.difficulty);
             SetText(featuredBonus, "puzzle.bonus", item.bonusSparks);
             Show(featuredBonus, item.bonusSparks > 0);
@@ -211,7 +211,9 @@ namespace SatsangSpark.UI.Screens
         internal static AppScreen GameFor(PuzzleItem item, string ageGroup) =>
             item?.type == PuzzleTypes.GuessDifference
                 ? new GuessDifferenceScreen(item, ageGroup)
-                : (AppScreen)new WordSearchScreen(item, ageGroup);
+                : item?.type == PuzzleTypes.Jigsaw
+                    ? new JigsawScreen(item, ageGroup)
+                    : (AppScreen)new WordSearchScreen(item, ageGroup);
 
         async void AskSignUp()
         {

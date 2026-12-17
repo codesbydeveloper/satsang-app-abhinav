@@ -143,10 +143,10 @@ namespace SatsangSpark.UI
         }
     }
 
-    /// <summary>The Word Search icons (no art yet, Noto Sans has no emoji): Pause, Hint (light bulb), Shuffle.</summary>
+    /// <summary>The puzzle games' icons (no art yet, Noto Sans has no emoji): Pause, Hint (light bulb), Shuffle, Picture (Jigsaw).</summary>
     public sealed class WordSearchGlyph : VisualElement
     {
-        public enum Kind { Pause, Bulb, Shuffle }
+        public enum Kind { Pause, Bulb, Shuffle, Picture }
 
         public const string ClassName = "ws-glyph";
 
@@ -175,6 +175,7 @@ namespace SatsangSpark.UI
             {
                 case Kind.Pause: DrawPause(p, c, s); break;
                 case Kind.Bulb: DrawBulb(p, c, s); break;
+                case Kind.Picture: DrawPicture(p, c, s); break;
                 default: DrawShuffle(p, c, s); break;
             }
         }
@@ -209,6 +210,30 @@ namespace SatsangSpark.UI
             p.Stroke();
             Line(p, new Vector2(c.x - s * 0.1f, c.y + s * 0.26f), new Vector2(c.x + s * 0.1f, c.y + s * 0.26f));
             Line(p, new Vector2(c.x - s * 0.05f, c.y + s * 0.34f), new Vector2(c.x + s * 0.05f, c.y + s * 0.34f));
+        }
+
+        /// <summary>A framed picture: a frame, a sun and a hill.</summary>
+        static void DrawPicture(Painter2D p, Vector2 c, float s)
+        {
+            p.lineWidth = s * 0.08f;
+            float w = s * 0.36f, h = s * 0.28f;
+            p.BeginPath();
+            p.MoveTo(new Vector2(c.x - w, c.y - h));
+            p.LineTo(new Vector2(c.x + w, c.y - h));
+            p.LineTo(new Vector2(c.x + w, c.y + h));
+            p.LineTo(new Vector2(c.x - w, c.y + h));
+            p.ClosePath();
+            p.Stroke();
+            p.BeginPath();
+            p.MoveTo(new Vector2(c.x - w * 0.7f, c.y + h * 0.5f));
+            p.LineTo(new Vector2(c.x - w * 0.1f, c.y - h * 0.2f));
+            p.LineTo(new Vector2(c.x + w * 0.25f, c.y + h * 0.25f));
+            p.LineTo(new Vector2(c.x + w * 0.45f, c.y));
+            p.LineTo(new Vector2(c.x + w * 0.7f, c.y + h * 0.5f));
+            p.Stroke();
+            p.BeginPath();
+            p.Arc(new Vector2(c.x + w * 0.4f, c.y - h * 0.45f), s * 0.05f, new Angle(0, AngleUnit.Degree), new Angle(360, AngleUnit.Degree));
+            p.Fill();
         }
 
         /// <summary>Two crossing arrows pointing right.</summary>

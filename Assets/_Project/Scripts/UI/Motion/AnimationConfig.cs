@@ -173,6 +173,14 @@ namespace SatsangSpark.UI
         public const int DifferenceMissHold = 450;     // ms the small red X of a miss stays before it fades
         public const int DifferenceMissFade = 350;     // ms of its fade
         public const int DifferenceFinishPause = 900;  // ms of the "found every difference" moment before complete is sent
+        // Jigsaw (Milestone 3); its hint pulses like the Guess the Difference one
+        public const int JigsawTurn = 150;             // ms of a piece's quarter turn
+        public const int JigsawSnap = 120;             // ms a piece slides into its place
+        public const int JigsawSlide = 160;            // ms the tray's pieces close up
+        public const int JigsawScrollTick = 16;        // ms between steps while the tray rolls out after a swipe …
+        public const float JigsawScrollFriction = 0.92f;   // … and what is left of its speed after each step
+        public const int JigsawFinishPause = 900;      // ms of the "picture is complete" moment before complete is sent
+        public static readonly Color JigsawLine = new Color(NavyDeep.r, NavyDeep.g, NavyDeep.b, 0.55f);   // the thin line around every piece
         public const float WordSearchCapsuleAlpha = 0.55f;   // a found word's capsule: its colour, see-through (the letters stay readable)
         public const float WordSearchDragAlpha = 0.45f;      // the capsule following the finger (brand orange)
 

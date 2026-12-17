@@ -1128,5 +1128,15 @@
   "puzzle.gd_exit_message": "The differences you found in this puzzle will be lost.",
   "puzzle.gd_progress_kept": "The differences you found are kept.",
   "puzzle.gd_too_fast": "Take your time and look closely!",
-  "puzzle.gd_look_here": "Look here!"
+  "puzzle.gd_look_here": "Look here!",
+  "puzzle.jg_placed": "{0} of {1} pieces placed",
+  "puzzle.jg_instruction": "Drag the pieces onto the board",
+  "puzzle.jg_instruction_turn": "Drag the pieces onto the board. Tap a piece to turn it.",
+  "puzzle.jg_picture": "Picture",
+  "puzzle.jg_picture_failed": "The picture could not be loaded. Please check your internet connection and try again.",
+  "puzzle.jg_well_done": "Well done! The picture is complete.",
+  "puzzle.jg_exit_message": "The pieces you placed in this puzzle will be lost.",
+  "puzzle.jg_progress_kept": "Your finished picture is kept.",
+  "puzzle.jg_too_fast": "That was quick! One moment, please …",
+  "puzzle.jg_too_few_moves": "Some of your moves were not counted. Please play this puzzle again."
 }

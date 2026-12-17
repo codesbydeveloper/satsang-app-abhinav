@@ -767,6 +767,85 @@
     margin-top: 8px;
 }
 
+/* ---- Jigsaw (Milestone 3): the page never scrolls (the pieces need the touch). The dp values below = JigsawLayout (keep
+   in step; Jigsaw17DecTests). The sizes and places of the field, board, tray and pieces are set from code. ---- */
+.jg__progress {
+    height: 62px;
+    flex-shrink: 0;
+    margin-top: 8px;
+    align-self: stretch;
+    align-items: center;
+}
+
+.jg__field {
+    flex-shrink: 0;
+    margin-top: 8px;
+}
+
+.jg-board {
+    position: absolute;
+    background-color: var(--color-wordsearch-cell);
+}
+
+.jg-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* The faint finished picture on the cream board (Picture button: on / off). */
+.jg-ghost {
+    opacity: 0.28;
+    -unity-background-scale-mode: stretch-to-fill;
+}
+
+/* The gold frame stands outside the board: the board itself is exactly the picture. */
+.jg-board__frame {
+    position: absolute;
+    left: -2px;
+    top: -2px;
+    right: -2px;
+    bottom: -2px;
+    border-width: 2px;
+    border-color: var(--color-festive-gold);
+}
+
+.jg-tray {
+    position: absolute;
+    border-radius: 12px;
+    background-color: var(--color-navy-card);
+}
+
+.jg-tray__view {
+    overflow: hidden;
+}
+
+/* A layer without a size of its own: the pieces in it are placed by transforms only. */
+.jg-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.jg-piece {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.jg-outline {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+/* The Picture button while the faint picture is off. */
+.ws-tool--off > .ws-tool__circle {
+    background-color: var(--color-navy-card);
+}
+
 /* ---- Result ---- */
 .puzzle-result__sparks {
     margin-top: var(--space-s);

@@ -34,7 +34,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnCreate()
         {
-            Q<Label>("puzzle-title").text = PuzzleRules.Title(item, App.Settings.ContentLanguage);
+            ShowTitle();
             SetText(Q<Label>("time"), "puzzle.time", PuzzleRules.Time(seconds));
             OnClick("again-button", () => App.Screens.Replace(PuzzlesScreen.GameFor(item, ageGroup)));
             OnClick("list-button", () => App.Screens.Back());
@@ -56,6 +56,10 @@ namespace SatsangSpark.UI.Screens
             else SetText(reason, PuzzleRules.ReasonKey(result.reason));
             if (result.featuredBonus > 0) SetText(bonus, "puzzle.featured_bonus", result.featuredBonus);
         }
+
+        protected override void RefreshLanguage() => ShowTitle();   // a Jigsaw without a title shows its type (app language)
+
+        void ShowTitle() => Q<Label>("puzzle-title").text = PuzzleRules.ShownTitle(item, App.Settings.ContentLanguage);
 
         protected override void OnShow()
         {

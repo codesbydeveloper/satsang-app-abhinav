@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using SatsangSpark.Localization;
 using SatsangSpark.Networking;
 
 namespace SatsangSpark.Core
@@ -47,7 +48,7 @@ namespace SatsangSpark.Core
         public string hint;          // in the same language as the word, or null
     }
 
-    /// <summary>A Guess the Difference picture: a public URL (the file name is its hash), its version and pixel size.</summary>
+    /// <summary>A puzzle's picture (Guess the Difference, Jigsaw): a public URL (the file name is its hash), its version and pixel size.</summary>
     public class PuzzleImage
     {
         public string url;
@@ -59,6 +60,7 @@ namespace SatsangSpark.Core
     /// <summary>
     /// The start's content. Word Search: <see cref="language"/> + <see cref="words"/>. Guess the Difference: pictures A
     /// (the original) and B, their size and how MANY differences there are (never where: every tap is checked by the server).
+    /// Jigsaw: one picture, its size, the grid it is cut into (age group and difficulty) and whether pieces can be turned.
     /// </summary>
     public class PuzzleContent
     {
@@ -67,12 +69,18 @@ namespace SatsangSpark.Core
 
         public PuzzleImage imageA;   // Guess the Difference
         public PuzzleImage imageB;
-        public int width;            // picture A's size in pixels (B has the same shape)
+        public int width;            // the picture's size in pixels (A's; B has the same shape)
         public int height;
         public int differenceCount;
+
+        public PuzzleImage image;    // Jigsaw
+        public int rows;
+        public int cols;
+        public int pieces;           // rows × cols
+        public bool rotation;
     }
 
-    /// <summary>POST /puzzles/{id}/start (201): a new session, valid for 30 minutes.</summary>
+    /// <summary>POST /puzzles/{id}/start (201): a new session, valid until expiresAt (30 minutes; Jigsaw 60, pauses included).</summary>
     public class PuzzleSession
     {
         public string sessionId;
@@ -81,12 +89,13 @@ namespace SatsangSpark.Core
         public PuzzleContent content;
     }
 
-    /// <summary>Complete. Guess the Difference sends no <see cref="foundWords"/> (null is left out of the JSON).</summary>
+    /// <summary>Complete. foundWords: Word Search only; moves: Jigsaw only (null is left out of the JSON).</summary>
     public class PuzzleCompleteRequest
     {
         public List<string> foundWords;
         public int durationSeconds;
         public int hintsUsed;
+        public int? moves;
     }
 
     /// <summary>POST /puzzle-sessions/{id}/complete (200): the only source of Sparks (sparksEarned includes featuredBonus).</summary>
@@ -151,8 +160,8 @@ namespace SatsangSpark.Core
         /// <summary>The hub's order, and what a guest (no account, no GET /puzzles) sees.</summary>
         public static readonly string[] All = { WordSearch, GuessDifference, Jigsaw, ConnectDots, Coloring, Crossword };
 
-        /// <summary>Word Search and Guess the Difference can be played in this version.</summary>
-        public static bool Playable(string type) => type == WordSearch || type == GuessDifference;
+        /// <summary>Word Search, Guess the Difference and Jigsaw (17 Dec 2026) can be played in this version.</summary>
+        public static bool Playable(string type) => type == WordSearch || type == GuessDifference || type == Jigsaw;
     }
 
     /// <summary>A puzzle's difficulty (backend migration 040): on GET /puzzles (rows and Featured) and in the start's puzzle.</summary>
@@ -174,6 +183,13 @@ namespace SatsangSpark.Core
     {
         /// <summary>A puzzle's title: the profile's content language, else the other one (as quiz texts).</summary>
         public static string Title(PuzzleItem p, string contentLanguage) => QuizRules.Text(p?.title, contentLanguage);
+
+        /// <summary>The title as shown: a Jigsaw may have none, then its type's name (app language).</summary>
+        public static string ShownTitle(PuzzleItem p, string contentLanguage)
+        {
+            var title = Title(p, contentLanguage);
+            return title.Length > 0 || p?.type != PuzzleTypes.Jigsaw ? title : Loc.Get(TypeKey(p.type));
+        }
 
         /// <summary>
         /// The server sends bonusSparks only on the hub's "featured": the same puzzle's row gets it too, so the game shows
@@ -215,15 +231,12 @@ namespace SatsangSpark.Core
             {
                 var s = hub?.types?.FirstOrDefault(t => t?.type == type);
                 if (hub != null && s == null) continue;   // the server did not send it
-                s ??= new PuzzleTypeSection { type = type, comingSoon = !IsSoonAvailable(type), puzzles = new List<PuzzleItem>() };
+                s ??= new PuzzleTypeSection { type = type, comingSoon = !PuzzleTypes.Playable(type), puzzles = new List<PuzzleItem>() };
                 s.puzzles = s.puzzles?.Where(p => p != null).ToList() ?? new List<PuzzleItem>();
                 list.Add(s);
             }
             return list;
         }
-
-        static bool IsSoonAvailable(string type) =>
-            type == PuzzleTypes.WordSearch || type == PuzzleTypes.GuessDifference || type == PuzzleTypes.Jigsaw;
 
         /// <summary>A section shows "Coming soon" instead of rows: marked so, or nothing in it yet.</summary>
         public static bool ShowsComingSoon(PuzzleTypeSection s) => s == null || s.comingSoon || s.puzzles == null || s.puzzles.Count == 0;
@@ -245,6 +258,7 @@ namespace SatsangSpark.Core
     {
         Offline, RateLimited, Server, ChooseProfile, NotAvailable, TimesUp, AlreadyCompleted, TooFast, NotComplete, SignedOut, Other,
         TooManyWrongTaps, AllFound,   // Guess the Difference: tap / hint
+        TooFewMoves,                  // Jigsaw: complete
     }
 
     public static class PuzzleErrors
@@ -268,6 +282,7 @@ namespace SatsangSpark.Core
                 case "WORD_NOT_IN_PUZZLE": return PuzzleProblem.NotComplete;
                 case "TOO_MANY_WRONG_TAPS": return PuzzleProblem.TooManyWrongTaps;
                 case "ALL_DIFFERENCES_FOUND": return PuzzleProblem.AllFound;
+                case "TOO_FEW_MOVES": return PuzzleProblem.TooFewMoves;
             }
             return e.IsUnauthorized ? PuzzleProblem.SignedOut : PuzzleProblem.Other;
         }
@@ -293,6 +308,7 @@ namespace SatsangSpark.Core
                 case PuzzleProblem.TooFast: return "puzzle.too_fast";
                 case PuzzleProblem.NotComplete: return "puzzle.keep_playing";
                 case PuzzleProblem.TooManyWrongTaps: return "puzzle.gd_too_many";
+                case PuzzleProblem.TooFewMoves: return "puzzle.jg_too_few_moves";
                 default: return "common.error";
             }
         }
@@ -320,8 +336,8 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>
-        /// A new session; one without usable words (Word Search) or without both pictures and a difference (Guess the
-        /// Difference) is a server problem (never an empty game).
+        /// A new session; one without usable words (Word Search), without both pictures and a difference (Guess the
+        /// Difference) or without a picture and a grid (Jigsaw) is a server problem (never an empty game).
         /// </summary>
         public async Task<PuzzleSession> Start(long puzzleId)
         {
@@ -329,6 +345,11 @@ namespace SatsangSpark.Core
             if (session?.puzzle?.type == PuzzleTypes.GuessDifference || session?.content?.imageA != null)
             {
                 if (string.IsNullOrEmpty(session.sessionId) || !DifferenceRules.Usable(session.content)) throw Unusable();
+                return session;
+            }
+            if (session?.puzzle?.type == PuzzleTypes.Jigsaw || session?.content?.image != null)
+            {
+                if (string.IsNullOrEmpty(session.sessionId) || !JigsawRules.Usable(session.content)) throw Unusable();
                 return session;
             }
             var words = session?.content?.words?.Where(WordSearchRules.Usable).ToList();

@@ -127,6 +127,7 @@ namespace SatsangSpark.Tests
 
         [TestCase("WordSearch")]
         [TestCase("GuessDifference")]
+        [TestCase("Jigsaw")]
         public void Game_PillAboveTheTitle_AtTheVeryTop(string page)
         {
             LoadStrings();
@@ -198,6 +199,7 @@ namespace SatsangSpark.Tests
 
         [TestCase("WordSearch")]
         [TestCase("GuessDifference")]
+        [TestCase("Jigsaw")]
         public void Game_FeaturedPill_TextEnglishAndGujarati(string page)
         {
             LoadStrings();

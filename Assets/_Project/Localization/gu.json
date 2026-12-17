@@ -1128,5 +1128,15 @@
   "puzzle.gd_exit_message": "આ પઝલમાં શોધેલા તફાવત જતા રહેશે.",
   "puzzle.gd_progress_kept": "તમે શોધેલા તફાવત સચવાયેલા છે.",
   "puzzle.gd_too_fast": "આરામથી રમો અને ધ્યાનથી જુઓ!",
-  "puzzle.gd_look_here": "અહીં જુઓ!"
+  "puzzle.gd_look_here": "અહીં જુઓ!",
+  "puzzle.jg_placed": "{1} માંથી {0} ટુકડા ગોઠવ્યા",
+  "puzzle.jg_instruction": "ટુકડાઓને ખેંચીને બોર્ડ પર મૂકો",
+  "puzzle.jg_instruction_turn": "ટુકડાઓને ખેંચીને બોર્ડ પર મૂકો. ફેરવવા માટે ટુકડા પર ટેપ કરો.",
+  "puzzle.jg_picture": "ચિત્ર",
+  "puzzle.jg_picture_failed": "ચિત્ર લોડ થઈ શક્યું નહીં. ઇન્ટરનેટ કનેક્શન તપાસીને ફરી પ્રયાસ કરો.",
+  "puzzle.jg_well_done": "શાબાશ! ચિત્ર પૂર્ણ થયું.",
+  "puzzle.jg_exit_message": "આ પઝલમાં ગોઠવેલા ટુકડા જતા રહેશે.",
+  "puzzle.jg_progress_kept": "તમારું પૂર્ણ કરેલું ચિત્ર સચવાયેલું છે.",
+  "puzzle.jg_too_fast": "તમે બહુ ઝડપી છો! એક ક્ષણ રાહ જુઓ …",
+  "puzzle.jg_too_few_moves": "તમારી કેટલીક ચાલ ગણાઈ નથી. કૃપા કરીને આ પઝલ ફરી રમો."
 }

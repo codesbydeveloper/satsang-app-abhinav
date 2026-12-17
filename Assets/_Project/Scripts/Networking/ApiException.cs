@@ -28,8 +28,11 @@ namespace SatsangSpark.Networking
         /// <summary>PUZZLE_TOO_FAST: the seconds the puzzle needs at least (details.minSeconds).</summary>
         public int? MinSeconds { get; }
 
+        /// <summary>TOO_FEW_MOVES (Jigsaw): the moves the puzzle needs at least (details.minMoves).</summary>
+        public int? MinMoves { get; }
+
         public ApiException(long status, string code, string message, IReadOnlyList<FieldError> details = null,
-            int? attemptsLeft = null, int? retryAfterSeconds = null, int? minSeconds = null) : base(message)
+            int? attemptsLeft = null, int? retryAfterSeconds = null, int? minSeconds = null, int? minMoves = null) : base(message)
         {
             Status = status;
             Code = code;
@@ -37,6 +40,7 @@ namespace SatsangSpark.Networking
             AttemptsLeft = attemptsLeft;
             RetryAfterSeconds = retryAfterSeconds;
             MinSeconds = minSeconds;
+            MinMoves = minMoves;
         }
 
         public bool IsNetwork => Status == 0;

@@ -129,12 +129,12 @@ namespace SatsangSpark.Networking
                 if (e != null)
                 {
                     // details: a list of field errors (VALIDATION_ERROR) or an object ({ attemptsLeft } / { retryAfterSeconds }
-                    // / { minSeconds }).
+                    // / { minSeconds } / { minMoves }).
                     var details = e["details"];
                     return new ApiException(status, (string)e["code"] ?? "ERROR", (string)e["message"] ?? $"Request failed ({status})",
                         details is JArray list ? list.ToObject<List<FieldError>>() : null,
                         (int?)(details as JObject)?["attemptsLeft"], (int?)(details as JObject)?["retryAfterSeconds"],
-                        (int?)(details as JObject)?["minSeconds"]);
+                        (int?)(details as JObject)?["minSeconds"], (int?)(details as JObject)?["minMoves"]);
                 }
             }
             catch { /* not JSON */ }

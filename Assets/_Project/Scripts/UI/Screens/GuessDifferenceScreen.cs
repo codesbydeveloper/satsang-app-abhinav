@@ -271,8 +271,8 @@ namespace SatsangSpark.UI.Screens
             Tick();
         }
 
-        /// <summary>A picture into memory (public URL; its file name is its hash). Null when it cannot be loaded.</summary>
-        static async Task<Texture2D> Download(string url)
+        /// <summary>A picture into memory (public URL; its file name is its hash; the Jigsaw's too). Null when it cannot be loaded.</summary>
+        internal static async Task<Texture2D> Download(string url)
         {
             if (string.IsNullOrWhiteSpace(url)) return null;
             using (var request = UnityWebRequest.Get(url))
