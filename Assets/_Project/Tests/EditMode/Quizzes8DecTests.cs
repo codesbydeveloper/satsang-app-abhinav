@@ -49,7 +49,7 @@ namespace SatsangSpark.Tests
               ""options"": [ { ""id"": 412, ""text"": { ""en"": ""A"", ""gu"": null } }, { ""id"": 413, ""text"": { ""en"": ""B"", ""gu"": null } } ] } ] }";
 
         const string SubmitJson = @"{ ""sessionId"": ""3f2b8c1e-7a4d-4e9b-9c55-0d1a6f7e8b21"", ""quizGroupId"": 1,
-            ""score"": { ""correct"": 4, ""total"": 5, ""percent"": 80 }, ""sparksEarned"": 20, ""reason"": null,
+            ""score"": { ""correct"": 4, ""total"": 5, ""percent"": 80 }, ""sparksEarned"": 20, ""reason"": ""FULL"",
             ""balance"": { ""balance"": 145, ""lifetimeEarned"": 195, ""lifetimeSpent"": 50, ""pending"": 0 }, ""results"": [
             { ""questionId"": 101, ""type"": ""multiple_choice"", ""correct"": true, ""yourOptionIds"": [402], ""correctOptionIds"": [402],
               ""correctAnswer"": [ { ""en"": ""B"", ""gu"": ""ખ"" } ], ""explanation"": { ""en"": ""Why B is right."", ""gu"": null } },
@@ -111,7 +111,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(5, r.score.total);
             Assert.AreEqual(80, r.score.percent);
             Assert.AreEqual(20, r.sparksEarned);
-            Assert.IsNull(r.reason);
+            Assert.AreEqual(QuizRules.ReasonFull, r.reason, "never null after a quiz since backend migration 041");
             Assert.AreEqual(145, r.balance.balance);
             Assert.AreEqual(195, r.balance.lifetimeEarned);
             Assert.AreEqual(4, r.results.Count);
@@ -292,16 +292,22 @@ namespace SatsangSpark.Tests
             }
         }
 
+        // Since 18 Dec 2026 every reason has its own message and an unknown or missing one has none (only the Sparks
+        // number shows): QuizReasons18DecTests.
+        [TestCase("FULL", "quiz.reason_full")]
+        [TestCase("REPEAT_REDUCED", "quiz.reason_repeat")]
         [TestCase("LOW_SCORE", "quiz.reason_low_score")]
         [TestCase("ALREADY_EARNED_TODAY", "quiz.reason_earned_today")]
         [TestCase("NO_REWARD_SET", "quiz.reason_no_reward")]
-        [TestCase("SOMETHING_NEW", "quiz.reason_no_reward")]
-        [TestCase(null, "quiz.reason_no_reward")]
         public void Reason_HasAFriendlyMessage_InBothLanguages(string reason, string key)
         {
             Assert.AreEqual(key, QuizRules.ReasonKey(reason));
             foreach (var lang in new[] { "en", "gu" }) Assert.IsNotEmpty(Strings(lang)[key], lang);
         }
+
+        [TestCase("SOMETHING_NEW")]
+        [TestCase(null)]
+        public void Reason_UnknownOrMissing_NoMessage(string reason) => Assert.IsNull(QuizRules.ReasonKey(reason));
 
         // ---- Errors ----
 

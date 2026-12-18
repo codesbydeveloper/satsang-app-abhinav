@@ -65,7 +65,10 @@ namespace SatsangSpark.Core
         public List<QuizOption> options;
     }
 
-    /// <summary>POST /quizzes/{groupId}/start: 5–10 questions without answers, valid for 30 minutes.</summary>
+    /// <summary>
+    /// POST /quizzes/{groupId}/start: the questions without answers, valid for 30 minutes. How many is the server's
+    /// quizRules.questionsPerQuiz (default 20, 5–50; fewer when the group has fewer): never a number in the app.
+    /// </summary>
     public class QuizSession
     {
         public string sessionId;
@@ -111,7 +114,7 @@ namespace SatsangSpark.Core
         public long? quizGroupId;
         public QuizScore score;
         public int sparksEarned;
-        public string reason;          // why sparksEarned is 0 (QuizRules.ReasonKey)
+        public string reason;          // FULL, REPEAT_REDUCED, ALREADY_EARNED_TODAY, LOW_SCORE, NO_REWARD_SET (QuizRules.Reward)
         public SparksBalance balance;  // without a profileId: QuizService fills it in
         public List<QuizQuestionResult> results;
     }
@@ -158,6 +161,10 @@ namespace SatsangSpark.Core
             part.ToString(CultureInfo.InvariantCulture) + "/" + whole.ToString(CultureInfo.InvariantCulture);
 
         public static string Percent(int percent) => percent.ToString(CultureInfo.InvariantCulture) + "%";
+
+        /// <summary>How full the progress bar is (0–100) at question <paramref name="number"/> of the server's <paramref name="total"/>.</summary>
+        public static float ProgressPercent(int number, int total) =>
+            total <= 0 ? 0f : Math.Max(0f, Math.Min(100f, 100f * number / total));
 
         /// <summary>The time left, or null when it is unknown (no or unreadable expiresAt).</summary>
         public static TimeSpan? Remaining(string expiresAt, DateTime serverNow) =>
@@ -229,15 +236,44 @@ namespace SatsangSpark.Core
             return "question-" + q.id.ToString(CultureInfo.InvariantCulture) + "-" + version;
         }
 
-        /// <summary>The friendly message when a graded quiz earned no Sparks.</summary>
+        /// <summary>The submit response's reward reasons (backend migration 041: always one of these after a quiz).</summary>
+        public const string ReasonFull = "FULL", ReasonRepeat = "REPEAT_REDUCED", ReasonEarnedToday = "ALREADY_EARNED_TODAY",
+            ReasonLowScore = "LOW_SCORE", ReasonNoReward = "NO_REWARD_SET";
+
+        /// <summary>
+        /// The message for a reward reason; every one is formatted with the server's sparksEarned as {0} (only FULL and
+        /// REPEAT_REDUCED show it). Null for a missing or unknown reason: then only the Sparks number shows.
+        /// </summary>
         public static string ReasonKey(string reason)
         {
             switch (reason)
             {
-                case "LOW_SCORE": return "quiz.reason_low_score";
-                case "ALREADY_EARNED_TODAY": return "quiz.reason_earned_today";
-                default: return "quiz.reason_no_reward";   // NO_REWARD_SET, or a reason this version does not know
+                case ReasonFull: return "quiz.reason_full";
+                case ReasonRepeat: return "quiz.reason_repeat";
+                case ReasonEarnedToday: return "quiz.reason_earned_today";
+                case ReasonLowScore: return "quiz.reason_low_score";
+                case ReasonNoReward: return "quiz.reason_no_reward";
+                default: return null;
             }
+        }
+
+        /// <summary>What the result card shows about Sparks: each key formatted with sparksEarned; null = that line hidden.</summary>
+        public readonly struct RewardView
+        {
+            public readonly string SparksKey, MessageKey;
+            public RewardView(string sparksKey, string messageKey) { SparksKey = sparksKey; MessageKey = messageKey; }
+        }
+
+        /// <summary>
+        /// The Sparks lines of the result card, only from the submit response (the app never computes Sparks): the big
+        /// "+N Sparks" when Sparks were earned, and the reason's message. A missing or unknown reason never leaves the card
+        /// empty: the Sparks number shows (also "0 Sparks").
+        /// </summary>
+        public static RewardView Reward(int sparksEarned, string reason)
+        {
+            var message = ReasonKey(reason);
+            string sparks = sparksEarned > 0 ? "quiz.sparks_earned" : message == null ? "quiz.sparks_number" : null;
+            return new RewardView(sparks, message);
         }
 
         // ---- Review (result screen) ----
@@ -334,7 +370,11 @@ namespace SatsangSpark.Core
 
         public QuizQuestion Current => Session.questions[Index];
         public int Number => Index + 1;
-        public int Total => Session.total > 0 ? Session.total : Session.questions.Count;
+        /// <summary>
+        /// The quiz's length: the questions the server sent (its quizRules.questionsPerQuiz, 5–50, or fewer; the same as the
+        /// start response's total). The progress text and bar use it; never a fixed number.
+        /// </summary>
+        public int Total => Session.questions.Count;
         public bool IsLast => Index >= Session.questions.Count - 1;
 
         List<long> Chosen => chosen.TryGetValue(Current.id, out var list) ? list : (chosen[Current.id] = new List<long>());

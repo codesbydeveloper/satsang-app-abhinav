@@ -7,7 +7,8 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// The end of a quiz (Milestone 3), only from the submit response: score, Sparks earned or the reason for none, and
+    /// The end of a quiz (Milestone 3), only from the submit response: score, Sparks earned and the reward reason's message
+    /// (FULL, REPEAT_REDUCED, ALREADY_EARNED_TODAY, LOW_SCORE, NO_REWARD_SET; unknown or missing: the Sparks number only), and
     /// per question the player's answer, the right answer and the explanation. Without a result (the connection dropped
     /// after the submit arrived): "Your quiz was submitted" and a fresh Sparks balance. Memory only.
     /// </summary>
@@ -56,11 +57,12 @@ namespace SatsangSpark.UI.Screens
                 percent.text = QuizRules.Percent(result.score.percent);
                 SetText(count, "quiz.correct_count", result.score.correct, result.score.total);
             }
-            bool earned = result.sparksEarned > 0;
-            Show(sparks, earned);
-            Show(reason, !earned);
-            if (earned) SetText(sparks, "quiz.sparks_earned", result.sparksEarned);
-            else SetText(reason, QuizRules.ReasonKey(result.reason));
+            // Sparks only from the server (sparksEarned); the message from its reason (QuizRules.Reward).
+            var reward = QuizRules.Reward(result.sparksEarned, result.reason);
+            Show(sparks, reward.SparksKey != null);
+            Show(reason, reward.MessageKey != null);
+            if (reward.SparksKey != null) SetText(sparks, reward.SparksKey, result.sparksEarned);
+            if (reward.MessageKey != null) SetText(reason, reward.MessageKey, result.sparksEarned);
             BuildReview(Q<VisualElement>("review"));
         }
 

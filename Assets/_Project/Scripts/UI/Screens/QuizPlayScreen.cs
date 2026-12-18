@@ -208,7 +208,7 @@ namespace SatsangSpark.UI.Screens
         {
             var q = play.Current;
             progress.text = QuizRules.Fraction(play.Number, play.Total);
-            bar.style.width = Length.Percent(100f * play.Number / Mathf.Max(1, play.Total));
+            bar.style.width = Length.Percent(QuizRules.ProgressPercent(play.Number, play.Total));   // the server's count, 5–50
             questionText.text = QuizRules.Text(q.text, App.Settings.ContentLanguage);
             questionFitWidth = optionsFitWidth = -1f;
             FitQuestion();   // the next question can have the same size as the last one: then no geometry event comes

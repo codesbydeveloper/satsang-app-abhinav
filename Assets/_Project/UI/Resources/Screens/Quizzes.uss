@@ -98,7 +98,10 @@
     align-items: center;
 }
 
+/* "3/20": the server's count (5–50), so up to "50/50": one line, never squeezed by the countdown. */
 .quiz-play__progress {
+    flex-shrink: 0;
+    white-space: nowrap;
     font-size: var(--font-body);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-on-navy);
@@ -278,6 +281,13 @@
     font-size: var(--font-heading);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-orange-glow);
+}
+
+/* The reward message (FULL … NO_REWARD_SET): the card's full width, wrapping at spaces (long Gujarati never cut). */
+.quiz-result__reason {
+    align-self: stretch;
+    flex-shrink: 0;
+    white-space: normal;
 }
 
 /* On a solid navy pill: the heading scrolls over the bright Mandir. */

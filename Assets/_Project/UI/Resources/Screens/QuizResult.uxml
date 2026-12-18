@@ -12,7 +12,7 @@
                 <ui:Label name="percent" class="quiz-result__percent" />
                 <ui:Label name="correct-count" class="heading text-center" />
                 <SatsangSpark.UI.StartsHiddenLabel name="sparks" class="quiz-result__sparks" />
-                <SatsangSpark.UI.StartsHiddenLabel name="reason" class="body text-center" />
+                <SatsangSpark.UI.StartsHiddenLabel name="reason" class="body text-center quiz-result__reason" />
             </ui:VisualElement>
             <ui:Button name="again-button" text="#quiz.play_again" class="btn" />
             <ui:Button name="list-button" text="#quiz.back_to_list" class="btn btn--secondary" />
