@@ -361,6 +361,7 @@ namespace SatsangSpark.Core
     /// </summary>
     public static class ShringarPage
     {
+        /// <summary>The page background (client, 14 Dec 2026; new picture 18 Dec 2026 under the same name; cover).</summary>
         public const string Background = DressUpDesign.ArtFolder + "shringar_bg";
         public const string CardPrefix = DressUpDesign.ArtFolder + "shringar_card_";
         public const string SoonPrefix = DressUpDesign.ArtFolder + "shringar_soon_";
@@ -425,6 +426,57 @@ namespace SatsangSpark.Core
 
         /// <summary>A new size is applied only when it differs by more than this (no layout loop).</summary>
         public const float ResizeTolerance = 0.5f;
+
+        // ---- The title picture (client, 18 Dec 2026): replaces the text title "Shangar" and its ornament ----
+
+        /// <summary>The gold "DRESSUP" title picture (English). The text title stays only as the fallback when it is missing.</summary>
+        public const string Title = DressUpDesign.ArtFolder + "dressup_title";
+
+        /// <summary>A Gujarati title picture, when the client sends one, is the same name + this (dressup_title_gu).</summary>
+        public const string GujaratiSuffix = "_gu";
+
+        /// <summary>The app language code of Gujarati (Loc.Gujarati; Core does not reference Localization).</summary>
+        const string Gujarati = "gu";
+
+        /// <summary>
+        /// The title pictures to try for the app language, in order: the Gujarati copy first (Gujarati only), then the English
+        /// one. There is no Gujarati picture yet, so Gujarati shows the English title; adding the _gu file is all it takes later.
+        /// </summary>
+        public static string[] TitleCandidates(string language) =>
+            language == Gujarati ? new[] { Title + GujaratiSuffix, Title } : new[] { Title };
+
+        /// <summary>The delivered picture's shape (2172 × 724, about 3 : 1); the loaded texture's own size wins when known.</summary>
+        public const float TitleAspect = 2172f / 724f;
+
+        /// <summary>The title is about this share of the screen width …</summary>
+        public const float TitleShare = 0.75f;
+
+        /// <summary>… never wider than this (75 % of the 520 dp column: tablets, landscape) …</summary>
+        public const float TitleMax = 390f;
+
+        /// <summary>
+        /// … and never taller than this share of the screen height, so the page stays one screen without scrolling on short
+        /// phones (360 × 640 with system bars: about 59 % of the width); 360 × 800 and taller phones get about 75 %.
+        /// </summary>
+        public const float TitleHeightShare = 0.11f;
+
+        /// <summary>
+        /// The title picture's width in dp: 75 % of the screen width, within the page column, at most <see cref="TitleMax"/>,
+        /// and low enough for <see cref="TitleHeightShare"/>. 0 while the screen has no size yet.
+        /// </summary>
+        public static float TitleWidth(float screenWidth, float screenHeight, float columnWidth, float aspect = TitleAspect)
+        {
+            if (!(screenWidth > 0f)) return 0f;
+            if (!(aspect > 0f)) aspect = TitleAspect;
+            float w = Math.Min(screenWidth * TitleShare, TitleMax);
+            if (columnWidth > 0f) w = Math.Min(w, columnWidth);
+            if (screenHeight > 0f) w = Math.Min(w, screenHeight * TitleHeightShare * aspect);
+            return (float)Math.Floor(Math.Max(0f, w));
+        }
+
+        /// <summary>The height that keeps the picture's shape for a width (never stretched).</summary>
+        public static float TitleHeight(float width, float aspect = TitleAspect) =>
+            width > 0f ? (float)Math.Round(width / (aspect > 0f ? aspect : TitleAspect), 1) : 0f;
     }
 
     /// <summary>

@@ -57,6 +57,13 @@ namespace SatsangSpark.Editor
         public const int ShringarBackgroundMaxSize = 2048, DressUpMaxSize = 1024;
 
         /// <summary>
+        /// The Shringar page title picture (client, 18 Dec 2026; 2172 × 724, about 75 % of the screen width, so up to 2048 like
+        /// the Daily Spin titles), and its Gujarati copy when it arrives (same name + _gu): a sprite, like the Daily Spin art.
+        /// </summary>
+        public const string ShringarTitlePrefix = DressUpFolder + "dressup_title";
+        public const int ShringarTitleMaxSize = 2048;
+
+        /// <summary>
         /// The dressing screen's pictures (15 Dec 2026, DressingPage): an idol's page background up to 2048, its category
         /// pictures (shown at most ~80 dp) up to 512.
         /// </summary>
@@ -66,6 +73,7 @@ namespace SatsangSpark.Editor
         /// <summary>The largest import size for a texture in Art/dressup.</summary>
         public static int DressUpSize(string assetPath) =>
             assetPath == ShringarBackgroundPath ? ShringarBackgroundMaxSize
+            : assetPath.StartsWith(ShringarTitlePrefix) ? ShringarTitleMaxSize
             : assetPath.EndsWith(PageBackgroundEnd) ? DressingBackgroundMaxSize
             : assetPath.Contains(CategoryPart) ? DressingCategoryMaxSize : DressUpMaxSize;
 
@@ -73,8 +81,8 @@ namespace SatsangSpark.Editor
         // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256; 7: path cards;
         // 8: the game-style Home art; 9: the Home logo for dark backgrounds; 10: the Daily Spin sprites; 11: the Gujarati title;
         // 12: the Shringar pictures and the Gujarati News icon; 13: the Thakorji dressing pictures;
-        // 14: the Home header with the divider line).
-        public override uint GetVersion() => 14;
+        // 14: the Home header with the divider line; 15: the new Shringar background and the Shringar title picture).
+        public override uint GetVersion() => 15;
 
         void OnPreprocessTexture()
         {
@@ -93,6 +101,13 @@ namespace SatsangSpark.Editor
                 : assetPath == SparkWhitePath ? SparkWhiteMaxSize : assetPath.StartsWith(PathCardPrefix) ? PathCardMaxSize
                 : assetPath.StartsWith(DressUpFolder) ? DressUpSize(assetPath) : 1024;
             importer.isReadable = false;   // UI textures are only drawn, never read (no Read/Write)
+
+            if (assetPath.StartsWith(ShringarTitlePrefix))
+            {
+                importer.textureType = TextureImporterType.Sprite;   // Resources.Load<Texture2D> still returns the texture
+                importer.spriteImportMode = SpriteImportMode.Single;
+                return;
+            }
 
             if (!assetPath.StartsWith(SpinFolder)) return;
             importer.textureType = TextureImporterType.Sprite;   // Resources.Load<Texture2D> still returns the texture

@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="DressUp.uss" />
     <!-- Shringar (client pictures, 14 Dec 2026; layout from the 5 Dec 2026 redesign): the client's full-page background
-         (fixed, cover, centred), "Shringar" + ornament + subtitle on a soft dark band, one square picture card per idol
+         (fixed, cover, centred; new picture 18 Dec 2026), the title picture + the subtitle on a soft dark band, one square picture card per idol
          from GET /dressup/idols side by side (built by DressUpScreen; the whole card opens the idol; an idol without a
          picture gets the drawn card), the future sections as four picture tiles in one row, the future-themes note and
          Previous Shangars. One screen without scrolling from 360 × 640 up (client, 16 Dec 2026); only landscape or a third
@@ -21,8 +21,12 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
+            <!-- The client's gold "DRESSUP" title picture (18 Dec 2026; ShringarPage.Title, about 75 % of the width, aspect
+                 kept, sized by DressUpScreen). Gujarati: its _gu copy when there is one, else the English picture. The text
+                 title and its ornament show only when the picture is missing. -->
             <ui:VisualElement class="dressup-hero">
-                <ui:Label text="#dressup.shringar_title" class="dressup-hero__title" />
+                <ui:VisualElement name="title-picture" class="shringar-title" picking-mode="Ignore" />
+                <ui:Label name="title-text" text="#dressup.shringar_title" class="dressup-hero__title" />
                 <ui:VisualElement name="title-ornament" class="dressup-hero__ornament" />
                 <ui:Label text="#dressup.shringar_subtitle" class="dressup-hero__subtitle" />
             </ui:VisualElement>

@@ -444,12 +444,24 @@
     background-color: var(--color-back-tile-on-navy);
 }
 
-/* "Shringar" + ornament + subtitle on a soft dark band, cream and gold; compact (16 Dec 2026). */
+/* The title picture on the background's open plum area (client, 18 Dec 2026), no band behind it; the subtitle on its own
+   soft dark band so it reads on any part of the picture. The text title + ornament show only without the picture. */
 .shringar-screen .dressup-hero {
     margin: 0;
-    padding: 4px var(--space-s) 6px var(--space-s);
+    padding: 4px 0 6px 0;
     border-radius: var(--radius-card);
-    background-color: var(--color-shringar-band);
+    background-color: var(--color-transparent);
+}
+
+/* The gold "DRESSUP" picture: until the first layout 75 % of a 360 dp phone at 3 : 1; then ShringarPage.TitleWidth /
+   TitleHeight from the screen size. scale-to-fit: never stretched, whatever the box. */
+.shringar-title {
+    flex-shrink: 0;
+    width: 270px;
+    height: 90px;
+    margin: 0 0 4px 0;
+    background-color: var(--color-transparent);
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 .shringar-screen .dressup-hero__title {
@@ -465,12 +477,19 @@
 
 .shringar-screen .dressup-hero__subtitle {
     font-size: 14px;
+    padding: 0 10px;
+    border-radius: 12px;
     color: var(--color-shringar-gold);
+    background-color: var(--color-shringar-band);
 }
 
+/* Loose text on the picture (busy shelves and gold details, 18 Dec 2026): each on a soft dark band. */
 .shringar-screen .dressup__note,
 .shringar-screen .dressup-section {
     color: var(--color-shringar-gold);
+    background-color: var(--color-shringar-band);
+    border-radius: 12px;
+    padding: 0 10px;
 }
 
 /* The idol cards: side by side, centred; each card's square size is set by DressUpScreen (ShringarPage.CardSize). */
@@ -514,8 +533,9 @@
 /* "More coming soon": all four square picture tiles in one row across the page, over its side padding (ShringarPage.PagePad). */
 .shringar-screen .shringar-section {
     flex-shrink: 0;
+    align-self: flex-start;
     margin: 2px 0 4px var(--space-xs);
-    padding: 0;
+    padding: 0 10px;
 }
 
 .shringar-soon-row {

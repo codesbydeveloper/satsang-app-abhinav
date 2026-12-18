@@ -131,9 +131,11 @@ namespace SatsangSpark.Tests
             Assert.IsNotNull(page.Q(className: "dressup-hero__subtitle"));
             var uss = Uss;
             StringAssert.Contains("background-color: var(--color-shringar-band);", Rule(uss, ".shringar-screen .dressup-topbar"));
-            StringAssert.Contains("background-color: var(--color-shringar-band);", Rule(uss, ".shringar-screen .dressup-hero"));
+            // Since 18 Dec 2026 the title picture sits on the background itself; the subtitle keeps its own soft dark band.
+            StringAssert.Contains("background-color: var(--color-transparent);", Rule(uss, ".shringar-screen .dressup-hero"));
             StringAssert.Contains("color: var(--color-shringar-title);", Rule(uss, ".shringar-screen .dressup-hero__title"));
             StringAssert.Contains("color: var(--color-shringar-gold);", Rule(uss, ".shringar-screen .dressup-hero__subtitle"));
+            StringAssert.Contains("background-color: var(--color-shringar-band);", Rule(uss, ".shringar-screen .dressup-hero__subtitle"));
             StringAssert.Contains("color: var(--color-shringar-title);", Rule(uss, ".shringar-screen .dressup-topbar__app"));
             StringAssert.Contains("color: var(--color-shringar-title);", Rule(uss, ".shringar-screen .unity-button.back-arrow"), "light back arrow");
             var theme = Source("UI/Styles/Theme.uss");
@@ -348,8 +350,10 @@ namespace SatsangSpark.Tests
             {
                 float column = w - 2f * ShringarPage.PagePad;
                 const float line = 1.7f;   // a line of Gujarati text, generously
-                float hero = 4f + Px(".shringar-screen .dressup-hero__title", "height") + 2f + Px(".shringar-screen .dressup-hero__ornament", "height") + 4f
-                    + 2f * Px(".shringar-screen .dressup-hero__subtitle", "font-size") * line + 6f;
+                // Since 18 Dec 2026: the title picture (its size from the screen, ShringarPage.TitleWidth) + its 4 dp gap; the
+                // text title and ornament are hidden while the picture shows.
+                float title = ShringarPage.TitleHeight(ShringarPage.TitleWidth(w, h, column));
+                float hero = 4f + title + 4f + 2f * Px(".shringar-screen .dressup-hero__subtitle", "font-size") * line + 6f;
                 float note = 2f * 4f + 2f + 2f * Px(".shringar-screen .dressup-future__text", "font-size") * line;
                 float page = 4f + Px(".shringar-screen .dressup-topbar", "min-height") + 4f + hero
                     + 6f + ShringarPage.CardSize(w, column) + 4f + (2f + 14f * line + 4f) + ShringarPage.SoonTileSize(column) + 6f

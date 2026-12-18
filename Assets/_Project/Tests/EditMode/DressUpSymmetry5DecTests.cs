@@ -139,10 +139,12 @@ namespace SatsangSpark.Tests
             var page = Load("Screens/DressUp");
             var hero = page.Q(className: "dressup-hero");
             Assert.IsNotNull(hero);
-            Assert.AreEqual(3, hero.childCount);
-            Assert.IsTrue(hero[0].ClassListContains("dressup-hero__title"));
-            Assert.AreEqual("title-ornament", hero[1].name);
-            Assert.IsTrue(hero[2].ClassListContains("dressup-hero__subtitle"));
+            // Since 18 Dec 2026 the client's title picture comes first; the text title + ornament are its fallback.
+            Assert.AreEqual(4, hero.childCount);
+            Assert.AreEqual("title-picture", hero[0].name);
+            Assert.IsTrue(hero[1].ClassListContains("dressup-hero__title"));
+            Assert.AreEqual("title-ornament", hero[2].name);
+            Assert.IsTrue(hero[3].ClassListContains("dressup-hero__subtitle"));
         }
 
         [Test]

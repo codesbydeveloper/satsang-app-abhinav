@@ -21,12 +21,15 @@ namespace SatsangSpark.UI.Screens
     /// idol; an idol without a picture keeps the drawn card); the four future sections are picture tiles (their name and
     /// lock are in the pictures). One screen, no scrolling (client, 16 Dec 2026): the two cards side by side (about 46 % of
     /// the width each), a compact title, all four tiles in one row; a tall phone spreads the free height evenly.
+    /// New client art (18 Dec 2026): a new background picture (same file, cover) and the gold "DRESSUP" title picture in
+    /// place of the text title + ornament (<see cref="ShringarPage.Title"/>, about 75 % of the width, aspect kept; Gujarati:
+    /// its _gu copy when one exists, else the English picture; the text title only when no picture is there).
     /// </summary>
     public sealed class DressUpScreen : AppScreen
     {
-        VisualElement idolGrid, loading, error, topBar;
-        Label offline, errorText, sparksBalance;
-        float cardSize, tileSize;
+        VisualElement idolGrid, loading, error, topBar, titlePicture, titleOrnament;
+        Label offline, errorText, sparksBalance, titleText;
+        float cardSize, tileSize, titleWidth, titleAspect = ShringarPage.TitleAspect;
 
         /// <summary>The first page's look on the client's background (DressUp.uss).</summary>
         public const string ScreenClass = "shringar-screen";
@@ -59,6 +62,10 @@ namespace SatsangSpark.UI.Screens
             offline = Q<Label>("offline");
             sparksBalance = Q<Label>("sparks-balance");
             Q<VisualElement>("title-ornament").Add(new DressUpOrnament());
+            titlePicture = Q<VisualElement>("title-picture");
+            titleText = Q<Label>("title-text");
+            titleOrnament = Q<VisualElement>("title-ornament");
+            ShowTitle();
             Q<VisualElement>("future-icon").Add(Glyph(DressUpGlyph.Kind.Megaphone));
             Q<VisualElement>("previous-icon").Add(Glyph(DressUpGlyph.Kind.History));
             Q<VisualElement>("previous-chevron").Add(Glyph(DressUpGlyph.Kind.ChevronRight));
@@ -77,6 +84,53 @@ namespace SatsangSpark.UI.Screens
             }
             if (App.Sparks != null) App.Sparks.Changed += OnSparksChanged;
             Loc.LanguageChanged += Render;
+        }
+
+        /// <summary>
+        /// The title picture for the app language: the Gujarati copy when it exists (none yet), else the English one; null
+        /// only when no title picture is in the project.
+        /// </summary>
+        public static UnityEngine.Texture2D TitlePicture(string language)
+        {
+            foreach (var name in ShringarPage.TitleCandidates(language))
+            {
+                var picture = DressUpArt.Picture(name);
+                if (picture != null) return picture;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Shows the title picture (aspect from the texture) and hides the text title + ornament; without a picture the
+        /// text title stays. Called again when the app language changes (Render).
+        /// </summary>
+        void ShowTitle()
+        {
+            if (titlePicture == null) return;
+            var picture = TitlePicture(Loc.Language);
+            bool has = picture != null;
+            titlePicture.style.backgroundImage = has ? new StyleBackground(picture) : new StyleBackground(StyleKeyword.None);
+            titlePicture.style.display = has ? DisplayStyle.Flex : DisplayStyle.None;
+            titlePicture.tooltip = Loc.Get("dressup.shringar_title");
+            if (titleText != null) titleText.style.display = has ? DisplayStyle.None : DisplayStyle.Flex;
+            if (titleOrnament != null) titleOrnament.style.display = has ? DisplayStyle.None : DisplayStyle.Flex;
+            if (has && picture.height > 0)
+            {
+                float aspect = picture.width / (float)picture.height;
+                if (Math.Abs(aspect - titleAspect) > 0.001f) { titleAspect = aspect; titleWidth = 0f; }
+            }
+            SizeTitle();
+        }
+
+        /// <summary>The title picture's size from the screen size (never from the page it sits in: no layout loop).</summary>
+        void SizeTitle()
+        {
+            if (titlePicture == null || Root == null) return;
+            float width = ShringarPage.TitleWidth(Root.layout.width, Root.layout.height, idolGrid?.layout.width ?? 0f, titleAspect);
+            if (!(width > 0) || Math.Abs(width - titleWidth) <= ShringarPage.ResizeTolerance) return;
+            titleWidth = width;
+            titlePicture.style.width = width;
+            titlePicture.style.height = ShringarPage.TitleHeight(width, titleAspect);
         }
 
         void ShowSoonTiles()
@@ -122,6 +176,7 @@ namespace SatsangSpark.UI.Screens
         void SizeCards()
         {
             if (IsDestroyed) return;
+            SizeTitle();
             float tile = ShringarPage.SoonTileSize(idolGrid.layout.width);
             if (tile > 0 && Math.Abs(tile - tileSize) > ShringarPage.ResizeTolerance)
             {
@@ -195,6 +250,7 @@ namespace SatsangSpark.UI.Screens
             offline.style.display = has && dress.CatalogOffline ? DisplayStyle.Flex : DisplayStyle.None;
             ShowSparks();
             ShowSoonTiles();   // tooltips in the app language
+            ShowTitle();       // a Gujarati title picture, when there is one
             BuildIdols(has ? catalog.idols : new List<DressUpIdol>());
         }
 
