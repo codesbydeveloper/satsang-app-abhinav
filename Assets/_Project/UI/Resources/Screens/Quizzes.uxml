@@ -7,6 +7,8 @@
             <ui:VisualElement class="brand-header brand-fill-navy">
                 <ui:Label text="#quiz.title" class="title text-center" />
             </ui:VisualElement>
+            <!-- My Missed Questions (18 Dec 2026): one card, built by QuizzesScreen.MissedCard (not in Explore mode). -->
+            <ui:VisualElement name="missed-slot" class="no-stagger" />
             <ui:VisualElement class="lang-toggle quiz__filter">
                 <ui:Button name="mode-satsang" text="#mode.satsang" class="lang-toggle__option quiz__filter-option" />
                 <ui:Button name="mode-sanatan" text="#mode.sanatan" class="lang-toggle__option quiz__filter-option" />

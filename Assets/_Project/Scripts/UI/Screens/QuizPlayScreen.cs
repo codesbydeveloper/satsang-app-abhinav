@@ -16,6 +16,8 @@ namespace SatsangSpark.UI.Screens
     /// arrive). Questions and options are in the profile's content language, everything else in the app language. Back asks before the answers are lost. Nothing is graded or stored here.
     /// Long texts: the question and the options wrap and get a little smaller (<see cref="QuizRules.FitFont"/>), an option
     /// grows with its text, the picture gives way first, and the page scrolls (Next is always below the last option).
+    /// Practice (18 Dec 2026, <see cref="Practice"/>): the same screen for a practice session from My Missed Questions
+    /// (POST /me/missed-questions/practice/start, submitted like a quiz); the title is "My Missed Questions".
     /// </summary>
     public sealed class QuizPlayScreen : AppScreen
     {
@@ -94,7 +96,8 @@ namespace SatsangSpark.UI.Screens
 
         enum Stage { Loading, Playing, Unsent, Ended }   // Unsent: all answered, the submit failed (it can be sent again)
 
-        readonly QuizGroup group;
+        readonly QuizGroup group;     // null in practice
+        readonly bool practice;
         readonly List<(long id, Button button, VisualElement badge, Label number)> optionButtons = new List<(long, Button, VisualElement, Label)>();
         readonly List<Label> optionTexts = new List<Label>();
         ScrollView scroll;
@@ -111,7 +114,22 @@ namespace SatsangSpark.UI.Screens
         float imageSlotWidth = -1f, imageMaxHeight = QuizRules.ImageMaxHeight;
         float questionFitWidth = -1f, optionsFitWidth = -1f;   // the width the fonts were chosen for; -1 = new texts
 
-        public QuizPlayScreen(QuizGroup group) { this.group = group; }
+        public QuizPlayScreen(QuizGroup group) : this(group, false) { }
+
+        QuizPlayScreen(QuizGroup group, bool practice)
+        {
+            this.group = group;
+            this.practice = practice;
+        }
+
+        /// <summary>A practice session from My Missed Questions (no Sparks), on the same question screen.</summary>
+        public static QuizPlayScreen Practice() => new QuizPlayScreen(null, true);
+
+        public bool IsPractice => practice;
+
+        /// <summary>The title: the group's name (app language), or "My Missed Questions" in practice.</summary>
+        public static string Title(QuizGroup group, bool practice) =>
+            practice ? Loc.Get("missed.title") : QuizRules.Text(group?.name, Loc.Language);
 
         protected override string UxmlPath => "Screens/QuizPlay";
 
@@ -135,7 +153,7 @@ namespace SatsangSpark.UI.Screens
             options = Q<VisualElement>("options");
             messageTitle = Q<Label>("message-title");
             messageText = Q<Label>("message-text");
-            Q<Label>("group-name").text = QuizRules.Text(group.name, Loc.Language);
+            Q<Label>("group-name").text = Title(group, practice);
             next = OnClick("next-button", () => GoOn(skip: false));
             OnClick("skip-button", () => GoOn(skip: true));
             messageButton = OnClick("message-button", () => messageAction?.Invoke());
@@ -175,7 +193,7 @@ namespace SatsangSpark.UI.Screens
             profileId = App.Settings.ActiveProfile?.id ?? 0;
             try
             {
-                var session = await App.Quizzes.Start(group.id);
+                var session = practice ? await App.Quizzes.StartPractice() : await App.Quizzes.Start(group.id);
                 if (IsDestroyed) return;
                 play = new QuizPlay(session);
                 clockUsable = QuizRules.ClockUsable(QuizRules.Remaining(session.expiresAt, Now));
@@ -198,6 +216,7 @@ namespace SatsangSpark.UI.Screens
         void StartFailed(QuizProblem problem)
         {
             if (problem == QuizProblem.ChooseProfile) QuizzesScreen.ChooseProfile(App);
+            else if (problem == QuizProblem.NoMissed) ShowMessage(Stage.Ended, "missed.title", QuizErrors.KeyFor(problem));
             else if (problem == QuizProblem.NotAvailable) ShowMessage(Stage.Ended, "quiz.error_title", QuizErrors.KeyFor(problem));
             else ShowMessage(Stage.Ended, "quiz.error_title", QuizErrors.KeyFor(problem), "common.try_again", StartQuiz);
         }
@@ -437,7 +456,7 @@ namespace SatsangSpark.UI.Screens
         void ShowResult(QuizResult result)
         {
             SetStage(Stage.Ended);
-            App.Screens.Replace(new QuizResultScreen(group, play.Session, result));
+            App.Screens.Replace(new QuizResultScreen(group, play.Session, result, practice));
         }
 
         // ---- Stages ----

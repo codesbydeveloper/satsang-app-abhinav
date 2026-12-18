@@ -84,6 +84,22 @@
     color: var(--color-orange-glow);
 }
 
+/* My Missed Questions (18 Dec 2026): the same card as a quiz group, at the top, a little apart from the filter. */
+.unity-button.quiz-row.quiz-row--missed {
+    margin: var(--space-s) 0 var(--space-s) 0;
+}
+
+/* Texts on the My Missed Questions screen: the card's full width, wrapping at spaces (long Gujarati never cut). */
+.missed__text {
+    align-self: stretch;
+    flex-shrink: 0;
+    white-space: normal;
+}
+
+.missed__note {
+    margin-top: var(--space-s);
+}
+
 .quiz-row__icon {
     width: 20px;
     height: 20px;

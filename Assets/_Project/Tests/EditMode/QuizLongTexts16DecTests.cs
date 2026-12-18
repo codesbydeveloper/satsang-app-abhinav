@@ -83,6 +83,8 @@ namespace SatsangSpark.Tests
             public Task<QuizList> GetQuizzes(string mode, bool signedIn) => Task.FromResult(new QuizList());
             public Task<QuizSession> StartQuiz(long groupId) => Task.FromResult(Answer);
             public Task<QuizResult> SubmitQuiz(string sessionId, QuizSubmitRequest request) => Task.FromResult<QuizResult>(null);
+            public Task<MissedQuestionList> GetMissedQuestions(int page, int pageSize) => Task.FromResult(new MissedQuestionList());
+            public Task<QuizSession> StartPractice() => Task.FromResult(Answer);
         }
 
         static QuizGroup Group => new QuizGroup { id = 1, name = new QuizText { en = "Sabha 1-10", gu = "સભા 1-10" } };

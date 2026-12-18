@@ -274,10 +274,10 @@ namespace SatsangSpark.Tests
             var play = Code("QuizPlayScreen");
             StringAssert.Contains("QuizRules.Text(q.text, App.Settings.ContentLanguage)", play);
             StringAssert.Contains("QuizRules.Text(option.text, App.Settings.ContentLanguage)", play);
-            StringAssert.Contains("QuizRules.Text(group.name, Loc.Language)", play);
+            StringAssert.Contains("QuizRules.Text(group?.name, Loc.Language)", play, "the group name (practice: My Missed Questions)");
             var result = Code("QuizResultScreen");
             StringAssert.Contains("var language = App.Settings.ContentLanguage;", result, "the review");
-            StringAssert.Contains("QuizRules.Text(group.name, Loc.Language)", result);
+            StringAssert.Contains("QuizPlayScreen.Title(group, practice)", result, "the same title as the question screen");
         }
 
         // ---- Reasons ----
@@ -357,6 +357,8 @@ namespace SatsangSpark.Tests
                 try { return Task.FromResult(OnSubmit()); }
                 catch (ApiException e) { return Task.FromException<QuizResult>(e); }
             }
+            public Task<MissedQuestionList> GetMissedQuestions(int page, int pageSize) => Task.FromResult(new MissedQuestionList());
+            public Task<QuizSession> StartPractice() => Task.FromResult(OnStart());
         }
 
         [Test]

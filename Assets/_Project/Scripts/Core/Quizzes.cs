@@ -72,6 +72,7 @@ namespace SatsangSpark.Core
     public class QuizSession
     {
         public string sessionId;
+        public bool practice;          // POST /me/missed-questions/practice/start: true, and quizGroup is null
         public QuizGroup quizGroup;
         public string expiresAt;
         public int total;
@@ -117,6 +118,27 @@ namespace SatsangSpark.Core
         public string reason;          // FULL, REPEAT_REDUCED, ALREADY_EARNED_TODAY, LOW_SCORE, NO_REWARD_SET (QuizRules.Reward)
         public SparksBalance balance;  // without a profileId: QuizService fills it in
         public List<QuizQuestionResult> results;
+        public bool practice;          // a practice session: no Sparks, reason null
+        public int? removedFromMissed; // practice only: answered right, so removed from My Missed Questions
+        public int? missedRemaining;   // practice only: what GET /me/missed-questions now gives as total
+    }
+
+    /// <summary>One entry of GET /me/missed-questions (the app shows only the count; the rest is not used).</summary>
+    public class MissedQuestion
+    {
+        public long questionId;
+        public string type;
+        public string missedAt;
+    }
+
+    /// <summary>GET /me/missed-questions?page=&amp;pageSize=: the playing profile's missed questions, last missed first.</summary>
+    public class MissedQuestionList
+    {
+        public long profileId;
+        public int page;
+        public int pageSize;
+        public int total;
+        public List<MissedQuestion> items;
     }
 
     public interface IQuizApi
@@ -126,6 +148,12 @@ namespace SatsangSpark.Core
         Task<QuizList> GetQuizzes(string mode, bool signedIn);
         Task<QuizSession> StartQuiz(long groupId);
         Task<QuizResult> SubmitQuiz(string sessionId, QuizSubmitRequest request);
+
+        /// <summary>GET /me/missed-questions: the playing profile's list (total = how many).</summary>
+        Task<MissedQuestionList> GetMissedQuestions(int page, int pageSize);
+
+        /// <summary>POST /me/missed-questions/practice/start: up to questionsPerQuiz missed questions, submitted like a quiz.</summary>
+        Task<QuizSession> StartPractice();
     }
 
     public static class QuizTypes
@@ -310,7 +338,7 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>What went wrong with a quiz call, and what the screen can offer.</summary>
-    public enum QuizProblem { Offline, RateLimited, Server, ChooseProfile, TimesUp, AlreadySubmitted, NotAvailable, SignedOut, Other }
+    public enum QuizProblem { Offline, RateLimited, Server, ChooseProfile, TimesUp, AlreadySubmitted, NotAvailable, SignedOut, Other, NoMissed }
 
     public static class QuizErrors
     {
@@ -327,6 +355,7 @@ namespace SatsangSpark.Core
                 case "QUIZ_ALREADY_SUBMITTED": return QuizProblem.AlreadySubmitted;
                 case "QUIZ_NOT_FOUND":
                 case "QUIZ_SESSION_NOT_FOUND": return QuizProblem.NotAvailable;
+                case "NO_MISSED_QUESTIONS": return QuizProblem.NoMissed;   // practice start: the list is empty
             }
             return e.IsUnauthorized ? QuizProblem.SignedOut : QuizProblem.Other;
         }
@@ -346,6 +375,7 @@ namespace SatsangSpark.Core
                 case QuizProblem.TimesUp: return "quiz.times_up";
                 case QuizProblem.AlreadySubmitted: return "quiz.submitted";
                 case QuizProblem.NotAvailable: return "quiz.error_not_available";
+                case QuizProblem.NoMissed: return "missed.empty";
                 default: return "common.error";
             }
         }
@@ -464,6 +494,66 @@ namespace SatsangSpark.Core
             return result;
         }
 
+        /// <summary>How many missed questions the playing profile has: the server's total (one item asked for, never counted here).</summary>
+        public async Task<int> MissedCount()
+        {
+            var list = await api.GetMissedQuestions(1, 1) ?? throw Unusable();
+            return Math.Max(0, list.total);
+        }
+
+        /// <summary>A practice session from the missed questions (404 NO_MISSED_QUESTIONS when there are none).</summary>
+        public async Task<QuizSession> StartPractice()
+        {
+            var session = await api.StartPractice();
+            if (string.IsNullOrEmpty(session?.sessionId) || session.questions == null || session.questions.Count == 0) throw Unusable();
+            session.practice = true;
+            return session;
+        }
+
         static ApiException Unusable() => new ApiException(500, "ERROR", "Empty answer from the server");
+    }
+
+    /// <summary>
+    /// My Missed Questions and its practice (backend migration 041, 18 Dec 2026): what the entry card, the screen and the
+    /// practice result show. Every number is the server's (total, removedFromMissed, missedRemaining); nothing is counted here.
+    /// </summary>
+    public static class MissedRules
+    {
+        /// <summary>The screen's states: loading, the request failed (Retry), no missed questions, or the count + Practice.</summary>
+        public enum State { Loading, Error, Empty, Ready }
+
+        /// <summary>The state for a known count (null = not loaded yet), after a failed request or not.</summary>
+        public static State StateFor(int? total, bool failed) =>
+            failed ? State.Error : total == null ? State.Loading : total.Value <= 0 ? State.Empty : State.Ready;
+
+        /// <summary>The count text ("{0} questions"), the same as on the quiz group rows.</summary>
+        public const string CountKey = "quiz.questions";
+
+        /// <summary>What a practice result shows (each key formatted with its server number; null = that line hidden).</summary>
+        public readonly struct PracticeView
+        {
+            public readonly string RemovedKey, LeftKey;
+            public readonly int Removed, Left;
+            public readonly bool PracticeAgain;
+
+            public PracticeView(string removedKey, int removed, string leftKey, int left, bool practiceAgain)
+            {
+                RemovedKey = removedKey; Removed = removed; LeftKey = leftKey; Left = left; PracticeAgain = practiceAgain;
+            }
+        }
+
+        /// <summary>
+        /// The practice result lines: "{n} questions removed from your list" (removedFromMissed), "{m} left to practice"
+        /// (missedRemaining) or "All done!" when none is left; Practice again only while some are left. A field the server
+        /// did not send hides its line (and Practice again).
+        /// </summary>
+        public static PracticeView Practice(QuizResult result)
+        {
+            int? removed = result?.removedFromMissed, left = result?.missedRemaining;
+            return new PracticeView(
+                removed.HasValue ? "missed.removed" : null, Math.Max(0, removed ?? 0),
+                left.HasValue ? (left.Value > 0 ? "missed.left" : "missed.all_done") : null, Math.Max(0, left ?? 0),
+                left.HasValue && left.Value > 0);
+        }
     }
 }

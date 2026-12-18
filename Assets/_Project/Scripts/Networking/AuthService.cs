@@ -188,6 +188,14 @@ namespace SatsangSpark.Networking
         public Task<SatsangSpark.Core.QuizResult> SubmitQuiz(string sessionId, SatsangSpark.Core.QuizSubmitRequest request) =>
             api.Post<SatsangSpark.Core.QuizResult>("/quiz-sessions/" + Uri.EscapeDataString(sessionId) + "/submit", request);
 
+        /// <summary>GET /me/missed-questions: the playing profile's missed questions (total = how many).</summary>
+        public Task<SatsangSpark.Core.MissedQuestionList> GetMissedQuestions(int page, int pageSize) =>
+            api.Get<SatsangSpark.Core.MissedQuestionList>($"/me/missed-questions?page={page}&pageSize={pageSize}");
+
+        /// <summary>POST /me/missed-questions/practice/start: missed questions WITHOUT answers, submitted like a quiz (no Sparks).</summary>
+        public Task<SatsangSpark.Core.QuizSession> StartPractice() =>
+            api.Post<SatsangSpark.Core.QuizSession>("/me/missed-questions/practice/start");
+
         // ---- Puzzles (Milestone 3, contract 6.6): always for the session's active profile ----
 
         /// <summary>GET /puzzles: the playing profile's age group, grouped by type, and today's Featured puzzle.</summary>

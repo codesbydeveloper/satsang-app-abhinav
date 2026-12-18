@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Quizzes.uss" />
+    <!-- My Missed Questions (18 Dec 2026; backend GET /me/missed-questions): the server's count and Practice (no Sparks),
+         or "No missed questions. Great job!"; loading; an error with Retry. MissedQuestionsScreen.ShowState sets which
+         part shows. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content screen__content--brand">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#missed.title" class="title text-center missed__text" />
+            </ui:VisualElement>
+            <ui:VisualElement name="loading" class="spark-loader quiz__loading" />
+            <SatsangSpark.UI.StartsHidden name="error" class="card quiz__message">
+                <ui:Label name="error-text" class="body text-center missed__text" />
+                <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />
+            </SatsangSpark.UI.StartsHidden>
+            <SatsangSpark.UI.StartsHidden name="empty" class="card quiz__message">
+                <ui:VisualElement class="art art--logo quiz__art" />
+                <ui:Label text="#missed.empty" class="heading text-center missed__text" />
+            </SatsangSpark.UI.StartsHidden>
+            <SatsangSpark.UI.StartsHidden name="ready" class="card quiz__message">
+                <ui:VisualElement class="art art--logo quiz__art" />
+                <ui:Label name="count" class="heading text-center missed__text" />
+                <ui:Button name="practice-button" text="#missed.practice" class="btn" />
+                <ui:Label text="#missed.no_sparks" class="small text-center missed__text missed__note" />
+            </SatsangSpark.UI.StartsHidden>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

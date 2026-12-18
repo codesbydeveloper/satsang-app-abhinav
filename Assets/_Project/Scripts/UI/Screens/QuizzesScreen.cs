@@ -13,6 +13,9 @@ namespace SatsangSpark.UI.Screens
     /// this device, with a Satsang / Sanatan filter (opens on the player's own path). Loaded again whenever it is shown
     /// ("Sparks earned today" changes after a quiz). Explore mode (<c>guest</c>): a tap asks to sign up and never starts a
     /// quiz; if the server wants an account even for the list (401), the sign-up card takes its place.
+    /// My Missed Questions (18 Dec 2026): a card at the top with the server's count (GET /me/missed-questions total), asked
+    /// for again whenever the list is shown (so it is fresh after a quiz or a practice) → <see cref="MissedQuestionsScreen"/>.
+    /// Not in Explore mode (it needs an account).
     /// </summary>
     public sealed class QuizzesScreen : AppScreen
     {
@@ -20,7 +23,9 @@ namespace SatsangSpark.UI.Screens
 
         readonly bool guest;
         readonly Dictionary<string, List<QuizListItem>> loaded = new Dictionary<string, List<QuizListItem>>();
-        VisualElement loading, list, empty, error, signup;
+        VisualElement loading, list, empty, error, signup, missedSlot;
+        int? missedTotal;      // the server's count; null = not known yet
+        int missedRequest;
         Label errorText;
         Button satsang, sanatan;
         string mode;
@@ -42,6 +47,7 @@ namespace SatsangSpark.UI.Screens
             error = Q<VisualElement>("error");
             errorText = Q<Label>("error-text");
             signup = Q<VisualElement>("signup");
+            missedSlot = Q<VisualElement>("missed-slot");
             satsang = OnClick("mode-satsang", () => Choose(UserSettings.Satsang));
             sanatan = OnClick("mode-sanatan", () => Choose(UserSettings.Sanatan));
             OnClick("retry-button", Load);
@@ -53,7 +59,75 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnDestroy() => Loc.LanguageChanged -= Rebuild;
 
-        protected override void OnShow() => Load();
+        protected override void OnShow()
+        {
+            Load();
+            LoadMissed();   // fresh from the server after every quiz or practice
+        }
+
+        // ---- My Missed Questions card ----
+
+        /// <summary>The card's Button name; the count label's name.</summary>
+        public const string MissedCardName = "missed-card", MissedCountName = "missed-count";
+
+        async void LoadMissed()
+        {
+            ShowMissedCard();
+            if (guest || App.Quizzes == null) return;
+            int mine = ++missedRequest;
+            try
+            {
+                int total = await App.Quizzes.MissedCount();
+                if (IsDestroyed || mine != missedRequest) return;
+                missedTotal = total;
+                ShowMissedCard();
+            }
+            catch (ApiException e)
+            {
+                // The card stays (without a fresh count); its own screen shows the error and Retry.
+                if (!e.IsNetwork) Debug.LogWarning($"Quizzes: missed count failed ({e.Status} {e.Code})");
+            }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
+        void ShowMissedCard()
+        {
+            if (IsDestroyed || missedSlot == null) return;
+            missedSlot.Clear();
+            if (guest) return;
+            missedSlot.Add(MissedCard(missedTotal, OpenMissed));
+        }
+
+        void OpenMissed()
+        {
+            if (App.Screens.Current == this) App.Screens.Push(new MissedQuestionsScreen());   // a double tap opens one
+        }
+
+        /// <summary>
+        /// The My Missed Questions card, in the quiz group rows' style: the title and the server's count ("{0} questions";
+        /// no count line while it is unknown). Texts in the app language.
+        /// </summary>
+        public static Button MissedCard(int? total, Action open)
+        {
+            var row = new Button { name = MissedCardName };
+            row.AddToClassList("quiz-row");
+            row.AddToClassList("quiz-row--missed");
+            var text = new VisualElement { pickingMode = PickingMode.Ignore };
+            text.AddToClassList("quiz-row__text");
+            text.Add(Text(Loc.Get("missed.title"), "quiz-row__name"));
+            if (total.HasValue)
+            {
+                var count = Text(Loc.Get(MissedRules.CountKey, total.Value), "quiz-row__count");
+                count.name = MissedCountName;
+                text.Add(count);
+            }
+            row.Add(text);
+            var icon = new ArtElement("chevron", 0) { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("quiz-row__icon");
+            row.Add(icon);
+            if (open != null) row.clicked += open;
+            return row;
+        }
 
         void Choose(string value)
         {
@@ -128,6 +202,7 @@ namespace SatsangSpark.UI.Screens
         void Rebuild()
         {
             if (IsDestroyed) return;
+            ShowMissedCard();   // the app language
             list.Clear();
             bool known = loaded.TryGetValue(mode, out var items);
             Show(empty, known && items.Count == 0);

@@ -13,6 +13,9 @@
                 <ui:Label name="correct-count" class="heading text-center" />
                 <SatsangSpark.UI.StartsHiddenLabel name="sparks" class="quiz-result__sparks" />
                 <SatsangSpark.UI.StartsHiddenLabel name="reason" class="body text-center quiz-result__reason" />
+                <!-- Practice only (18 Dec 2026): the server's removedFromMissed and missedRemaining / "All done!". -->
+                <SatsangSpark.UI.StartsHiddenLabel name="removed" class="body text-center quiz-result__reason" />
+                <SatsangSpark.UI.StartsHiddenLabel name="left" class="heading text-center quiz-result__reason" />
             </ui:VisualElement>
             <ui:Button name="again-button" text="#quiz.play_again" class="btn" />
             <ui:Button name="list-button" text="#quiz.back_to_list" class="btn btn--secondary" />

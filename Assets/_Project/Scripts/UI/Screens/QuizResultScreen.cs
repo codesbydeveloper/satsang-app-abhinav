@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using SatsangSpark.Core;
@@ -11,20 +12,25 @@ namespace SatsangSpark.UI.Screens
     /// (FULL, REPEAT_REDUCED, ALREADY_EARNED_TODAY, LOW_SCORE, NO_REWARD_SET; unknown or missing: the Sparks number only), and
     /// per question the player's answer, the right answer and the explanation. Without a result (the connection dropped
     /// after the submit arrived): "Your quiz was submitted" and a fresh Sparks balance. Memory only.
+    /// Practice (18 Dec 2026, from My Missed Questions): the same screen without the Sparks line and the reward message;
+    /// instead "{n} questions removed from your list" (removedFromMissed) and "{m} left to practice" (missedRemaining) or
+    /// "All done!"; "Practice again" only while some are left (<see cref="MissedRules.Practice"/>).
     /// </summary>
     public sealed class QuizResultScreen : AppScreen
     {
         readonly QuizGroup group;
         readonly QuizSession session;
         readonly QuizResult result;   // null = submitted, results not available
+        readonly bool practice;
         Label sparks;
         bool celebrated;
 
-        public QuizResultScreen(QuizGroup group, QuizSession session, QuizResult result)
+        public QuizResultScreen(QuizGroup group, QuizSession session, QuizResult result, bool practice = false)
         {
             this.group = group;
             this.session = session;
             this.result = result;
+            this.practice = practice;
         }
 
         protected override string UxmlPath => "Screens/QuizResult";
@@ -36,8 +42,9 @@ namespace SatsangSpark.UI.Screens
         protected override void OnCreate()
         {
             SetText(Q<Label>("title"), result == null ? "quiz.submitted" : "quiz.result_title");
-            Q<Label>("group-name").text = QuizRules.Text(group.name, Loc.Language);
-            OnClick("again-button", () => App.Screens.Replace(new QuizPlayScreen(group)));
+            Q<Label>("group-name").text = QuizPlayScreen.Title(group, practice);
+            var again = OnClick("again-button", () => App.Screens.Replace(practice ? QuizPlayScreen.Practice() : new QuizPlayScreen(group)));
+            if (practice) SetText(again, "missed.practice_again");
             OnClick("list-button", () => App.Screens.Back());
             sparks = Q<Label>("sparks");
             var percent = Q<Label>("percent");
@@ -45,6 +52,7 @@ namespace SatsangSpark.UI.Screens
             var reason = Q<Label>("reason");
             Show(percent, result?.score != null);
             Show(count, result?.score != null);
+            if (practice) ShowPractice(Root, result, (label, key, args) => SetText(label, key, args));
             if (result == null)
             {
                 SetText(reason, "quiz.submitted_note");
@@ -57,6 +65,11 @@ namespace SatsangSpark.UI.Screens
                 percent.text = QuizRules.Percent(result.score.percent);
                 SetText(count, "quiz.correct_count", result.score.correct, result.score.total);
             }
+            if (practice)   // no Sparks line and no reward message: the missed-list lines instead (ShowPractice)
+            {
+                BuildReview(Q<VisualElement>("review"));
+                return;
+            }
             // Sparks only from the server (sparksEarned); the message from its reason (QuizRules.Reward).
             var reward = QuizRules.Reward(result.sparksEarned, result.reason);
             Show(sparks, reward.SparksKey != null);
@@ -68,7 +81,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnShow()
         {
-            if (celebrated || result == null || result.sparksEarned <= 0) return;
+            if (celebrated || practice || result == null || result.sparksEarned <= 0) return;
             celebrated = true;
             App.PlaySound(SoundEffect.Reward);
             Root.schedule.Execute(() => Motion.Celebrate(sparks)).ExecuteLater(AnimationConfig.ScreenOut + AnimationConfig.ScreenIn);
@@ -114,6 +127,26 @@ namespace SatsangSpark.UI.Screens
             var label = QuizzesScreen.Text(text, className);
             TextFit.Attach(label);   // built after the screen's own decoration: a word wider than the card shrinks, never cut
             return label;
+        }
+
+        /// <summary>
+        /// The practice lines on the result card: no Sparks line and no reward message; the server's removedFromMissed and
+        /// missedRemaining (or "All done!"); "Practice again" only while some are left. <paramref name="setText"/> sets a
+        /// localized text (the screen's SetText, so it follows the app language); null = set it once (tests).
+        /// </summary>
+        public static void ShowPractice(VisualElement root, QuizResult result, Action<TextElement, string, object[]> setText = null)
+        {
+            setText = setText ?? ((label, key, args) => label.text = Loc.Get(key, args));
+            var view = MissedRules.Practice(result);
+            Show(root.Q("sparks"), false);
+            Show(root.Q("reason"), result == null);   // only "Your quiz was submitted" when the result is not known
+            var removed = root.Q<Label>("removed");
+            var left = root.Q<Label>("left");
+            Show(removed, view.RemovedKey != null);
+            Show(left, view.LeftKey != null);
+            if (view.RemovedKey != null) setText(removed, view.RemovedKey, new object[] { view.Removed });
+            if (view.LeftKey != null) setText(left, view.LeftKey, new object[] { view.Left });
+            Show(root.Q("again-button"), view.PracticeAgain);
         }
 
         static void Show(VisualElement e, bool show) => e.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
