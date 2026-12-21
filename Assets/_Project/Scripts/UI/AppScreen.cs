@@ -43,6 +43,12 @@ namespace SatsangSpark.UI
         public virtual bool FestiveBackground => false;
 
         /// <summary>
+        /// The client's tab background behind this screen (<see cref="TabBackground"/>, 21 Dec 2026): Learn, Play, Puzzles and
+        /// Quizzes with their result pages and My Missed Questions. Null on every other screen.
+        /// </summary>
+        public virtual string TabPage => null;
+
+        /// <summary>
         /// The onboarding loop (backend /meta/config onboardingUrl; 30 Nov 2026): On for Welcome, Language (first launch),
         /// Login, Forgot password, Sign Up, Verify email and the profile / Explore setup / Add child screens; Keep for
         /// pickers and gates opened from them; Off (fades out) everywhere else, e.g. Home and games. Applied by the
@@ -59,9 +65,10 @@ namespace SatsangSpark.UI
 
         /// <summary>
         /// Navy screens get the navy gradient as their first child. A screen with its own full-screen picture (Home:
-        /// HomeBackground) says false: the gradient would otherwise be drawn on top of a picture inserted before it.
+        /// HomeBackground, or a <see cref="TabPage"/>) says false: the gradient would otherwise be drawn on top of a picture
+        /// inserted before it.
         /// </summary>
-        protected virtual bool NavyGradient => true;
+        protected virtual bool NavyGradient => TabPage == null;
 
         /// <summary>Builds the screen once. Returns true the first time (ScreenManager then plays the staggered entrance).</summary>
         internal bool Create(AppServices app)
@@ -79,6 +86,7 @@ namespace SatsangSpark.UI
                 background.AddToClassList(BrandArt.BackgroundClass);
                 Root.Insert(0, background);
             }
+            if (TabPage != null) TabBackground.AttachTo(Root, TabPage);
             Decorations.Apply(Root);   // shadows, art slots, ambient background (design system, by class name)
             loc = new LocBinder(Root);
             Loc.LanguageChanged += HandleLanguageChanged;   // every built screen, also the ones waiting in the back stack

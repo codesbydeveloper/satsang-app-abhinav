@@ -4,7 +4,7 @@
          list if the server gives it without an account, and a sign-up prompt instead of playing. -->
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand">
-            <ui:VisualElement class="brand-header brand-fill-navy">
+            <ui:VisualElement class="brand-header">
                 <ui:Label text="#quiz.title" class="title text-center" />
             </ui:VisualElement>
             <!-- My Missed Questions (18 Dec 2026): one card, built by QuizzesScreen.MissedCard (not in Explore mode). -->

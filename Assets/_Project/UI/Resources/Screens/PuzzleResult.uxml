@@ -3,7 +3,7 @@
     <!-- The end of a puzzle (Milestone 3): the Sparks come only from the complete response. -->
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand">
-            <ui:VisualElement class="brand-header brand-fill-navy">
+            <ui:VisualElement class="brand-header">
                 <ui:Label text="#puzzle.complete_title" class="title text-center" />
                 <ui:Label name="puzzle-title" class="body text-center" />
             </ui:VisualElement>

@@ -86,6 +86,12 @@ namespace SatsangSpark.UI
         public static readonly Color OnNavySecondary = Hex("#B8C4E0");   // --color-on-navy-secondary
         public static readonly Color ContentBackground = Hex("#F7F8FC"); // --color-content-bg: light form screens
 
+        // ---- Tab backgrounds (TabBackground, client pictures 21 Dec 2026): = --color-tab-* ----
+        public static readonly Color TabLearn = Hex("#3B2170");           // dark purple
+        public static readonly Color TabPlay = Hex("#5A1E00");            // dark brown
+        public static readonly Color TabPuzzles = Hex("#0B2F66");         // dark blue
+        public static readonly Color TabQuizzes = Hex("#04402F");         // dark green
+
         // ---- Festive background (SetupBackground: the client's picture "REFERENCE FOR BG", 16 / 18 Nov 2026) ----
         public static readonly Color SetupTopFill = Hex("#011246");       // the picture's top navy (sampled): fills the gap above it
         public const float SetupStarMin = 0.3f, SetupStarMax = 0.6f;      // the twinkling Sparks stay subtle (peak opacity)

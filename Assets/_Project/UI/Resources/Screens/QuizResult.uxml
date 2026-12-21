@@ -3,7 +3,7 @@
     <!-- The graded quiz (Milestone 3): everything here comes from the submit response. -->
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand">
-            <ui:VisualElement class="brand-header brand-fill-navy">
+            <ui:VisualElement class="brand-header">
                 <ui:Label name="title" class="title text-center" />
                 <ui:Label name="group-name" class="body text-center" />
             </ui:VisualElement>

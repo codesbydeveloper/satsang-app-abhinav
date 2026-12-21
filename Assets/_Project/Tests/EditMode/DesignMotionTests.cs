@@ -51,6 +51,10 @@ namespace SatsangSpark.Tests
         [TestCase("color-on-navy", "OnNavy")]
         [TestCase("color-on-navy-secondary", "OnNavySecondary")]
         [TestCase("color-content-bg", "ContentBackground")]
+        [TestCase("color-tab-learn", "TabLearn")]
+        [TestCase("color-tab-play", "TabPlay")]
+        [TestCase("color-tab-puzzles", "TabPuzzles")]
+        [TestCase("color-tab-quizzes", "TabQuizzes")]
         public void ThemeColours_MatchAnimationConfig(string variable, string field)
         {
             var css = RootVariables()[variable];

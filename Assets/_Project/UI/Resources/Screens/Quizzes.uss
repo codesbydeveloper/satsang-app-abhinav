@@ -46,7 +46,7 @@
     border-radius: var(--radius-card);
     border-width: 1px;
     border-color: var(--color-setup-header-border);
-    background-color: var(--color-festive-card);
+    background-color: var(--color-navy-card);
 }
 
 .unity-button.quiz-row:active,
@@ -306,7 +306,7 @@
     white-space: normal;
 }
 
-/* On a solid navy pill: the heading scrolls over the bright Mandir. */
+/* On a solid navy pill: the heading scrolls over the light green picture. */
 .quiz-result__review-title {
     align-self: flex-start;
     margin-top: var(--space-l);
@@ -315,9 +315,9 @@
     background-color: var(--color-navy-deep);
 }
 
-/* Solid: the review scrolls over the bright Mandir (the shared festive cards are translucent). */
+/* Solid: the review scrolls over the light green picture. */
 .quiz-review,
-.screen--festive.screen--navy .card.quiz-review {
+.screen--navy .card.quiz-review {
     margin-top: var(--space-s);
     background-color: var(--color-navy-deep);
 }

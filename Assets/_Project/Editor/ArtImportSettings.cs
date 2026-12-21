@@ -77,12 +77,19 @@ namespace SatsangSpark.Editor
             : assetPath.EndsWith(PageBackgroundEnd) ? DressingBackgroundMaxSize
             : assetPath.Contains(CategoryPart) ? DressingCategoryMaxSize : DressUpMaxSize;
 
+        /// <summary>
+        /// The client's tab backgrounds (Art/tabs, 21 Dec 2026; TabBackground): full-screen pictures, sprites up to 2048.
+        /// </summary>
+        public const string TabsFolder = ArtFolder + "tabs/";
+        public const int TabBackgroundMaxSize = 2048;
+
         // Raising it re-imports the art with these settings (2: texture shape and no sprite added; 3: avatars at 512;
         // 4: the Mandir at 2048; 5: the festive background picture at 2048; 6: the white Spark at 256; 7: path cards;
         // 8: the game-style Home art; 9: the Home logo for dark backgrounds; 10: the Daily Spin sprites; 11: the Gujarati title;
         // 12: the Shringar pictures and the Gujarati News icon; 13: the Thakorji dressing pictures;
-        // 14: the Home header with the divider line; 15: the new Shringar background and the Shringar title picture).
-        public override uint GetVersion() => 15;
+        // 14: the Home header with the divider line; 15: the new Shringar background and the Shringar title picture;
+        // 16: the tab backgrounds).
+        public override uint GetVersion() => 16;
 
         void OnPreprocessTexture()
         {
@@ -99,10 +106,11 @@ namespace SatsangSpark.Editor
             importer.maxTextureSize = assetPath.StartsWith(HomeFolder) ? HomeMaxSize(assetPath)
                 : assetPath.StartsWith(AvatarFolder) ? AvatarMaxSize : assetPath == FestiveBackgroundPath ? FestiveBackgroundMaxSize
                 : assetPath == SparkWhitePath ? SparkWhiteMaxSize : assetPath.StartsWith(PathCardPrefix) ? PathCardMaxSize
+                : assetPath.StartsWith(TabsFolder) ? TabBackgroundMaxSize
                 : assetPath.StartsWith(DressUpFolder) ? DressUpSize(assetPath) : 1024;
             importer.isReadable = false;   // UI textures are only drawn, never read (no Read/Write)
 
-            if (assetPath.StartsWith(ShringarTitlePrefix))
+            if (assetPath.StartsWith(ShringarTitlePrefix) || assetPath.StartsWith(TabsFolder))
             {
                 importer.textureType = TextureImporterType.Sprite;   // Resources.Load<Texture2D> still returns the texture
                 importer.spriteImportMode = SpriteImportMode.Single;

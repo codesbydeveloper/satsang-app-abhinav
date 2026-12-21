@@ -5,7 +5,7 @@
          and a sign-up prompt (never a start). -->
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand">
-            <ui:VisualElement class="brand-header brand-fill-navy">
+            <ui:VisualElement class="brand-header">
                 <ui:Label text="#puzzle.title" class="title text-center" />
             </ui:VisualElement>
             <ui:VisualElement name="loading" class="spark-loader puzzle__loading" />

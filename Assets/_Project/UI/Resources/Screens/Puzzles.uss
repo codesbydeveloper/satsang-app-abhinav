@@ -172,7 +172,7 @@
     border-radius: var(--radius-card);
     border-width: 1px;
     border-color: var(--color-setup-header-border);
-    background-color: var(--color-festive-card);
+    background-color: var(--color-navy-card);
 }
 
 .unity-button.puzzle-row:active,

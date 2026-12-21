@@ -24,7 +24,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override ScreenLook Look => ScreenLook.Navy;
 
-        public override bool FestiveBackground => true;
+        public override string TabPage => TabBackground.Quizzes;   // the client's picture (21 Dec 2026)
 
         protected override void OnCreate()
         {

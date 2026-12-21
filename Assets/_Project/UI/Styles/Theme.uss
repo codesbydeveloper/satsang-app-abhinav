@@ -112,6 +112,12 @@
     --color-dressing-bg: #7E003F;                          /* under the picture (sampled) while it loads; the column's fade */
     --color-dressing-select: #FFD75E;                      /* the open category's gold outline */
     --color-dressing-select-glow: rgba(255, 215, 94, 0.45);
+    /* Tab backgrounds (client pictures, 21 Dec 2026): each page's dark text colour (= AnimationConfig.Tab*). */
+    --color-tab-learn: #3B2170;                            /* dark purple */
+    --color-tab-play: #5A1E00;                             /* dark brown */
+    --color-tab-puzzles: #0B2F66;                          /* dark blue */
+    --color-tab-quizzes: #04402F;                          /* dark green */
+    --color-tab-header: rgba(255, 255, 255, 0.94);         /* the header card on these pictures */
     --radius-brand-card: 24px;
     --brand-max-width: 480px;          /* Welcome / Explore: centred column on tablets and landscape */
     --font-display: 38px;              /* "Satsang Spark" on Splash and Welcome */
@@ -2809,4 +2815,70 @@
 
 .student-status__locked {
     margin-top: var(--space-s);
+}
+
+/* ---------- Tab backgrounds (client, 21 Dec 2026; TabBackground.cs, Art/tabs) ----------
+   Learn, Play, Puzzles and Quizzes (with the result pages and My Missed Questions). The picture is fixed behind the page and
+   covers it. The pictures are light: the header is a light card with the page's dark text, the back arrow a dark tile with
+   a white arrow (it lies over the picture's dark corner). Cards, tab labels and section titles keep their solid navy. */
+.tab-background {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.screen--tab .brand-header {
+    background-color: var(--color-tab-header);
+    border-width: 1px;
+    border-color: var(--color-festive-gold);
+}
+
+/* While pressed the shared rule would put a light tile under the white arrow: it stays dark and only shrinks a little. */
+.screen--tab .unity-button.back-arrow.back-arrow--light:active,
+.screen--tab .unity-button.back-arrow.back-arrow--light:hover:active {
+    background-color: var(--color-navy);
+}
+
+.tab-soon {
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.screen--tab-learn .brand-header .title,
+.screen--tab-learn .brand-header .body {
+    color: var(--color-tab-learn);
+}
+
+.screen--tab-learn .unity-button.back-arrow.back-arrow--light {
+    background-color: var(--color-tab-learn);
+}
+
+.screen--tab-play .brand-header .title,
+.screen--tab-play .brand-header .body {
+    color: var(--color-tab-play);
+}
+
+.screen--tab-play .unity-button.back-arrow.back-arrow--light {
+    background-color: var(--color-tab-play);
+}
+
+.screen--tab-puzzles .brand-header .title,
+.screen--tab-puzzles .brand-header .body {
+    color: var(--color-tab-puzzles);
+}
+
+.screen--tab-puzzles .unity-button.back-arrow.back-arrow--light {
+    background-color: var(--color-tab-puzzles);
+}
+
+.screen--tab-quizzes .brand-header .title,
+.screen--tab-quizzes .brand-header .body {
+    color: var(--color-tab-quizzes);
+}
+
+.screen--tab-quizzes .unity-button.back-arrow.back-arrow--light {
+    background-color: var(--color-tab-quizzes);
 }

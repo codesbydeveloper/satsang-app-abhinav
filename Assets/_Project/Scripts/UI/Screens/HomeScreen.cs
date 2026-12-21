@@ -933,7 +933,13 @@ namespace SatsangSpark.UI.Screens
 
         void OnTab(HomeIcons.Icon icon)
         {
-            if (icon.ComingSoon) { ComingSoon(); return; }   // Learn, Play: the selection stays on Home
+            if (icon.Name == TabLearn || icon.Name == TabPlay)   // their own page, Coming Soon for now; the selection stays on Home
+            {
+                if (App.Screens.Current != this) return;   // a double tap opens one
+                App.Screens.Push(icon.Name == TabLearn ? new LearnScreen() : (AppScreen)new PlayScreen());
+                return;
+            }
+            if (icon.ComingSoon) { ComingSoon(); return; }
             if (IsExplore && ExploreHomeRules.NeedsAccount(icon.Name)) { AskSignUp(); return; }   // Dressup needs an account
             if (IsExplore && icon.Name == TabMore) { App.Screens.Push(new ExploreSettingsScreen()); return; }   // More = Explore Settings
             switch (icon.Name)

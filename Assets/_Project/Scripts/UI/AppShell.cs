@@ -197,7 +197,10 @@ namespace SatsangSpark.UI
         /// The colour behind the screens, matching the screen being shown (also under the status bar and between two
         /// screens while they fade), so navy screens never flash cream. Called on every screen change.
         /// </summary>
-        public void SetBackdrop(ScreenLook look) => Q("shell").style.backgroundColor = Brand.BackdropOf(look);
+        public void SetBackdrop(ScreenLook look) => SetBackdrop(Brand.BackdropOf(look));
+
+        /// <summary>A screen with its own picture (<see cref="TabBackground"/>): the picture's dark colour.</summary>
+        public void SetBackdrop(Color colour) => Q("shell").style.backgroundColor = colour;
 
         public void SetOffline(bool isOffline)
         {

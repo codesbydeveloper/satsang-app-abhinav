@@ -541,7 +541,7 @@ namespace SatsangSpark.Tests
 
         [Test]
         public void ReviewCards_AreSolid() =>
-            StringAssert.IsMatch(@"\.screen--festive\.screen--navy\s+\.card\.quiz-review\s*\{[^}]*background-color\s*:\s*var\(--color-navy-deep\)\s*;", QuizStyles);
+            StringAssert.IsMatch(@"\.screen--navy\s+\.card\.quiz-review\s*\{[^}]*background-color\s*:\s*var\(--color-navy-deep\)\s*;", QuizStyles);
 
         static string QuizStyles => File.ReadAllText(Path.Combine(Project, "UI", "Resources", "Screens", "Quizzes" + ".uss"));
 

@@ -207,7 +207,8 @@ namespace SatsangSpark.Core
 
         void OnScreenChanged(AppScreen screen)
         {
-            shell.SetBackdrop(screen.ScreenLook);   // navy behind navy screens (no cream flash while fading)
+            if (screen.TabPage != null) shell.SetBackdrop(TabBackground.EdgeOf(screen.TabPage));   // the picture's own dark colour
+            else shell.SetBackdrop(screen.ScreenLook);   // navy behind navy screens (no cream flash while fading)
             UpdateOfflineBanner();
             BootLog.Step($"Showing {screen.GetType().Name} (back stack: {Context.Screens.Count})");
             if (Debug.isDebugBuild) CheckVisibleAfterFade(screen);
