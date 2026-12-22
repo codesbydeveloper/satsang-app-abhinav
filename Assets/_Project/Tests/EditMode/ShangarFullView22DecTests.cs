@@ -26,13 +26,37 @@ namespace SatsangSpark.Tests
         /// <summary>Gujarati texts written by us: the client should review them.</summary>
         static readonly string[] GujaratiNeedsClientReview = { "dressup.full_view" };
 
-        /// <summary>Stage boxes (dp) for 18:9 (412 × 824) and two 16:9 phones (412 × 732, 360 × 640); Save button per DressUp.uss.</summary>
+        /// <summary>
+        /// Stage boxes (dp) for 18:9 (412 × 824) and two 16:9 phones (412 × 732, 360 × 640). Thakorji's page: the column
+        /// starts at width − 94 (90 wide + 4; small screens 82 + 4 → − 86); Save button right edge 100, top at height − 71.
+        /// </summary>
         static readonly FigureArea[] Stages =
         {
-            new FigureArea { Width = 396, Height = 470, RailLeft = 300, SaveRight = 100, SaveTop = 420 },
-            new FigureArea { Width = 396, Height = 380, RailLeft = 300, SaveRight = 100, SaveTop = 330 },
-            new FigureArea { Width = 344, Height = 320, RailLeft = 262, SaveRight = 100, SaveTop = 272 },
+            new FigureArea { Width = 396, Height = 470, RailLeft = 302, SaveRight = 100, SaveTop = 399 },
+            new FigureArea { Width = 396, Height = 380, RailLeft = 302, SaveRight = 100, SaveTop = 309 },
+            new FigureArea { Width = 344, Height = 320, RailLeft = 258, SaveRight = 100, SaveTop = 249 },
         };
+
+        /// <summary>Many more stage sizes (phones and tablets, portrait and landscape), the same page rules.</summary>
+        static System.Collections.Generic.IEnumerable<FigureArea> Sweep()
+        {
+            foreach (var w in new[] { 300f, 320f, 344f, 360f, 396f, 412f, 480f, 560f })
+            foreach (var h in new[] { 260f, 300f, 320f, 380f, 470f, 560f, 700f })
+            {
+                float column = w < 380f ? 86f : 94f;
+                yield return new FigureArea { Width = w, Height = h, RailLeft = w - column, SaveRight = 100f, SaveTop = h - 71f };
+            }
+        }
+
+        static ShangarOutfit Look(ShangarPreset preset, int gadi, int kalgi)
+        {
+            var o = With(preset.Outfit, -1, gadi);
+            o.Kalgi = kalgi;
+            return o;
+        }
+
+        static float Overlap(Rect a, Rect b) =>
+            Mathf.Max(0f, Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin)) * Mathf.Max(0f, Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin));
 
         static int[] Scenes => ThakorjiShangarCatalog.Groups["scene"].Parts.Where(p => !p.IsNone).Select(p => p.Index).ToArray();
 
@@ -96,26 +120,121 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void ThakorjiSize_UnchangedWithOrWithoutBackground_AndAsFigureFitMakesIt()
+        public void ThakorjiSize_AsFigureFit_SmallerOnlyWhenNeeded()
+        {
+            // The size rule (layout fix 22 Dec 2026): Thakorji is as big as FigureFit makes him. He is smaller only when
+            // (a) the whole picture would not fit between the stage's left edge and the column (minus 8 dp): then it is
+            // exactly that wide; or (b) the Save button would still cover his feet / the Gadi, or the Full view button
+            // would still have no room beside or above the picture, with the picture moved as far right as the column
+            // allows: then just enough smaller, the picture at the free area's right edge.
+            const float w = ThakorjiShangarCatalog.StageWidth;
+            int smaller = 0, cases = 0;
+            foreach (var preset in ThakorjiShangarCatalog.Presets)
+            foreach (var area in Stages.Concat(Sweep()))
+            foreach (var gadi in new[] { 0, 1 })
+            foreach (var kalgi in new[] { 0, 1 })
+            {
+                var look = Look(preset, gadi, kalgi);
+                var p = ThakorjiShangarStage.Place(look, area);
+                var fitted = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight,
+                    ThakorjiShangarStage.FigureBoundsFor(look), area);
+                var where = $"{preset.NameEn}, gadi {gadi}, kalgi {kalgi}, stage {area.Width} × {area.Height}";
+                float freeRight = ThakorjiShangarStage.FreeRight(area);
+                cases++;
+                Assert.Greater(p.Scale, 0f, where);
+                Assert.LessOrEqual(p.Scale, fitted.Scale + 1e-5f, where + ": never larger than FigureFit makes him");
+                if (p.Scale >= fitted.Scale - 1e-5f) continue;
+                smaller++;
+                bool forColumn = Mathf.Abs(p.CanvasWidth - freeRight) < 0.01f;
+                Assert.AreEqual(freeRight, p.CanvasLeft + p.CanvasWidth, 0.01f, where + ": smaller only with the picture at the free area's edge");
+                if (forColumn) continue;
+                var ground = ThakorjiShangarStage.ToScreen(p, ThakorjiShangarStage.GroundArea(look));
+                bool forSave = Mathf.Abs(ground.xMin - (area.SaveRight + FigureFit.Gap)) < 0.01f;
+                bool forButton = Mathf.Abs(p.CanvasLeft - ThakorjiShangarStage.FullViewRoom) < 0.01f;
+                Assert.IsTrue(forSave || forButton, where + $": smaller ({p.Scale:0.0000} < {fitted.Scale:0.0000}) only for the column, the Save button or the Full view button");
+                // At the size before this step, the picture moved fully right was still not enough.
+                float s1 = Mathf.Min(fitted.Scale, freeRight / w);
+                float left1 = freeRight - w * s1;
+                bool saveFails = left1 + ThakorjiShangarStage.GroundArea(look).xMin * s1 < area.SaveRight + FigureFit.Gap;
+                bool buttonFails = left1 < ThakorjiShangarStage.FullViewRoom;
+                Assert.IsTrue(saveFails || buttonFails, where + ": smaller only when moving right is not enough");
+            }
+            Assert.Greater(cases, 1000);
+            TestContext.WriteLine($"{smaller} of {cases} layouts are smaller than FigureFit");
+            // On the three phones it is at most "slightly" smaller.
+            foreach (var preset in ThakorjiShangarCatalog.Presets)
+            foreach (var area in Stages)
+            foreach (var gadi in new[] { 0, 1 })
+            {
+                var look = Look(preset, gadi, 0);
+                var fitted = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight,
+                    ThakorjiShangarStage.FigureBoundsFor(look), area);
+                Assert.GreaterOrEqual(ThakorjiShangarStage.Place(look, area).Scale, fitted.Scale * 0.95f,
+                    $"{preset.NameEn}, gadi {gadi}, stage {area.Width} × {area.Height}: at most 5 % smaller");
+            }
+        }
+
+        [Test]
+        public void ThakorjiPosition_SameWithAndWithoutBackground()
         {
             foreach (var preset in ThakorjiShangarCatalog.Presets)
             foreach (var area in Stages)
             {
                 var plain = ThakorjiShangarStage.Place(With(preset.Outfit, -1), area);
-                var fitted = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight,
-                    ThakorjiShangarStage.FigureBoundsFor(preset.Outfit), area);
-                Assert.AreEqual(fitted.FigureHeight, plain.FigureHeight, 0.001f, "the window shift never resizes him");
-                Assert.AreEqual(fitted.FigureWidth, plain.FigureWidth, 0.001f);
                 foreach (var scene in Scenes)
                 {
                     var withScene = ThakorjiShangarStage.Place(With(preset.Outfit, scene), area);
                     var where = Where(preset, area, scene);
                     Assert.AreEqual(plain.Scale, withScene.Scale, 0.0001f, where);
+                    Assert.AreEqual(plain.CanvasLeft, withScene.CanvasLeft, 0.001f, where);
+                    Assert.AreEqual(plain.CanvasTop, withScene.CanvasTop, 0.001f, where);
                     Assert.AreEqual(plain.FigureLeft, withScene.FigureLeft, 0.001f, where);
                     Assert.AreEqual(plain.FigureTop, withScene.FigureTop, 0.001f, where);
                     Assert.AreEqual(plain.FigureHeight, withScene.FigureHeight, 0.001f, where);
                 }
             }
+        }
+
+        [Test]
+        public void SceneWindowAndThakorji_FullyLeftOfTheColumn_Centred_SaveNeverOverFeetOrGadi()
+        {
+            foreach (var preset in ThakorjiShangarCatalog.Presets)
+            foreach (var area in Stages.Concat(Sweep()))
+            foreach (var gadi in new[] { 0, 1 })
+            {
+                var look = Look(preset, gadi, 0);
+                var p = ThakorjiShangarStage.Place(look, area);
+                var where = $"{preset.NameEn}, gadi {gadi}, stage {area.Width} × {area.Height}";
+                float freeRight = area.RailLeft - ThakorjiShangarStage.ColumnGap;
+                Assert.AreEqual(freeRight, ThakorjiShangarStage.FreeRight(area), 0.001f);
+                // The exact scene window = Thakorji's canvas (SceneRect): both fully left of the column, 8 dp before it.
+                var window = ThakorjiShangarStage.SceneRect(p);
+                Assert.LessOrEqual(window.xMax, freeRight + 0.01f, where + ": the scene window ends 8 dp before the column");
+                Assert.LessOrEqual(p.FigureLeft + p.FigureWidth, freeRight + 0.01f, where + ": Thakorji left of the column");
+                Assert.GreaterOrEqual(window.xMin, -0.01f, where + ": the window starts on the stage");
+                // Centred in the free area, unless it moved right for the Save button or to leave the Full view button room.
+                var ground = ThakorjiShangarStage.ToScreen(p, ThakorjiShangarStage.GroundArea(look));
+                bool centred = Mathf.Abs(window.xMin - (freeRight - window.xMax)) < 0.01f;
+                bool movedForSave = Mathf.Abs(ground.xMin - (area.SaveRight + FigureFit.Gap)) < 0.01f;
+                bool movedForButton = Mathf.Abs(window.xMin - ThakorjiShangarStage.FullViewRoom) < 0.01f;
+                bool atEdge = Mathf.Abs(window.xMax - freeRight) < 0.01f;
+                Assert.IsTrue(centred || movedForSave || movedForButton || atEdge, where + $": centred in 0..{freeRight} (was {window.xMin:0.0}..{window.xMax:0.0})");
+                Assert.IsTrue(ThakorjiShangarStage.FullViewFits(p), where + ": room for the Full view button beside or above the picture");
+                // The Save button never covers the feet or the Gadi.
+                Assert.IsFalse(ThakorjiShangarStage.SaveCovers(p, ThakorjiShangarStage.GroundArea(look), area), where + ": Save over the feet / Gadi");
+                var save = Rect.MinMaxRect(8f, area.SaveTop, area.SaveRight, area.Height - 8f);
+                Assert.AreEqual(0f, Overlap(save, ground), 0.01f, where);
+                // Head and feet on the stage.
+                Assert.GreaterOrEqual(p.FigureTop, -0.01f, where);
+                Assert.LessOrEqual(p.FigureTop + p.FigureHeight, area.Height + 0.01f, where);
+            }
+            // The ground areas: feet always, the Gadi added when one is chosen.
+            var feetOnly = ThakorjiShangarStage.GroundArea(With(ThakorjiShangarCatalog.Presets[0].Outfit, -1, 0));
+            var withGadi = ThakorjiShangarStage.GroundArea(With(ThakorjiShangarCatalog.Presets[0].Outfit, -1, 1));
+            Assert.AreEqual(ThakorjiShangarStage.FeetArea, feetOnly);
+            Assert.LessOrEqual(withGadi.xMin, ThakorjiShangarStage.GadiArea.xMin);
+            Assert.GreaterOrEqual(withGadi.yMax, ThakorjiShangarStage.GadiArea.yMax);
+            Assert.LessOrEqual(withGadi.yMin, ThakorjiShangarStage.FeetArea.yMin);
         }
 
         [Test]
@@ -172,17 +291,58 @@ namespace SatsangSpark.Tests
         // ---- Full view ----
 
         [Test]
-        public void FullViewButton_InTheNotesColumn_TopLeft_StartsHidden_OnlyForTheLocalShangar()
+        public void FullViewButton_OnTheStage_StartsHidden_OnlyForTheLocalShangar_NotesBelowIt()
         {
             var page = Load("Screens/Dressing");
             var button = page.Q<Button>(ShangarFullView.ButtonName);
             Assert.IsNotNull(button);
-            Assert.IsTrue(button.parent.ClassListContains("dressing__notes"), "stage top-left, above the notes, clear of Thakorji and the column");
+            Assert.AreEqual("stage", button.parent.name, "placed on the stage by code (top left, clear of the picture)");
+            Assert.IsNotNull(button.Q("full-view-circle"), "the visible 32 dp circle inside the 44 dp tap area");
             Assert.AreEqual(DisplayStyle.None, button.style.display.value);
             var code = Source("Scripts/UI/Screens/DressingScreen.cs");
             StringAssert.Contains("fullViewButton.style.display = localShangar ? DisplayStyle.Flex : DisplayStyle.None;", code);
+            StringAssert.Contains("stageBox.EnableInClassList(FullViewStageClass, localShangar);", code);
             StringAssert.Contains("fullViewButton.tooltip = Loc.Get(\"dressup.full_view\");", code);
-            StringAssert.Contains("fullViewButton.Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Expand));", code);
+            StringAssert.Contains("fullViewButton.Q(\"full-view-circle\").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Expand));", code);
+            StringAssert.Contains("var spot = ThakorjiShangarStage.FullViewSpot(p);", code);
+            StringAssert.Contains("fullViewButton.style.left = spot.x - FullViewTapPadding;", code);
+            var uss = Source("UI/Resources/Screens/DressUp.uss");
+            StringAssert.IsMatch(@"\.unity-button\.dressing__full-view-button:active \{[^}]*\}", uss);
+            StringAssert.IsMatch(@"\.dressing__full-view-button,[^{]*\{[^}]*position: absolute;[^}]*width: 44px;[^}]*height: 44px;[^}]*padding: 6px;", uss,
+                "44 dp tap area, 6 dp around the 32 dp circle (DressingScreen.FullViewTapPadding)");
+            Assert.AreEqual((44f - ThakorjiShangarStage.FullViewSize) / 2f, DressingScreen.FullViewTapPadding);
+            StringAssert.IsMatch(@"\.dressing__stage\.dressing__stage--full-view > \.dressing__notes \{[^}]*top: 48px;", uss, "the notes below the button");
+            Assert.AreEqual("dressing__stage--full-view", DressingScreen.FullViewStageClass);
+        }
+
+        [Test]
+        public void FullViewButton_NeverCoversThakorjiOrTheSceneArch()
+        {
+            foreach (var preset in ThakorjiShangarCatalog.Presets)
+            foreach (var area in Stages.Concat(Sweep()))
+            foreach (var gadi in new[] { 0, 1 })
+            {
+                var p = ThakorjiShangarStage.Place(Look(preset, gadi, 0), area);
+                var spot = ThakorjiShangarStage.FullViewSpot(p);
+                var circle = new Rect(spot.x, spot.y, ThakorjiShangarStage.FullViewSize, ThakorjiShangarStage.FullViewSize);
+                var where = $"{preset.NameEn}, gadi {gadi}, stage {area.Width} × {area.Height}: button at {spot}";
+                Assert.GreaterOrEqual(circle.xMin, 0f, where);
+                Assert.GreaterOrEqual(circle.yMin, 0f, where);
+                var figure = new Rect(p.FigureLeft, p.FigureTop, p.FigureWidth, p.FigureHeight);
+                Assert.AreEqual(0f, Overlap(circle, figure), 0.01f, where + ": over Thakorji");
+                // The arch fills the top of the scene (Mandir: pillars and garlands to the corners): never under the button.
+                Assert.AreEqual(0f, Overlap(circle, ThakorjiShangarStage.SceneRect(p)), 0.01f, where + ": over the scene");
+                Assert.Less(circle.xMax, area.RailLeft, where + ": left of the column");
+            }
+            // The rule: the corner when clear, else left of the picture, else above it, else the very corner.
+            var clear = new FigurePlacement { CanvasLeft = 60f, CanvasTop = 0f, CanvasWidth = 200f, CanvasHeight = 400f };
+            Assert.AreEqual(new Vector2(4f, 4f), ThakorjiShangarStage.FullViewSpot(clear));
+            var narrowLeft = new FigurePlacement { CanvasLeft = 37f, CanvasTop = 0f, CanvasWidth = 200f, CanvasHeight = 400f };
+            Assert.AreEqual(new Vector2(3f, 4f), ThakorjiShangarStage.FullViewSpot(narrowLeft), "just left of the picture");
+            var roomAbove = new FigurePlacement { CanvasLeft = 10f, CanvasTop = 40f, CanvasWidth = 200f, CanvasHeight = 400f };
+            Assert.AreEqual(new Vector2(4f, 4f), ThakorjiShangarStage.FullViewSpot(roomAbove), "above the picture");
+            var tight = new FigurePlacement { CanvasLeft = 20f, CanvasTop = 0f, CanvasWidth = 200f, CanvasHeight = 400f };
+            Assert.AreEqual(new Vector2(2f, 2f), ThakorjiShangarStage.FullViewSpot(tight), "no room: the very corner");
         }
 
         [Test]

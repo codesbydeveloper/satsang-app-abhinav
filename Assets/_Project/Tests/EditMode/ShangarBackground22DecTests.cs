@@ -24,23 +24,16 @@ namespace SatsangSpark.Tests
 
         /// <summary>
         /// Stage boxes as the Dressing screen gives them (dp): 18:9 (412 × 824) and two 16:9 phones (412 × 732, 360 × 640).
-        /// The Save button is DressUp.uss `.dressing__save`: left 8 + width 92 → its right edge at 100, at the bottom.
+        /// Thakorji's page (DressUp.uss `.dressing--pictures`): the category column is 90 dp wide, 4 dp from the right
+        /// (82 dp on small screens, `.dressing--small-pictures`), so it starts at width − 94 (− 86). The Save button is
+        /// `.dressing__save`: left 8 + width 92 → right edge 100; about 63 dp tall, 8 dp from the bottom → top at height − 71.
         /// </summary>
         static readonly FigureArea[] Stages =
         {
-            new FigureArea { Width = 396, Height = 470, RailLeft = 300, SaveRight = 100, SaveTop = 420 },
-            new FigureArea { Width = 396, Height = 380, RailLeft = 300, SaveRight = 100, SaveTop = 330 },
-            new FigureArea { Width = 344, Height = 320, RailLeft = 262, SaveRight = 100, SaveTop = 272 },
+            new FigureArea { Width = 396, Height = 470, RailLeft = 302, SaveRight = 100, SaveTop = 399 },
+            new FigureArea { Width = 396, Height = 380, RailLeft = 302, SaveRight = 100, SaveTop = 309 },
+            new FigureArea { Width = 344, Height = 320, RailLeft = 258, SaveRight = 100, SaveTop = 249 },
         };
-
-        /// <summary>The width FigureFit lets the figure use: between the Save button and the category column (FigureFit.Place).</summary>
-        static float FreeWidth(FigureArea a)
-        {
-            float margin = a.Height * FigureFit.MarginShare;
-            float right = a.RailLeft > 0f ? Mathf.Min(a.Width, a.RailLeft - FigureFit.Gap) : a.Width;
-            float left = a.SaveRight > 0f && a.SaveTop < a.Height - margin ? a.SaveRight + FigureFit.Gap : 0f;
-            return right - left;
-        }
 
         static IEnumerable<int> SceneIndexes => ThakorjiShangarCatalog.Groups["scene"].Parts.Where(p => !p.IsNone).Select(p => p.Index);
 
@@ -59,21 +52,14 @@ namespace SatsangSpark.Tests
             foreach (var preset in ThakorjiShangarCatalog.Presets)
             foreach (var area in Stages)
             {
-                // ThakorjiShangarStage.Place = FigureFit + the window shift (22 Dec 2026): what the screen uses.
+                // ThakorjiShangarStage.Place: what the screen uses. Its size rule (FigureFit's size, smaller only for the
+                // column or the Save button) is checked in ShangarFullView22DecTests.ThakorjiSize_AsFigureFit_SmallerOnlyWhenNeeded.
                 var plain = ThakorjiShangarStage.Place(With(preset.Outfit, -1), area);
-                // As big as the stage allows. FigureFit (14 Dec 2026) fills the stage height minus 4 % margins, unless the
-                // figure would then be wider than the space between the Save button and the category column: then that
-                // width decides. Looks with a Gadi (1670 stage px tall, 724 wide) hit the width limit on some stages,
-                // e.g. 396 × 470: free width 168 dp → 168 × 1670 / 724 = 387.5 dp tall (not 85 % of 470). That is the
-                // intended layout (never over the Save button), so the check is "height OR width is used up".
                 var where0 = preset.NameEn + ", stage " + area.Width + " × " + area.Height;
                 float fullHeight = area.Height * (1f - 2f * FigureFit.MarginShare);
-                bool fillsHeight = Mathf.Abs(plain.FigureHeight - fullHeight) < 0.5f;
-                bool fillsWidth = Mathf.Abs(plain.FigureWidth - FreeWidth(area)) < 0.5f;
-                Assert.IsTrue(fillsHeight || fillsWidth,
-                    $"{where0}: Thakorji uses the full height ({fullHeight:0.0}) or the free width ({FreeWidth(area):0.0}); was {plain.FigureWidth:0.0} × {plain.FigureHeight:0.0}");
                 Assert.LessOrEqual(plain.FigureHeight, fullHeight + 0.5f, where0 + ": never taller than the stage allows");
-                Assert.LessOrEqual(plain.FigureWidth, FreeWidth(area) + 0.5f, where0 + ": never over the Save button or the column");
+                Assert.LessOrEqual(plain.CanvasLeft + plain.CanvasWidth, area.RailLeft - ThakorjiShangarStage.ColumnGap + 0.01f,
+                    where0 + ": the whole picture left of the category column");
                 // The bug: the whole 990 × 1760 picture was fitted, so Thakorji was much smaller.
                 var old = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight, FigureBounds.Whole, area);
                 float oldFigureHeight = old.CanvasHeight * ThakorjiShangarStage.FigureBoundsFor(preset.Outfit).H;

@@ -21,11 +21,14 @@
             <!-- The preview (ShangarPreview): as tall as the stage allows, standing on the platform. -->
             <ui:VisualElement name="preview-slot" class="dressing__preview" />
             <ui:VisualElement class="dressing__notes">
-                <!-- Thakorji Shangar (local atlases): the whole Download picture in an overlay (DressingScreen.OpenFullView). -->
-                <SatsangSpark.UI.StartsHiddenButton name="full-view-button" class="dressing__full-view-button" />
                 <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.offline" class="dressing__note" />
                 <SatsangSpark.UI.StartsHiddenLabel name="missing" text="#dressup.missing" class="dressing__note" />
             </ui:VisualElement>
+            <!-- Thakorji Shangar (local atlases): the whole Download picture in an overlay (DressingScreen.OpenFullView).
+                 Placed by code at the stage's top left, clear of the picture (ThakorjiShangarStage.FullViewSpot). -->
+            <SatsangSpark.UI.StartsHiddenButton name="full-view-button" class="dressing__full-view-button">
+                <ui:VisualElement name="full-view-circle" picking-mode="Ignore" class="dressing__full-view-circle" />
+            </SatsangSpark.UI.StartsHiddenButton>
             <!-- The categories as round buttons, top to bottom (built by DressingScreen; locked future ones last). -->
             <ui:ScrollView name="rail" class="dressing__rail" />
             <!-- More buttons below: a soft cream fade with a chevron (DressingScreen.UpdateRailFade); taps pass through. -->

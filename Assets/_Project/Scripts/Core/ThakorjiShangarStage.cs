@@ -25,24 +25,129 @@ namespace SatsangSpark.Core
                 724f / ThakorjiShangarCatalog.StageWidth, (bottomY - topY) / ThakorjiShangarCatalog.StageHeight);
         }
 
+        /// <summary>The gap between the picture and the category column (dp).</summary>
+        public const float ColumnGap = 8f;
+
+        /// <summary>Thakorji's feet and mojaris in the 990 × 1760 picture (stage px): the Save button never covers them.</summary>
+        public static readonly Rect FeetArea = new Rect(340f, 1420f, 310f, 145f);
+
+        /// <summary>The Gadi (seat) in the picture (stage px; ThakorjiShangarCatalog "gadi" placement 245, 1502, 500 × 190).</summary>
+        public static readonly Rect GadiArea = new Rect(245f, 1502f, 500f, 190f);
+
+        /// <summary>What the Save button must leave free: the feet, and the Gadi when one is chosen.</summary>
+        public static Rect GroundArea(ShangarOutfit outfit)
+        {
+            if (outfit == null || outfit.Gadi <= 0) return FeetArea;
+            return Rect.MinMaxRect(Mathf.Min(FeetArea.xMin, GadiArea.xMin), Mathf.Min(FeetArea.yMin, GadiArea.yMin),
+                Mathf.Max(FeetArea.xMax, GadiArea.xMax), Mathf.Max(FeetArea.yMax, GadiArea.yMax));
+        }
+
+        /// <summary>The right edge of the free area: the category column's left edge minus <see cref="ColumnGap"/>.</summary>
+        public static float FreeRight(FigureArea area) =>
+            area.RailLeft > 0f ? Mathf.Min(area.Width, area.RailLeft - ColumnGap) : area.Width;
+
         /// <summary>
-        /// Where the whole 990 × 1760 picture (the Download Image) sits on the stage: Thakorji at his fitted size
-        /// (<see cref="FigureFit.Place"/> with <see cref="FigureBoundsFor"/>), then the picture moved as little as possible
-        /// so it covers the stage on each side where it is large enough (the window stays inside the picture). It never
-        /// depends on the Background, so choosing or changing one never moves or resizes Thakorji. Thakorji's canvas
+        /// Where the whole 990 × 1760 picture (the Download Image) sits on the stage (layout fix 22 Dec 2026):
+        /// <list type="number">
+        /// <item>Thakorji's size: as <see cref="FigureFit.Place"/> makes it (<see cref="FigureBoundsFor"/>), smaller only
+        /// when the whole picture would not fit between the stage's left edge and the column (minus 8 dp).</item>
+        /// <item>The picture centred in that free area, so the column never covers the scene.</item>
+        /// <item>Feet near the bottom (FigureFit), then the picture moved up or down as little as possible so it covers the
+        /// stage height where it is tall enough (the window stays inside the picture).</item>
+        /// <item>The Save button never covers the feet or the Gadi, and the Full view button never covers the picture
+        /// (it needs <see cref="FullViewRoom"/> left of or above it): the picture moves right (at most to the free area's
+        /// edge); only if that is not enough, it gets just as much smaller as needed.</item>
+        /// </list>
+        /// It never depends on the Background, so choosing or changing one never moves or resizes Thakorji. Thakorji's canvas
         /// AND the exact scene layer both use this one placement: the stage shows a window of the Download Image.
         /// </summary>
         public static FigurePlacement Place(ShangarOutfit outfit, FigureArea area)
         {
-            var p = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight, FigureBoundsFor(outfit), area);
-            if (p.CanvasWidth <= 0f) return p;
-            float dx = Shift(p.CanvasLeft, p.CanvasWidth, area.Width);
+            var bounds = FigureBoundsFor(outfit);
+            var fitted = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight, bounds, area);
+            if (fitted.CanvasWidth <= 0f) return fitted;
+            const float w = ThakorjiShangarCatalog.StageWidth;
+            float freeRight = FreeRight(area);
+            if (freeRight <= 0f) return default;
+            float scale = Mathf.Min(fitted.Scale, freeRight / w);
+            var p = At(bounds, area, scale, (freeRight - w * scale) / 2f);
+
+            var ground = GroundArea(outfit);
+            bool save = SaveCovers(p, ground, area), button = !FullViewFits(p);
+            float need = float.NegativeInfinity;
+            if (save) need = area.SaveRight + FigureFit.Gap - ground.xMin * scale;   // the ground's left edge right of Save
+            if (button) need = Mathf.Max(need, FullViewRoom);                         // room for the button left of it
+            if (need <= p.CanvasLeft) return p;
+            if (need <= freeRight - w * scale) return At(bounds, area, scale, need);
+            // Moving right is not enough: just as much smaller as needed, the picture at the free area's right edge.
+            if (save) scale = Mathf.Min(scale, (freeRight - area.SaveRight - FigureFit.Gap) / (w - ground.xMin));
+            if (button) scale = Mathf.Min(scale, (freeRight - FullViewRoom) / w);
+            if (scale <= 0f) return default;
+            return At(bounds, area, scale, freeRight - w * scale);
+        }
+
+        /// <summary>The placement at <paramref name="scale"/> with the picture's left edge at <paramref name="canvasLeft"/>.</summary>
+        static FigurePlacement At(FigureBounds bounds, FigureArea area, float scale, float canvasLeft)
+        {
+            const float w = ThakorjiShangarCatalog.StageWidth, h = ThakorjiShangarCatalog.StageHeight;
+            float margin = area.Height * FigureFit.MarginShare;
+            var p = new FigurePlacement
+            {
+                Scale = scale,
+                CanvasWidth = w * scale,
+                CanvasHeight = h * scale,
+                FigureWidth = bounds.W * w * scale,
+                FigureHeight = bounds.H * h * scale,
+                CanvasLeft = canvasLeft,
+            };
+            p.FigureTop = area.Height - margin - p.FigureHeight;   // feet near the bottom, as FigureFit
+            p.CanvasTop = p.FigureTop - bounds.Y * p.CanvasHeight;
             float dy = Shift(p.CanvasTop, p.CanvasHeight, area.Height);
-            p.CanvasLeft += dx;
-            p.FigureLeft += dx;
             p.CanvasTop += dy;
             p.FigureTop += dy;
+            p.FigureLeft = p.CanvasLeft + bounds.X * p.CanvasWidth;
             return p;
+        }
+
+        /// <summary>True when the Save button (bottom-left) would cover the ground area (feet / Gadi) at this placement.</summary>
+        public static bool SaveCovers(FigurePlacement p, Rect ground, FigureArea area)
+        {
+            if (area.SaveRight <= 0f) return false;
+            var g = ToScreen(p, ground);
+            return g.xMin < area.SaveRight + FigureFit.Gap - 0.01f && g.yMax > area.SaveTop + 0.01f;
+        }
+
+        /// <summary>A rectangle of the picture (stage px) on the stage (dp).</summary>
+        public static Rect ToScreen(FigurePlacement p, Rect stageRect)
+        {
+            var min = ToScreen(p, stageRect.xMin, stageRect.yMin);
+            return new Rect(min.x, min.y, stageRect.width * p.Scale, stageRect.height * p.Scale);
+        }
+
+        /// <summary>The Full view button's visible circle (dp) and its gap from the stage edges.</summary>
+        public const float FullViewSize = 32f;
+        public const float FullViewInset = 4f;
+
+        /// <summary>The strip (dp) the button needs beside or above the picture: 2 dp, the circle, 2 dp.</summary>
+        public const float FullViewRoom = FullViewSize + 4f;
+
+        /// <summary>True when the button fits left of or above the picture (<see cref="FullViewSpot"/> then never covers it).</summary>
+        public static bool FullViewFits(FigurePlacement p) => p.CanvasLeft >= FullViewRoom - 0.01f || p.CanvasTop >= FullViewRoom - 0.01f;
+
+        /// <summary>
+        /// Where the Full view button's circle goes (its top-left, stage dp): the stage's top-left corner when that is
+        /// clear of the picture; else just left of the picture, else just above it; else (both strips too narrow) the
+        /// very corner (<see cref="Place"/> keeps <see cref="FullViewRoom"/> free, so that only happens for odd sizes).
+        /// So it never covers Thakorji or the scene's arch.
+        /// </summary>
+        public static Vector2 FullViewSpot(FigurePlacement p)
+        {
+            const float size = FullViewSize, edge = 2f;
+            var corner = new Vector2(FullViewInset, FullViewInset);
+            if (corner.x + size <= p.CanvasLeft - edge || corner.y + size <= p.CanvasTop - edge) return corner;
+            if (p.CanvasLeft - edge - size >= edge - 0.01f) return new Vector2(Mathf.Max(0f, p.CanvasLeft - edge - size), FullViewInset);
+            if (p.CanvasTop - edge - size >= edge - 0.01f) return new Vector2(FullViewInset, Mathf.Max(0f, p.CanvasTop - edge - size));
+            return new Vector2(edge, edge);
         }
 
         /// <summary>

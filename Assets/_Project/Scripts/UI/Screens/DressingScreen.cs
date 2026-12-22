@@ -148,7 +148,7 @@ namespace SatsangSpark.UI.Screens
             downloadButton = OnClick("download-button", DownloadLook);
             fullView = new ShangarFullView(Root);
             fullViewButton = OnClick(ShangarFullView.ButtonName, OpenFullView);
-            fullViewButton.Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Expand));
+            fullViewButton.Q("full-view-circle").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Expand));
             viewAll = OnClick("view-all", ToggleViewAll);
             OnClick("previous-button", () => App.Screens.Push(new ShangarGalleryScreen(profileId)));
             OnClick("shorts-button", () => App.Shell.Toast(Loc.Get("home.coming_soon_toast")));
@@ -305,7 +305,17 @@ namespace SatsangSpark.UI.Screens
             localScene.style.top = scene.y;
             localScene.style.width = scene.width;
             localScene.style.height = scene.height;
+            // Full view: at the stage's top left, clear of the picture (the arch) and of Thakorji.
+            var spot = ThakorjiShangarStage.FullViewSpot(p);
+            fullViewButton.style.left = spot.x - FullViewTapPadding;
+            fullViewButton.style.top = spot.y - FullViewTapPadding;
         }
+
+        /// <summary>The Full view button's tap area around its circle: DressUp.uss (44 − 32) / 2.</summary>
+        public const float FullViewTapPadding = 6f;
+
+        /// <summary>On the stage while the Full view button shows: the notes move below it (DressUp.uss).</summary>
+        public const string FullViewStageClass = "dressing__stage--full-view";
 
         void EnsureLocalShangar()
         {
@@ -460,6 +470,7 @@ namespace SatsangSpark.UI.Screens
             SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
             localShangar = UseLocalShangar(idol);
             fullViewButton.style.display = localShangar ? DisplayStyle.Flex : DisplayStyle.None;   // the local atlases make the picture
+            stageBox.EnableInClassList(FullViewStageClass, localShangar);   // the notes move below the button
             fullViewButton.tooltip = Loc.Get("dressup.full_view");
             fullView.RefreshLanguage();
             var categories = DressUpRules.Categories(idol);

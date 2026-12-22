@@ -1683,29 +1683,43 @@
     background-color: var(--color-shangar-scene-dim);
 }
 
-/* Small round icon button, first in the notes column (stage top-left, clear of Thakorji and the category column). */
+/* Full view: a 44 dp tap area (transparent), absolute on the stage, placed by DressingScreen from
+   ThakorjiShangarStage.FullViewSpot; the visible 32 dp circle inside it. The notes move below it while it shows. */
 .unity-button.dressing__full-view-button,
 .unity-button.dressing__full-view-button:hover,
 .unity-button.dressing__full-view-button:focus,
 .unity-button.dressing__full-view-button:active {
-    align-self: flex-start;
-    width: 40px;
-    height: 40px;
-    margin: 0 0 var(--space-xs) 0;
-    padding: 9px;
-    border-radius: 20px;
-    border-width: 1px;
-    border-color: var(--color-dressup-gold);
-    background-color: var(--color-dressup-cream);
-    color: var(--color-dressup-maroon);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 6px;
+    border-width: 0;
+    background-color: var(--color-transparent);
 }
 
 .unity-button.dressing__full-view-button:active {
     scale: var(--motion-press-scale) var(--motion-press-scale);
 }
 
-.dressing__full-view-button > .dressup-glyph {
+.dressing__full-view-circle {
     flex-grow: 1;
+    padding: 7px;
+    border-radius: 16px;
+    border-width: 1px;
+    border-color: var(--color-dressup-gold);
+    background-color: var(--color-dressup-cream);
+    color: var(--color-dressup-maroon);
+}
+
+.dressing__full-view-circle > .dressup-glyph {
+    flex-grow: 1;
+}
+
+.dressing__stage.dressing__stage--full-view > .dressing__notes {
+    top: 48px;
 }
 
 .dressing__full-scrim {
