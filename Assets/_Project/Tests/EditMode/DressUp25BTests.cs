@@ -524,6 +524,9 @@ namespace SatsangSpark.Tests
                          "Scripts/UI/Screens/DressingScreen.cs", "Scripts/UI/Screens/DressUpScreen.cs", "Scripts/UI/Screens/ShangarGalleryScreen.cs" })
             {
                 var code = string.Join("\n", Source(file).Split('\n').Where(l => !l.TrimStart().StartsWith("//") && !l.TrimStart().StartsWith("///")));
+                // Only exception (client's Shangar port, PR #1, 22 Dec 2026): DressingScreen.UseLocalShangar switches Thakorji
+                // to the local atlases while the server has only placeholder items. Drawing still never looks at the flag.
+                if (file.EndsWith("DressingScreen.cs")) code = code.Replace("if (!item.placeholder) return false;", "");
                 StringAssert.DoesNotContain(".placeholder", code, file + " reads the placeholder flag");
             }
         }

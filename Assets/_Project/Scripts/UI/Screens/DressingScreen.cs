@@ -42,6 +42,13 @@ namespace SatsangSpark.UI.Screens
         bool pictures;   // the client's page background and category pictures for this idol (DressingPage)
         Dictionary<string, long> look = new Dictionary<string, long>();
         bool busy;
+        // Ported thakorji-kids Shangar engine: activates automatically for Thakorji while the server only has placeholder items.
+        bool localShangar;
+        ThakorjiShangarAtlas localAtlas;
+        ShangarOutfit localOutfit;
+        Texture2D localTexture;
+        VisualElement localCanvas;
+        FigureArea localArea;
 
         public DressingScreen(long profileId, string idolKey)
         {
@@ -131,6 +138,7 @@ namespace SatsangSpark.UI.Screens
                 rail.RegisterCallback<GeometryChangedEvent>(_ => FitPreview());
                 saveButton.RegisterCallback<GeometryChangedEvent>(_ => FitPreview());
             }
+            previewSlot.RegisterCallback<GeometryChangedEvent>(_ => FitPreview());
             downloadButton = OnClick("download-button", DownloadLook);
             viewAll = OnClick("view-all", ToggleViewAll);
             OnClick("previous-button", () => App.Screens.Push(new ShangarGalleryScreen(profileId)));
@@ -160,27 +168,128 @@ namespace SatsangSpark.UI.Screens
         /// <summary>The slot covers the whole stage in figure mode (DressUp.uss).</summary>
         public const string FigureSlotClass = "dressing__preview--figure";
 
+        /// <summary>
+        /// True for Thakorji when the ported thakorji-kids atlases exist AND the server catalog only has placeholder
+        /// items for Thakorji (keeps real server art and synthetic EditMode test fixtures completely untouched).
+        /// </summary>
+        public static bool UseLocalShangar(DressUpIdol idol)
+        {
+            if (idol == null || !string.Equals(idol.key, "thakorji", StringComparison.OrdinalIgnoreCase)) return false;
+            if (!ThakorjiShangarAtlas.IsAvailable) return false;
+            var cats = DressUpRules.Categories(idol);
+            int total = 0;
+            foreach (var c in cats)
+            foreach (var item in DressUpRules.Items(c))
+            {
+                if (!item.placeholder) return false;
+                total++;
+            }
+            return total > 0;
+        }
+
         /// <summary>The stage as the preview sees it: its box, where the category column starts, where the Save button is.</summary>
         void FitPreview()
         {
-            if (preview == null || IsDestroyed) return;
-            var box = preview.worldBound;
+            if (IsDestroyed) return;
+            var box = (!localShangar && preview != null) ? preview.worldBound : previewSlot.worldBound;
             if (float.IsNaN(box.width) || box.width <= 0f || box.height <= 0f) return;
             var railBox = rail.worldBound;
             bool saveShown = saveButton != null && saveButton.resolvedStyle.display != DisplayStyle.None && saveButton.worldBound.width > 0f;
             var saveBox = saveShown ? saveButton.worldBound : default;
-            preview.Area = new FigureArea
+            FigureArea area;
+            if (!localShangar && preview != null)
             {
-                Width = box.width,
-                Height = box.height,
-                RailLeft = railBox.width > 0f ? railBox.xMin - box.xMin : 0f,
-                SaveRight = saveShown ? saveBox.xMax - box.xMin : 0f,
-                SaveTop = saveShown ? saveBox.yMin - box.yMin : 0f,
-            };
+                preview.Area = new FigureArea
+                {
+                    Width = box.width,
+                    Height = box.height,
+                    RailLeft = railBox.width > 0f ? railBox.xMin - box.xMin : 0f,
+                    SaveRight = saveShown ? saveBox.xMax - box.xMin : 0f,
+                    SaveTop = saveShown ? saveBox.yMin - box.yMin : 0f,
+                };
+                area = preview.Area;
+            }
+            else
+            {
+                area = new FigureArea
+                {
+                    Width = box.width,
+                    Height = box.height,
+                    RailLeft = railBox.width > 0f ? railBox.xMin - box.xMin : 0f,
+                    SaveRight = saveShown ? saveBox.xMax - box.xMin : 0f,
+                    SaveTop = saveShown ? saveBox.yMin - box.yMin : 0f,
+                };
+            }
+            if (!localArea.Same(area, 0.5f))
+            {
+                localArea = area;
+                PlaceLocalCanvas();
+            }
+        }
+
+        void PlaceLocalCanvas()
+        {
+            if (localCanvas == null || !localArea.IsValid) return;
+            bool hasScene = localOutfit != null && localOutfit.Scene >= 0;
+            float topY = localOutfit != null && localOutfit.Kalgi > 0 ? 10f : 35f;
+            float bottomY = localOutfit != null && localOutfit.Gadi > 0 ? 1705f : 1565f;
+            var bounds = hasScene
+                ? FigureBounds.Whole
+                : new FigureBounds(114f / ThakorjiShangarCatalog.StageWidth, topY / ThakorjiShangarCatalog.StageHeight,
+                    724f / ThakorjiShangarCatalog.StageWidth, (bottomY - topY) / ThakorjiShangarCatalog.StageHeight);
+            var p = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight, bounds, localArea);
+            if (p.CanvasWidth <= 0f) return;
+            localCanvas.style.left = p.CanvasLeft;
+            localCanvas.style.top = p.CanvasTop;
+            localCanvas.style.width = p.CanvasWidth;
+            localCanvas.style.height = p.CanvasHeight;
+        }
+
+        void EnsureLocalShangar()
+        {
+            if (localAtlas == null) localAtlas = new ThakorjiShangarAtlas();
+            if (localOutfit == null)
+            {
+                // Start with the Royal Suvarna look on a transparent backdrop so the fitted Shangar is visible right away.
+                localOutfit = ThakorjiShangarCatalog.Presets[0].Outfit.Clone();
+                localOutfit.Scene = -1;
+            }
+            if (localCanvas == null)
+            {
+                localCanvas = new VisualElement { name = "thakorji-shangar-canvas", pickingMode = PickingMode.Ignore };
+                localCanvas.style.position = Position.Absolute;
+                localCanvas.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+                previewSlot.Add(localCanvas);
+            }
+            if (preview != null) preview.style.display = DisplayStyle.None;
+            localCanvas.style.display = DisplayStyle.Flex;
+            localTexture = localAtlas.RenderPreview(localOutfit, localTexture, includeScene: localOutfit.Scene >= 0);
+            localCanvas.style.backgroundImage = new StyleBackground(localTexture);
+            localCanvas.MarkDirtyRepaint();
+            FitPreview();
+            PlaceLocalCanvas();
+        }
+
+        bool HasLocalWorn(string categoryKey)
+        {
+            if (localOutfit == null) return false;
+            foreach (var g in ThakorjiShangarCatalog.GroupsForAppCategory(categoryKey))
+            {
+                int v = localOutfit.Get(g);
+                if (g == "scene" ? v >= 0 : v > 0) return true;
+            }
+            return false;
         }
 
         protected override void OnDestroy()
         {
+            if (localTexture != null)
+            {
+                UnityEngine.Object.Destroy(localTexture);
+                localTexture = null;
+            }
+            localAtlas?.Dispose();
+            localAtlas = null;
             if (App.DressUp != null)
             {
                 App.DressUp.CatalogChanged -= Render;
@@ -252,10 +361,19 @@ namespace SatsangSpark.UI.Screens
                 return;
             }
             SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
+            localShangar = UseLocalShangar(idol);
             var categories = DressUpRules.Categories(idol);
-            if (category == null || categories.TrueForAll(c => c.key != category)) category = DressUpDesign.FirstCategory(idol);
+            bool validCategory = category != null && (categories.Exists(c => c.key == category)
+                || (localShangar && ThakorjiShangarCatalog.GroupsForAppCategory(category).Length > 0));
+            if (!validCategory) category = DressUpDesign.FirstCategory(idol);
             look = DressUpRules.SaveItems(idol, look);   // only this idol's categories, items it still has
-            preview?.Show(idol, look);
+            if (localShangar) EnsureLocalShangar();
+            else
+            {
+                if (localCanvas != null) localCanvas.style.display = DisplayStyle.None;
+                if (preview != null) preview.style.display = DisplayStyle.Flex;
+                preview?.Show(idol, look);
+            }
             BuildRail(idol);
             BuildItems(idol);
             ShowSparks();
@@ -326,20 +444,24 @@ namespace SatsangSpark.UI.Screens
         void BuildRail(DressUpIdol idol)
         {
             rail.Clear();
-            foreach (var entry in DressUpDesign.Rail(idol, pictures))
+            foreach (var rawEntry in DressUpDesign.Rail(idol, pictures))
             {
+                var entry = rawEntry;
+                if (localShangar && entry.Locked && ThakorjiShangarCatalog.GroupsForAppCategory(entry.Key).Length > 0)
+                    entry.Locked = false;
+                bool isWorn = localShangar ? HasLocalWorn(entry.Key) : look.ContainsKey(entry.Key);
                 var picture = pictures ? DressUpArt.Picture(DressingPage.CategoryImage(idolKey, entry.Key)) : null;
                 if (picture != null)
                 {
-                    var name = entry.Locked ? Loc.Get(entry.LabelKey) : DressUpRules.Text(entry.Category.name, Loc.Language);
-                    rail.Add(PictureButton(entry, picture, name, entry.Key == category, look.ContainsKey(entry.Key),
+                    var name = entry.Category != null ? DressUpRules.Text(entry.Category.name, Loc.Language) : Loc.Get(entry.LabelKey);
+                    rail.Add(PictureButton(entry, picture, name, entry.Key == category, isWorn,
                         () => Open(entry.Key), () => App.Shell.Toast(Loc.Get("home.coming_soon_toast"))));
                     continue;
                 }
                 var button = new Button { name = "cat-" + entry.Key };
                 button.AddToClassList("dressing-cat");
                 button.EnableInClassList("dressing-cat--selected", !entry.Locked && entry.Key == category);
-                button.EnableInClassList("dressing-cat--worn", !entry.Locked && look.ContainsKey(entry.Key));
+                button.EnableInClassList("dressing-cat--worn", !entry.Locked && isWorn);
                 button.EnableInClassList("dressing-cat--locked", entry.Locked);
                 var circle = new VisualElement { pickingMode = PickingMode.Ignore };
                 circle.AddToClassList("dressing-cat__circle");
@@ -358,7 +480,7 @@ namespace SatsangSpark.UI.Screens
                 button.Add(circle);
                 var label = new Label { pickingMode = PickingMode.Ignore };
                 label.AddToClassList("dressing-cat__label");
-                if (entry.Locked) SetText(label, entry.LabelKey);
+                if (entry.Category == null) SetText(label, entry.LabelKey);
                 else label.text = DressUpRules.Text(entry.Category.name, Loc.Language);   // server text
                 button.Add(label);
                 var key = entry.Key;
@@ -428,6 +550,11 @@ namespace SatsangSpark.UI.Screens
             strip.Clear();
             allItems.Clear();
             var c = DressUpRules.Categories(idol).Find(x => x.key == category);
+            if (localShangar)
+            {
+                BuildLocalItems(c);
+                return;
+            }
             categoryTitle.text = c == null ? string.Empty : DressUpRules.Text(c.name, Loc.Language);   // server text
             categoryIcon.Clear();
             if (c != null)
@@ -447,6 +574,89 @@ namespace SatsangSpark.UI.Screens
             viewAllChevron.Clear();
             viewAllChevron.Add(DressUpScreen.Glyph(expanded ? DressUpGlyph.Kind.ChevronDown : DressUpGlyph.Kind.ChevronRight));
             Decorations.Apply(target);
+        }
+
+        void BuildLocalItems(DressUpCategory serverCategory)
+        {
+            categoryTitle.text = serverCategory != null
+                ? DressUpRules.Text(serverCategory.name, Loc.Language)
+                : Loc.Get(DressUpDesign.LockedLabelKey(category));
+            categoryIcon.Clear();
+            if (!string.IsNullOrEmpty(category))
+            {
+                var icon = DressUpArt.CategoryIcon(category);
+                icon.style.flexGrow = 1;
+                categoryIcon.Add(icon);
+            }
+            var target = expanded ? allItems : strip;
+            int count = 0;
+            foreach (var groupKey in ThakorjiShangarCatalog.GroupsForAppCategory(category))
+            {
+                if (!ThakorjiShangarCatalog.Groups.TryGetValue(groupKey, out var group)) continue;
+                foreach (var part in group.ActiveChoices())
+                {
+                    if (part.IsNone) continue;
+                    target.Add(LocalTile(groupKey, part));
+                    count++;
+                }
+            }
+            empty.style.display = count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            viewAll.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            strip.style.display = !expanded && count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            allBox.style.display = expanded && count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            SetText(viewAllText, expanded ? "dressup.show_less" : "dressup.view_all");
+            viewAllChevron.Clear();
+            viewAllChevron.Add(DressUpScreen.Glyph(expanded ? DressUpGlyph.Kind.ChevronDown : DressUpGlyph.Kind.ChevronRight));
+            Decorations.Apply(target);
+        }
+
+        Button LocalTile(string groupKey, ShangarPart part)
+        {
+            bool isWorn = localOutfit != null && localOutfit.Get(groupKey) == part.Index;
+            var tile = new Button { name = "shangar-" + groupKey + "-" + part.Index.ToString(CultureInfo.InvariantCulture) };
+            tile.AddToClassList("dressup-item");
+            tile.AddToClassList(isWorn ? "dressup-item--worn" : "dressup-item--owned");
+            var name = part.Name(Loc.Language);
+            tile.tooltip = name;
+
+            var pic = new VisualElement { pickingMode = PickingMode.Ignore };
+            pic.AddToClassList("dressup-item__pic");
+            var thumb = new VisualElement { pickingMode = PickingMode.Ignore };
+            thumb.style.width = Length.Percent(100);
+            thumb.style.height = Length.Percent(100);
+            thumb.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+            var tex = localAtlas?.GetIcon(groupKey, part);
+            if (tex != null) thumb.style.backgroundImage = new StyleBackground(tex);
+            pic.Add(thumb);
+
+            var check = new ArtElement("check", 0);
+            check.AddToClassList("dressup-item__check");
+            pic.Add(check);
+            tile.Add(pic);
+
+            var label = new Label(name) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList("dressup-item__name");
+            label.AddToClassList("text-fit--off");
+            tile.Add(label);
+
+            var tag = new VisualElement { pickingMode = PickingMode.Ignore };
+            tag.AddToClassList("dressup-item__tag");
+            var tagText = new Label { pickingMode = PickingMode.Ignore };
+            tagText.AddToClassList("dressup-item__price");
+            tagText.AddToClassList("dressup-item__price--owned");
+            SetText(tagText, "dressup.free");
+            tag.Add(tagText);
+            tile.Add(tag);
+
+            tile.clicked += () =>
+            {
+                if (localOutfit == null) return;
+                int current = localOutfit.Get(groupKey);
+                int offValue = groupKey == "scene" ? -1 : 0;
+                localOutfit.Set(groupKey, current == part.Index ? offValue : part.Index);
+                Render();
+            };
+            return tile;
         }
 
         void ToggleViewAll()
@@ -681,17 +891,28 @@ namespace SatsangSpark.UI.Screens
         async void DownloadLook()
         {
             var idol = Idol;
-            if (busy || idol == null || App.DressUpImages == null) return;
+            if (busy || idol == null) return;
+            if (!localShangar && App.DressUpImages == null) return;
             busy = true;
             downloadButton.SetEnabled(false);
             var spinner = BusyButton.Show(downloadButton);
             try
             {
-                var result = await ShangarRenderer.Render(App.DressUpImages, idol, DressUpRules.SaveItems(idol, look));   // full canvas size
+                byte[] png;
+                if (localShangar && localAtlas != null)
+                {
+                    png = await localAtlas.RenderExportPngAsync(localOutfit, includeScene: localOutfit != null && localOutfit.Scene >= 0);
+                }
+                else
+                {
+                    var result = await ShangarRenderer.Render(App.DressUpImages, idol, DressUpRules.SaveItems(idol, look));   // full canvas size
+                    if (IsDestroyed) return;
+                    if (result.MissingLayer) { App.Shell.Toast(Loc.Get("dressup.download_offline")); return; }
+                    png = result.Png;
+                }
                 if (IsDestroyed) return;
-                if (result.MissingLayer) { App.Shell.Toast(Loc.Get("dressup.download_offline")); return; }
                 // Android 10+ / iOS: the gallery; Android 8–9 (or a failed gallery save): the share sheet, no permission.
-                var saved = PhotoGallery.Save(result.Png, DressUpDesign.LookFileName(idol.key, DateTime.Now), Loc.Get("dressup.share_title"));
+                var saved = PhotoGallery.Save(png, DressUpDesign.LookFileName(idol.key, DateTime.Now), Loc.Get("dressup.share_title"));
                 var message = GalleryRules.MessageKey(saved);
                 if (message != null) App.Shell.Toast(Loc.Get(message));
             }

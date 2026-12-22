@@ -239,11 +239,15 @@ namespace SatsangSpark.Tests
             var code = Source("Scripts/UI/Screens/DressingScreen.cs");
             StringAssert.Contains("else DressUpArt.ApplyStage(stageBox);", code, "the arch, unless the client drew the page (Thakorji, 15 Dec 2026)");
             StringAssert.Contains("preview.Area = new FigureArea", code, "the idol as tall as the stage (FigureFit since 14 Dec 2026)");
-            StringAssert.Contains("foreach (var entry in DressUpDesign.Rail(idol, pictures))", code);
+            // The client's Shangar port (PR #1, 22 Dec 2026) copies each entry to unlock its local categories.
+            StringAssert.Contains("foreach (var rawEntry in DressUpDesign.Rail(idol, pictures))", code);
             StringAssert.Contains("if (entry.Locked) button.clicked += () => App.Shell.Toast(Loc.Get(\"home.coming_soon_toast\"));", code);
             StringAssert.Contains("OnClick(\"shorts-button\", () => App.Shell.Toast(Loc.Get(\"home.coming_soon_toast\")));", code);
-            StringAssert.Contains("PhotoGallery.Save(result.Png, DressUpDesign.LookFileName(idol.key, DateTime.Now), Loc.Get(\"dressup.share_title\"))", code,
-                "Download Image: the look being dressed, full canvas size");
+            // Since the client's Shangar port the PNG comes from ShangarRenderer or, in local Thakorji mode, the atlas compositor.
+            StringAssert.Contains("png = result.Png;", code, "server look: ShangarRenderer, full canvas size");
+            StringAssert.Contains("png = await localAtlas.RenderExportPngAsync(", code, "local Thakorji Shangar: full stage size");
+            StringAssert.Contains("PhotoGallery.Save(png, DressUpDesign.LookFileName(idol.key, DateTime.Now), Loc.Get(\"dressup.share_title\"))", code,
+                "Download Image: the look being dressed");
             StringAssert.Contains("SparksText.Number(item.price)", code, "price with the Spark icon");
             StringAssert.Contains("DressUpRules.IsFree(item) ? \"dressup.free\" : \"dressup.owned\"", code);
         }
