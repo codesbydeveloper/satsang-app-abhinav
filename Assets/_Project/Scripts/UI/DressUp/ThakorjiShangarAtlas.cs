@@ -109,6 +109,43 @@ namespace SatsangSpark.UI
             return tex;
         }
 
+        /// <summary>
+        /// The chosen Background alone, at its own pixel size (cut from its atlas, never scaled), for the Dressing stage
+        /// to show behind Thakorji with cover scaling (<see cref="ThakorjiShangarStage"/>). Null when no Background is chosen
+        /// or its sheet is missing. <paramref name="reuse"/> is kept when it has the right size, else destroyed.
+        /// </summary>
+        public Texture2D RenderScene(ShangarOutfit outfit, Texture2D reuse)
+        {
+            var part = ThakorjiShangarStage.ScenePart(outfit);
+            var pixels = part == null ? null : ThakorjiShangarStage.CropPixels(GetSheet(part.Sheet), part.Crop);
+            if (pixels == null)
+            {
+                DestroyTexture(reuse);
+                return null;
+            }
+            var tex = reuse;
+            if (tex == null || tex.width != part.Crop.W || tex.height != part.Crop.H)
+            {
+                DestroyTexture(tex);
+                tex = new Texture2D(part.Crop.W, part.Crop.H, TextureFormat.RGBA32, false)
+                {
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear,
+                    hideFlags = HideFlags.HideAndDontSave,
+                };
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            return tex;
+        }
+
+        static void DestroyTexture(Texture2D tex)
+        {
+            if (tex == null) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(tex);
+            else UnityEngine.Object.DestroyImmediate(tex);
+        }
+
         /// <summary>Renders <paramref name="outfit"/> at full 990 × 1760 stage resolution and encodes a transparent PNG.</summary>
         public async Task<byte[]> RenderExportPngAsync(ShangarOutfit outfit, bool includeScene = true)
         {

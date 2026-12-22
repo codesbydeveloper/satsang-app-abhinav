@@ -48,6 +48,8 @@ namespace SatsangSpark.UI.Screens
         ShangarOutfit localOutfit;
         Texture2D localTexture;
         VisualElement localCanvas;
+        VisualElement localScene;      // the chosen Background behind Thakorji, filling the stage (cover)
+        Texture2D localSceneTexture;
         FigureArea localArea;
 
         public DressingScreen(long profileId, string idolKey)
@@ -227,16 +229,38 @@ namespace SatsangSpark.UI.Screens
             }
         }
 
+        /// <summary>Name of the local Background layer (first child of the preview slot).</summary>
+        public const string SceneLayerName = "thakorji-shangar-scene";
+
+        /// <summary>
+        /// The layer that shows the chosen Background behind Thakorji: fills the whole preview slot (= the stage in figure
+        /// mode), cover scaling (no empty space, no stretching, edges cropped), centred, no border, taps pass through.
+        /// </summary>
+        public static VisualElement SceneLayer()
+        {
+            var layer = new VisualElement { name = SceneLayerName, pickingMode = PickingMode.Ignore };
+            layer.style.position = Position.Absolute;
+            layer.style.left = 0;
+            layer.style.top = 0;
+            layer.style.right = 0;
+            layer.style.bottom = 0;
+            layer.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover);
+            layer.style.backgroundPositionX = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Center));
+            layer.style.backgroundPositionY = new StyleBackgroundPosition(new BackgroundPosition(BackgroundPositionKeyword.Center));
+            layer.style.backgroundRepeat = new StyleBackgroundRepeat(new BackgroundRepeat(Repeat.NoRepeat, Repeat.NoRepeat));
+            layer.style.borderTopWidth = 0;
+            layer.style.borderBottomWidth = 0;
+            layer.style.borderLeftWidth = 0;
+            layer.style.borderRightWidth = 0;
+            layer.style.display = DisplayStyle.None;
+            return layer;
+        }
+
         void PlaceLocalCanvas()
         {
             if (localCanvas == null || !localArea.IsValid) return;
-            bool hasScene = localOutfit != null && localOutfit.Scene >= 0;
-            float topY = localOutfit != null && localOutfit.Kalgi > 0 ? 10f : 35f;
-            float bottomY = localOutfit != null && localOutfit.Gadi > 0 ? 1705f : 1565f;
-            var bounds = hasScene
-                ? FigureBounds.Whole
-                : new FigureBounds(114f / ThakorjiShangarCatalog.StageWidth, topY / ThakorjiShangarCatalog.StageHeight,
-                    724f / ThakorjiShangarCatalog.StageWidth, (bottomY - topY) / ThakorjiShangarCatalog.StageHeight);
+            // The same bounds with and without a Background (22 Dec 2026): the scene is its own layer, never in this canvas.
+            var bounds = ThakorjiShangarStage.FigureBoundsFor(localOutfit);
             var p = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight, bounds, localArea);
             if (p.CanvasWidth <= 0f) return;
             localCanvas.style.left = p.CanvasLeft;
@@ -261,9 +285,20 @@ namespace SatsangSpark.UI.Screens
                 localCanvas.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
                 previewSlot.Add(localCanvas);
             }
+            if (localScene == null)
+            {
+                localScene = SceneLayer();
+                previewSlot.Insert(0, localScene);   // behind Thakorji (and the hidden server preview)
+                previewSlot.AddToClassList(FigureSlotClass);   // the slot covers the whole stage, so the Background does too
+            }
             if (preview != null) preview.style.display = DisplayStyle.None;
             localCanvas.style.display = DisplayStyle.Flex;
-            localTexture = localAtlas.RenderPreview(localOutfit, localTexture, includeScene: localOutfit.Scene >= 0);
+            // Thakorji always on a transparent backdrop; the Background fills the stage behind him (ThakorjiShangarStage).
+            localSceneTexture = localAtlas.RenderScene(localOutfit, localSceneTexture);
+            localScene.style.backgroundImage = localSceneTexture != null ? new StyleBackground(localSceneTexture) : new StyleBackground(StyleKeyword.None);
+            localScene.style.display = localSceneTexture != null ? DisplayStyle.Flex : DisplayStyle.None;
+            localScene.MarkDirtyRepaint();   // a scene of the same size refills the same texture
+            localTexture = localAtlas.RenderPreview(localOutfit, localTexture, includeScene: false);
             localCanvas.style.backgroundImage = new StyleBackground(localTexture);
             localCanvas.MarkDirtyRepaint();
             FitPreview();
@@ -287,6 +322,11 @@ namespace SatsangSpark.UI.Screens
             {
                 UnityEngine.Object.Destroy(localTexture);
                 localTexture = null;
+            }
+            if (localSceneTexture != null)
+            {
+                UnityEngine.Object.Destroy(localSceneTexture);
+                localSceneTexture = null;
             }
             localAtlas?.Dispose();
             localAtlas = null;
@@ -371,6 +411,7 @@ namespace SatsangSpark.UI.Screens
             else
             {
                 if (localCanvas != null) localCanvas.style.display = DisplayStyle.None;
+                if (localScene != null) localScene.style.display = DisplayStyle.None;
                 if (preview != null) preview.style.display = DisplayStyle.Flex;
                 preview?.Show(idol, look);
             }
