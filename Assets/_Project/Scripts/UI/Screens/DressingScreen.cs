@@ -320,12 +320,12 @@ namespace SatsangSpark.UI.Screens
         {
             if (localTexture != null)
             {
-                UnityEngine.Object.Destroy(localTexture);
+                UnityObjects.Release(localTexture);
                 localTexture = null;
             }
             if (localSceneTexture != null)
             {
-                UnityEngine.Object.Destroy(localSceneTexture);
+                UnityObjects.Release(localSceneTexture);
                 localSceneTexture = null;
             }
             localAtlas?.Dispose();

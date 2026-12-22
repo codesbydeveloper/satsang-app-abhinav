@@ -66,8 +66,7 @@ namespace SatsangSpark.UI
                 }
                 finally
                 {
-                    if (Application.isPlaying) UnityEngine.Object.Destroy(copy);
-                    else UnityEngine.Object.DestroyImmediate(copy);
+                    UnityObjects.Release(copy);
                 }
             }
             finally
@@ -96,7 +95,7 @@ namespace SatsangSpark.UI
             var tex = reuse;
             if (tex == null || tex.width != width || tex.height != height)
             {
-                if (tex != null) UnityEngine.Object.DestroyImmediate(tex);
+                UnityObjects.Release(tex);
                 tex = new Texture2D(width, height, TextureFormat.RGBA32, false)
                 {
                     wrapMode = TextureWrapMode.Clamp,
@@ -120,13 +119,13 @@ namespace SatsangSpark.UI
             var pixels = part == null ? null : ThakorjiShangarStage.CropPixels(GetSheet(part.Sheet), part.Crop);
             if (pixels == null)
             {
-                DestroyTexture(reuse);
+                UnityObjects.Release(reuse);
                 return null;
             }
             var tex = reuse;
             if (tex == null || tex.width != part.Crop.W || tex.height != part.Crop.H)
             {
-                DestroyTexture(tex);
+                UnityObjects.Release(tex);
                 tex = new Texture2D(part.Crop.W, part.Crop.H, TextureFormat.RGBA32, false)
                 {
                     wrapMode = TextureWrapMode.Clamp,
@@ -137,13 +136,6 @@ namespace SatsangSpark.UI
             tex.SetPixels32(pixels);
             tex.Apply(false, false);
             return tex;
-        }
-
-        static void DestroyTexture(Texture2D tex)
-        {
-            if (tex == null) return;
-            if (Application.isPlaying) UnityEngine.Object.Destroy(tex);
-            else UnityEngine.Object.DestroyImmediate(tex);
         }
 
         /// <summary>Renders <paramref name="outfit"/> at full 990 × 1760 stage resolution and encodes a transparent PNG.</summary>
@@ -163,7 +155,7 @@ namespace SatsangSpark.UI
             }
             finally
             {
-                UnityEngine.Object.Destroy(tex);
+                UnityObjects.Release(tex);   // Destroy while playing, DestroyImmediate in edit mode (EditMode tests)
             }
         }
 
@@ -190,9 +182,7 @@ namespace SatsangSpark.UI
         {
             foreach (var tex in icons.Values)
             {
-                if (tex == null) continue;
-                if (Application.isPlaying) UnityEngine.Object.Destroy(tex);
-                else UnityEngine.Object.DestroyImmediate(tex);
+                UnityObjects.Release(tex);
             }
             icons.Clear();
             sheets.Clear();
