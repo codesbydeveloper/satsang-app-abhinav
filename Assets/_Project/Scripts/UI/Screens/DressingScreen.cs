@@ -54,6 +54,7 @@ namespace SatsangSpark.UI.Screens
         FigureArea localArea;
         ShangarFullView fullView;      // the whole Download picture in an overlay
         Button fullViewButton;
+        Button localSaveButton;   // local Shangar: Save Shangar as a heart icon below Full view (not connected yet)
         Texture2D fullTexture;
 
         public DressingScreen(long profileId, string idolKey)
@@ -149,6 +150,8 @@ namespace SatsangSpark.UI.Screens
             fullView = new ShangarFullView(Root);
             fullViewButton = OnClick(ShangarFullView.ButtonName, OpenFullView);
             fullViewButton.Q("full-view-circle").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Expand));
+            localSaveButton = OnClick(LocalSaveButtonName, ShowLocalSaveSoon);
+            localSaveButton.Q("local-save-circle").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Heart));
             viewAll = OnClick("view-all", ToggleViewAll);
             OnClick("previous-button", () => App.Screens.Push(new ShangarGalleryScreen(profileId)));
             OnClick("shorts-button", () => App.Shell.Toast(Loc.Get("home.coming_soon_toast")));
@@ -203,7 +206,8 @@ namespace SatsangSpark.UI.Screens
             var box = (!localShangar && preview != null) ? preview.worldBound : previewSlot.worldBound;
             if (float.IsNaN(box.width) || box.width <= 0f || box.height <= 0f) return;
             var railBox = rail.worldBound;
-            bool saveShown = saveButton != null && saveButton.resolvedStyle.display != DisplayStyle.None && saveButton.worldBound.width > 0f;
+            // The big Save card is hidden for the local Shangar (its heart icon sits at the top left, placed with the picture).
+            bool saveShown = !localShangar && saveButton != null && saveButton.resolvedStyle.display != DisplayStyle.None && saveButton.worldBound.width > 0f;
             var saveBox = saveShown ? saveButton.worldBound : default;
             FigureArea area;
             if (!localShangar && preview != null)
@@ -309,7 +313,21 @@ namespace SatsangSpark.UI.Screens
             var spot = ThakorjiShangarStage.FullViewSpot(p);
             fullViewButton.style.left = spot.x - FullViewTapPadding;
             fullViewButton.style.top = spot.y - FullViewTapPadding;
+            var saveSpot = ThakorjiShangarStage.SaveSpot(p);   // Save Shangar right below it
+            localSaveButton.style.left = saveSpot.x - FullViewTapPadding;
+            localSaveButton.style.top = saveSpot.y - FullViewTapPadding;
         }
+
+        /// <summary>The Save Shangar heart icon of the local Shangar (Dressing.uxml).</summary>
+        public const string LocalSaveButtonName = "local-save-button";
+
+        /// <summary>The toast of the local Save Shangar icon: saving the new local Shangar is not connected yet.</summary>
+        public const string LocalSaveSoonKey = "dressup.save_soon";
+
+        /// <summary>The toast text in the app language.</summary>
+        public static string LocalSaveMessage() => Loc.Get(LocalSaveSoonKey);
+
+        void ShowLocalSaveSoon() => App.Shell.Toast(LocalSaveMessage());
 
         /// <summary>The Full view button's tap area around its circle: DressUp.uss (44 − 32) / 2.</summary>
         public const float FullViewTapPadding = 6f;
@@ -472,13 +490,22 @@ namespace SatsangSpark.UI.Screens
             fullViewButton.style.display = localShangar ? DisplayStyle.Flex : DisplayStyle.None;   // the local atlases make the picture
             stageBox.EnableInClassList(FullViewStageClass, localShangar);   // the notes move below the button
             fullViewButton.tooltip = Loc.Get("dressup.full_view");
+            // Local Shangar: the heart icon (always enabled, a toast) instead of the big Save card; Krishna and server
+            // items keep the card and its saving unchanged.
+            saveButton.style.display = localShangar ? DisplayStyle.None : DisplayStyle.Flex;
+            localSaveButton.style.display = localShangar ? DisplayStyle.Flex : DisplayStyle.None;
+            localSaveButton.tooltip = Loc.Get("dressup.save");
             fullView.RefreshLanguage();
             var categories = DressUpRules.Categories(idol);
             bool validCategory = category != null && (categories.Exists(c => c.key == category)
                 || (localShangar && ThakorjiShangarCatalog.GroupsForAppCategory(category).Length > 0));
             if (!validCategory) category = DressUpDesign.FirstCategory(idol);
             look = DressUpRules.SaveItems(idol, look);   // only this idol's categories, items it still has
-            if (localShangar) EnsureLocalShangar();
+            if (localShangar)
+            {
+                EnsureLocalShangar();
+                FitPreview();   // the Save card is no longer part of the stage area (it may have been measured with it)
+            }
             else
             {
                 if (localCanvas != null) localCanvas.style.display = DisplayStyle.None;

@@ -55,7 +55,7 @@ namespace SatsangSpark.Core
         /// <item>Feet near the bottom (FigureFit), then the picture moved up or down as little as possible so it covers the
         /// stage height where it is tall enough (the window stays inside the picture).</item>
         /// <item>The Save button never covers the feet or the Gadi, and the Full view button never covers the picture
-        /// (it needs <see cref="FullViewRoom"/> left of or above it): the picture moves right (at most to the free area's
+        /// and the Save Shangar icon below it (they need <see cref="FullViewRoom"/> left of or <see cref="IconStackRoom"/> above it): the picture moves right (at most to the free area's
         /// edge); only if that is not enough, it gets just as much smaller as needed.</item>
         /// </list>
         /// It never depends on the Background, so choosing or changing one never moves or resizes Thakorji. Thakorji's canvas
@@ -124,30 +124,47 @@ namespace SatsangSpark.Core
             return new Rect(min.x, min.y, stageRect.width * p.Scale, stageRect.height * p.Scale);
         }
 
-        /// <summary>The Full view button's visible circle (dp) and its gap from the stage edges.</summary>
+        /// <summary>The Full view button's visible circle (dp) and its gap from the stage edges. The Save Shangar icon
+        /// (local Shangar, 22 Dec 2026) is the same size, <see cref="IconGap"/> below it.</summary>
         public const float FullViewSize = 32f;
         public const float FullViewInset = 4f;
 
-        /// <summary>The strip (dp) the button needs beside or above the picture: 2 dp, the circle, 2 dp.</summary>
+        /// <summary>The gap (dp) between the Full view circle and the Save Shangar circle below it.</summary>
+        public const float IconGap = 8f;
+
+        /// <summary>The height (dp) of the two icons stacked: Full view, the gap, Save Shangar.</summary>
+        public const float IconStackHeight = 2f * FullViewSize + IconGap;
+
+        /// <summary>The strip (dp) the icons need beside the picture: 2 dp, the circle, 2 dp.</summary>
         public const float FullViewRoom = FullViewSize + 4f;
 
-        /// <summary>True when the button fits left of or above the picture (<see cref="FullViewSpot"/> then never covers it).</summary>
-        public static bool FullViewFits(FigurePlacement p) => p.CanvasLeft >= FullViewRoom - 0.01f || p.CanvasTop >= FullViewRoom - 0.01f;
+        /// <summary>The strip (dp) the stacked icons need above the picture: 2 dp, both circles and the gap, 2 dp.</summary>
+        public const float IconStackRoom = IconStackHeight + 4f;
+
+        /// <summary>True when the icons fit left of or above the picture (<see cref="FullViewSpot"/> then never covers it).</summary>
+        public static bool FullViewFits(FigurePlacement p) => p.CanvasLeft >= FullViewRoom - 0.01f || p.CanvasTop >= IconStackRoom - 0.01f;
 
         /// <summary>
-        /// Where the Full view button's circle goes (its top-left, stage dp): the stage's top-left corner when that is
-        /// clear of the picture; else just left of the picture, else just above it; else (both strips too narrow) the
-        /// very corner (<see cref="Place"/> keeps <see cref="FullViewRoom"/> free, so that only happens for odd sizes).
-        /// So it never covers Thakorji or the scene's arch.
+        /// Where the Full view button's circle goes (its top-left, stage dp), with the Save Shangar icon right below it
+        /// (<see cref="SaveSpot"/>): the stage's top-left corner when the two are clear of the picture there; else just
+        /// left of the picture, else just above it; else (both strips too narrow) the very corner (<see cref="Place"/>
+        /// keeps the room free, so that only happens for odd sizes). So they never cover Thakorji or the scene's arch.
         /// </summary>
         public static Vector2 FullViewSpot(FigurePlacement p)
         {
             const float size = FullViewSize, edge = 2f;
             var corner = new Vector2(FullViewInset, FullViewInset);
-            if (corner.x + size <= p.CanvasLeft - edge || corner.y + size <= p.CanvasTop - edge) return corner;
+            if (corner.x + size <= p.CanvasLeft - edge || corner.y + IconStackHeight <= p.CanvasTop - edge) return corner;
             if (p.CanvasLeft - edge - size >= edge - 0.01f) return new Vector2(Mathf.Max(0f, p.CanvasLeft - edge - size), FullViewInset);
-            if (p.CanvasTop - edge - size >= edge - 0.01f) return new Vector2(FullViewInset, Mathf.Max(0f, p.CanvasTop - edge - size));
+            if (p.CanvasTop - edge - IconStackHeight >= edge - 0.01f) return new Vector2(FullViewInset, Mathf.Max(0f, p.CanvasTop - edge - IconStackHeight));
             return new Vector2(edge, edge);
+        }
+
+        /// <summary>Where the Save Shangar icon's circle goes (local Shangar): directly below the Full view circle.</summary>
+        public static Vector2 SaveSpot(FigurePlacement p)
+        {
+            var spot = FullViewSpot(p);
+            return new Vector2(spot.x, spot.y + FullViewSize + IconGap);
         }
 
         /// <summary>

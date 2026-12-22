@@ -29,6 +29,11 @@
             <SatsangSpark.UI.StartsHiddenButton name="full-view-button" class="dressing__full-view-button">
                 <ui:VisualElement name="full-view-circle" picking-mode="Ignore" class="dressing__full-view-circle" />
             </SatsangSpark.UI.StartsHiddenButton>
+            <!-- Thakorji Shangar: Save Shangar as a heart icon right below Full view (ThakorjiShangarStage.SaveSpot); the
+                 big save-button below is hidden there. Saving the local Shangar is not connected yet: a toast says so. -->
+            <SatsangSpark.UI.StartsHiddenButton name="local-save-button" class="dressing__full-view-button">
+                <ui:VisualElement name="local-save-circle" picking-mode="Ignore" class="dressing__full-view-circle dressing__local-save-circle" />
+            </SatsangSpark.UI.StartsHiddenButton>
             <!-- The categories as round buttons, top to bottom (built by DressingScreen; locked future ones last). -->
             <ui:ScrollView name="rail" class="dressing__rail" />
             <!-- More buttons below: a soft cream fade with a chevron (DressingScreen.UpdateRailFade); taps pass through. -->

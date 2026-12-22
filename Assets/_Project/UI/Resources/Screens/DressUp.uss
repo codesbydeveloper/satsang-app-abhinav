@@ -1704,6 +1704,11 @@
     scale: var(--motion-press-scale) var(--motion-press-scale);
 }
 
+/* The Save Shangar heart (local Shangar): the Full view circle with a red heart. */
+.dressing__full-view-circle.dressing__local-save-circle {
+    color: var(--color-dressup-red);
+}
+
 .dressing__full-view-circle {
     flex-grow: 1;
     padding: 7px;
@@ -1719,7 +1724,7 @@
 }
 
 .dressing__stage.dressing__stage--full-view > .dressing__notes {
-    top: 48px;
+    top: 88px;
 }
 
 .dressing__full-scrim {

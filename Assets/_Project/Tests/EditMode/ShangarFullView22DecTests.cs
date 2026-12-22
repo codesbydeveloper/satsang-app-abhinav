@@ -4,6 +4,7 @@ using System.Linq;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using SatsangSpark.Core;
+using SatsangSpark.Localization;
 using SatsangSpark.UI;
 using SatsangSpark.UI.Screens;
 using UnityEngine;
@@ -28,14 +29,19 @@ namespace SatsangSpark.Tests
 
         /// <summary>
         /// Stage boxes (dp) for 18:9 (412 × 824) and two 16:9 phones (412 × 732, 360 × 640). Thakorji's page: the column
-        /// starts at width − 94 (90 wide + 4; small screens 82 + 4 → − 86); Save button right edge 100, top at height − 71.
+        /// starts at width − 94 (90 wide + 4; small screens 82 + 4 → − 86). The local Shangar has no Save card on the
+        /// stage (its Save Shangar is the heart icon below Full view), so the area has no Save button.
         /// </summary>
         static readonly FigureArea[] Stages =
         {
-            new FigureArea { Width = 396, Height = 470, RailLeft = 302, SaveRight = 100, SaveTop = 399 },
-            new FigureArea { Width = 396, Height = 380, RailLeft = 302, SaveRight = 100, SaveTop = 309 },
-            new FigureArea { Width = 344, Height = 320, RailLeft = 258, SaveRight = 100, SaveTop = 249 },
+            new FigureArea { Width = 396, Height = 470, RailLeft = 302 },
+            new FigureArea { Width = 396, Height = 380, RailLeft = 302 },
+            new FigureArea { Width = 344, Height = 320, RailLeft = 258 },
         };
+
+        /// <summary>The same phones with the old Save card (right edge 100, top at height − 71), as before 22 Dec 2026.</summary>
+        static FigureArea WithSaveCard(FigureArea a) =>
+            new FigureArea { Width = a.Width, Height = a.Height, RailLeft = a.RailLeft, SaveRight = 100f, SaveTop = a.Height - 71f };
 
         /// <summary>Many more stage sizes (phones and tablets, portrait and landscape), the same page rules.</summary>
         static System.Collections.Generic.IEnumerable<FigureArea> Sweep()
@@ -161,16 +167,16 @@ namespace SatsangSpark.Tests
             }
             Assert.Greater(cases, 1000);
             TestContext.WriteLine($"{smaller} of {cases} layouts are smaller than FigureFit");
-            // On the three phones it is at most "slightly" smaller.
+            // On the three phones Thakorji keeps his size: without the Save card he is at least as big as he was with it
+            // (1 % for the room the two icons now need beside him on 18:9).
             foreach (var preset in ThakorjiShangarCatalog.Presets)
             foreach (var area in Stages)
             foreach (var gadi in new[] { 0, 1 })
             {
                 var look = Look(preset, gadi, 0);
-                var fitted = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight,
-                    ThakorjiShangarStage.FigureBoundsFor(look), area);
-                Assert.GreaterOrEqual(ThakorjiShangarStage.Place(look, area).Scale, fitted.Scale * 0.95f,
-                    $"{preset.NameEn}, gadi {gadi}, stage {area.Width} × {area.Height}: at most 5 % smaller");
+                var before = ThakorjiShangarStage.Place(look, WithSaveCard(area));
+                Assert.GreaterOrEqual(ThakorjiShangarStage.Place(look, area).Scale, before.Scale * 0.99f,
+                    $"{preset.NameEn}, gadi {gadi}, stage {area.Width} × {area.Height}: the same size as with the Save card");
             }
         }
 
@@ -311,7 +317,7 @@ namespace SatsangSpark.Tests
             StringAssert.IsMatch(@"\.dressing__full-view-button,[^{]*\{[^}]*position: absolute;[^}]*width: 44px;[^}]*height: 44px;[^}]*padding: 6px;", uss,
                 "44 dp tap area, 6 dp around the 32 dp circle (DressingScreen.FullViewTapPadding)");
             Assert.AreEqual((44f - ThakorjiShangarStage.FullViewSize) / 2f, DressingScreen.FullViewTapPadding);
-            StringAssert.IsMatch(@"\.dressing__stage\.dressing__stage--full-view > \.dressing__notes \{[^}]*top: 48px;", uss, "the notes below the button");
+            StringAssert.IsMatch(@"\.dressing__stage\.dressing__stage--full-view > \.dressing__notes \{[^}]*top: 88px;", uss, "the notes below both icons");
             Assert.AreEqual("dressing__stage--full-view", DressingScreen.FullViewStageClass);
         }
 
@@ -339,10 +345,110 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(new Vector2(4f, 4f), ThakorjiShangarStage.FullViewSpot(clear));
             var narrowLeft = new FigurePlacement { CanvasLeft = 37f, CanvasTop = 0f, CanvasWidth = 200f, CanvasHeight = 400f };
             Assert.AreEqual(new Vector2(3f, 4f), ThakorjiShangarStage.FullViewSpot(narrowLeft), "just left of the picture");
-            var roomAbove = new FigurePlacement { CanvasLeft = 10f, CanvasTop = 40f, CanvasWidth = 200f, CanvasHeight = 400f };
-            Assert.AreEqual(new Vector2(4f, 4f), ThakorjiShangarStage.FullViewSpot(roomAbove), "above the picture");
+            var roomAbove = new FigurePlacement { CanvasLeft = 10f, CanvasTop = 90f, CanvasWidth = 200f, CanvasHeight = 400f };
+            Assert.AreEqual(new Vector2(4f, 4f), ThakorjiShangarStage.FullViewSpot(roomAbove), "both icons above the picture");
+            var justAbove = new FigurePlacement { CanvasLeft = 10f, CanvasTop = 77f, CanvasWidth = 200f, CanvasHeight = 400f };
+            Assert.AreEqual(new Vector2(4f, 3f), ThakorjiShangarStage.FullViewSpot(justAbove), "just above the picture");
+            var oneIconAbove = new FigurePlacement { CanvasLeft = 10f, CanvasTop = 40f, CanvasWidth = 200f, CanvasHeight = 400f };
+            Assert.AreEqual(new Vector2(2f, 2f), ThakorjiShangarStage.FullViewSpot(oneIconAbove), "room for one icon only is not enough");
             var tight = new FigurePlacement { CanvasLeft = 20f, CanvasTop = 0f, CanvasWidth = 200f, CanvasHeight = 400f };
             Assert.AreEqual(new Vector2(2f, 2f), ThakorjiShangarStage.FullViewSpot(tight), "no room: the very corner");
+        }
+
+        // ---- Save Shangar for the local Shangar: a heart icon below Full view (22 Dec 2026) ----
+
+        [Test]
+        public void SaveIcon_BelowFullView_NeverOverThakorjiTheSceneOrTheColumn()
+        {
+            foreach (var preset in ThakorjiShangarCatalog.Presets)
+            foreach (var area in Stages.Concat(Sweep()))
+            foreach (var gadi in new[] { 0, 1 })
+            foreach (var scene in new[] { -1 }.Concat(Scenes.Take(2)))
+            {
+                var look = Look(preset, gadi, 0);
+                look.Scene = scene;
+                var p = ThakorjiShangarStage.Place(look, area);
+                var full = ThakorjiShangarStage.FullViewSpot(p);
+                var save = ThakorjiShangarStage.SaveSpot(p);
+                var where = $"{preset.NameEn}, gadi {gadi}, scene {scene}, stage {area.Width} × {area.Height}: save at {save}";
+                // Directly below Full view, the same size, a small gap.
+                Assert.AreEqual(full.x, save.x, 0.001f, where);
+                Assert.AreEqual(full.y + ThakorjiShangarStage.FullViewSize + ThakorjiShangarStage.IconGap, save.y, 0.001f, where);
+                Assert.AreEqual(8f, ThakorjiShangarStage.IconGap);
+                var size = ThakorjiShangarStage.FullViewSize;
+                var circle = new Rect(save.x, save.y, size, size);
+                var tap = new Rect(save.x - DressingScreen.FullViewTapPadding, save.y - DressingScreen.FullViewTapPadding,
+                    size + 2f * DressingScreen.FullViewTapPadding, size + 2f * DressingScreen.FullViewTapPadding);
+                Assert.AreEqual(0f, Overlap(circle, new Rect(full.x, full.y, size, size)), 0.01f, where + ": the two circles never touch");
+                var figure = new Rect(p.FigureLeft, p.FigureTop, p.FigureWidth, p.FigureHeight);
+                Assert.AreEqual(0f, Overlap(circle, figure), 0.01f, where + ": over Thakorji");
+                Assert.AreEqual(0f, Overlap(circle, ThakorjiShangarStage.SceneRect(p)), 0.01f, where + ": over the scene (arch)");
+                Assert.Less(tap.xMax, area.RailLeft, where + ": left of the column");
+                Assert.LessOrEqual(circle.yMax, area.Height, where + ": on the stage");
+            }
+        }
+
+        [Test]
+        public void SaveIcon_Markup_SameStyleAsFullView_LocalOnly_NeverDisabled()
+        {
+            var page = Load("Screens/Dressing");
+            var button = page.Q<Button>(DressingScreen.LocalSaveButtonName);
+            Assert.IsNotNull(button);
+            Assert.AreEqual("stage", button.parent.name);
+            Assert.IsTrue(button.ClassListContains("dressing__full-view-button"), "the same size and style as Full view");
+            var circle = button.Q("local-save-circle");
+            Assert.IsNotNull(circle);
+            Assert.IsTrue(circle.ClassListContains("dressing__full-view-circle"));
+            Assert.AreEqual(DisplayStyle.None, button.style.display.value, "hidden until the local Shangar shows");
+            var code = Source("Scripts/UI/Screens/DressingScreen.cs");
+            StringAssert.Contains("localSaveButton = OnClick(LocalSaveButtonName, ShowLocalSaveSoon);", code);
+            StringAssert.Contains("localSaveButton.Q(\"local-save-circle\").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Heart));", code);
+            StringAssert.Contains("localSaveButton.style.display = localShangar ? DisplayStyle.Flex : DisplayStyle.None;", code);
+            StringAssert.Contains("saveButton.style.display = localShangar ? DisplayStyle.None : DisplayStyle.Flex;", code);
+            StringAssert.Contains("localSaveButton.tooltip = Loc.Get(\"dressup.save\");", code, "the accessible label");
+            StringAssert.Contains("var saveSpot = ThakorjiShangarStage.SaveSpot(p);", code);
+            StringAssert.Contains("void ShowLocalSaveSoon() => App.Shell.Toast(LocalSaveMessage());", code);
+            StringAssert.DoesNotContain("localSaveButton.SetEnabled", code, "never shown faded");
+            StringAssert.Contains("bool saveShown = !localShangar && saveButton != null", code, "the stage area has no Save card then");
+            var uss = Source("UI/Resources/Screens/DressUp.uss");
+            StringAssert.IsMatch(@"\.dressing__full-view-circle\.dressing__local-save-circle \{[^}]*color: var\(--color-dressup-red\);", uss, "a red heart");
+        }
+
+        [Test]
+        public void SaveIcon_Toast_InEnglishAndGujarati()
+        {
+            var en = JObject.Parse(Source("Localization/en.json"));
+            var gu = JObject.Parse(Source("Localization/gu.json"));
+            Assert.AreEqual("Saving the new Shangar is coming soon.", (string)en[DressingScreen.LocalSaveSoonKey]);
+            Assert.AreEqual("નવો શણગાર સાચવવાની સુવિધા ટૂંક સમયમાં આવશે.", (string)gu[DressingScreen.LocalSaveSoonKey]);
+            Assert.AreEqual("Save Shangar", (string)en["dressup.save"]);
+            Assert.AreEqual("શણગાર સાચવો", (string)gu["dressup.save"]);
+            var language = Loc.Language;
+            try
+            {
+                Loc.Load(Loc.English, Source("Localization/en.json"));
+                Loc.Load(Loc.Gujarati, Source("Localization/gu.json"));
+                Loc.SetLanguage(Loc.English);
+                Assert.AreEqual("Saving the new Shangar is coming soon.", DressingScreen.LocalSaveMessage());
+                Loc.SetLanguage(Loc.Gujarati);
+                Assert.AreEqual("નવો શણગાર સાચવવાની સુવિધા ટૂંક સમયમાં આવશે.", DressingScreen.LocalSaveMessage());
+            }
+            finally { Loc.SetLanguage(language); }
+        }
+
+        [Test]
+        public void KrishnaSave_Unchanged_TheBigSaveCardAndTheServerSave()
+        {
+            Assert.IsFalse(DressingScreen.UseLocalShangar(new DressUpIdol { key = "krishna" }), "Krishna is never the local Shangar");
+            var code = Source("Scripts/UI/Screens/DressingScreen.cs");
+            StringAssert.Contains("saveButton = OnClick(\"save-button\", Save);", code);
+            StringAssert.Contains("saveButton.SetEnabled(DressUpRules.CanSave(idol, look, Offline, busy));", code);
+            StringAssert.Contains("await App.DressUp.Save(profileId, idol.key, DressUpRules.SaveItems(idol, look), name);", code);
+            var page = Load("Screens/Dressing");
+            var card = page.Q<Button>("save-button");
+            Assert.IsNotNull(card);
+            Assert.IsTrue(card.ClassListContains("dressing__save"));
+            Assert.AreEqual("#dressup.save", card.Q<Label>(className: "dressing__save-text").text);
         }
 
         [Test]
