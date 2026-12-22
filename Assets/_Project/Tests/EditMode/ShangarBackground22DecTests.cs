@@ -59,8 +59,8 @@ namespace SatsangSpark.Tests
             foreach (var preset in ThakorjiShangarCatalog.Presets)
             foreach (var area in Stages)
             {
-                var plain = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight,
-                    ThakorjiShangarStage.FigureBoundsFor(With(preset.Outfit, -1)), area);
+                // ThakorjiShangarStage.Place = FigureFit + the window shift (22 Dec 2026): what the screen uses.
+                var plain = ThakorjiShangarStage.Place(With(preset.Outfit, -1), area);
                 // As big as the stage allows. FigureFit (14 Dec 2026) fills the stage height minus 4 % margins, unless the
                 // figure would then be wider than the space between the Save button and the category column: then that
                 // width decides. Looks with a Gadi (1670 stage px tall, 724 wide) hit the width limit on some stages,
@@ -80,8 +80,7 @@ namespace SatsangSpark.Tests
                 Assert.Greater(plain.FigureHeight, oldFigureHeight + 1f, where0 + ": larger than before the fix");
                 foreach (var scene in SceneIndexes)
                 {
-                    var withScene = FigureFit.Place(ThakorjiShangarCatalog.StageWidth, ThakorjiShangarCatalog.StageHeight,
-                        ThakorjiShangarStage.FigureBoundsFor(With(preset.Outfit, scene)), area);
+                    var withScene = ThakorjiShangarStage.Place(With(preset.Outfit, scene), area);
                     var where = preset.NameEn + ", scene " + scene + ", stage " + area.Width + " × " + area.Height;
                     Assert.AreEqual(plain.CanvasLeft, withScene.CanvasLeft, 0.001f, where);
                     Assert.AreEqual(plain.CanvasTop, withScene.CanvasTop, 0.001f, where);
@@ -120,20 +119,22 @@ namespace SatsangSpark.Tests
         {
             var code = Source("Scripts/UI/Screens/DressingScreen.cs");
             StringAssert.Contains("localTexture = localAtlas.RenderPreview(localOutfit, localTexture, includeScene: false);", code);
-            StringAssert.Contains("var bounds = ThakorjiShangarStage.FigureBoundsFor(localOutfit);", code);
+            StringAssert.Contains("var p = ThakorjiShangarStage.Place(localOutfit, localArea);", code, "one placement, never the scene");
             StringAssert.DoesNotContain("FigureBounds.Whole", code, "never fit the whole stage picture again");
             StringAssert.Contains("localSceneTexture = localAtlas.RenderScene(localOutfit, localSceneTexture);", code);
-            StringAssert.Contains("previewSlot.Insert(0, localScene);", code, "first child of the slot = behind Thakorji");
+            StringAssert.Contains("previewSlot.Insert(0, localSceneFill);", code, "first child of the slot: the enlarged, dimmed copy");
+            StringAssert.Contains("previewSlot.Insert(1, localScene);", code, "then the exact scene, behind Thakorji");
             StringAssert.Contains("previewSlot.AddToClassList(FigureSlotClass);", code, "the slot covers the whole stage");
         }
 
         // ---- The Background fills the stage ----
 
         [Test]
-        public void SceneLayer_FillsTheWholeSlot_Cover_Centred_NoBorder_TapsPassThrough()
+        public void SceneFillLayer_FillsTheWholeSlot_Cover_Centred_NoBorder_TapsPassThrough()
         {
-            var layer = DressingScreen.SceneLayer();
-            Assert.AreEqual(DressingScreen.SceneLayerName, layer.name);
+            // Since 22 Dec 2026 ("exact + soft fill") this is the enlarged, dimmed copy; the exact scene is SceneLayer().
+            var layer = DressingScreen.SceneFillLayer();
+            Assert.AreEqual(DressingScreen.SceneFillLayerName, layer.name);
             Assert.AreEqual(Position.Absolute, layer.style.position.value);
             Assert.AreEqual(0f, layer.style.left.value.value);
             Assert.AreEqual(0f, layer.style.top.value.value);
@@ -146,6 +147,9 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(0f, layer.style.borderLeftWidth.value);
             Assert.AreEqual(PickingMode.Ignore, layer.pickingMode);
             Assert.AreEqual(DisplayStyle.None, layer.style.display.value, "hidden until a Background is chosen");
+            Assert.AreEqual(1, layer.childCount);
+            Assert.IsTrue(layer[0].ClassListContains(DressingScreen.SceneDimClass), "dimmed by a veil");
+            Assert.AreEqual(PickingMode.Ignore, layer[0].pickingMode);
         }
 
         [Test]

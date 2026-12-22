@@ -159,6 +159,34 @@ namespace SatsangSpark.UI
             }
         }
 
+        /// <summary>
+        /// The whole 990 × 1760 picture as a texture, for "Full view": the same compose call as
+        /// <see cref="RenderExportPngAsync"/> (same size, same scene choice), only kept as a texture instead of a PNG.
+        /// Composed off the main thread. <paramref name="reuse"/> is filled when it has the right size, else released.
+        /// </summary>
+        public async Task<Texture2D> RenderFullAsync(ShangarOutfit outfit, bool includeScene, Texture2D reuse)
+        {
+            var copy = (outfit ?? new ShangarOutfit()).Clone();
+            PreloadOutfit(copy);   // Resources.Load + GetPixels32 must happen on the main thread
+            const int w = ThakorjiShangarCatalog.StageWidth;
+            const int h = ThakorjiShangarCatalog.StageHeight;
+            var pixels = await Task.Run(() => compositor.ComposePixels(copy, w, h, includeScene));
+            var tex = reuse;
+            if (tex == null || tex.width != w || tex.height != h)
+            {
+                UnityObjects.Release(tex);
+                tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+                {
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear,
+                    hideFlags = HideFlags.HideAndDontSave,
+                };
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            return tex;
+        }
+
         /// <summary>Returns a cached square icon texture cropped from the part's sprite atlas.</summary>
         public Texture2D GetIcon(string groupKey, ShangarPart part)
         {

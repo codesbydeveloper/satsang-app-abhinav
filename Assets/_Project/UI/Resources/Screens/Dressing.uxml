@@ -21,6 +21,8 @@
             <!-- The preview (ShangarPreview): as tall as the stage allows, standing on the platform. -->
             <ui:VisualElement name="preview-slot" class="dressing__preview" />
             <ui:VisualElement class="dressing__notes">
+                <!-- Thakorji Shangar (local atlases): the whole Download picture in an overlay (DressingScreen.OpenFullView). -->
+                <SatsangSpark.UI.StartsHiddenButton name="full-view-button" class="dressing__full-view-button" />
                 <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.offline" class="dressing__note" />
                 <SatsangSpark.UI.StartsHiddenLabel name="missing" text="#dressup.missing" class="dressing__note" />
             </ui:VisualElement>
@@ -81,6 +83,19 @@
                 <ui:Label text="#dressup.save_name_note" class="dressing__sheet-note" />
                 <ui:Button name="save-confirm" text="#dressup.save_confirm" class="btn dressing__sheet-save" />
                 <ui:Button name="save-cancel" text="#common.cancel" class="btn btn--text" />
+            </ui:VisualElement>
+        </SatsangSpark.UI.StartsHidden>
+
+        <!-- Full view: the whole 990 × 1760 picture (as Download Image), fitted to the screen. Tap outside or Close. -->
+        <SatsangSpark.UI.StartsHidden name="full-view" class="dressing__full-scrim">
+            <ui:VisualElement name="full-view-card" class="dressing__full-card">
+                <ui:VisualElement class="dressing__full-head">
+                    <ui:Label text="#dressup.full_view" class="dressing__full-title" />
+                    <ui:Button name="full-view-close" class="dressing__full-close" />
+                </ui:VisualElement>
+                <ui:VisualElement name="full-view-picture" class="dressing__full-picture">
+                    <ui:VisualElement name="full-view-loading" class="spark-loader dressing__full-loader" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </SatsangSpark.UI.StartsHidden>
     </ui:VisualElement>

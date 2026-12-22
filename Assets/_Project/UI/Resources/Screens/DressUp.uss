@@ -1670,3 +1670,113 @@
     height: 100%;
     -unity-background-scale-mode: stretch-to-fill;
 }
+
+/* ---- Thakorji Shangar: background layers and Full view (22 Dec 2026, ShangarFullView22DecTests) ---- */
+
+/* The enlarged copy of the scene that fills the stage beside the exact one: dimmed, so the exact window stands out. */
+.dressing__scene-dim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: var(--color-shangar-scene-dim);
+}
+
+/* Small round icon button, first in the notes column (stage top-left, clear of Thakorji and the category column). */
+.unity-button.dressing__full-view-button,
+.unity-button.dressing__full-view-button:hover,
+.unity-button.dressing__full-view-button:focus,
+.unity-button.dressing__full-view-button:active {
+    align-self: flex-start;
+    width: 40px;
+    height: 40px;
+    margin: 0 0 var(--space-xs) 0;
+    padding: 9px;
+    border-radius: 20px;
+    border-width: 1px;
+    border-color: var(--color-dressup-gold);
+    background-color: var(--color-dressup-cream);
+    color: var(--color-dressup-maroon);
+}
+
+.unity-button.dressing__full-view-button:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.dressing__full-view-button > .dressup-glyph {
+    flex-grow: 1;
+}
+
+.dressing__full-scrim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-m);
+    background-color: var(--color-scrim);
+}
+
+.dressing__full-card {
+    width: 100%;
+    max-width: 520px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    padding: var(--space-s);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-dressup-edge);
+    background-color: var(--color-dressup-cream);
+}
+
+.dressing__full-head {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: var(--space-s);
+}
+
+.dressing__full-title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 44px;   /* the width of the Close button: the title stays centred */
+    font-size: 22px;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/BalooBhai2-ExtraBold%20SDF.asset");
+    color: var(--color-dressup-maroon);
+    -unity-text-align: middle-center;
+}
+
+.unity-button.dressing__full-close,
+.unity-button.dressing__full-close:hover,
+.unity-button.dressing__full-close:focus,
+.unity-button.dressing__full-close:active {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 12px;
+    border-radius: 22px;
+    border-width: 0;
+    background-color: var(--color-transparent);
+    color: var(--color-dressup-maroon);
+}
+
+.dressing__full-close > .dressup-glyph {
+    flex-grow: 1;
+}
+
+/* The picture, fitted (whole, never cropped or stretched). */
+.dressing__full-picture {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: center;
+    justify-content: center;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.dressing__full-loader {
+    width: 72px;
+    height: 72px;
+}

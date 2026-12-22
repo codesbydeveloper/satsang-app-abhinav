@@ -203,7 +203,7 @@ namespace SatsangSpark.UI
         public enum Kind
         {
             Generic, UpperWear, LowerWear, Shoes, Earrings, Bracelets, Headwear, Accessories, Flute, Backgrounds, Effects,
-            Heart, Download, Trash, History, ChevronRight, ChevronDown, ChevronUp, Megaphone,
+            Heart, Download, Trash, History, ChevronRight, ChevronDown, ChevronUp, Megaphone, Expand, Close,
         }
 
         public const string ClassName = "dressup-glyph";
@@ -376,6 +376,16 @@ namespace SatsangSpark.UI
                     break;
                 case Kind.ChevronDown:
                     DressUpArt.Line(p, sq, 0.20f, 0.38f, 0.5f, 0.66f, 0.80f, 0.38f);
+                    break;
+                case Kind.Expand:   // Full view: four corner brackets
+                    DressUpArt.Line(p, sq, 0.16f, 0.38f, 0.16f, 0.16f, 0.38f, 0.16f);
+                    DressUpArt.Line(p, sq, 0.62f, 0.16f, 0.84f, 0.16f, 0.84f, 0.38f);
+                    DressUpArt.Line(p, sq, 0.84f, 0.62f, 0.84f, 0.84f, 0.62f, 0.84f);
+                    DressUpArt.Line(p, sq, 0.38f, 0.84f, 0.16f, 0.84f, 0.16f, 0.62f);
+                    break;
+                case Kind.Close:
+                    DressUpArt.Line(p, sq, 0.24f, 0.24f, 0.76f, 0.76f);
+                    DressUpArt.Line(p, sq, 0.76f, 0.24f, 0.24f, 0.76f);
                     break;
                 case Kind.ChevronUp:
                     DressUpArt.Line(p, sq, 0.20f, 0.62f, 0.5f, 0.34f, 0.80f, 0.62f);

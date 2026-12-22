@@ -958,6 +958,7 @@
   "dressup.not_enough": "{0} costs {1} Sparks. You have {2}. Earn Sparks with the Daily Spark Spin and the Streak Bonus on Home.",
   "dressup.earn": "Earn Sparks",
   "dressup.close": "Close",
+  "dressup.full_view": "Full view",
   "dressup.item_unavailable": "This item is no longer available.",
   "dressup.item_not_owned": "Some items in this look are not yours yet.",
   "dressup.limit": "You can keep up to {0} saved Shangars. Delete one to save a new one.",
