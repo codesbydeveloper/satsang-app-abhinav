@@ -346,7 +346,7 @@ namespace SatsangSpark.Tests
 
             var screen = Source("Scripts/UI/Screens/DressingScreen.cs");
             StringAssert.Contains("case \"INSUFFICIENT_SPARKS\":", screen);
-            StringAssert.Contains("NotEnough(name, item);", screen, "the balance and how to earn Sparks");
+            StringAssert.Contains("NotEnough(name, item.price);", screen, "the balance and how to earn Sparks");
             StringAssert.Contains("new DailySpinScreen(profileId)", screen, "Earn Sparks → the Daily Spin");
             StringAssert.Contains("case \"ALREADY_OWNED\":", screen);
             StringAssert.Contains("case \"PROFILE_NOT_ACTIVE\":", screen);

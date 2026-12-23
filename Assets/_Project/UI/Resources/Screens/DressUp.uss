@@ -1075,6 +1075,18 @@
     margin-top: 1px;
 }
 
+/* Thakorji Shangar: a bought item shows a small tick before "Yours". */
+.dressup-item__owned-tick {
+    width: 13px;
+    height: 13px;
+    margin-right: 3px;
+}
+
+/* Thakorji Shangar: the catalogue could not load (text + Try again; no items shown). */
+.dressing__shangar-error {
+    padding: 0 var(--space-m) var(--space-s) var(--space-m);
+}
+
 .dressup-item__spark {
     width: 15px;
     height: 15px;

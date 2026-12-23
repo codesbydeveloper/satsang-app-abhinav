@@ -15,7 +15,7 @@ namespace SatsangSpark.Networking
 
     /// <summary>Milestone 1 account calls. Screens call this, never ApiClient directly.</summary>
     public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi, SatsangSpark.Core.IReferralApi,
-        SatsangSpark.Core.ISparksApi, SatsangSpark.Core.IHomeApi, SatsangSpark.Core.IDressUpApi,
+        SatsangSpark.Core.ISparksApi, SatsangSpark.Core.IHomeApi, SatsangSpark.Core.IDressUpApi, SatsangSpark.Core.IThakorjiShangarApi,
         SatsangSpark.Core.IQuizApi, SatsangSpark.Core.IPuzzleApi
     {
         readonly ApiClient api;
@@ -177,6 +177,28 @@ namespace SatsangSpark.Networking
 
         public Task<SatsangSpark.Core.ShangarDeleted> DeleteShangar(long profileId, long shangarId) =>
             api.Delete<SatsangSpark.Core.ShangarDeleted>($"/profiles/{profileId}/dressup/shangars/{shangarId}");
+
+        // ---- Thakorji Shangar on the server (part 3; backend docs/postman-shangar.md): items by catalog key only ----
+
+        /// <summary>GET /profiles/{id}/dressup/thakorji-shangar: categories (locks), items with price, active, owned.</summary>
+        public Task<SatsangSpark.Core.ThakorjiShangarState> GetThakorjiShangar(long profileId) =>
+            api.Get<SatsangSpark.Core.ThakorjiShangarState>($"/profiles/{profileId}/dressup/thakorji-shangar");
+
+        /// <summary>POST …/thakorji-shangar/buy { catalogKey, transactionId } (only the profile playing here).</summary>
+        public Task<SatsangSpark.Core.ThakorjiShangarBuyResult> BuyThakorjiShangarItem(long profileId, string catalogKey, string transactionId) =>
+            api.Post<SatsangSpark.Core.ThakorjiShangarBuyResult>($"/profiles/{profileId}/dressup/thakorji-shangar/buy", new { catalogKey, transactionId });
+
+        /// <summary>GET …/thakorji-shangar/looks (newest first).</summary>
+        public Task<SatsangSpark.Core.ThakorjiLookList> GetThakorjiLooks(long profileId) =>
+            api.Get<SatsangSpark.Core.ThakorjiLookList>($"/profiles/{profileId}/dressup/thakorji-shangar/looks");
+
+        /// <summary>POST …/thakorji-shangar/looks { name, catalogKeys }.</summary>
+        public Task<SatsangSpark.Core.ThakorjiLookResponse> SaveThakorjiLook(long profileId, SatsangSpark.Core.ThakorjiLookRequest request) =>
+            api.Post<SatsangSpark.Core.ThakorjiLookResponse>($"/profiles/{profileId}/dressup/thakorji-shangar/looks", request);
+
+        /// <summary>DELETE …/thakorji-shangar/looks/{lookId}.</summary>
+        public Task<SatsangSpark.Core.ThakorjiLookDeleted> DeleteThakorjiLook(long profileId, long lookId) =>
+            api.Delete<SatsangSpark.Core.ThakorjiLookDeleted>($"/profiles/{profileId}/dressup/thakorji-shangar/looks/{lookId}");
 
         // ---- Quizzes (Milestone 3, backend chunk 3.2): always for the session's active profile ----
 

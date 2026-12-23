@@ -401,13 +401,13 @@ namespace SatsangSpark.Tests
             Assert.IsTrue(circle.ClassListContains("dressing__full-view-circle"));
             Assert.AreEqual(DisplayStyle.None, button.style.display.value, "hidden until the local Shangar shows");
             var code = Source("Scripts/UI/Screens/DressingScreen.cs");
-            StringAssert.Contains("localSaveButton = OnClick(LocalSaveButtonName, ShowLocalSaveSoon);", code);
+            StringAssert.Contains("localSaveButton = OnClick(LocalSaveButtonName, SaveLocal);", code, "part 3: saves the look to the server");
             StringAssert.Contains("localSaveButton.Q(\"local-save-circle\").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Heart));", code);
             StringAssert.Contains("localSaveButton.style.display = localShangar ? DisplayStyle.Flex : DisplayStyle.None;", code);
             StringAssert.Contains("saveButton.style.display = localShangar ? DisplayStyle.None : DisplayStyle.Flex;", code);
             StringAssert.Contains("localSaveButton.tooltip = Loc.Get(\"dressup.save\");", code, "the accessible label");
             StringAssert.Contains("var saveSpot = ThakorjiShangarStage.SaveSpot(p);", code);
-            StringAssert.Contains("void ShowLocalSaveSoon() => App.Shell.Toast(LocalSaveMessage());", code);
+            StringAssert.DoesNotContain("ShowLocalSaveSoon", code, "the coming soon toast is gone");
             StringAssert.DoesNotContain("localSaveButton.SetEnabled", code, "never shown faded");
             StringAssert.Contains("bool saveShown = !localShangar && saveButton != null", code, "the stage area has no Save card then");
             var uss = Source("UI/Resources/Screens/DressUp.uss");
@@ -415,25 +415,15 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void SaveIcon_Toast_InEnglishAndGujarati()
+        public void SaveIcon_Label_InEnglishAndGujarati_NoComingSoonToast()
         {
             var en = JObject.Parse(Source("Localization/en.json"));
             var gu = JObject.Parse(Source("Localization/gu.json"));
-            Assert.AreEqual("Saving the new Shangar is coming soon.", (string)en[DressingScreen.LocalSaveSoonKey]);
-            Assert.AreEqual("નવો શણગાર સાચવવાની સુવિધા ટૂંક સમયમાં આવશે.", (string)gu[DressingScreen.LocalSaveSoonKey]);
+            var removed = "dressup." + "save_soon";
+            Assert.IsNull(en[removed], "part 3: the coming soon toast is removed");
+            Assert.IsNull(gu[removed]);
             Assert.AreEqual("Save Shangar", (string)en["dressup.save"]);
             Assert.AreEqual("શણગાર સાચવો", (string)gu["dressup.save"]);
-            var language = Loc.Language;
-            try
-            {
-                Loc.Load(Loc.English, Source("Localization/en.json"));
-                Loc.Load(Loc.Gujarati, Source("Localization/gu.json"));
-                Loc.SetLanguage(Loc.English);
-                Assert.AreEqual("Saving the new Shangar is coming soon.", DressingScreen.LocalSaveMessage());
-                Loc.SetLanguage(Loc.Gujarati);
-                Assert.AreEqual("નવો શણગાર સાચવવાની સુવિધા ટૂંક સમયમાં આવશે.", DressingScreen.LocalSaveMessage());
-            }
-            finally { Loc.SetLanguage(language); }
         }
 
         [Test]

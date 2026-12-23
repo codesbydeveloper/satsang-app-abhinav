@@ -170,6 +170,9 @@ namespace SatsangSpark.Core
         /// <summary>The catalogue (public, saved on the device), owned items and saved Shangars per profile, buying and saving.</summary>
         public DressUpService DressUp { get; internal set; }
 
+        /// <summary>Thakorji Shangar on the server (part 3): catalogue with prices / owned / locks, buying, saved looks.</summary>
+        public ThakorjiShangarService ThakorjiShangar { get; internal set; }
+
         /// <summary>The Dress Up pictures cached on this device by id + version (offline), and their textures while open.</summary>
         public DressUpImages DressUpImages { get; internal set; }
 
@@ -263,6 +266,7 @@ namespace SatsangSpark.Core
                 Sparks?.Clear();            // no cached balance of the old account stays on the device
                 Home?.Clear();              // nor its spin, streak or pending reward ids
                 DressUp?.Clear();           // nor its owned items, saved looks or the looks being dressed
+                ThakorjiShangar?.Clear();   // nor its Thakorji Shangar catalogue or saved looks
                 PendingUsername = null;   // log out / deleted: a sign-up's username never moves to another account
                 Activity?.Clear();   // log out / deleted: no queued daily time stays behind
                 PendingExploreHandover = null;   // a kept Explore record stays (import retried at the next sign-in)

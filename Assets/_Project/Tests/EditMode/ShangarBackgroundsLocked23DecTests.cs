@@ -12,8 +12,9 @@ namespace SatsangSpark.Tests
 {
     /// <summary>
     /// Client decision 23 Dec 2026: Shangar Backgrounds stay LOCKED (opened later, after launch). The local Thakorji
-    /// Shangar had opened them for everyone. Now they open only when the server sends the Backgrounds category with items
-    /// (the rule of <see cref="DressUpDesign.Rail"/> from before the port, <see cref="ShangarBackgrounds"/>). While locked:
+    /// Shangar had opened them for everyone. Since part 3 (24 Dec 2026) the lock is the server's: the Thakorji Shangar
+    /// catalogue (GET …/thakorji-shangar, lockedCategories / categories[].locked; <see cref="ShangarBackgrounds.IsOpen"/>,
+    /// <see cref="ShangarBackgrounds.LocalOpens"/>); no catalogue = locked. While locked:
     /// the category keeps its lock, a tap says "Backgrounds are coming soon." (en + gu), no scene is worn, shown, in Full
     /// view or downloaded, and presets keep everything except their scene. Krishna and server items are unchanged.
     /// </summary>
@@ -43,6 +44,18 @@ namespace SatsangSpark.Tests
             }.Concat(more).ToList(),
         };
 
+        /// <summary>The server's Thakorji Shangar catalogue (no items needed for the locks).</summary>
+        static ThakorjiShangarState ServerState(bool backgroundsLocked) => new ThakorjiShangarState
+        {
+            categories = new List<ShangarServerCategory>
+            {
+                new ShangarServerCategory { key = "backgrounds", locked = backgroundsLocked },
+                new ShangarServerCategory { key = "accessories", locked = false },
+            },
+            lockedCategories = backgroundsLocked ? new List<string> { "backgrounds" } : new List<string>(),
+            items = new List<ShangarServerItem>(),
+        };
+
         static IEnumerable<int> SceneIndexes => ThakorjiShangarCatalog.Groups["scene"].Parts.Where(p => !p.IsNone).Select(p => p.Index);
 
         // ---- Locked unless the server unlocks them ----
@@ -50,9 +63,12 @@ namespace SatsangSpark.Tests
         [Test]
         public void Backgrounds_LockedWhileTheServerHasNoBackgroundItems()
         {
-            Assert.IsFalse(ShangarBackgrounds.IsOpen(Thakorji()), "no Backgrounds category");
-            Assert.IsFalse(ShangarBackgrounds.IsOpen(Thakorji(Cat("backgrounds", 8, 0))), "the category without items");
-            Assert.IsFalse(ShangarBackgrounds.IsOpen(null));
+            Assert.IsFalse(ShangarBackgrounds.IsOpen(ServerState(backgroundsLocked: true)), "the server locks Backgrounds");
+            Assert.IsFalse(ShangarBackgrounds.IsOpen(null), "no catalogue (loading, error): locked");
+            var onlyList = ServerState(backgroundsLocked: false);
+            onlyList.categories[0].locked = false;
+            onlyList.lockedCategories = new List<string> { "backgrounds" };
+            Assert.IsFalse(ShangarBackgrounds.IsOpen(onlyList), "lockedCategories alone locks it");
             var entry = DressUpDesign.Rail(Thakorji(), pictures: true).Single(e => e.Key == ShangarBackgrounds.Key);
             Assert.IsTrue(entry.Locked, "the rail keeps Backgrounds locked");
         }
@@ -66,21 +82,29 @@ namespace SatsangSpark.Tests
             Assert.IsFalse(ShangarBackgrounds.CanWear(ShangarBackgrounds.SceneGroup, backgroundsOpen: false), "no background item worn");
             Assert.IsTrue(ShangarBackgrounds.CanWear("top", backgroundsOpen: false));
 
+            var locked = ServerState(backgroundsLocked: true);
+            Assert.IsFalse(ShangarBackgrounds.LocalOpens(ShangarBackgrounds.Key, locked), "the server's lock");
+            Assert.IsTrue(ShangarBackgrounds.LocalOpens("accessories", locked));
+            Assert.IsFalse(ShangarBackgrounds.LocalOpens("special_effects", locked), "no local items");
+            Assert.IsFalse(ShangarBackgrounds.LocalOpens(ShangarBackgrounds.Key, null), "no catalogue: locked");
+
             var code = Source("Scripts/UI/Screens/DressingScreen.cs");
-            StringAssert.Contains("backgroundsOpen = ShangarBackgrounds.IsOpen(idol);", code, "decided by the server's catalog on every render");
-            StringAssert.Contains("if (localShangar && entry.Locked && ShangarBackgrounds.LocalUnlocks(entry.Key, backgroundsOpen))", code);
-            StringAssert.Contains("|| (localShangar && ShangarBackgrounds.LocalUnlocks(category, backgroundsOpen)));", code,
+            StringAssert.Contains("backgroundsOpen = ShangarBackgrounds.IsOpen(shangarState);", code, "decided by the server's catalogue on every render");
+            StringAssert.Contains("entry.Locked = !ShangarBackgrounds.LocalOpens(entry.Key, shangarState);", code);
+            StringAssert.Contains("|| (localShangar && ShangarBackgrounds.LocalOpens(category, shangarState)));", code,
                 "an open Backgrounds category from before falls back to the first category");
-            StringAssert.Contains("if (!ShangarBackgrounds.CanWear(groupKey, backgroundsOpen))", code, "a background item only says coming soon");
-            StringAssert.DoesNotContain("GroupsForAppCategory(entry.Key).Length > 0)", code, "the old unlock for everyone is gone");
+            StringAssert.Contains("case ThakorjiShangarRules.TapAction.Locked:", code, "a background item only says coming soon");
+            StringAssert.DoesNotContain("ShangarBackgrounds.IsOpen(idol)", code, "the local rule is gone");
         }
 
         [Test]
         public void Backgrounds_UnlockWhenTheServerUnlocksTheCategory()
         {
+            var open = ServerState(backgroundsLocked: false);
+            Assert.IsTrue(ShangarBackgrounds.IsOpen(open), "the admin unlocked Backgrounds");
+            Assert.IsTrue(ShangarBackgrounds.LocalOpens(ShangarBackgrounds.Key, open));
             var idol = Thakorji(Cat("backgrounds", 8, 2));
-            Assert.IsTrue(ShangarBackgrounds.IsOpen(idol), "the server sends Backgrounds with items");
-            Assert.IsFalse(DressUpDesign.Rail(idol, pictures: true).Single(e => e.Key == ShangarBackgrounds.Key).Locked);
+            Assert.IsFalse(DressUpDesign.Rail(idol, pictures: true).Single(e => e.Key == ShangarBackgrounds.Key).Locked, "Krishna / server rail unchanged");
             Assert.IsTrue(ShangarBackgrounds.LocalUnlocks(ShangarBackgrounds.Key, backgroundsOpen: true));
             Assert.IsTrue(ShangarBackgrounds.CanWear(ShangarBackgrounds.SceneGroup, backgroundsOpen: true));
             var look = ThakorjiShangarCatalog.Presets[0].Outfit.Clone();

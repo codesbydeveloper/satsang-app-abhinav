@@ -536,13 +536,17 @@ namespace SatsangSpark.Core
         /// <summary>The toast of any other locked category (Special Effects).</summary>
         public const string OtherSoonKey = "home.coming_soon_toast";
 
-        /// <summary>True only when the server has unlocked Backgrounds for this idol (its category with items).</summary>
-        public static bool IsOpen(DressUpIdol idol)
-        {
-            foreach (var e in DressUpDesign.Rail(idol))
-                if (e.Key == Key) return !e.Locked;
-            return false;
-        }
+        /// <summary>
+        /// True only when the Thakorji Shangar catalogue from the server says Backgrounds are unlocked (part 3, 24 Dec 2026:
+        /// the server lock replaced the local rule). No catalogue yet (loading, error): locked.
+        /// </summary>
+        public static bool IsOpen(ThakorjiShangarState state) => state != null && !ThakorjiShangarRules.CategoryLocked(state, Key);
+
+        /// <summary>Local Shangar: a category with local items opens unless the server locks it (Backgrounds today).</summary>
+        public static bool LocalOpens(string categoryKey, ThakorjiShangarState state) =>
+            ThakorjiShangarCatalog.GroupsForAppCategory(categoryKey).Length > 0
+            && !ThakorjiShangarRules.CategoryLocked(state, categoryKey)
+            && (categoryKey != Key || state != null);
 
         /// <summary>The toast key of a tap on a locked category.</summary>
         public static string LockedToastKey(string categoryKey) => categoryKey == Key ? SoonKey : OtherSoonKey;

@@ -44,7 +44,15 @@ namespace SatsangSpark.UI.Screens
         bool busy;
         // Ported thakorji-kids Shangar engine: activates automatically for Thakorji while the server only has placeholder items.
         bool localShangar;
-        bool backgroundsOpen;   // Backgrounds only when the server unlocks them (ShangarBackgrounds.IsOpen; locked 23 Dec 2026)
+        bool backgroundsOpen;   // Backgrounds only when the server's Thakorji Shangar catalogue unlocks them (ShangarBackgrounds.IsOpen)
+        // Thakorji Shangar on the server (part 3): prices, owned items, locks. Loaded on every open; no catalogue = no items
+        // (loading, or an error with Retry), never "everything free".
+        ThakorjiShangarState shangarState;
+        bool shangarLoading, shangarFailed, buyAsking;
+        int shangarRequest;
+        List<string> pendingLookKeys;   // a look from Previous Shangars, worn once the catalogue is here
+        VisualElement shangarError;
+        Label shangarLoadingText;
         ThakorjiShangarAtlas localAtlas;
         ShangarOutfit localOutfit;
         Texture2D localTexture;
@@ -55,7 +63,8 @@ namespace SatsangSpark.UI.Screens
         FigureArea localArea;
         ShangarFullView fullView;      // the whole Download picture in an overlay
         Button fullViewButton;
-        Button localSaveButton;   // local Shangar: Save Shangar as a heart icon below Full view (not connected yet)
+        Button localSaveButton;   // local Shangar: Save Shangar as a heart icon below Full view (POST …/thakorji-shangar/looks)
+        bool savingLocal;         // the name sheet is open for the local Shangar
         Texture2D fullTexture;
 
         public DressingScreen(long profileId, string idolKey)
@@ -151,7 +160,10 @@ namespace SatsangSpark.UI.Screens
             fullView = new ShangarFullView(Root);
             fullViewButton = OnClick(ShangarFullView.ButtonName, OpenFullView);
             fullViewButton.Q("full-view-circle").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Expand));
-            localSaveButton = OnClick(LocalSaveButtonName, ShowLocalSaveSoon);
+            localSaveButton = OnClick(LocalSaveButtonName, SaveLocal);
+            shangarError = Q<VisualElement>(ShangarErrorName);
+            shangarLoadingText = Q<Label>(ShangarLoadingName);
+            OnClick(ShangarRetryName, LoadShangar);
             localSaveButton.Q("local-save-circle").Add(DressUpScreen.Glyph(DressUpGlyph.Kind.Heart));
             viewAll = OnClick("view-all", ToggleViewAll);
             OnClick("previous-button", () => App.Screens.Push(new ShangarGalleryScreen(profileId)));
@@ -169,9 +181,13 @@ namespace SatsangSpark.UI.Screens
                 App.DressUp.CatalogChanged += Render;
                 App.DressUp.StateChanged += OnStateChanged;
             }
+            if (App.ThakorjiShangar != null) App.ThakorjiShangar.Changed += OnStateChanged;
             if (App.Sparks != null) App.Sparks.Changed += OnSparksChanged;
             Loc.LanguageChanged += Render;
         }
+
+        /// <summary>The catalogue error (text + Retry) and loading line in the panel (Dressing.uxml).</summary>
+        public const string ShangarErrorName = "shangar-error", ShangarRetryName = "shangar-retry", ShangarLoadingName = "shangar-loading";
 
         /// <summary>The client's background and category pictures (DressUp.uss); the small pictures on short or narrow phones.</summary>
         public const string PicturesClass = "dressing--pictures", SmallPicturesClass = "dressing--small-pictures";
@@ -322,14 +338,6 @@ namespace SatsangSpark.UI.Screens
         /// <summary>The Save Shangar heart icon of the local Shangar (Dressing.uxml).</summary>
         public const string LocalSaveButtonName = "local-save-button";
 
-        /// <summary>The toast of the local Save Shangar icon: saving the new local Shangar is not connected yet.</summary>
-        public const string LocalSaveSoonKey = "dressup.save_soon";
-
-        /// <summary>The toast text in the app language.</summary>
-        public static string LocalSaveMessage() => Loc.Get(LocalSaveSoonKey);
-
-        void ShowLocalSaveSoon() => App.Shell.Toast(LocalSaveMessage());
-
         /// <summary>The Full view button's tap area around its circle: DressUp.uss (44 − 32) / 2.</summary>
         public const float FullViewTapPadding = 6f;
 
@@ -345,8 +353,10 @@ namespace SatsangSpark.UI.Screens
                 // the default look never has a Background, even when they are open.
                 localOutfit = ShangarBackgrounds.FromPreset(ThakorjiShangarCatalog.Presets[0], backgroundsOpen: false);
             }
-            // Backgrounds locked (client, 23 Dec 2026): a scene chosen earlier is taken off, so none is shown.
+            // Backgrounds locked (client, 23 Dec 2026; now the server's lock): a scene chosen earlier is taken off, so none is shown.
             ShangarBackgrounds.Enforce(localOutfit, backgroundsOpen);
+            // Only what the profile may wear: unowned paid items and locked categories come off (server catalogue).
+            ThakorjiShangarRules.KeepWearable(shangarState, localOutfit);
             if (localCanvas == null)
             {
                 localCanvas = new VisualElement { name = "thakorji-shangar-canvas", pickingMode = PickingMode.Ignore };
@@ -414,17 +424,81 @@ namespace SatsangSpark.UI.Screens
                 App.DressUp.CatalogChanged -= Render;
                 App.DressUp.StateChanged -= OnStateChanged;
             }
+            if (App.ThakorjiShangar != null) App.ThakorjiShangar.Changed -= OnStateChanged;
             if (App.Sparks != null) App.Sparks.Changed -= OnSparksChanged;
             Loc.LanguageChanged -= Render;
         }
 
         protected override void OnShow()
         {
+            TakePendingWear();
             Render();
             if (App.DressUp != null) _ = App.DressUp.RefreshState(profileId);   // owned items may have changed
             _ = App.RefreshSparks();
             PrefetchOwned();
+            if (localShangar) LoadShangar();   // prices, owned items and locks: fresh on every open
         }
+
+        /// <summary>True for this profile's Thakorji screen (Previous Shangars goes back to it to wear a look).</summary>
+        public bool IsThakorjiOf(long id) => id == profileId && string.Equals(idolKey, "thakorji", StringComparison.OrdinalIgnoreCase);
+
+        void TakePendingWear()
+        {
+            var pending = App.ThakorjiShangar?.PendingWear;
+            if (pending == null || !IsThakorjiOf(pending.Value.profileId)) return;
+            App.ThakorjiShangar.PendingWear = null;
+            pendingLookKeys = pending.Value.keys ?? new List<string>();
+        }
+
+        /// <summary>GET …/thakorji-shangar for the playing profile; a failure shows the error with Retry (no free fallback).</summary>
+        async void LoadShangar()
+        {
+            if (IsDestroyed || App.ThakorjiShangar == null) return;
+            int mine = ++shangarRequest;
+            shangarLoading = true;
+            shangarFailed = false;
+            Render();
+            try
+            {
+                var state = await App.ThakorjiShangar.Load(profileId);
+                if (IsDestroyed || mine != shangarRequest) return;
+                shangarState = state;
+                shangarFailed = state == null;
+                WearPendingLook();
+            }
+            catch (ApiException e)
+            {
+                if (!e.IsNetwork) Debug.LogWarning($"DressUp: Thakorji Shangar catalogue failed ({e.Status} {e.Code})");
+                if (!IsDestroyed && mine == shangarRequest) shangarFailed = true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                if (!IsDestroyed && mine == shangarRequest) shangarFailed = true;
+            }
+            finally
+            {
+                if (!IsDestroyed && mine == shangarRequest)
+                {
+                    shangarLoading = false;
+                    Render();
+                }
+            }
+        }
+
+        /// <summary>A look from Previous Shangars: worn now; items the profile may not wear any more are left off (toast).</summary>
+        void WearPendingLook()
+        {
+            if (pendingLookKeys == null || shangarState == null) return;
+            var outfit = ThakorjiShangarRules.OutfitOf(pendingLookKeys);
+            pendingLookKeys = null;
+            bool dropped = ThakorjiShangarRules.KeepWearable(shangarState, outfit);
+            localOutfit = outfit;
+            App.Shell.Toast(Loc.Get(dropped ? "dressup.look_partly" : "dressup.look_worn"));
+        }
+
+        /// <summary>The state of the Thakorji Shangar catalogue on this screen.</summary>
+        public ShangarCatalogState CatalogState => ThakorjiShangarRules.CatalogState(shangarLoading, shangarFailed, shangarState);
 
         string loggedLayout;
 
@@ -490,19 +564,19 @@ namespace SatsangSpark.UI.Screens
             }
             SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
             localShangar = UseLocalShangar(idol);
-            backgroundsOpen = ShangarBackgrounds.IsOpen(idol);
+            backgroundsOpen = ShangarBackgrounds.IsOpen(shangarState);   // the server's lock (Thakorji Shangar catalogue)
             fullViewButton.style.display = localShangar ? DisplayStyle.Flex : DisplayStyle.None;   // the local atlases make the picture
             stageBox.EnableInClassList(FullViewStageClass, localShangar);   // the notes move below the button
             fullViewButton.tooltip = Loc.Get("dressup.full_view");
-            // Local Shangar: the heart icon (always enabled, a toast) instead of the big Save card; Krishna and server
-            // items keep the card and its saving unchanged.
+            // Local Shangar: the heart icon (saves the look's keys to the server) instead of the big Save card; Krishna and
+            // server items keep the card and its saving unchanged.
             saveButton.style.display = localShangar ? DisplayStyle.None : DisplayStyle.Flex;
             localSaveButton.style.display = localShangar ? DisplayStyle.Flex : DisplayStyle.None;
             localSaveButton.tooltip = Loc.Get("dressup.save");
             fullView.RefreshLanguage();
             var categories = DressUpRules.Categories(idol);
             bool validCategory = category != null && (categories.Exists(c => c.key == category)
-                || (localShangar && ShangarBackgrounds.LocalUnlocks(category, backgroundsOpen)));
+                || (localShangar && ShangarBackgrounds.LocalOpens(category, shangarState)));
             if (!validCategory) category = DressUpDesign.FirstCategory(idol);
             look = DressUpRules.SaveItems(idol, look);   // only this idol's categories, items it still has
             if (localShangar)
@@ -598,9 +672,9 @@ namespace SatsangSpark.UI.Screens
             foreach (var rawEntry in DressUpDesign.Rail(idol, pictures))
             {
                 var entry = rawEntry;
-                // Local Shangar: its own categories open, except Backgrounds until the server unlocks them (23 Dec 2026).
-                if (localShangar && entry.Locked && ShangarBackgrounds.LocalUnlocks(entry.Key, backgroundsOpen))
-                    entry.Locked = false;
+                // Local Shangar: its own categories open unless the server's catalogue locks them (Backgrounds today).
+                if (localShangar && ThakorjiShangarCatalog.GroupsForAppCategory(entry.Key).Length > 0)
+                    entry.Locked = !ShangarBackgrounds.LocalOpens(entry.Key, shangarState);
                 var lockedToast = Loc.Get(LockedToastKey(entry.Key, localShangar));
                 bool isWorn = localShangar ? HasLocalWorn(entry.Key) : look.ContainsKey(entry.Key);
                 var picture = pictures ? DressUpArt.Picture(DressingPage.CategoryImage(idolKey, entry.Key)) : null;
@@ -708,6 +782,8 @@ namespace SatsangSpark.UI.Screens
                 BuildLocalItems(c);
                 return;
             }
+            if (shangarError != null) shangarError.style.display = DisplayStyle.None;
+            if (shangarLoadingText != null) shangarLoadingText.style.display = DisplayStyle.None;
             categoryTitle.text = c == null ? string.Empty : DressUpRules.Text(c.name, Loc.Language);   // server text
             categoryIcon.Clear();
             if (c != null)
@@ -743,17 +819,18 @@ namespace SatsangSpark.UI.Screens
             }
             var target = expanded ? allItems : strip;
             int count = 0;
-            foreach (var groupKey in ThakorjiShangarCatalog.GroupsForAppCategory(category))
-            {
-                if (!ThakorjiShangarCatalog.Groups.TryGetValue(groupKey, out var group)) continue;
-                foreach (var part in group.ActiveChoices())
+            var catalogState = CatalogState;
+            // The items only from the server's catalogue (prices, owned, active): loading / error show no items at all.
+            if (catalogState == ShangarCatalogState.Ready)
+                foreach (var groupKey in ThakorjiShangarCatalog.GroupsForAppCategory(category))
+                foreach (var part in ThakorjiShangarRules.ListedParts(shangarState, groupKey))   // inactive items hidden
                 {
-                    if (part.IsNone) continue;
                     target.Add(LocalTile(groupKey, part));
                     count++;
                 }
-            }
-            empty.style.display = count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (shangarError != null) shangarError.style.display = catalogState == ShangarCatalogState.Error ? DisplayStyle.Flex : DisplayStyle.None;
+            if (shangarLoadingText != null) shangarLoadingText.style.display = catalogState == ShangarCatalogState.Loading ? DisplayStyle.Flex : DisplayStyle.None;
+            empty.style.display = count == 0 && catalogState == ShangarCatalogState.Ready ? DisplayStyle.Flex : DisplayStyle.None;
             viewAll.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             strip.style.display = !expanded && count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             allBox.style.display = expanded && count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -763,12 +840,21 @@ namespace SatsangSpark.UI.Screens
             Decorations.Apply(target);
         }
 
+        /// <summary>The tile's name: the item's stable key (never its position).</summary>
+        public static string LocalTileName(ShangarPart part) => "shangar-" + part.Key;
+
+        /// <summary>The small tick before "Yours" on a bought item (DressUp.uss).</summary>
+        public const string OwnedTickClass = "dressup-item__owned-tick";
+
         Button LocalTile(string groupKey, ShangarPart part)
         {
             bool isWorn = localOutfit != null && localOutfit.Get(groupKey) == part.Index;
-            var tile = new Button { name = "shangar-" + groupKey + "-" + part.Index.ToString(CultureInfo.InvariantCulture) };
+            var item = ThakorjiShangarRules.Item(shangarState, part.Key);
+            var priceTag = ThakorjiShangarRules.TagOf(item);
+            bool locked = ThakorjiShangarRules.ItemLocked(shangarState, item);
+            var tile = new Button { name = LocalTileName(part) };
             tile.AddToClassList("dressup-item");
-            tile.AddToClassList(isWorn ? "dressup-item--worn" : "dressup-item--owned");
+            tile.AddToClassList(isWorn ? "dressup-item--worn" : priceTag == ShangarPriceTag.Price || locked ? "dressup-item--locked" : "dressup-item--owned");
             var name = part.Name(Loc.Language);
             tile.tooltip = name;
 
@@ -785,36 +871,156 @@ namespace SatsangSpark.UI.Screens
             var check = new ArtElement("check", 0);
             check.AddToClassList("dressup-item__check");
             pic.Add(check);
+            if (priceTag == ShangarPriceTag.Price || locked)
+            {
+                var lockIcon = new ArtElement("lock", 0);
+                lockIcon.AddToClassList("dressup-item__lock");
+                pic.Add(lockIcon);
+            }
             tile.Add(pic);
 
             var label = new Label(name) { pickingMode = PickingMode.Ignore };
             label.AddToClassList("dressup-item__name");
             label.AddToClassList("text-fit--off");
             tile.Add(label);
+            tile.Add(PriceTag(item));
 
+            tile.clicked += () => TapLocal(groupKey, part);
+            return tile;
+        }
+
+        /// <summary>
+        /// The card's tag from the server: "Free", the price with the Spark (not owned), or a tick + "Yours" (bought).
+        /// </summary>
+        public static VisualElement PriceTag(ShangarServerItem item)
+        {
             var tag = new VisualElement { pickingMode = PickingMode.Ignore };
             tag.AddToClassList("dressup-item__tag");
             var tagText = new Label { pickingMode = PickingMode.Ignore };
             tagText.AddToClassList("dressup-item__price");
-            tagText.AddToClassList("dressup-item__price--owned");
-            SetText(tagText, "dressup.free");
-            tag.Add(tagText);
-            tile.Add(tag);
-
-            tile.clicked += () =>
+            switch (ThakorjiShangarRules.TagOf(item))
             {
-                if (localOutfit == null) return;
-                if (!ShangarBackgrounds.CanWear(groupKey, backgroundsOpen))
-                {
-                    App.Shell.Toast(Loc.Get(ShangarBackgrounds.SoonKey));   // a background item while they are locked
+                case ShangarPriceTag.Free:
+                    tagText.AddToClassList("dressup-item__price--owned");
+                    tagText.text = Loc.Get("dressup.free");
+                    break;
+                case ShangarPriceTag.Owned:
+                    var tick = new ArtElement("check", 0) { pickingMode = PickingMode.Ignore };
+                    tick.AddToClassList(OwnedTickClass);
+                    tag.Add(tick);
+                    tagText.AddToClassList("dressup-item__price--owned");
+                    tagText.text = Loc.Get("dressup.owned");
+                    break;
+                default:
+                    var spark = new ArtElement("spark", 0) { pickingMode = PickingMode.Ignore };
+                    spark.AddToClassList("dressup-item__spark");
+                    tag.Add(spark);
+                    tagText.text = SparksText.Number(item?.price ?? 0);   // a number, no translation
+                    break;
+            }
+            tag.Add(tagText);
+            return tag;
+        }
+
+        /// <summary>A tap on a local item: wear / take off (owned or free), buy first (paid), or the lock's toast.</summary>
+        void TapLocal(string groupKey, ShangarPart part)
+        {
+            if (localOutfit == null || busy || buyAsking) return;
+            var item = ThakorjiShangarRules.Item(shangarState, part.Key);
+            switch (ThakorjiShangarRules.TapOf(shangarState, part.Key))
+            {
+                case ThakorjiShangarRules.TapAction.Locked:
+                    App.Shell.Toast(Loc.Get(ShangarBackgrounds.LockedToastKey(item?.category)));   // Backgrounds: "coming soon"
                     return;
+                case ThakorjiShangarRules.TapAction.Unavailable:
+                    App.Shell.Toast(Loc.Get("dressup.item_unavailable"));
+                    return;
+                case ThakorjiShangarRules.TapAction.Buy:
+                    BuyLocal(groupKey, part, item);
+                    return;
+            }
+            int current = localOutfit.Get(groupKey);
+            int offValue = groupKey == "scene" ? -1 : 0;
+            localOutfit.Set(groupKey, current == part.Index ? offValue : part.Index);
+            Render();
+        }
+
+        /// <summary>
+        /// The Dress Up buy flow for a local item: not enough Sparks → the balance and how to earn them; else "Buy X for N
+        /// Sparks?" → POST …/thakorji-shangar/buy (one request at a time; a second tap waits for the same purchase) → the
+        /// server's balance goes to the Sparks pill and the item is worn.
+        /// </summary>
+        async void BuyLocal(string groupKey, ShangarPart part, ShangarServerItem item)
+        {
+            if (busy || buyAsking || App.ThakorjiShangar == null || item == null) return;
+            var name = part.Name(Loc.Language);
+            if (ThakorjiShangarRules.NotEnough(Balance, item))
+            {
+                NotEnough(name, item.price);
+                return;
+            }
+            buyAsking = true;
+            bool yes;
+            try
+            {
+                yes = await App.Shell.Confirm(Loc.Get("dressup.buy_title"), Loc.Get("dressup.buy_message", name, SparksText.Number(item.price)),
+                    Loc.Get("dressup.buy_ok"), Loc.Get("common.cancel"));
+            }
+            finally { buyAsking = false; }
+            if (!yes || IsDestroyed || busy) return;
+            busy = true;
+            Render();
+            var loading = App.Shell.Loading();
+            try
+            {
+                await App.ThakorjiShangar.Buy(profileId, part.Key);   // a retry after a network error sends the same transactionId
+                if (IsDestroyed) return;
+                App.PlaySound(SoundEffect.Reward);
+                App.Shell.Toast(Loc.Get("dressup.bought", name));
+                localOutfit?.Set(groupKey, part.Index);
+                Motion.Celebrate(previewSlot);
+            }
+            catch (ApiException e)
+            {
+                if (!e.IsNetwork) Debug.LogWarning($"DressUp: Shangar purchase refused ({e.Status} {e.Code})");
+                if (IsDestroyed) return;
+                switch (e.Code)
+                {
+                    case "INSUFFICIENT_SPARKS":
+                        _ = App.RefreshSparks();
+                        NotEnough(name, item.price);
+                        break;
+                    case "ALREADY_OWNED":   // bought on another device, or the first try went through
+                        App.Shell.Toast(Loc.Get("dressup.already_owned"));
+                        localOutfit?.Set(groupKey, part.Index);
+                        break;
+                    case "PROFILE_NOT_ACTIVE":
+                        _ = App.RefreshProfiles();
+                        App.Shell.Toast(Loc.Get("home.not_active"));
+                        break;
+                    case "CATEGORY_LOCKED":
+                    case "ITEM_UNAVAILABLE":
+                    case "ITEM_NOT_FOUND":
+                        App.Shell.Toast(Loc.Get(ThakorjiShangarRules.ErrorKey(e)));
+                        LoadShangar();   // the admin changed something: fresh prices and locks
+                        break;
+                    default:
+                        App.Shell.Toast(Loc.Get(ThakorjiShangarRules.ErrorKey(e)));
+                        break;
                 }
-                int current = localOutfit.Get(groupKey);
-                int offValue = groupKey == "scene" ? -1 : 0;
-                localOutfit.Set(groupKey, current == part.Index ? offValue : part.Index);
-                Render();
-            };
-            return tile;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                App.Shell.Toast(Loc.Get("common.error"));
+            }
+            finally
+            {
+                loading.Dispose();
+                busy = false;
+                _ = App.RefreshSparks();
+                if (!IsDestroyed) Render();
+            }
         }
 
         void ToggleViewAll()
@@ -903,7 +1109,7 @@ namespace SatsangSpark.UI.Screens
             var name = DressUpRules.Text(item.name, Loc.Language);
             if (DressUpRules.NotEnough(Balance, item))
             {
-                NotEnough(name, item);
+                NotEnough(name, item.price);
                 return;
             }
             bool yes = await App.Shell.Confirm(Loc.Get("dressup.buy_title"), Loc.Get("dressup.buy_message", name, SparksText.Number(item.price)),
@@ -929,7 +1135,7 @@ namespace SatsangSpark.UI.Screens
                 {
                     case "INSUFFICIENT_SPARKS":
                         _ = App.RefreshSparks();
-                        NotEnough(name, item);
+                        NotEnough(name, item.price);
                         break;
                     case "ALREADY_OWNED":   // bought on another device, or the first try went through
                         App.Shell.Toast(Loc.Get("dressup.already_owned"));
@@ -960,11 +1166,11 @@ namespace SatsangSpark.UI.Screens
         }
 
         /// <summary>The balance and how to earn Sparks; "Earn Sparks" opens the Daily Spin.</summary>
-        async void NotEnough(string name, DressUpItem item)
+        async void NotEnough(string name, int price)
         {
             var have = Balance;
             bool earn = await App.Shell.Confirm(Loc.Get("dressup.not_enough_title"),
-                Loc.Get("dressup.not_enough", name, SparksText.Number(item.price), have.HasValue ? SparksText.Number(have.Value) : "–"),
+                Loc.Get("dressup.not_enough", name, SparksText.Number(price), have.HasValue ? SparksText.Number(have.Value) : "–"),
                 Loc.Get("dressup.earn"), Loc.Get("dressup.close"));
             if (earn && !IsDestroyed) App.Screens.Push(new DailySpinScreen(profileId));
         }
@@ -974,6 +1180,7 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Save Shangar: first the optional name (the sheet), then <see cref="ConfirmSave"/>.</summary>
         void Save()
         {
+            savingLocal = false;
             var idol = Idol;
             if (App.DressUp == null || !DressUpRules.CanSave(idol, look, Offline, busy))
             {
@@ -996,7 +1203,76 @@ namespace SatsangSpark.UI.Screens
         {
             var name = ShangarNames.Clean(nameField.Value);   // optional; sent to the server
             CloseSaveSheet();
-            SaveNow(name);
+            if (savingLocal) SaveLocalNow(name);
+            else SaveNow(name);
+        }
+
+        /// <summary>
+        /// The heart icon (local Shangar): the look's keys are checked first (only owned or free items, no locked category;
+        /// nothing is sent otherwise), then the optional name, then POST …/thakorji-shangar/looks.
+        /// </summary>
+        void SaveLocal()
+        {
+            if (busy || localOutfit == null) return;
+            if (CatalogState != ShangarCatalogState.Ready)
+            {
+                App.Shell.Toast(Loc.Get("dressup.shangar_error"));
+                return;
+            }
+            var problem = ThakorjiShangarRules.SaveProblem(shangarState, ThakorjiShangarRules.KeysOf(localOutfit));
+            if (problem != ShangarSaveProblem.None)
+            {
+                App.Shell.Toast(Loc.Get(ThakorjiShangarRules.SaveProblemKey(problem)));
+                return;
+            }
+            savingLocal = true;
+            nameField.SetValue("");
+            saveSheet.style.display = DisplayStyle.Flex;
+            Motion.PopIn(saveSheet.Q(className: "dressing__sheet"));
+        }
+
+        async void SaveLocalNow(string name)
+        {
+            if (busy || localOutfit == null || App.ThakorjiShangar == null) return;
+            busy = true;
+            string reopenWith = null;
+            var loading = App.Shell.Loading();
+            try
+            {
+                await App.ThakorjiShangar.SaveLook(profileId, ThakorjiShangarRules.KeysOf(localOutfit), name);   // keys, never positions
+                if (IsDestroyed) return;
+                App.PlaySound(SoundEffect.Reward);
+                App.Shell.Toast(Loc.Get("dressup.saved"));
+                Motion.Celebrate(previewSlot);
+            }
+            catch (ShangarSaveRefused refused)
+            {
+                if (!IsDestroyed) App.Shell.Toast(Loc.Get(ThakorjiShangarRules.SaveProblemKey(refused.Problem)));
+            }
+            catch (ApiException e)
+            {
+                if (!e.IsNetwork) Debug.LogWarning($"DressUp: Shangar look refused ({e.Status} {e.Code})");
+                if (e.Code == "PROFILE_NOT_ACTIVE") _ = App.RefreshProfiles();
+                if (!IsDestroyed) App.Shell.Toast(Loc.Get(ThakorjiShangarRules.ErrorKey(e), ThakorjiShangarRules.MaxShangars(shangarState)));
+                if (!IsDestroyed && e.Code == "SHANGAR_NAME_BLOCKED") reopenWith = name ?? "";
+                if (!IsDestroyed && (e.Code == "ITEM_NOT_OWNED" || e.Code == "CATEGORY_LOCKED" || e.Code == "ITEM_UNAVAILABLE")) LoadShangar();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                App.Shell.Toast(Loc.Get("common.error"));
+            }
+            finally
+            {
+                loading.Dispose();
+                busy = false;
+                if (!IsDestroyed) Render();
+            }
+            if (reopenWith != null && !IsDestroyed)
+            {
+                SaveLocal();
+                nameField.SetValue(reopenWith);
+            }
         }
 
         async void SaveNow(string name)

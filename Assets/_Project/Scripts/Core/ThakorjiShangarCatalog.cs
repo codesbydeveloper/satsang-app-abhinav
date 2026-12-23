@@ -34,6 +34,12 @@ namespace SatsangSpark.Core
         public StagePlacement[] Placements { get; }
         public bool Retired { get; }
 
+        /// <summary>
+        /// The stable server key "&lt;group&gt;:&lt;slug&gt;" (backend docs/thakorji-shangar-keys.md): the only name the server knows
+        /// for this item (catalogue, buy, saved looks). Null for "None" and the retired slot. Never the position.
+        /// </summary>
+        public string Key { get; internal set; }
+
         public ShangarPart(int index, string en, string gu, string sheet, AtlasRect crop,
             StagePlacement[] placements, AtlasRect? iconCrop = null, bool retired = false)
         {
@@ -187,6 +193,74 @@ namespace SatsangSpark.Core
             "head", "kalgi", "top", "skirt", "lengha", "khes", "haar",
             "flowers", "hand", "jewelry", "shoes", "earrings", "scene", "gadi",
         };
+
+        /// <summary>
+        /// The server's stable keys per group, in the order of the group's items here (None and the retired slot are not
+        /// items), exactly as backend docs/thakorji-shangar-keys.md (108 keys, 24 Dec 2026). A new item gets a new key at
+        /// its place; a key that may have been bought or saved is never renamed or reused (renaming the shown name in the
+        /// Admin Panel does not change it).
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, string[]> StableKeys = new Dictionary<string, string[]>
+        {
+            ["head"] = new[] { "head:suvarna", "head:ruby", "head:lotus", "head:rose", "head:sky", "head:kesar", "head:white", "head:mayur", "head:violet", "head:red-dots", "head:emerald", "head:saffron", "head:kutch", "head:patola", "head:pearl" },
+            ["kalgi"] = new[] { "kalgi:peacock", "kalgi:fan" },
+            ["top"] = new[] { "top:suvarna", "top:ruby", "top:lotus", "top:rose", "top:sky", "top:kesar", "top:white", "top:mayur", "top:violet", "top:red-dots", "top:emerald", "top:saffron", "top:kutch", "top:patola", "top:pearl" },
+            ["skirt"] = new[] { "skirt:suvarna", "skirt:ruby", "skirt:lotus", "skirt:rose", "skirt:sky", "skirt:kesar", "skirt:white", "skirt:mayur", "skirt:violet", "skirt:red-dots", "skirt:emerald", "skirt:saffron", "skirt:kutch", "skirt:patola", "skirt:pearl" },
+            ["lengha"] = new[] { "lengha:suvarna", "lengha:ruby", "lengha:lotus", "lengha:rose", "lengha:sky", "lengha:kesar", "lengha:white", "lengha:mayur", "lengha:violet" },
+            ["khes"] = new[] { "khes:suvarna", "khes:ruby", "khes:rose" },
+            ["haar"] = new[] { "haar:sun", "haar:ruby", "haar:turquoise", "haar:pearls", "haar:emerald", "haar:ruby-pearls" },
+            ["flowers"] = new[] { "flowers:rose-jasmine", "flowers:marigold", "flowers:lotus", "flowers:jasmine", "flowers:rose", "flowers:mixed" },
+            ["hand"] = new[] { "hand:rose", "hand:lotus", "hand:gold-staff", "hand:daisy", "hand:sunflower", "hand:bouquet", "hand:peacock-staff", "hand:silver-staff", "hand:ruby-staff" },
+            ["jewelry"] = new[] { "jewelry:hathphool", "jewelry:gold-belt", "jewelry:turquoise-belt", "jewelry:pink-belt" },
+            ["shoes"] = new[] { "shoes:suvarna", "shoes:ruby", "shoes:turquoise", "shoes:white", "shoes:lotus", "shoes:rose" },
+            ["earrings"] = new[] { "earrings:jhumka", "earrings:mayur", "earrings:lotus", "earrings:ruby", "earrings:jasmine", "earrings:rose" },
+            ["scene"] = new[] { "scene:mandir", "scene:vrindavan", "scene:himalayas", "scene:sharad-purnima", "scene:waterfall", "scene:diwali", "scene:emerald", "scene:magenta", "scene:pink" },
+            ["gadi"] = new[] { "gadi:ruby", "gadi:emerald", "gadi:blue" },
+        };
+
+        /// <summary>The slug rule of the keys (lower case, every run of other characters one hyphen): for checks only.</summary>
+        public static string Slug(string english)
+        {
+            var sb = new System.Text.StringBuilder();
+            bool hyphen = false;
+            foreach (char raw in (english ?? "").ToLowerInvariant())
+            {
+                bool keep = (raw >= 'a' && raw <= 'z') || (raw >= '0' && raw <= '9');
+                if (keep)
+                {
+                    if (hyphen && sb.Length > 0) sb.Append('-');
+                    sb.Append(raw);
+                    hyphen = false;
+                }
+                else hyphen = true;
+            }
+            return sb.ToString();
+        }
+
+        static readonly Dictionary<string, ShangarPart> byKey = new Dictionary<string, ShangarPart>(StringComparer.Ordinal);
+        static readonly Dictionary<ShangarPart, string> groupOf = new Dictionary<ShangarPart, string>();
+
+        /// <summary>The server key of a group's item at this index (null for None, retired or unknown).</summary>
+        public static string KeyOf(string groupKey, int index) => GetPart(groupKey, index)?.Key;
+
+        /// <summary>The group and index of a server key; false for an unknown key (an item this app version does not have).</summary>
+        public static bool TryFind(string key, out string groupKey, out int index)
+        {
+            groupKey = null;
+            index = -1;
+            if (key == null || !byKey.TryGetValue(key, out var part)) return false;
+            groupKey = groupOf[part];
+            index = part.Index;
+            return true;
+        }
+
+        /// <summary>Every item key in group order (108 today).</summary>
+        public static IEnumerable<string> AllKeys()
+        {
+            foreach (var g in GroupKeys)
+                foreach (var p in Groups[g].Parts)
+                    if (p.Key != null) yield return p.Key;
+        }
 
         public static IReadOnlyDictionary<string, ShangarGroup> Groups { get; }
         public static IReadOnlyList<ShangarPreset> Presets { get; }
@@ -399,6 +473,20 @@ namespace SatsangSpark.Core
                 foreach (var p in g.Parts) if (!string.IsNullOrEmpty(p.Sheet)) sheetSet.Add(p.Sheet);
             }
             Groups = groups;
+            foreach (var key in GroupKeys)
+            {
+                var keys = StableKeys[key];
+                int n = 0;
+                foreach (var p in groups[key].Parts)
+                {
+                    if (p.IsNone || p.Retired) continue;
+                    if (n >= keys.Length) throw new InvalidOperationException("Thakorji Shangar: a new item in " + key + " needs its stable key");
+                    p.Key = keys[n++];
+                    byKey[p.Key] = p;
+                    groupOf[p] = key;
+                }
+                if (n != keys.Length) throw new InvalidOperationException("Thakorji Shangar: " + key + " has fewer items than keys");
+            }
             AllSheets = sheetSet.OrderBy(s => s, StringComparer.Ordinal).ToList();
 
             // Curated complete presets

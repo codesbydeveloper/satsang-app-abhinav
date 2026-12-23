@@ -61,6 +61,12 @@
                 <ui:ScrollView name="all-items" class="dressing__all" />
             </SatsangSpark.UI.StartsHidden>
             <SatsangSpark.UI.StartsHiddenLabel name="empty" text="#dressup.empty_category" class="dressing__empty" />
+            <!-- Thakorji Shangar: the server catalogue (prices, owned, locks) is loading, or failed: error + Retry, no items. -->
+            <SatsangSpark.UI.StartsHiddenLabel name="shangar-loading" text="#dressup.shangar_loading" class="dressing__empty" />
+            <SatsangSpark.UI.StartsHidden name="shangar-error" class="dressing__shangar-error">
+                <ui:Label text="#dressup.shangar_error" class="dressing__empty" />
+                <ui:Button name="shangar-retry" text="#common.try_again" class="btn btn--secondary" />
+            </SatsangSpark.UI.StartsHidden>
 
             <ui:VisualElement class="dressing__actions">
                 <ui:Button name="previous-button" class="dressing__action dressing__action--previous">

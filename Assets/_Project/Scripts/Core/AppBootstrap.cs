@@ -161,6 +161,14 @@ namespace SatsangSpark.Core
                 Context.Sparks.Accept(b);
                 _ = Context.RefreshSparks();
             };
+            // Thakorji Shangar (part 3): prices, owned items, locks and saved looks from the server; a purchase answers with the
+            // new balance (same transactionId rules as Dress Up).
+            Context.ThakorjiShangar = new ThakorjiShangarService(auth, Context.Home.Attempts);
+            Context.ThakorjiShangar.Spent += b =>
+            {
+                Context.Sparks.Accept(b);
+                _ = Context.RefreshSparks();
+            };
             Context.DressUpImages = DressUpImages.ForThisDevice();
             // Quizzes (M3): a graded quiz answers with the new balance: at once, then a fresh GET.
             Context.Quizzes = new QuizService(auth);
