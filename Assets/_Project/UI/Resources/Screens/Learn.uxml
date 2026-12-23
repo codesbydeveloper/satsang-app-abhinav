@@ -1,14 +1,30 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <!-- The Learn tab (21 Dec 2026): the client's background (TabBackground) and "Coming soon!" until its content is built. -->
+    <Style src="Learn.uss" />
+    <!-- The Learn tab: the client's purple background (TabBackground, 21 Dec 2026) and header. Part 1 (23 Dec 2026):
+         "Sanatan PDFs" from GET /learn/sanatan-pdfs (public, Explore mode too): one card per PDF (cover or the default
+         cover, title and description in the content language, page count); loading, empty and error + Try again.
+         A tap opens the PDF reader (Android) or the PDF's URL (Editor, other platforms). The empty "sabhas-slot" below
+         keeps the place for the Sabhas section (later). -->
     <ui:ScrollView name="scroll" class="screen__scroll">
         <ui:VisualElement class="screen__content screen__content--brand">
             <ui:VisualElement class="brand-header">
                 <ui:Label name="title" text="#home.nav_learn" class="title text-center" />
             </ui:VisualElement>
-            <ui:VisualElement name="soon-card" class="card tab-soon">
-                <ui:VisualElement class="art art--comingsoon art--illustration" />
-                <ui:Label text="#home.coming_soon_toast" class="heading text-center" />
+            <ui:VisualElement name="pdf-section" class="learn-section">
+                <ui:Label name="pdf-section-title" text="#learn.sanatan_pdfs" class="learn-section__title" />
+                <ui:VisualElement name="loading" class="spark-loader learn__loading" />
+                <SatsangSpark.UI.StartsHidden name="error" class="card learn__message">
+                    <ui:Label text="#learn.error" class="body text-center learn__message-text" />
+                    <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />
+                </SatsangSpark.UI.StartsHidden>
+                <SatsangSpark.UI.StartsHidden name="empty" class="card learn__message">
+                    <ui:VisualElement class="art art--logo learn__art" />
+                    <ui:Label text="#learn.empty" class="heading text-center learn__message-text" />
+                </SatsangSpark.UI.StartsHidden>
+                <ui:VisualElement name="pdf-list" class="learn-list" />
             </ui:VisualElement>
+            <!-- Sabhas (Learn part 2, later): their section goes here. -->
+            <ui:VisualElement name="sabhas-slot" class="learn-section learn-section--later" />
         </ui:VisualElement>
     </ui:ScrollView>
 </ui:UXML>

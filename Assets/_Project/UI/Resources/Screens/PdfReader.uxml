@@ -1,0 +1,33 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Learn.uss" />
+    <!-- The in-app PDF reader (Learn part 1, 23 Dec 2026; Android, PdfRenderer): top bar (back arrow, the PDF's title),
+         the download progress, an error + Try again, then one page at a time (swipe left / right, pinch to zoom, double
+         tap back to the whole page), Previous, "3 / 12", Next. The page never scrolls (the page needs the touch). -->
+    <ui:VisualElement name="page" class="pdf">
+        <ui:VisualElement name="top-bar" class="pdf__top">
+            <ui:Label name="pdf-title" class="pdf__title" />
+        </ui:VisualElement>
+        <SatsangSpark.UI.StartsHidden name="progress" class="pdf__progress">
+            <ui:VisualElement class="spark-loader" />
+            <ui:Label name="progress-text" class="pdf__progress-text" />
+            <ui:VisualElement class="pdf__bar">
+                <ui:VisualElement name="progress-fill" class="pdf__bar-fill" />
+            </ui:VisualElement>
+        </SatsangSpark.UI.StartsHidden>
+        <SatsangSpark.UI.StartsHidden name="error" class="card learn__message pdf__message">
+            <ui:Label name="error-text" class="body text-center learn__message-text" />
+            <ui:Button name="retry-button" text="#common.try_again" class="btn btn--secondary" />
+        </SatsangSpark.UI.StartsHidden>
+        <SatsangSpark.UI.StartsHidden name="viewer" class="pdf__viewer">
+            <ui:VisualElement name="frame" class="pdf__frame">
+                <ui:VisualElement name="sheet" class="pdf__sheet" />
+                <SatsangSpark.UI.StartsHidden name="page-loading" class="spark-loader pdf__page-loading" />
+            </ui:VisualElement>
+            <ui:VisualElement class="pdf__nav">
+                <ui:Button name="previous-button" text="#learn.previous" class="btn btn--secondary pdf__nav-button" />
+                <ui:Label name="page-indicator" class="pdf__indicator text-fit--off" />
+                <ui:Button name="next-button" text="#learn.next" class="btn pdf__nav-button" />
+            </ui:VisualElement>
+        </SatsangSpark.UI.StartsHidden>
+    </ui:VisualElement>
+</ui:UXML>

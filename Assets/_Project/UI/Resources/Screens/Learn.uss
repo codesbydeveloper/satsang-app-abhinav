@@ -1,0 +1,251 @@
+/* Learn tab, part 1 (23 Dec 2026): Sanatan PDFs list (Learn.uxml) and the in-app PDF reader (PdfReader.uxml).
+   The list lies on the client's purple picture: every text sits on a solid navy card or pill, never bare on it. */
+
+/* ---- The list ---- */
+.learn-section {
+    margin-top: var(--space-m);
+}
+
+/* Sabhas (later): an empty place below the PDFs. */
+.learn-section--later {
+    margin-top: var(--space-l);
+}
+
+.learn-section__title {
+    align-self: flex-start;
+    padding: var(--space-xs) var(--space-m);
+    border-radius: var(--radius-card);
+    background-color: var(--color-navy-deep);
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.learn__loading {
+    align-self: center;
+    margin: var(--space-l) 0;
+}
+
+.learn__message {
+    align-items: center;
+    margin-top: var(--space-s);
+}
+
+.learn__message-text {
+    white-space: normal;
+    margin-bottom: var(--space-s);
+}
+
+.learn__art {
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--space-s);
+}
+
+.learn-list {
+    margin-top: var(--space-xs);
+}
+
+/* One PDF: cover on the left, title (wraps: long Gujarati titles), description, page count. */
+.unity-button.learn-pdf,
+.unity-button.learn-pdf:hover,
+.unity-button.learn-pdf:focus,
+.unity-button.learn-pdf:hover:focus {
+    flex-direction: row;
+    align-items: flex-start;
+    margin: var(--space-s) 0 0 0;
+    padding: var(--space-s);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-setup-header-border);
+    background-color: var(--color-navy-card);
+    white-space: normal;
+}
+
+.unity-button.learn-pdf:active,
+.unity-button.learn-pdf:hover:active {
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-brand-orange);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+/* The cover keeps a book's 3 : 4; the picture is fitted inside, never stretched. */
+.learn-cover {
+    width: 84px;
+    height: 112px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-navy-deep);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* No cover: the default one (the logo on the Learn purple, a gold edge and "PDF"). */
+.learn-cover--default {
+    background-color: var(--color-tab-learn);
+    border-width: 2px;
+    border-color: var(--color-festive-gold);
+}
+
+.learn-cover__logo {
+    width: 48px;
+    height: 48px;
+}
+
+.learn-cover__label {
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-festive-gold);
+}
+
+.learn-cover--picture > .learn-cover__logo,
+.learn-cover--picture > .learn-cover__label {
+    display: none;
+}
+
+.learn-pdf__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: var(--space-m);
+    align-items: flex-start;
+}
+
+.learn-pdf__title {
+    flex-shrink: 1;
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    -unity-text-align: upper-left;
+    color: var(--color-on-navy);
+}
+
+.learn-pdf__description {
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    color: var(--color-on-navy-secondary);
+}
+
+.learn-pdf__pages {
+    margin-top: var(--space-s);
+    padding: 2px var(--space-s);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-navy-deep);
+    font-size: var(--font-small);
+    color: var(--color-on-navy);
+}
+
+/* ---- The reader (never scrolls) ---- */
+.pdf {
+    flex-grow: 1;
+    overflow: hidden;
+    padding: var(--space-s);
+}
+
+.pdf__top {
+    flex-direction: row;
+    align-items: center;
+    min-height: 48px;
+}
+
+.pdf__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: var(--space-s);
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.pdf__progress {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+.pdf__progress-text {
+    margin-top: var(--space-m);
+    font-size: var(--font-body);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: var(--color-on-navy);
+}
+
+.pdf__bar {
+    width: 70%;
+    height: 8px;
+    margin-top: var(--space-m);
+    border-radius: 4px;
+    overflow: hidden;
+    background-color: var(--color-navy-deep);
+}
+
+.pdf__bar-fill {
+    width: 0;
+    height: 100%;
+    border-radius: 4px;
+    background-color: var(--color-brand-orange);
+}
+
+.pdf__message {
+    margin-top: var(--space-l);
+}
+
+.pdf__viewer {
+    flex-grow: 1;
+}
+
+/* The page fits the frame (its ratio kept); zoom and pan move only the sheet. */
+.pdf__frame {
+    flex-grow: 1;
+    margin-top: var(--space-s);
+    overflow: hidden;
+    border-radius: 8px;
+    background-color: var(--color-navy-deep);
+}
+
+.pdf__sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.pdf__page-loading {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+}
+
+.pdf__nav {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-s);
+}
+
+/* Two equal buttons with the page number between them (the full-width rule does not apply in a row). */
+.unity-button.btn.pdf__nav-button {
+    flex-grow: 1;
+    flex-basis: 0;
+    align-self: auto;
+    min-width: 0;
+}
+
+.pdf__indicator {
+    min-width: 88px;
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+    color: var(--color-on-navy);
+}

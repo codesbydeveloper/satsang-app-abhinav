@@ -154,6 +154,10 @@ namespace SatsangSpark.Networking
         /// <summary>GET /music (public: Explore mode too): the up to 3 featured background-music tracks (chunk 2.4A).</summary>
         public Task<SatsangSpark.Core.MusicList> GetMusic() => api.Get<SatsangSpark.Core.MusicList>("/music", false);
 
+        /// <summary>GET /learn/sanatan-pdfs (public: Explore mode too): the published Sanatan PDFs in display order.</summary>
+        public Task<SatsangSpark.Core.SanatanPdfList> GetSanatanPdfs() =>
+            api.Get<SatsangSpark.Core.SanatanPdfList>("/learn/sanatan-pdfs", false);
+
         // ---- Dress Up (Milestone 2, chunk 2.5B; backend docs/postman-dressup.md) ----
 
         /// <summary>GET /dressup/idols (public: the catalogue is not personal).</summary>

@@ -414,3 +414,15 @@
 - [x] Learn and Play tabs open their own page ("Coming soon!") instead of a toast; their content is not built yet
 - [x] EditMode tests `TabBackgrounds21DecTests` (+ `Quizzes8DecTests`, `ClientFeedbackTests`, `DesignMotionTests` updated); not compiled or run here
 - [ ] Unity Test Runner green; phone test (en + gu, 16:9 / 20:9 phones, a tablet in landscape)
+
+### Learn tab part 1 – Sanatan PDFs + in-app reader (app `main`, 23 Dec 2026; backend migration 042, GET /learn/sanatan-pdfs, `docs/postman-learn.md`)
+- [x] Learn page (purple background and header kept): "Sanatan PDFs" from GET /learn/sanatan-pdfs (public, Explore mode too): cards with the cover (downloaded once, kept by id + version) or a default cover (logo + "PDF" on Learn purple, gold edge), title and description in the content language (Gujarati when written, else English; long titles wrap), "N pages"; loading (Spark), empty ("No PDFs yet"), error + Try again; a failed refresh keeps the last list; an empty `sabhas-slot` below for Sabhas (not built)
+- [x] PDF reader (`PdfReaderScreen`): the PDF is downloaded once with a progress bar + percent and cached in `persistentDataPath/learn/pdfs` by id + version (`PdfLibrary`); a new version or a file of the wrong size is downloaded again and the old version deleted; error + Try again
+- [x] Android: pages by Android's built-in PdfRenderer (`Plugins/Android/SatsangPdfRenderer.java`, our code, added to `SecurityTests.KnownNativePlugins`) at the screen's pixel width (≤ 1600), one page at a time: swipe left / right, Previous / Next, "3 / 12", pinch to zoom (1–4×, one finger moves the zoomed page, double tap = whole page), the next page prepared in the background, 3 pages kept in memory
+- [x] Last page read per PDF on the device (`ReadingPositions`, plain prefs), opened there next time (clamped when a new file is shorter)
+- [x] Unity Editor and other platforms (iOS for now): the PDF's URL opens with Application.OpenURL (`LearnScreen.OpenOutside`)
+- [x] No Sparks for reading (waiting for the client's answer)
+- [x] Texts en + gu (`learn.*`); EditMode tests `LearnPdfs23DecTests` (+ `SecurityTests` list); not compiled or run here (Unity Test Runner to do)
+- [ ] Unity Test Runner green; phone test on Android (download, offline reopen from the cache, swipe, pinch zoom, a long PDF, a replaced PDF, en + gu, tablet landscape)
+- [ ] Gujarati review by the client of the `learn.*` texts we wrote (`LearnPdfs23DecTests.GujaratiNeedsClientReview`)
+- [ ] Questions for Loyadham: (1) Sparks for reading a PDF – how many, and when (pages read, finishing)?; (2) iOS: an in-app reader (PDFKit) is needed before the iOS release – opening the URL in Safari leaves the app, which a child should not do without a parental gate

@@ -177,6 +177,12 @@ namespace SatsangSpark.Core
                 Context.Sparks.Accept(b);
                 _ = Context.RefreshSparks();
             };
+            // Learn (M3 part 1): Sanatan PDFs, public; PDFs and covers stay on the device by id + version, the last page
+            // read per PDF is a device choice (plain prefs). No Sparks for reading (waiting for the client).
+            Context.Learn = new LearnService(auth.GetSanatanPdfs,
+                new PdfLibrary(System.IO.Path.Combine(Application.persistentDataPath, LearnConfig.PdfFolderName), new SatsangSpark.UI.UnityPdfDownloader()),
+                new ReadingPositions(prefs));
+            Context.LearnCovers = new DressUpImages(System.IO.Path.Combine(Application.persistentDataPath, LearnConfig.CoverFolderName));
             // Audio (chunk 2.4B): music + sound effects; switches, track and the track list are device choices (plain prefs).
             Context.Music = new MusicService(auth.GetMusic, prefs);
             Context.Audio = AudioManager.Create(gameObject, new AudioPrefs(prefs), Context.Music,

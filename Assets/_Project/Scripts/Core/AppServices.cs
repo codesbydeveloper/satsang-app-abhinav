@@ -184,6 +184,14 @@ namespace SatsangSpark.Core
         /// <summary>The Puzzles hub, start and complete (Word Search; the server checks the finish and pays the Sparks).</summary>
         public PuzzleService Puzzles { get; internal set; }
 
+        // ---- Learn tab (Milestone 3, part 1: Sanatan PDFs) ----
+
+        /// <summary>GET /learn/sanatan-pdfs, the downloaded PDFs (cached by id + version) and the last page read per PDF.</summary>
+        public LearnService Learn { get; internal set; }
+
+        /// <summary>The PDFs' cover pictures (persistent cache, by id + version).</summary>
+        public DressUpImages LearnCovers { get; internal set; }
+
         // ---- Fresh profile data (client, 21 Nov 2026: an admin's student result must never look stale) ----
 
         /// <summary>Raised after GET /me refreshed the cached profiles (student status, reserved Sparks …).</summary>

@@ -1,0 +1,426 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using SatsangSpark.Networking;
+using UnityEngine;
+
+namespace SatsangSpark.Core
+{
+    // ---- API models (Learn tab part 1, backend docs/postman-learn.md, GET /learn/sanatan-pdfs; see /api-docs.json) ----
+
+    /// <summary>A text in both languages; gu (or a description's en) is null when Loyadham wrote none.</summary>
+    public class LearnText
+    {
+        public string en;
+        public string gu;
+    }
+
+    /// <summary>A PDF's cover picture (null when the admin uploaded none). The URL never changes content.</summary>
+    public class LearnCover
+    {
+        public string url;
+        public string version;
+        public int width;
+        public int height;
+    }
+
+    /// <summary>One published Sanatan PDF. <c>size</c> in bytes; <c>url</c> opens without a login and never changes content.</summary>
+    public class SanatanPdf
+    {
+        public long id;
+        public LearnText title;
+        public LearnText description;
+        public LearnCover cover;
+        public string url;
+        public string version;
+        public string mimeType;
+        public long size;
+        public int pageCount;
+    }
+
+    /// <summary>GET /learn/sanatan-pdfs (public: Explore mode too): the published PDFs in display order.</summary>
+    public class SanatanPdfList
+    {
+        public List<SanatanPdf> pdfs;
+    }
+
+    public static class LearnConfig
+    {
+        /// <summary>Folders under Application.persistentDataPath: the downloaded PDFs and covers stay between app starts.</summary>
+        public const string PdfFolderName = "learn/pdfs";
+        public const string CoverFolderName = "learn/covers";
+
+        /// <summary>A PDF is at most 25 MB (backend limit): allow a slow connection.</summary>
+        public const int DownloadTimeoutSeconds = 300;
+
+        /// <summary>Covers are shown about 96 × 128 dp: a sharp copy at most this many pixels on its long side.</summary>
+        public const int CoverMaxPixels = 384;
+
+        /// <summary>Pages are rendered at the screen's pixel width, but never wider than this (memory on older phones).</summary>
+        public const int PageMaxWidth = 1600;
+
+        /// <summary>Rendered pages kept in memory (the one shown and its neighbours).</summary>
+        public const int PagesKept = 3;
+
+        /// <summary>A swipe turns the page when the finger moved at least this far sideways (dp) and more sideways than up/down.</summary>
+        public const float SwipeMinDp = 60f;
+
+        /// <summary>Pinch zoom range (1 = the whole page fits).</summary>
+        public const float MinZoom = 1f;
+        public const float MaxZoom = 4f;
+    }
+
+    public enum LearnListState { Loading, Error, Empty, Ready }
+
+    /// <summary>How a PDF opens: our own reader (Android: PdfRenderer) or the system's viewer (Editor and other platforms).</summary>
+    public enum PdfOpenMode { InApp, External }
+
+    /// <summary>The pure rules of the Learn tab (no Unity, no network): texts, states, names, page numbers.</summary>
+    public static class LearnRules
+    {
+        /// <summary>
+        /// The text in the content language: Gujarati when it is the content language and Loyadham wrote it, else English
+        /// (and Gujarati when there is no English). Null when both are empty.
+        /// </summary>
+        public static string Text(LearnText text, string language)
+        {
+            if (text == null) return null;
+            bool gu = string.Equals(language, "gu", StringComparison.OrdinalIgnoreCase);
+            if (gu && !string.IsNullOrWhiteSpace(text.gu)) return text.gu.Trim();
+            if (!string.IsNullOrWhiteSpace(text.en)) return text.en.Trim();
+            return string.IsNullOrWhiteSpace(text.gu) ? null : text.gu.Trim();
+        }
+
+        public static string Title(SanatanPdf pdf, string language) => Text(pdf?.title, language) ?? string.Empty;
+
+        public static string Description(SanatanPdf pdf, string language) => Text(pdf?.description, language);
+
+        /// <summary>Only PDFs the app can open (a URL), in the server's order (never sorted here).</summary>
+        public static List<SanatanPdf> Shown(SanatanPdfList list) =>
+            (list?.pdfs ?? new List<SanatanPdf>()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.url)).ToList();
+
+        /// <summary>
+        /// What the list shows: the loaded list wins (also while a new one loads or after a failed refresh); without one,
+        /// Loading while it loads, else Error after a failure.
+        /// </summary>
+        public static LearnListState State(bool loading, bool failed, IReadOnlyCollection<SanatanPdf> shown)
+        {
+            if (shown != null) return shown.Count == 0 ? LearnListState.Empty : LearnListState.Ready;
+            if (loading) return LearnListState.Loading;
+            return failed ? LearnListState.Error : LearnListState.Loading;
+        }
+
+        /// <summary>The page count's text key: "1 page" / "{0} pages"; null when the server does not know it.</summary>
+        public static string PagesKey(int pageCount) => pageCount <= 0 ? null : pageCount == 1 ? "learn.page_one" : "learn.pages";
+
+        /// <summary>"3 / 12" (page numbers from 1). Empty while the count is unknown.</summary>
+        public static string PageIndicator(int index, int count) =>
+            count <= 0 ? string.Empty
+                : (Mathf.Clamp(index, 0, count - 1) + 1).ToString(CultureInfo.InvariantCulture) + " / " + count.ToString(CultureInfo.InvariantCulture);
+
+        public static int ClampPage(int index, int count) => count <= 0 ? 0 : Mathf.Clamp(index, 0, count - 1);
+
+        public static bool HasPrevious(int index, int count) => count > 0 && index > 0;
+
+        public static bool HasNext(int index, int count) => count > 0 && index < count - 1;
+
+        /// <summary>A whole percentage for the download text (0 – 100).</summary>
+        public static int Percent(float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * 100f + 0.0001f), 0, 100);
+
+        /// <summary>Our reader only in an Android player (PdfRenderer); the Editor and other platforms open the URL.</summary>
+        public static PdfOpenMode OpenMode(bool androidPlayer) => androidPlayer ? PdfOpenMode.InApp : PdfOpenMode.External;
+
+        /// <summary>This build: Android player → our reader; Unity Editor (also with the Android target) and iOS → the URL.</summary>
+        public static PdfOpenMode OpenModeHere => OpenMode(Application.platform == RuntimePlatform.Android && !Application.isEditor);
+
+        /// <summary>Letters and digits of a server version only (it becomes part of a file name), at most 40.</summary>
+        public static string SafeVersion(string version)
+        {
+            var sb = new StringBuilder();
+            foreach (char c in version ?? "")
+            {
+                if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) sb.Append(c);
+                if (sb.Length == 40) break;
+            }
+            return sb.Length == 0 ? "0" : sb.ToString();
+        }
+
+        /// <summary>Every cached file of one PDF starts with this (an older version is deleted after a new download).</summary>
+        public static string PdfPrefix(long id) => "pdf_" + id.ToString(CultureInfo.InvariantCulture) + "_";
+
+        /// <summary>The cached file of this PDF version: a changed file on the server = a new version = a new name.</summary>
+        public static string PdfFileName(SanatanPdf pdf) => PdfPrefix(pdf.id) + SafeVersion(pdf.version) + ".pdf";
+
+        /// <summary>The cached cover of this PDF (null without a cover).</summary>
+        public static string CoverFileName(SanatanPdf pdf)
+        {
+            if (pdf?.cover == null || string.IsNullOrWhiteSpace(pdf.cover.url)) return null;
+            var ext = pdf.cover.url.Split('?')[0].EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+                || pdf.cover.url.Split('?')[0].EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ? ".jpg" : ".png";
+            return "cover_" + pdf.id.ToString(CultureInfo.InvariantCulture) + "_" + SafeVersion(pdf.cover.version) + ext;
+        }
+    }
+
+    /// <summary>Downloads one URL into a file (the ".part" file of <see cref="PdfLibrary"/>). True when complete.</summary>
+    public interface IPdfDownloader
+    {
+        Task<bool> Download(string url, string path, Action<float> progress);
+    }
+
+    /// <summary>
+    /// The downloaded PDFs on this device (Application.persistentDataPath/learn/pdfs). A PDF is downloaded once per
+    /// version and reused; a new version (the admin replaced the file) or a file of the wrong size is downloaded again,
+    /// and then the older versions of that PDF are deleted. A download goes to a ".part" file first, so a half PDF is
+    /// never opened. Calls for a PDF that is already downloading share that download.
+    /// </summary>
+    public sealed class PdfLibrary
+    {
+        readonly AudioFileCache files;
+        readonly IPdfDownloader downloader;
+        readonly Dictionary<string, Task<string>> running = new Dictionary<string, Task<string>>();
+        readonly Dictionary<string, Action<float>> listeners = new Dictionary<string, Action<float>>();
+
+        public PdfLibrary(string folder, IPdfDownloader downloader)
+        {
+            files = new AudioFileCache(folder);
+            this.downloader = downloader;
+        }
+
+        public string Folder => files.Folder;
+
+        /// <summary>The complete file of exactly this version (and the size the server announced) is on the device.</summary>
+        public bool IsCached(SanatanPdf pdf)
+        {
+            if (pdf == null) return false;
+            var name = LearnRules.PdfFileName(pdf);
+            if (!files.Has(name)) return false;
+            if (pdf.size <= 0) return true;
+            try { return new FileInfo(files.PathFor(name)).Length == pdf.size; }
+            catch (Exception) { return false; }
+        }
+
+        public string PathFor(SanatanPdf pdf) => files.PathFor(LearnRules.PdfFileName(pdf));
+
+        /// <summary>
+        /// The PDF's file on the device: the cached one, else downloaded now (<paramref name="progress"/> 0 – 1).
+        /// Null when the download failed (offline, server error, wrong size). Never throws.
+        /// </summary>
+        public Task<string> Ensure(SanatanPdf pdf, Action<float> progress = null)
+        {
+            if (pdf == null || string.IsNullOrWhiteSpace(pdf.url)) return Task.FromResult<string>(null);
+            if (IsCached(pdf)) return Task.FromResult(PathFor(pdf));
+            var name = LearnRules.PdfFileName(pdf);
+            if (progress != null)
+            {
+                listeners.TryGetValue(name, out var before);
+                listeners[name] = before + progress;
+            }
+            if (running.TryGetValue(name, out var run)) return run;
+            run = Download(pdf, name);
+            if (!run.IsCompleted) running[name] = run;
+            return run;
+        }
+
+        async Task<string> Download(SanatanPdf pdf, string name)
+        {
+            try
+            {
+                files.EnsureFolder();
+                files.Discard(name);
+                bool ok = await downloader.Download(pdf.url, files.PartPathFor(name), p =>
+                {
+                    if (listeners.TryGetValue(name, out var report)) report?.Invoke(Mathf.Clamp01(p));
+                });
+                if (!ok || !files.Commit(name, pdf.size))
+                {
+                    files.Discard(name);
+                    return null;
+                }
+                files.Prune(LearnRules.PdfPrefix(pdf.id), new[] { name });   // the older versions of this PDF
+                return files.PathFor(name);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Learn: PDF download failed (" + e.GetType().Name + ")");
+                files.Discard(name);
+                return null;
+            }
+            finally
+            {
+                running.Remove(name);
+                listeners.Remove(name);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The last page read of each PDF, on this device (plain prefs: a page number is no personal data). Page numbers
+    /// from 0; the stored page is clamped to the PDF's pages (a replaced, shorter file opens on its last page).
+    /// </summary>
+    public sealed class ReadingPositions
+    {
+        readonly IKeyValueStore store;
+
+        public ReadingPositions(IKeyValueStore store) { this.store = store; }
+
+        public static string Key(long pdfId) => "ss_learn_page_" + pdfId.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>The page to open (0 when never read); <paramref name="pageCount"/> ≤ 0 = unknown, not clamped.</summary>
+        public int Get(long pdfId, int pageCount = 0)
+        {
+            var raw = store?.Get(Key(pdfId));
+            if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var page) || page < 0) page = 0;
+            return pageCount > 0 ? LearnRules.ClampPage(page, pageCount) : page;
+        }
+
+        public void Set(long pdfId, int page) => store?.Set(Key(pdfId), Math.Max(0, page).ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// GET /learn/sanatan-pdfs (public). <see cref="Load"/> throws <see cref="ApiException"/> (network: Status 0); the
+    /// last list of this app session stays in <see cref="Last"/> so a failed refresh keeps showing it.
+    /// </summary>
+    public sealed class LearnService
+    {
+        readonly Func<Task<SanatanPdfList>> fetch;
+
+        public LearnService(Func<Task<SanatanPdfList>> fetch, PdfLibrary pdfs, ReadingPositions positions)
+        {
+            this.fetch = fetch;
+            Pdfs = pdfs;
+            Positions = positions;
+        }
+
+        public PdfLibrary Pdfs { get; }
+
+        public ReadingPositions Positions { get; }
+
+        /// <summary>The PDFs of the last successful load (null before one arrived).</summary>
+        public List<SanatanPdf> Last { get; private set; }
+
+        public async Task<List<SanatanPdf>> Load()
+        {
+            var list = await fetch();
+            Last = LearnRules.Shown(list);
+            return Last;
+        }
+    }
+
+    /// <summary>
+    /// The reader's touch rules (pure): one finger = swipe to turn the page (while not zoomed) or move the zoomed page;
+    /// two fingers = pinch zoom (<see cref="LearnConfig.MinZoom"/> – <see cref="LearnConfig.MaxZoom"/>); a double tap goes
+    /// back to the whole page. Positions in dp; the page is <see cref="Width"/> × <see cref="Height"/>.
+    /// </summary>
+    public sealed class PdfGesture
+    {
+        public enum Turn { None, Next, Previous }
+
+        readonly Dictionary<int, Vector2> fingers = new Dictionary<int, Vector2>();
+        Vector2 swipeStart;
+        bool swipeValid;
+        float pinchStartDistance, pinchStartZoom;
+        Vector2 lastSingle;
+        float lastTapTime = -10f;
+
+        public float Zoom { get; private set; } = 1f;
+        public Vector2 Pan { get; private set; }
+        public float Width { get; set; }
+        public float Height { get; set; }
+
+        public bool IsZoomed => Zoom > LearnConfig.MinZoom + 0.01f;
+
+        public void Reset()
+        {
+            fingers.Clear();
+            Zoom = 1f;
+            Pan = Vector2.zero;
+            swipeValid = false;
+        }
+
+        public void Down(int id, Vector2 position, float time)
+        {
+            fingers[id] = position;
+            if (fingers.Count == 1)
+            {
+                swipeStart = position;
+                lastSingle = position;
+                swipeValid = true;
+                if (time - lastTapTime < 0.3f && IsZoomed)
+                {
+                    Zoom = 1f;
+                    Pan = Vector2.zero;
+                    swipeValid = false;
+                }
+                lastTapTime = time;
+            }
+            else if (fingers.Count == 2)
+            {
+                swipeValid = false;   // a pinch never turns the page
+                var two = fingers.Values.Take(2).ToArray();
+                pinchStartDistance = Mathf.Max(1f, Vector2.Distance(two[0], two[1]));
+                pinchStartZoom = Zoom;
+            }
+        }
+
+        public void Move(int id, Vector2 position)
+        {
+            if (!fingers.ContainsKey(id)) return;
+            fingers[id] = position;
+            if (fingers.Count >= 2)
+            {
+                var two = fingers.Values.Take(2).ToArray();
+                float d = Vector2.Distance(two[0], two[1]);
+                Zoom = Mathf.Clamp(pinchStartZoom * d / pinchStartDistance, LearnConfig.MinZoom, LearnConfig.MaxZoom);
+                Pan = ClampPan(Pan);
+                return;
+            }
+            if (IsZoomed)
+            {
+                Pan = ClampPan(Pan + (position - lastSingle));
+                swipeValid = false;
+            }
+            lastSingle = position;
+        }
+
+        /// <summary>A finger left: a sideways swipe (not zoomed, one finger) turns the page.</summary>
+        public Turn Up(int id, Vector2 position)
+        {
+            if (!fingers.Remove(id)) return Turn.None;
+            if (fingers.Count == 1) lastSingle = fingers.Values.First();
+            if (!IsZoomed && Zoom != 1f) { Zoom = 1f; Pan = Vector2.zero; }
+            if (fingers.Count > 0 || !swipeValid) return Turn.None;
+            swipeValid = false;
+            return SwipeOf(position - swipeStart);
+        }
+
+        public void Cancel(int id) { if (fingers.Remove(id)) swipeValid = false; }
+
+        /// <summary>Left = the next page, right = the previous one; too short or mostly up/down = nothing.</summary>
+        public static Turn SwipeOf(Vector2 delta)
+        {
+            if (Mathf.Abs(delta.x) < LearnConfig.SwipeMinDp || Mathf.Abs(delta.x) <= Mathf.Abs(delta.y)) return Turn.None;
+            return delta.x < 0 ? Turn.Next : Turn.Previous;
+        }
+
+        /// <summary>The zoomed page never leaves the frame: at most half the extra size each way.</summary>
+        public Vector2 ClampPan(Vector2 pan)
+        {
+            float maxX = Mathf.Max(0f, (Zoom - 1f) * Width / 2f), maxY = Mathf.Max(0f, (Zoom - 1f) * Height / 2f);
+            return new Vector2(Mathf.Clamp(pan.x, -maxX, maxX), Mathf.Clamp(pan.y, -maxY, maxY));
+        }
+    }
+
+    /// <summary>Renders the pages of one PDF file (Android: PdfRenderer through our plugin). Not thread-safe.</summary>
+    public interface IPdfPages : IDisposable
+    {
+        /// <summary>Opens the file: its page count, or ≤ 0 when it cannot be opened.</summary>
+        int Open(string path);
+
+        /// <summary>One page, <paramref name="width"/> pixels wide (white background); null on failure.</summary>
+        Texture2D Render(int index, int width);
+    }
+}
