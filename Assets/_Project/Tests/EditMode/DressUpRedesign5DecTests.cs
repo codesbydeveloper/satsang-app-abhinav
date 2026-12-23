@@ -9,6 +9,7 @@ using NUnit.Framework;
 using SatsangSpark.Core;
 using SatsangSpark.Networking;
 using SatsangSpark.UI;
+using SatsangSpark.UI.Screens;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -241,7 +242,10 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("preview.Area = new FigureArea", code, "the idol as tall as the stage (FigureFit since 14 Dec 2026)");
             // The client's Shangar port (PR #1, 22 Dec 2026) copies each entry to unlock its local categories.
             StringAssert.Contains("foreach (var rawEntry in DressUpDesign.Rail(idol, pictures))", code);
-            StringAssert.Contains("if (entry.Locked) button.clicked += () => App.Shell.Toast(Loc.Get(\"home.coming_soon_toast\"));", code);
+            // Locked toast: "Coming soon!", or "Backgrounds are coming soon." on the local Thakorji Shangar (23 Dec 2026).
+            StringAssert.Contains("var lockedToast = Loc.Get(LockedToastKey(entry.Key, localShangar));", code);
+            StringAssert.Contains("if (entry.Locked) button.clicked += () => App.Shell.Toast(lockedToast);", code);
+            Assert.AreEqual("home.coming_soon_toast", DressingScreen.LockedToastKey("backgrounds", localShangar: false), "Krishna / server items unchanged");
             StringAssert.Contains("OnClick(\"shorts-button\", () => App.Shell.Toast(Loc.Get(\"home.coming_soon_toast\")));", code);
             // Since the client's Shangar port the PNG comes from ShangarRenderer or, in local Thakorji mode, the atlas compositor.
             StringAssert.Contains("png = result.Png;", code, "server look: ShangarRenderer, full canvas size");

@@ -498,8 +498,8 @@ namespace SatsangSpark.Tests
             var code = Source("Scripts/UI/Screens/DressingScreen.cs");
             StringAssert.Contains("if (fullView.IsOpen)", code, "Android Back closes it");
             StringAssert.Contains("fullView.Close();", code);
-            StringAssert.Contains("RenderFullAsync(localOutfit, includeScene: localOutfit.Scene >= 0, fullTexture)", code, "the same scene choice as Download Image");
-            StringAssert.Contains("png = await localAtlas.RenderExportPngAsync(localOutfit, includeScene: localOutfit != null && localOutfit.Scene >= 0);", code,
+            StringAssert.Contains("RenderFullAsync(localOutfit, includeScene: ShangarBackgrounds.IncludesScene(localOutfit, backgroundsOpen), fullTexture)", code, "the same scene choice as Download Image");
+            StringAssert.Contains("png = await localAtlas.RenderExportPngAsync(localOutfit, includeScene: ShangarBackgrounds.IncludesScene(localOutfit, backgroundsOpen));", code,
                 "Download Image unchanged");
         }
 

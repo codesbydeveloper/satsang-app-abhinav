@@ -44,6 +44,7 @@ namespace SatsangSpark.UI.Screens
         bool busy;
         // Ported thakorji-kids Shangar engine: activates automatically for Thakorji while the server only has placeholder items.
         bool localShangar;
+        bool backgroundsOpen;   // Backgrounds only when the server unlocks them (ShangarBackgrounds.IsOpen; locked 23 Dec 2026)
         ThakorjiShangarAtlas localAtlas;
         ShangarOutfit localOutfit;
         Texture2D localTexture;
@@ -340,10 +341,12 @@ namespace SatsangSpark.UI.Screens
             if (localAtlas == null) localAtlas = new ThakorjiShangarAtlas();
             if (localOutfit == null)
             {
-                // Start with the Royal Suvarna look on a transparent backdrop so the fitted Shangar is visible right away.
-                localOutfit = ThakorjiShangarCatalog.Presets[0].Outfit.Clone();
-                localOutfit.Scene = -1;
+                // Start with the Royal Suvarna look on a transparent backdrop so the fitted Shangar is visible right away:
+                // the default look never has a Background, even when they are open.
+                localOutfit = ShangarBackgrounds.FromPreset(ThakorjiShangarCatalog.Presets[0], backgroundsOpen: false);
             }
+            // Backgrounds locked (client, 23 Dec 2026): a scene chosen earlier is taken off, so none is shown.
+            ShangarBackgrounds.Enforce(localOutfit, backgroundsOpen);
             if (localCanvas == null)
             {
                 localCanvas = new VisualElement { name = "thakorji-shangar-canvas", pickingMode = PickingMode.Ignore };
@@ -487,6 +490,7 @@ namespace SatsangSpark.UI.Screens
             }
             SetText(title, "dressup.idol_title", DressUpRules.Text(idol.name, Loc.Language));
             localShangar = UseLocalShangar(idol);
+            backgroundsOpen = ShangarBackgrounds.IsOpen(idol);
             fullViewButton.style.display = localShangar ? DisplayStyle.Flex : DisplayStyle.None;   // the local atlases make the picture
             stageBox.EnableInClassList(FullViewStageClass, localShangar);   // the notes move below the button
             fullViewButton.tooltip = Loc.Get("dressup.full_view");
@@ -498,7 +502,7 @@ namespace SatsangSpark.UI.Screens
             fullView.RefreshLanguage();
             var categories = DressUpRules.Categories(idol);
             bool validCategory = category != null && (categories.Exists(c => c.key == category)
-                || (localShangar && ThakorjiShangarCatalog.GroupsForAppCategory(category).Length > 0));
+                || (localShangar && ShangarBackgrounds.LocalUnlocks(category, backgroundsOpen)));
             if (!validCategory) category = DressUpDesign.FirstCategory(idol);
             look = DressUpRules.SaveItems(idol, look);   // only this idol's categories, items it still has
             if (localShangar)
@@ -581,21 +585,30 @@ namespace SatsangSpark.UI.Screens
         /// <summary>What a tap on a category does: a locked one only says "Coming soon!".</summary>
         public static Action TapOf(RailEntry entry, Action open, Action comingSoon) => entry.Locked ? comingSoon : open;
 
+        /// <summary>
+        /// The toast of a locked category: on the local Thakorji Shangar, Backgrounds say "Backgrounds are coming soon."
+        /// (<see cref="ShangarBackgrounds.SoonKey"/>); everything else (and Krishna / server items, unchanged) "Coming soon!".
+        /// </summary>
+        public static string LockedToastKey(string categoryKey, bool localShangar) =>
+            localShangar ? ShangarBackgrounds.LockedToastKey(categoryKey) : ShangarBackgrounds.OtherSoonKey;
+
         void BuildRail(DressUpIdol idol)
         {
             rail.Clear();
             foreach (var rawEntry in DressUpDesign.Rail(idol, pictures))
             {
                 var entry = rawEntry;
-                if (localShangar && entry.Locked && ThakorjiShangarCatalog.GroupsForAppCategory(entry.Key).Length > 0)
+                // Local Shangar: its own categories open, except Backgrounds until the server unlocks them (23 Dec 2026).
+                if (localShangar && entry.Locked && ShangarBackgrounds.LocalUnlocks(entry.Key, backgroundsOpen))
                     entry.Locked = false;
+                var lockedToast = Loc.Get(LockedToastKey(entry.Key, localShangar));
                 bool isWorn = localShangar ? HasLocalWorn(entry.Key) : look.ContainsKey(entry.Key);
                 var picture = pictures ? DressUpArt.Picture(DressingPage.CategoryImage(idolKey, entry.Key)) : null;
                 if (picture != null)
                 {
                     var name = entry.Category != null ? DressUpRules.Text(entry.Category.name, Loc.Language) : Loc.Get(entry.LabelKey);
                     rail.Add(PictureButton(entry, picture, name, entry.Key == category, isWorn,
-                        () => Open(entry.Key), () => App.Shell.Toast(Loc.Get("home.coming_soon_toast"))));
+                        () => Open(entry.Key), () => App.Shell.Toast(lockedToast)));
                     continue;
                 }
                 var button = new Button { name = "cat-" + entry.Key };
@@ -624,7 +637,7 @@ namespace SatsangSpark.UI.Screens
                 else label.text = DressUpRules.Text(entry.Category.name, Loc.Language);   // server text
                 button.Add(label);
                 var key = entry.Key;
-                if (entry.Locked) button.clicked += () => App.Shell.Toast(Loc.Get("home.coming_soon_toast"));
+                if (entry.Locked) button.clicked += () => App.Shell.Toast(lockedToast);
                 else button.clicked += () => Open(key);
                 rail.Add(button);
             }
@@ -791,6 +804,11 @@ namespace SatsangSpark.UI.Screens
             tile.clicked += () =>
             {
                 if (localOutfit == null) return;
+                if (!ShangarBackgrounds.CanWear(groupKey, backgroundsOpen))
+                {
+                    App.Shell.Toast(Loc.Get(ShangarBackgrounds.SoonKey));   // a background item while they are locked
+                    return;
+                }
                 int current = localOutfit.Get(groupKey);
                 int offValue = groupKey == "scene" ? -1 : 0;
                 localOutfit.Set(groupKey, current == part.Index ? offValue : part.Index);
@@ -1039,7 +1057,7 @@ namespace SatsangSpark.UI.Screens
             int ticket = fullView.Open();
             try
             {
-                var full = await localAtlas.RenderFullAsync(localOutfit, includeScene: localOutfit.Scene >= 0, fullTexture);
+                var full = await localAtlas.RenderFullAsync(localOutfit, includeScene: ShangarBackgrounds.IncludesScene(localOutfit, backgroundsOpen), fullTexture);
                 if (IsDestroyed)
                 {
                     UnityObjects.Release(full);
@@ -1070,7 +1088,7 @@ namespace SatsangSpark.UI.Screens
                 byte[] png;
                 if (localShangar && localAtlas != null)
                 {
-                    png = await localAtlas.RenderExportPngAsync(localOutfit, includeScene: localOutfit != null && localOutfit.Scene >= 0);
+                    png = await localAtlas.RenderExportPngAsync(localOutfit, includeScene: ShangarBackgrounds.IncludesScene(localOutfit, backgroundsOpen));
                 }
                 else
                 {

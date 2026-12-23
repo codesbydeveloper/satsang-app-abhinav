@@ -207,7 +207,8 @@ namespace SatsangSpark.Tests
         [Test]
         public void Download_StillComposesTheFullPictureWithTheBackground()
         {
-            StringAssert.Contains("png = await localAtlas.RenderExportPngAsync(localOutfit, includeScene: localOutfit != null && localOutfit.Scene >= 0);",
+            // Only while the server has unlocked Backgrounds (locked 23 Dec 2026, ShangarBackgroundsLocked23DecTests).
+            StringAssert.Contains("png = await localAtlas.RenderExportPngAsync(localOutfit, includeScene: ShangarBackgrounds.IncludesScene(localOutfit, backgroundsOpen));",
                 Source("Scripts/UI/Screens/DressingScreen.cs"));
         }
 

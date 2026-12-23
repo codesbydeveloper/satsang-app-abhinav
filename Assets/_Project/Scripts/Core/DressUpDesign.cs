@@ -514,4 +514,67 @@ namespace SatsangSpark.Core
             return s.Length == 0 ? null : s;
         }
     }
+
+    /// <summary>
+    /// Shangar Backgrounds are locked (client decision, 23 Dec 2026: opened later, after launch). The same rule as before
+    /// the local Thakorji Shangar: they open only when the server sends the <c>backgrounds</c> category with items
+    /// (<see cref="DressUpDesign.Rail"/>), so no app change is needed to open them. While locked: the category keeps its
+    /// lock, a tap says <see cref="SoonKey"/>, and no scene is worn, shown, downloaded or in Full view; presets keep
+    /// everything except their scene.
+    /// </summary>
+    public static class ShangarBackgrounds
+    {
+        /// <summary>The category key of Backgrounds (server and <see cref="ThakorjiShangarCatalog.AppCategoryGroups"/>).</summary>
+        public const string Key = "backgrounds";
+
+        /// <summary>The local Shangar group of the scenes.</summary>
+        public const string SceneGroup = "scene";
+
+        /// <summary>The toast of a tap on the locked Backgrounds (en + gu).</summary>
+        public const string SoonKey = "dressup.backgrounds_soon";
+
+        /// <summary>The toast of any other locked category (Special Effects).</summary>
+        public const string OtherSoonKey = "home.coming_soon_toast";
+
+        /// <summary>True only when the server has unlocked Backgrounds for this idol (its category with items).</summary>
+        public static bool IsOpen(DressUpIdol idol)
+        {
+            foreach (var e in DressUpDesign.Rail(idol))
+                if (e.Key == Key) return !e.Locked;
+            return false;
+        }
+
+        /// <summary>The toast key of a tap on a locked category.</summary>
+        public static string LockedToastKey(string categoryKey) => categoryKey == Key ? SoonKey : OtherSoonKey;
+
+        /// <summary>
+        /// Local Shangar: a locked rail entry with local items opens, except Backgrounds while the server keeps them locked.
+        /// </summary>
+        public static bool LocalUnlocks(string categoryKey, bool backgroundsOpen) =>
+            ThakorjiShangarCatalog.GroupsForAppCategory(categoryKey).Length > 0 && (categoryKey != Key || backgroundsOpen);
+
+        /// <summary>True when a local item of this group may be worn (the scene only while Backgrounds are open).</summary>
+        public static bool CanWear(string groupKey, bool backgroundsOpen) => groupKey != SceneGroup || backgroundsOpen;
+
+        /// <summary>Takes a worn scene off while Backgrounds are locked; true when it changed the outfit.</summary>
+        public static bool Enforce(ShangarOutfit outfit, bool backgroundsOpen)
+        {
+            if (backgroundsOpen || outfit == null || outfit.Scene < 0) return false;
+            outfit.Scene = -1;
+            return true;
+        }
+
+        /// <summary>A preset's look: everything, and its scene only while Backgrounds are open.</summary>
+        public static ShangarOutfit FromPreset(ShangarPreset preset, bool backgroundsOpen)
+        {
+            if (preset == null) return null;
+            var outfit = preset.Outfit.Clone();
+            Enforce(outfit, backgroundsOpen);
+            return outfit;
+        }
+
+        /// <summary>Whether Download Image / Full view compose the scene: only a worn one while Backgrounds are open.</summary>
+        public static bool IncludesScene(ShangarOutfit outfit, bool backgroundsOpen) =>
+            backgroundsOpen && outfit != null && outfit.Scene >= 0;
+    }
 }
