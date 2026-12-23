@@ -421,6 +421,7 @@
 - [x] Android: pages by Android's built-in PdfRenderer (`Plugins/Android/SatsangPdfRenderer.java`, our code, added to `SecurityTests.KnownNativePlugins`) at the screen's pixel width (≤ 1600), one page at a time: swipe left / right, Previous / Next, "3 / 12", pinch to zoom (1–4×, one finger moves the zoomed page, double tap = whole page), the next page prepared in the background, 3 pages kept in memory
 - [x] Last page read per PDF on the device (`ReadingPositions`, plain prefs), opened there next time (clamped when a new file is shorter)
 - [x] Unity Editor and other platforms (iOS for now): the PDF's URL opens with Application.OpenURL (`LearnScreen.OpenOutside`)
+- [x] Gujarati PDF file (GET /learn/sanatan-pdfs `files: { en, gu }`): content language Gujarati → `files.gu` when it has a URL, else `files.en`; English → always `files.en` (`LearnRules.FileFor`, older servers: the top-level English fields); the card's page count is the file that opens; cache file and last page kept per PDF + file language (`pdf_<id>_<en|gu>_<version>`, `ss_learn_page_<id>_<en|gu>`), so English and Gujarati never mix
 - [x] No Sparks for reading (waiting for the client's answer)
 - [x] Texts en + gu (`learn.*`); EditMode tests `LearnPdfs23DecTests` (+ `SecurityTests` list); not compiled or run here (Unity Test Runner to do)
 - [ ] Unity Test Runner green; phone test on Android (download, offline reopen from the cache, swipe, pinch zoom, a long PDF, a replaced PDF, en + gu, tablet landscape)

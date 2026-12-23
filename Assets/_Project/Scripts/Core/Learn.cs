@@ -28,7 +28,28 @@ namespace SatsangSpark.Core
         public int height;
     }
 
-    /// <summary>One published Sanatan PDF. <c>size</c> in bytes; <c>url</c> opens without a login and never changes content.</summary>
+    /// <summary>One PDF file of an entry (English or Gujarati). Every field is null / 0 for a missing Gujarati file.</summary>
+    public class LearnFile
+    {
+        public string url;
+        public string version;
+        public string mimeType;
+        public long size;
+        public int pageCount;
+    }
+
+    /// <summary>The entry's files: <c>en</c> always (= the top-level fields), <c>gu</c> optional (its url null when none).</summary>
+    public class LearnFiles
+    {
+        public LearnFile en;
+        public LearnFile gu;
+    }
+
+    /// <summary>
+    /// One published Sanatan PDF. <c>size</c> in bytes; <c>url</c> opens without a login and never changes content. The
+    /// top-level url / version / size / pageCount are the English file (kept for older builds); <c>files</c> has both.
+    /// Never open one of these directly: <see cref="LearnRules.FileFor"/> picks the file of the content language.
+    /// </summary>
     public class SanatanPdf
     {
         public long id;
@@ -38,6 +59,22 @@ namespace SatsangSpark.Core
         public string url;
         public string version;
         public string mimeType;
+        public long size;
+        public int pageCount;
+        public LearnFiles files;
+    }
+
+    /// <summary>
+    /// The one file of a PDF that opens (from <see cref="LearnRules.FileFor"/>): its own cache file and its own last page,
+    /// per PDF id AND file language, so the English and Gujarati files never mix.
+    /// </summary>
+    public sealed class PdfFile
+    {
+        public long id;
+        /// <summary>"en" or "gu": the language of this file (not of the menus).</summary>
+        public string language;
+        public string url;
+        public string version;
         public long size;
         public int pageCount;
     }
@@ -99,9 +136,38 @@ namespace SatsangSpark.Core
 
         public static string Description(SanatanPdf pdf, string language) => Text(pdf?.description, language);
 
-        /// <summary>Only PDFs the app can open (a URL), in the server's order (never sorted here).</summary>
+        /// <summary>Only PDFs the app can open (an English file), in the server's order (never sorted here).</summary>
         public static List<SanatanPdf> Shown(SanatanPdfList list) =>
-            (list?.pdfs ?? new List<SanatanPdf>()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.url)).ToList();
+            (list?.pdfs ?? new List<SanatanPdf>()).Where(p => p != null && FileFor(p, "en") != null).ToList();
+
+        /// <summary>
+        /// The file that opens, by the same rule as the titles: in Gujarati (content language) <c>files.gu</c> when it has a
+        /// URL, else the English file; in English always the English file (<c>files.en</c>, or the top-level fields of an
+        /// older server). Null when there is nothing to open.
+        /// </summary>
+        public static PdfFile FileFor(SanatanPdf pdf, string language)
+        {
+            if (pdf == null) return null;
+            bool gu = string.Equals(language, "gu", StringComparison.OrdinalIgnoreCase);
+            var guFile = pdf.files?.gu;
+            if (gu && guFile != null && !string.IsNullOrWhiteSpace(guFile.url)) return From(pdf.id, "gu", guFile);
+            var enFile = pdf.files?.en;
+            if (enFile != null && !string.IsNullOrWhiteSpace(enFile.url)) return From(pdf.id, "en", enFile);
+            if (string.IsNullOrWhiteSpace(pdf.url)) return null;
+            return new PdfFile { id = pdf.id, language = "en", url = pdf.url, version = pdf.version, size = pdf.size, pageCount = pdf.pageCount };
+        }
+
+        static PdfFile From(long id, string language, LearnFile file) => new PdfFile
+        {
+            id = id, language = language, url = file.url, version = file.version, size = file.size, pageCount = file.pageCount,
+        };
+
+        /// <summary>The page count the card shows: the one of the file that will open (0 = unknown).</summary>
+        public static int PageCount(SanatanPdf pdf, string language) => FileFor(pdf, language)?.pageCount ?? 0;
+
+        /// <summary>"en" or "gu" (anything else = English): part of file names and prefs keys.</summary>
+        public static string FileLanguage(string language) =>
+            string.Equals(language, "gu", StringComparison.OrdinalIgnoreCase) ? "gu" : "en";
 
         /// <summary>
         /// What the list shows: the loaded list wins (also while a new one loads or after a failed refresh); without one,
@@ -149,11 +215,15 @@ namespace SatsangSpark.Core
             return sb.Length == 0 ? "0" : sb.ToString();
         }
 
-        /// <summary>Every cached file of one PDF starts with this (an older version is deleted after a new download).</summary>
-        public static string PdfPrefix(long id) => "pdf_" + id.ToString(CultureInfo.InvariantCulture) + "_";
+        /// <summary>
+        /// Every cached file of one PDF in one language starts with this (an older version of that file is deleted after a
+        /// new download; the other language's file is never touched).
+        /// </summary>
+        public static string PdfPrefix(long id, string language) =>
+            "pdf_" + id.ToString(CultureInfo.InvariantCulture) + "_" + FileLanguage(language) + "_";
 
-        /// <summary>The cached file of this PDF version: a changed file on the server = a new version = a new name.</summary>
-        public static string PdfFileName(SanatanPdf pdf) => PdfPrefix(pdf.id) + SafeVersion(pdf.version) + ".pdf";
+        /// <summary>The cached file of this version: a changed file on the server = a new version = a new name.</summary>
+        public static string PdfFileName(PdfFile file) => PdfPrefix(file.id, file.language) + SafeVersion(file.version) + ".pdf";
 
         /// <summary>The cached cover of this PDF (null without a cover).</summary>
         public static string CoverFileName(SanatanPdf pdf)
@@ -193,7 +263,7 @@ namespace SatsangSpark.Core
         public string Folder => files.Folder;
 
         /// <summary>The complete file of exactly this version (and the size the server announced) is on the device.</summary>
-        public bool IsCached(SanatanPdf pdf)
+        public bool IsCached(PdfFile pdf)
         {
             if (pdf == null) return false;
             var name = LearnRules.PdfFileName(pdf);
@@ -203,13 +273,13 @@ namespace SatsangSpark.Core
             catch (Exception) { return false; }
         }
 
-        public string PathFor(SanatanPdf pdf) => files.PathFor(LearnRules.PdfFileName(pdf));
+        public string PathFor(PdfFile pdf) => files.PathFor(LearnRules.PdfFileName(pdf));
 
         /// <summary>
         /// The PDF's file on the device: the cached one, else downloaded now (<paramref name="progress"/> 0 – 1).
         /// Null when the download failed (offline, server error, wrong size). Never throws.
         /// </summary>
-        public Task<string> Ensure(SanatanPdf pdf, Action<float> progress = null)
+        public Task<string> Ensure(PdfFile pdf, Action<float> progress = null)
         {
             if (pdf == null || string.IsNullOrWhiteSpace(pdf.url)) return Task.FromResult<string>(null);
             if (IsCached(pdf)) return Task.FromResult(PathFor(pdf));
@@ -225,7 +295,7 @@ namespace SatsangSpark.Core
             return run;
         }
 
-        async Task<string> Download(SanatanPdf pdf, string name)
+        async Task<string> Download(PdfFile pdf, string name)
         {
             try
             {
@@ -240,7 +310,7 @@ namespace SatsangSpark.Core
                     files.Discard(name);
                     return null;
                 }
-                files.Prune(LearnRules.PdfPrefix(pdf.id), new[] { name });   // the older versions of this PDF
+                files.Prune(LearnRules.PdfPrefix(pdf.id, pdf.language), new[] { name });   // older versions of this file only
                 return files.PathFor(name);
             }
             catch (Exception e)
@@ -258,8 +328,9 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
-    /// The last page read of each PDF, on this device (plain prefs: a page number is no personal data). Page numbers
-    /// from 0; the stored page is clamped to the PDF's pages (a replaced, shorter file opens on its last page).
+    /// The last page read of each PDF file, on this device (plain prefs: a page number is no personal data), kept apart
+    /// for the English and the Gujarati file (their pages differ). Page numbers from 0; the stored page is clamped to the
+    /// file's pages (a replaced, shorter file opens on its last page).
     /// </summary>
     public sealed class ReadingPositions
     {
@@ -267,17 +338,22 @@ namespace SatsangSpark.Core
 
         public ReadingPositions(IKeyValueStore store) { this.store = store; }
 
-        public static string Key(long pdfId) => "ss_learn_page_" + pdfId.ToString(CultureInfo.InvariantCulture);
+        public static string Key(long pdfId, string language) =>
+            "ss_learn_page_" + pdfId.ToString(CultureInfo.InvariantCulture) + "_" + LearnRules.FileLanguage(language);
 
         /// <summary>The page to open (0 when never read); <paramref name="pageCount"/> ≤ 0 = unknown, not clamped.</summary>
-        public int Get(long pdfId, int pageCount = 0)
+        public int Get(PdfFile file, int pageCount = 0)
         {
-            var raw = store?.Get(Key(pdfId));
+            if (file == null) return 0;
+            var raw = store?.Get(Key(file.id, file.language));
             if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var page) || page < 0) page = 0;
             return pageCount > 0 ? LearnRules.ClampPage(page, pageCount) : page;
         }
 
-        public void Set(long pdfId, int page) => store?.Set(Key(pdfId), Math.Max(0, page).ToString(CultureInfo.InvariantCulture));
+        public void Set(PdfFile file, int page)
+        {
+            if (file != null) store?.Set(Key(file.id, file.language), Math.Max(0, page).ToString(CultureInfo.InvariantCulture));
+        }
     }
 
     /// <summary>

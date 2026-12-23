@@ -134,8 +134,9 @@ namespace SatsangSpark.UI.Screens
             text.Add(Text(title, CardTitleClass));
             var description = LearnRules.Description(pdf, language);
             if (description != null) text.Add(Text(description, CardDescriptionClass));
-            var pagesKey = LearnRules.PagesKey(pdf.pageCount);
-            if (pagesKey != null) text.Add(Text(Loc.Get(pagesKey, pdf.pageCount), CardPagesClass));
+            int pageCount = LearnRules.PageCount(pdf, language);   // of the file that opens (Gujarati or English)
+            var pagesKey = LearnRules.PagesKey(pageCount);
+            if (pagesKey != null) text.Add(Text(Loc.Get(pagesKey, pageCount), CardPagesClass));
             card.Add(text);
             card.tooltip = title;
             return card;
@@ -170,8 +171,11 @@ namespace SatsangSpark.UI.Screens
         void Open(SanatanPdf pdf)
         {
             if (App.Screens.Current != this) return;   // a double tap opens one reader
-            if (OpenOutside(pdf, LearnRules.OpenModeHere)) return;
-            App.Screens.Push(new PdfReaderScreen(pdf, LearnRules.Title(pdf, ContentLanguage)));
+            var language = ContentLanguage;
+            var file = LearnRules.FileFor(pdf, language);   // Gujarati file when there is one, else English
+            if (file == null) return;
+            if (OpenOutside(file, LearnRules.OpenModeHere)) return;
+            App.Screens.Push(new PdfReaderScreen(file, LearnRules.Title(pdf, language)));
         }
 
         /// <summary>Opens a URL outside the app (tests replace it).</summary>
@@ -181,7 +185,7 @@ namespace SatsangSpark.UI.Screens
         /// The Editor and platforms without our reader (<see cref="PdfOpenMode.External"/>): the PDF's URL opens in the
         /// system's browser / viewer, so the list can be tested there. True when it did; false = show our reader.
         /// </summary>
-        public static bool OpenOutside(SanatanPdf pdf, PdfOpenMode mode)
+        public static bool OpenOutside(PdfFile pdf, PdfOpenMode mode)
         {
             if (mode != PdfOpenMode.External || pdf == null || string.IsNullOrWhiteSpace(pdf.url)) return false;
             UrlOpener?.Invoke(pdf.url);

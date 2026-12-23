@@ -19,7 +19,7 @@ namespace SatsangSpark.UI.Screens
     /// </summary>
     public sealed class PdfReaderScreen : AppScreen
     {
-        readonly SanatanPdf pdf;
+        readonly PdfFile pdf;   // the file of the content language (LearnRules.FileFor)
         readonly string title;
         VisualElement topBar, progress, progressFill, error, viewer, frame, sheet, pageLoading;
         Label progressText, errorText, indicator;
@@ -30,7 +30,7 @@ namespace SatsangSpark.UI.Screens
         readonly Dictionary<int, Texture2D> rendered = new Dictionary<int, Texture2D>();
         readonly PdfGesture gesture = new PdfGesture();
 
-        public PdfReaderScreen(SanatanPdf pdf, string title)
+        public PdfReaderScreen(PdfFile pdf, string title)
         {
             this.pdf = pdf;
             this.title = title;
@@ -112,7 +112,7 @@ namespace SatsangSpark.UI.Screens
                 return;
             }
             Show(viewer, true);
-            ShowPage(App.Learn.Positions.Get(pdf.id, pageCount));
+            ShowPage(App.Learn.Positions.Get(pdf, pageCount));
         }
 
         void ShowProgress(float value)
@@ -140,7 +140,7 @@ namespace SatsangSpark.UI.Screens
         void ShowPage(int index)
         {
             current = LearnRules.ClampPage(index, pageCount);
-            App.Learn.Positions.Set(pdf.id, current);   // opens here next time
+            App.Learn.Positions.Set(pdf, current);   // opens here next time
             indicator.text = LearnRules.PageIndicator(current, pageCount);   // digits only
             previousButton.SetEnabled(LearnRules.HasPrevious(current, pageCount));
             nextButton.SetEnabled(LearnRules.HasNext(current, pageCount));

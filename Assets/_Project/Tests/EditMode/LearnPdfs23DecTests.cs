@@ -19,11 +19,12 @@ namespace SatsangSpark.Tests
     /// Learn tab part 1 (23 Dec 2026; backend GET /learn/sanatan-pdfs, docs/postman-learn): the Sanatan PDFs list (cards,
     /// Gujarati or English titles, loading / empty / error), the PDF cache (downloaded once per id + version, again when
     /// the server's file changed), the last page read per PDF, the reader's touch rules and the Editor fallback (the URL
-    /// opens outside the app). No Sparks for reading.
+    /// opens outside the app). No Sparks for reading. Since 23 Dec 2026 each entry has files { en, gu }: a Gujarati reader
+    /// opens the Gujarati file when there is one (else English), with its own page count, cache file and last page.
     /// </summary>
     public class LearnPdfs23DecTests
     {
-        const string Uxml = ".uxml", Uss = ".uss", Cs = ".cs";
+        const string Uxml = ".uxml", Uss = ".uss", Cs = ".cs", Json = ".json";
         static string Project => Path.Combine(Application.dataPath, "_Project");
         static string Source(string relative) => File.ReadAllText(Path.Combine(Project, relative)).Replace("\r\n", "\n");
 
@@ -51,6 +52,24 @@ namespace SatsangSpark.Tests
                 size = size,
                 pageCount = pages,
             };
+
+        /// <summary>The English file of <see cref="Pdf"/> (what the English list opens).</summary>
+        static PdfFile EnFile(long id, string version = "v1", long size = 10) => LearnRules.FileFor(Pdf(id, version: version, size: size), "en");
+
+        /// <summary>A PDF as the server sends it now: files.en always, files.gu with its own file or all null.</summary>
+        static SanatanPdf WithFiles(long id, bool gujaratiFile, int enPages = 48, int guPages = 52)
+        {
+            var pdf = Pdf(id, pages: enPages);
+            pdf.files = new LearnFiles
+            {
+                en = new LearnFile { url = pdf.url, version = "en1", mimeType = "application/pdf", size = 10, pageCount = enPages },
+                gu = gujaratiFile
+                    ? new LearnFile { url = pdf.url + "-gu", version = "gu1", mimeType = "application/pdf", size = 11, pageCount = guPages }
+                    : new LearnFile(),
+            };
+            pdf.version = "en1";
+            return pdf;
+        }
 
         sealed class FakeDownloader : IPdfDownloader
         {
@@ -96,7 +115,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("9c1f", shown[1].cover.version);
             Assert.IsNull(shown[0].cover);
 
-            Loc.Load(Loc.English, Source("Localization/en.json"));
+            Loc.Load(Loc.English, Source("Localization/en" + Json));
             Loc.SetLanguage(Loc.English);
             var card = LearnScreen.Card(shown[1], Loc.English);
             Assert.IsTrue(card.ClassListContains(LearnScreen.CardClass));
@@ -213,8 +232,8 @@ namespace SatsangSpark.Tests
         [Test]
         public void Texts_EnglishAndGujarati()
         {
-            var en = JObject.Parse(Source("Localization/en.json"));
-            var gu = JObject.Parse(Source("Localization/gu.json"));
+            var en = JObject.Parse(Source("Localization/en" + Json));
+            var gu = JObject.Parse(Source("Localization/gu" + Json));
             Assert.AreEqual("Sanatan PDFs", (string)en["learn.sanatan_pdfs"]);
             Assert.AreEqual("સનાતન PDF", (string)gu["learn.sanatan_pdfs"]);
             Assert.AreEqual("No PDFs yet", (string)en["learn.empty"]);
@@ -241,7 +260,7 @@ namespace SatsangSpark.Tests
         {
             var downloader = new FakeDownloader();
             var library = new PdfLibrary(folder, downloader);
-            var pdf = Pdf(1);
+            var pdf = EnFile(1);
             Assert.IsFalse(library.IsCached(pdf));
 
             var progress = new List<float>();
@@ -264,11 +283,11 @@ namespace SatsangSpark.Tests
         {
             var downloader = new FakeDownloader();
             var library = new PdfLibrary(folder, downloader);
-            var oldPath = Run(library.Ensure(Pdf(1, version: "v1")));
-            var other = Run(library.Ensure(Pdf(2, version: "v1")));
+            var oldPath = Run(library.Ensure(EnFile(1, version: "v1")));
+            var other = Run(library.Ensure(EnFile(2, version: "v1")));
 
             downloader.Bytes = 20;
-            var changed = Pdf(1, version: "v2", size: 20);   // the admin replaced the file: new version and size
+            var changed = EnFile(1, version: "v2", size: 20);   // the admin replaced the file: new version and size
             Assert.IsFalse(library.IsCached(changed));
             var newPath = Run(library.Ensure(changed));
             Assert.AreEqual(3, downloader.Calls, "downloaded again");
@@ -283,9 +302,9 @@ namespace SatsangSpark.Tests
         {
             var downloader = new FakeDownloader();
             var library = new PdfLibrary(folder, downloader);
-            Run(library.Ensure(Pdf(1, size: 10)));
+            Run(library.Ensure(EnFile(1, size: 10)));
             downloader.Bytes = 12;
-            var resized = Pdf(1, size: 12);   // same version string, but the server's size differs from the file
+            var resized = EnFile(1, size: 12);   // same version string, but the server's size differs from the file
             Assert.IsFalse(library.IsCached(resized), "a file of the wrong size is not reused");
             Assert.IsNotNull(Run(library.Ensure(resized)));
             Assert.AreEqual(2, downloader.Calls);
@@ -297,22 +316,22 @@ namespace SatsangSpark.Tests
         {
             var downloader = new FakeDownloader { Ok = false };
             var library = new PdfLibrary(folder, downloader);
-            Assert.IsNull(Run(library.Ensure(Pdf(1))), "offline / server error");
+            Assert.IsNull(Run(library.Ensure(EnFile(1))), "offline / server error");
             downloader.Ok = true;
             downloader.Bytes = 7;
-            Assert.IsNull(Run(library.Ensure(Pdf(1, size: 10))), "not the size the server announced");
-            Assert.IsFalse(library.IsCached(Pdf(1)));
-            Assert.IsFalse(File.Exists(library.PathFor(Pdf(1)) + AudioFileCache.PartSuffix));
+            Assert.IsNull(Run(library.Ensure(EnFile(1, size: 10))), "not the size the server announced");
+            Assert.IsFalse(library.IsCached(EnFile(1)));
+            Assert.IsFalse(File.Exists(library.PathFor(EnFile(1)) + AudioFileCache.PartSuffix));
             Assert.IsNull(Run(library.Ensure(null)));
         }
 
         [Test]
         public void Cache_FileNames_ByIdAndVersion()
         {
-            Assert.AreNotEqual(LearnRules.PdfFileName(Pdf(1, version: "v1")), LearnRules.PdfFileName(Pdf(1, version: "v2")));
-            Assert.AreNotEqual(LearnRules.PdfFileName(Pdf(1)), LearnRules.PdfFileName(Pdf(12)));
-            StringAssert.StartsWith(LearnRules.PdfPrefix(1), LearnRules.PdfFileName(Pdf(1)));
-            StringAssert.DoesNotStartWith(LearnRules.PdfPrefix(1), LearnRules.PdfFileName(Pdf(12)), "pruning PDF 1 never touches PDF 12");
+            Assert.AreNotEqual(LearnRules.PdfFileName(EnFile(1, version: "v1")), LearnRules.PdfFileName(EnFile(1, version: "v2")));
+            Assert.AreNotEqual(LearnRules.PdfFileName(EnFile(1)), LearnRules.PdfFileName(EnFile(12)));
+            StringAssert.StartsWith(LearnRules.PdfPrefix(1, "en"), LearnRules.PdfFileName(EnFile(1)));
+            StringAssert.DoesNotStartWith(LearnRules.PdfPrefix(1, "en"), LearnRules.PdfFileName(EnFile(12)), "pruning PDF 1 never touches PDF 12");
             Assert.AreEqual("ab12", LearnRules.SafeVersion("a/b..1\\2"), "never a path in a file name");
             Assert.IsNull(LearnRules.CoverFileName(Pdf(1)), "no cover");
         }
@@ -324,20 +343,23 @@ namespace SatsangSpark.Tests
         {
             var store = new MemoryStore();
             var positions = new ReadingPositions(store);
-            Assert.AreEqual(0, positions.Get(1, 48), "never read: the first page");
-            positions.Set(1, 7);
-            positions.Set(2, 3);
-            Assert.AreEqual(7, new ReadingPositions(store).Get(1, 48), "kept on the device");
-            Assert.AreEqual(3, positions.Get(2, 12), "each PDF its own");
-            Assert.AreEqual(4, positions.Get(1, 5), "a shorter new file opens on its last page");
-            positions.Set(1, -3);
-            Assert.AreEqual(0, positions.Get(1, 48));
-            store.Set(ReadingPositions.Key(1), "x");
-            Assert.AreEqual(0, positions.Get(1, 48), "a damaged value: the first page");
+            PdfFile one = EnFile(1), two = EnFile(2);
+            Assert.AreEqual(0, positions.Get(one, 48), "never read: the first page");
+            positions.Set(one, 7);
+            positions.Set(two, 3);
+            Assert.AreEqual(7, new ReadingPositions(store).Get(one, 48), "kept on the device");
+            Assert.AreEqual(3, positions.Get(two, 12), "each PDF its own");
+            Assert.AreEqual(4, positions.Get(one, 5), "a shorter new file opens on its last page");
+            positions.Set(one, -3);
+            Assert.AreEqual(0, positions.Get(one, 48));
+            store.Set(ReadingPositions.Key(1, "en"), "x");
+            Assert.AreEqual(0, positions.Get(one, 48), "a damaged value: the first page");
+            Assert.AreEqual(0, positions.Get(null, 48));
 
             var reader = Source("Scripts/UI/Screens/PdfReaderScreen" + Cs);
-            StringAssert.Contains("ShowPage(App.Learn.Positions.Get(pdf.id, pageCount));", reader, "opens on the last page read");
-            StringAssert.Contains("App.Learn.Positions.Set(pdf.id, current);", reader, "every page shown is saved");
+            StringAssert.Contains("ShowPage(App.Learn.Positions.Get(pdf, pageCount));", reader, "opens on the last page read");
+            StringAssert.Contains("App.Learn.Positions.Set(pdf, current);", reader, "every page shown is saved");
+            StringAssert.Contains("readonly PdfFile pdf;", reader, "the reader gets one file, never the whole entry");
         }
 
         // ---- The reader ----
@@ -434,14 +456,146 @@ namespace SatsangSpark.Tests
 
             var opened = new List<string>();
             LearnScreen.UrlOpener = opened.Add;
-            var pdf = Pdf(1);
+            var pdf = EnFile(1);
             Assert.IsTrue(LearnScreen.OpenOutside(pdf, PdfOpenMode.External));
             CollectionAssert.AreEqual(new[] { pdf.url }, opened);
             Assert.IsFalse(LearnScreen.OpenOutside(pdf, PdfOpenMode.InApp), "Android: our reader");
-            Assert.IsFalse(LearnScreen.OpenOutside(new SanatanPdf { id = 2 }, PdfOpenMode.External), "no URL: nothing");
+            Assert.IsFalse(LearnScreen.OpenOutside(new PdfFile { id = 2 }, PdfOpenMode.External), "no URL: nothing");
             Assert.AreEqual(1, opened.Count);
-            StringAssert.Contains("if (OpenOutside(pdf, LearnRules.OpenModeHere)) return;",
+            StringAssert.Contains("if (OpenOutside(file, LearnRules.OpenModeHere)) return;",
                 Source("Scripts/UI/Screens/LearnScreen" + Cs));
+        }
+
+        // ---- Gujarati file (files: { en, gu }) ----
+
+        [Test]
+        public void GujaratiFile_ParsedFromTheServerAnswer_NullFieldsWhenMissing()
+        {
+            var json = "{\"pdfs\":[{\"id\":1,\"title\":{\"en\":\"Gita\",\"gu\":null},\"description\":null,\"cover\":null," +
+                "\"url\":\"https://example.test/media/learn/pdfs/a\",\"version\":\"en1\",\"mimeType\":\"application/pdf\",\"size\":10,\"pageCount\":48," +
+                "\"files\":{\"en\":{\"url\":\"https://example.test/media/learn/pdfs/a\",\"version\":\"en1\",\"mimeType\":\"application/pdf\",\"size\":10,\"pageCount\":48}," +
+                "\"gu\":{\"url\":\"https://example.test/media/learn/pdfs/b\",\"version\":\"gu1\",\"mimeType\":\"application/pdf\",\"size\":11,\"pageCount\":52}}}," +
+                "{\"id\":2,\"title\":{\"en\":\"Upanishads\",\"gu\":null},\"description\":null,\"cover\":null," +
+                "\"url\":\"https://example.test/media/learn/pdfs/c\",\"version\":\"en2\",\"mimeType\":\"application/pdf\",\"size\":20,\"pageCount\":12," +
+                "\"files\":{\"en\":{\"url\":\"https://example.test/media/learn/pdfs/c\",\"version\":\"en2\",\"mimeType\":\"application/pdf\",\"size\":20,\"pageCount\":12}," +
+                "\"gu\":{\"url\":null,\"version\":null,\"mimeType\":null,\"size\":null,\"pageCount\":null}}}]}";
+            var list = ApiClient.Deserialize<SanatanPdfList>(json);
+            var shown = LearnRules.Shown(list);
+            Assert.AreEqual(2, shown.Count, "an entry without a Gujarati file is still listed");
+            Assert.AreEqual(52, shown[0].files.gu.pageCount);
+            Assert.IsNull(shown[1].files.gu.url);
+            Assert.AreEqual("https://example.test/media/learn/pdfs/b", LearnRules.FileFor(shown[0], "gu").url);
+            Assert.AreEqual("https://example.test/media/learn/pdfs/c", LearnRules.FileFor(shown[1], "gu").url, "no Gujarati file: English");
+        }
+
+        [Test]
+        public void GujaratiUser_GetsTheGujaratiFile_EnglishUserTheEnglishOne()
+        {
+            var pdf = WithFiles(1, gujaratiFile: true);
+            var gu = LearnRules.FileFor(pdf, "gu");
+            Assert.AreEqual("gu", gu.language);
+            Assert.AreEqual(pdf.files.gu.url, gu.url);
+            Assert.AreEqual("gu1", gu.version);
+            Assert.AreEqual(11, gu.size);
+            Assert.AreEqual(1, gu.id);
+
+            var en = LearnRules.FileFor(pdf, "en");
+            Assert.AreEqual("en", en.language);
+            Assert.AreEqual(pdf.files.en.url, en.url, "English: always the English file, even when a Gujarati one exists");
+            Assert.AreEqual("en", LearnRules.FileFor(pdf, null).language, "unknown language: English");
+        }
+
+        [Test]
+        public void GujaratiUser_FallsBackToEnglish_WhenThereIsNoGujaratiFile()
+        {
+            var pdf = WithFiles(1, gujaratiFile: false);
+            var file = LearnRules.FileFor(pdf, "gu");
+            Assert.AreEqual("en", file.language);
+            Assert.AreEqual(pdf.files.en.url, file.url);
+            Assert.AreEqual(48, file.pageCount);
+
+            var older = Pdf(2);   // an older server: no files, only the top-level English fields
+            var fromTop = LearnRules.FileFor(older, "gu");
+            Assert.AreEqual("en", fromTop.language);
+            Assert.AreEqual(older.url, fromTop.url);
+            Assert.AreEqual(older.size, fromTop.size);
+            Assert.IsNull(LearnRules.FileFor(new SanatanPdf { id = 3 }, "gu"), "nothing to open");
+            Assert.IsNull(LearnRules.FileFor(null, "gu"));
+        }
+
+        [Test]
+        public void PageCountOnTheCard_FollowsTheFileThatOpens()
+        {
+            Loc.Load(Loc.English, Source("Localization/en" + Json));
+            Loc.SetLanguage(Loc.English);
+            var pdf = WithFiles(1, gujaratiFile: true, enPages: 48, guPages: 52);
+            Assert.AreEqual(52, LearnRules.PageCount(pdf, "gu"));
+            Assert.AreEqual(48, LearnRules.PageCount(pdf, "en"));
+            Assert.AreEqual("52 pages", LearnScreen.Card(pdf, "gu").Q<Label>(className: LearnScreen.CardPagesClass).text);
+            Assert.AreEqual("48 pages", LearnScreen.Card(pdf, "en").Q<Label>(className: LearnScreen.CardPagesClass).text);
+
+            var englishOnly = WithFiles(2, gujaratiFile: false, enPages: 12);
+            Assert.AreEqual("12 pages", LearnScreen.Card(englishOnly, "gu").Q<Label>(className: LearnScreen.CardPagesClass).text,
+                "no Gujarati file: the English file's pages");
+
+            var code = Source("Scripts/UI/Screens/LearnScreen" + Cs);
+            StringAssert.Contains("var file = LearnRules.FileFor(pdf, language);", code, "the reader opens the same file");
+            StringAssert.Contains("new PdfReaderScreen(file, ", code);
+        }
+
+        [Test]
+        public void EnglishAndGujaratiFiles_AreCachedSeparately()
+        {
+            var downloader = new FakeDownloader();
+            var library = new PdfLibrary(folder, downloader);
+            var pdf = WithFiles(1, gujaratiFile: true);
+            PdfFile en = LearnRules.FileFor(pdf, "en"), gu = LearnRules.FileFor(pdf, "gu");
+            Assert.AreNotEqual(LearnRules.PdfFileName(en), LearnRules.PdfFileName(gu));
+            StringAssert.DoesNotStartWith(LearnRules.PdfPrefix(1, "en"), LearnRules.PdfFileName(gu), "pruning English never touches Gujarati");
+            StringAssert.DoesNotStartWith(LearnRules.PdfPrefix(1, "gu"), LearnRules.PdfFileName(en));
+
+            var enPath = Run(library.Ensure(en));
+            Assert.IsTrue(library.IsCached(en));
+            Assert.IsFalse(library.IsCached(gu), "the English file is never opened for Gujarati");
+            downloader.Bytes = 11;
+            var guPath = Run(library.Ensure(gu));
+            Assert.AreEqual(2, downloader.Calls);
+            Assert.AreNotEqual(enPath, guPath);
+
+            gu.version = "gu2";   // the admin replaced the Gujarati file
+            var guNew = Run(library.Ensure(gu));
+            Assert.IsFalse(File.Exists(guPath), "the old Gujarati version is deleted");
+            Assert.IsTrue(File.Exists(guNew));
+            Assert.IsTrue(File.Exists(enPath), "the English file stays");
+        }
+
+        [Test]
+        public void EnglishAndGujaratiFiles_HaveTheirOwnLastPage()
+        {
+            var store = new MemoryStore();
+            var positions = new ReadingPositions(store);
+            var pdf = WithFiles(1, gujaratiFile: true);
+            PdfFile en = LearnRules.FileFor(pdf, "en"), gu = LearnRules.FileFor(pdf, "gu");
+            positions.Set(en, 10);
+            Assert.AreEqual(0, positions.Get(gu, 52), "switching to Gujarati: its own last page, not the English one");
+            positions.Set(gu, 30);
+            Assert.AreEqual(10, positions.Get(en, 48), "switching back: the English page");
+            Assert.AreEqual(30, positions.Get(gu, 52));
+            Assert.AreNotEqual(ReadingPositions.Key(1, "en"), ReadingPositions.Key(1, "gu"));
+
+            var englishOnly = WithFiles(2, gujaratiFile: false);
+            positions.Set(LearnRules.FileFor(englishOnly, "en"), 5);
+            Assert.AreEqual(5, positions.Get(LearnRules.FileFor(englishOnly, "gu"), 48),
+                "no Gujarati file: a Gujarati reader reads the English file, at its page");
+        }
+
+        [Test]
+        public void GujaratiFile_NoLogOfTheUrl()
+        {
+            foreach (var file in new[] { "Scripts/Core/Learn" + Cs, "Scripts/UI/Screens/LearnScreen" + Cs, "Scripts/UI/Screens/PdfReaderScreen" + Cs })
+                foreach (var line in Source(file).Split('\n'))
+                    if (line.Contains("Debug.Log") || line.Contains("BootLog."))
+                        StringAssert.DoesNotContain("url", line.ToLowerInvariant(), file);
         }
 
         // ---- No reward yet ----
