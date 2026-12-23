@@ -27,14 +27,16 @@ namespace SatsangSpark.UI
                         await Task.Yield();   // Unity's main-thread context: the next frame
                     }
                     bool ok = request.result == UnityWebRequest.Result.Success;
-                    if (!ok) Debug.LogWarning("Learn: PDF download failed (HTTP " + request.responseCode + ")");
+                    // Only a plain number reaches the log (never the request or the URL); development builds only.
+                    long status = request.responseCode;
+                    if (!ok) BootLog.Problem("Learn: PDF download failed (HTTP " + status + ")");
                     else progress?.Invoke(1f);
                     return ok;
                 }
             }
             catch (Exception e)
             {
-                Debug.LogWarning("Learn: PDF download failed (" + e.GetType().Name + ")");
+                BootLog.Problem("Learn: PDF download failed (" + e.GetType().Name + ")");
                 return false;
             }
         }
