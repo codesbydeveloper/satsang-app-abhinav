@@ -45,6 +45,6 @@ One copy of each picture, with these rules:
 The developer copies the files into `Assets/_Project/UI/Resources/Art/dressup/`, and no other change is needed:
 
 - **Coming-soon tiles:** the name is shown at 14 dp (the app's normal small text) on one or two lines, in cream, in the app language.
-- **Category tiles:** the name is shown at 11 dp, going down to 9 dp only for a long name. It is on one or two lines, in deep maroon, in the app language. The tiles keep their size.
+- **Category tiles:** the name is shown at 11 dp, going down to 8.5 dp only for a long name. It is on one or two lines, in deep maroon, in the app language. The tiles keep their size.
 
 A tile whose `_plain` copy is missing keeps its current picture, so the pictures can arrive one by one.

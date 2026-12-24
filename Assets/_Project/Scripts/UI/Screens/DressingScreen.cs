@@ -657,7 +657,7 @@ namespace SatsangSpark.UI.Screens
         }
 
         /// <summary>
-        /// Our name on a category picture without a drawn name (<see cref="TileLabel.Category"/>: 11 dp, down to 9 for a long
+        /// Our name on a category picture without a drawn name (<see cref="TileLabel.Category"/>: 11 dp, down to 8.5 for a long
         /// name, one or two lines in the blank bottom strip; the tile keeps its size, the picture is not covered).
         /// </summary>
         public static Label ShowCategoryLabel(Button pictureButton, string name) =>

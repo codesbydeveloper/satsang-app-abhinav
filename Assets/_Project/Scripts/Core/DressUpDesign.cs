@@ -583,9 +583,10 @@ namespace SatsangSpark.Core
 
         /// <summary>
         /// The Thakorji category pictures (66–80 dp, the tiles keep their size): the drawn names are about 7 dp; ours 11 dp,
-        /// down to 9 only when a name needs it, one or two lines in the blank bottom 38 %.
+        /// down to 8.5 only when a long name needs it (Backgrounds on a 66 dp tile), one or two lines in the blank bottom 38 %,
+        /// 5 % from the sides (the category pictures have a thin frame).
         /// </summary>
-        public static readonly Spec Category = new Spec(11f, 9f, 2, 0.38f, 0.07f, 0.04f);
+        public static readonly Spec Category = new Spec(11f, 8.5f, 2, 0.38f, 0.05f, 0.04f);
 
         /// <summary>The steps the font goes down while the name does not fit.</summary>
         public const float FontStep = 0.5f;
