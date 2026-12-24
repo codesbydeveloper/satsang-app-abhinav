@@ -14,6 +14,9 @@ namespace SatsangSpark.UI.Screens
     /// cover (or the default cover), title, short description and page count; loading, empty and error + Try again. Titles
     /// and descriptions follow the content language (Gujarati when written, else English); the rest the app language. A
     /// tap opens <see cref="PdfReaderScreen"/> in an Android player, else the PDF's URL (<see cref="OpenOutside"/>).
+    /// Polish (24 Dec 2026): each card shows its reading state (<see cref="ReadingProgress"/>: page count / Continue +
+    /// bar / Finished); the last list loaded is saved on the device, so offline it still shows (with the Offline note)
+    /// and the cached PDFs open; a PDF that is not cached says it needs the internet the first time.
     /// Sabhas come later below (the empty "sabhas-slot"). No Sparks for reading (waiting for the client).
     /// </summary>
     public sealed class LearnScreen : AppScreen
@@ -25,8 +28,17 @@ namespace SatsangSpark.UI.Screens
         public const string CoverClass = "learn-cover";
         public const string DefaultCoverClass = "learn-cover--default";
         public const string PictureCoverClass = "learn-cover--picture";
+        public const string CardProgressClass = "learn-pdf__progress";
+        public const string CardProgressTextClass = "learn-pdf__progress-text";
+        public const string CardFinishedClass = "learn-pdf__progress--finished";
+        public const string CardBarClass = "learn-pdf__bar";
+        public const string CardBarFillClass = "learn-pdf__bar-fill";
+        public const string CardTickClass = "learn-pdf__tick";
 
-        VisualElement loading, error, empty, list;
+        /// <summary>The phone has a connection (tests replace it). A cached PDF opens without one.</summary>
+        public static Func<bool> Online = () => Application.internetReachability != NetworkReachability.NotReachable;
+
+        VisualElement loading, error, empty, list, offlineNote;
         List<SanatanPdf> pdfs;   // null until a list arrived
         bool busy, failed;
         int request;             // only the newest request's answer counts
@@ -43,8 +55,9 @@ namespace SatsangSpark.UI.Screens
             error = Q<VisualElement>("error");
             empty = Q<VisualElement>("empty");
             list = Q<VisualElement>("pdf-list");
+            offlineNote = Q<VisualElement>("offline-note");
             OnClick("retry-button", Load);
-            pdfs = App?.Learn?.Last;
+            pdfs = App?.Learn?.LastOrSaved;   // the list saved on the device shows at once (offline too)
             Rebuild();
         }
 
@@ -74,12 +87,12 @@ namespace SatsangSpark.UI.Screens
             catch (ApiException e)
             {
                 if (!e.IsNetwork) Debug.LogWarning($"Learn: list failed ({e.Status} {e.Code})");
-                if (!IsDestroyed && mine == request) failed = true;
+                if (!IsDestroyed && mine == request) Failed();
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                if (!IsDestroyed && mine == request) failed = true;
+                if (!IsDestroyed && mine == request) Failed();
             }
             finally
             {
@@ -91,6 +104,13 @@ namespace SatsangSpark.UI.Screens
             }
         }
 
+        /// <summary>The list could not load: the last one loaded (this session, else saved on the device) stays, with the Offline note.</summary>
+        void Failed()
+        {
+            failed = true;
+            pdfs = pdfs ?? App.Learn.Saved();
+        }
+
         void Rebuild()
         {
             if (IsDestroyed || list == null) return;
@@ -98,13 +118,16 @@ namespace SatsangSpark.UI.Screens
             Show(loading, state == LearnListState.Loading);
             Show(error, state == LearnListState.Error);
             Show(empty, state == LearnListState.Empty);
+            Show(offlineNote, !busy && LearnRules.ShowsOfflineNote(failed, pdfs));
             list.Clear();
             if (state != LearnListState.Ready) return;
             var language = ContentLanguage;
+            var positions = App?.Learn?.Positions;
             foreach (var pdf in pdfs)
             {
                 var item = pdf;
-                var card = Card(item, language);
+                var file = LearnRules.FileFor(item, language);
+                var card = Card(item, language, positions?.ProgressOf(file, file?.pageCount ?? 0) ?? ReadingProgress.None);
                 card.clicked += () => Open(item);
                 list.Add(card);
                 ShowCover(card.Q(className: CoverClass), item);
@@ -115,7 +138,14 @@ namespace SatsangSpark.UI.Screens
         /// One PDF's card (no tap action, no picture yet): the default cover, the title in <paramref name="language"/>
         /// (wraps: long Gujarati titles), the description when there is one, and "N pages" when the server knows it.
         /// </summary>
-        public static Button Card(SanatanPdf pdf, string language)
+        public static Button Card(SanatanPdf pdf, string language) => Card(pdf, language, ReadingProgress.None);
+
+        /// <summary>
+        /// The card with its reading state (24 Dec 2026): not opened = "N pages"; opened = "Continue: page X of Y" and a
+        /// thin bar (<see cref="CardBarFillClass"/>, width in %); last page reached = "Finished" with a drawn tick (the
+        /// fonts have no ✓ glyph).
+        /// </summary>
+        public static Button Card(SanatanPdf pdf, string language, ReadingProgress progress)
         {
             var card = new Button { name = "pdf-" + pdf.id };
             card.AddToClassList(CardClass);
@@ -136,10 +166,43 @@ namespace SatsangSpark.UI.Screens
             if (description != null) text.Add(Text(description, CardDescriptionClass));
             int pageCount = LearnRules.PageCount(pdf, language);   // of the file that opens (Gujarati or English)
             var pagesKey = LearnRules.PagesKey(pageCount);
-            if (pagesKey != null) text.Add(Text(Loc.Get(pagesKey, pageCount), CardPagesClass));
+            var reading = LearnRules.ProgressText(progress);
+            if (reading == null)
+            {
+                if (pagesKey != null) text.Add(Text(Loc.Get(pagesKey, pageCount), CardPagesClass));
+            }
+            else text.Add(ProgressLine(progress, reading));
             card.Add(text);
             card.tooltip = title;
             return card;
+        }
+
+        static VisualElement ProgressLine(ReadingProgress progress, string reading)
+        {
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.AddToClassList(CardProgressClass);
+            var row = new VisualElement { pickingMode = PickingMode.Ignore };
+            row.AddToClassList("learn-pdf__progress-row");
+            row.Add(Text(reading, CardProgressTextClass));
+            if (progress.State == ReadingState.Finished)
+            {
+                box.AddToClassList(CardFinishedClass);
+                var tick = new ArtElement("check", 0) { pickingMode = PickingMode.Ignore };
+                tick.AddToClassList(CardTickClass);
+                row.Add(tick);
+            }
+            box.Add(row);
+            if (progress.ShowsBar)
+            {
+                var bar = new VisualElement { pickingMode = PickingMode.Ignore };
+                bar.AddToClassList(CardBarClass);
+                var fill = new VisualElement { pickingMode = PickingMode.Ignore };
+                fill.AddToClassList(CardBarFillClass);
+                fill.style.width = Length.Percent(LearnRules.BarPercent(progress));
+                bar.Add(fill);
+                box.Add(bar);
+            }
+            return box;
         }
 
         static Label Text(string value, string className)
@@ -174,9 +237,22 @@ namespace SatsangSpark.UI.Screens
             var language = ContentLanguage;
             var file = LearnRules.FileFor(pdf, language);   // Gujarati file when there is one, else English
             if (file == null) return;
+            var problem = OpenProblem(App.Learn.Pdfs, file, LearnRules.OpenModeHere, Online());
+            if (problem != null)
+            {
+                App.Shell.Toast(Loc.Get(problem));   // not on the device yet: it needs the internet the first time
+                return;
+            }
             if (OpenOutside(file, LearnRules.OpenModeHere)) return;
             App.Screens.Push(new PdfReaderScreen(file, LearnRules.Title(pdf, language)));
         }
+
+        /// <summary>
+        /// Why this file cannot open now (a text key), or null: a PDF cached on the device opens in our reader without
+        /// the internet; one that is not cached (or the system viewer) needs it.
+        /// </summary>
+        public static string OpenProblem(PdfLibrary library, PdfFile file, PdfOpenMode mode, bool online) =>
+            LearnRules.OpenProblem(mode, library != null && library.IsCached(file), online);
 
         /// <summary>Opens a URL outside the app (tests replace it).</summary>
         public static Action<string> UrlOpener = Application.OpenURL;

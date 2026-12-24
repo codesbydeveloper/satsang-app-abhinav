@@ -15,7 +15,9 @@ namespace SatsangSpark.UI.Screens
     /// Android's PdfRenderer (<see cref="PdfPages"/>) at the screen's pixel width: swipe left / right or Previous / Next,
     /// "3 / 12", pinch to zoom (double tap = the whole page again; while zoomed one finger moves the page and only the
     /// buttons turn it). The last page read is remembered per PDF on the device and opens next time
-    /// (<see cref="ReadingPositions"/>). No Sparks for reading yet (waiting for the client).
+    /// (<see cref="ReadingPositions"/>), with the page count and "finished" once the last page was shown (the card's
+    /// reading state). A cached file opens without the internet; a first download offline says it needs the internet.
+    /// No Sparks for reading yet (waiting for the client).
     /// </summary>
     public sealed class PdfReaderScreen : AppScreen
     {
@@ -98,7 +100,8 @@ namespace SatsangSpark.UI.Screens
             Show(progress, false);
             if (path == null)
             {
-                Failed("learn.download_failed");
+                // A cached file never gets here (it opens offline): offline = it needs the internet the first time.
+                Failed(LearnRules.DownloadFailedKey(LearnScreen.Online()));
                 return;
             }
             pages?.Dispose();
@@ -140,7 +143,7 @@ namespace SatsangSpark.UI.Screens
         void ShowPage(int index)
         {
             current = LearnRules.ClampPage(index, pageCount);
-            App.Learn.Positions.Set(pdf, current);   // opens here next time
+            App.Learn.Positions.Set(pdf, current, pageCount);   // opens here next time; the card shows Continue / Finished
             indicator.text = LearnRules.PageIndicator(current, pageCount);   // digits only
             previousButton.SetEnabled(LearnRules.HasPrevious(current, pageCount));
             nextButton.SetEnabled(LearnRules.HasNext(current, pageCount));

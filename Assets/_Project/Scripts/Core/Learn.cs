@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
+using SatsangSpark.Localization;
 using SatsangSpark.Networking;
 using UnityEngine;
 
@@ -116,6 +118,37 @@ namespace SatsangSpark.Core
     /// <summary>How a PDF opens: our own reader (Android: PdfRenderer) or the system's viewer (Editor and other platforms).</summary>
     public enum PdfOpenMode { InApp, External }
 
+    /// <summary>A PDF file's reading state on this device (polish, 24 Dec 2026): never opened, being read, last page reached.</summary>
+    public enum ReadingState { NotOpened, Reading, Finished }
+
+    /// <summary>
+    /// What a card shows about the reading of its file: <see cref="Page"/> from 1 (0 while not opened), <see cref="Total"/>
+    /// (0 = unknown) and <see cref="Fraction"/> 0 – 1 for the thin bar (Finished = 1).
+    /// </summary>
+    public readonly struct ReadingProgress
+    {
+        public readonly ReadingState State;
+        public readonly int Page;
+        public readonly int Total;
+
+        public ReadingProgress(ReadingState state, int page, int total)
+        {
+            State = state;
+            Page = page;
+            Total = total;
+        }
+
+        public float Fraction =>
+            State == ReadingState.Finished ? 1f
+                : State == ReadingState.NotOpened || Total <= 0 ? 0f
+                : Mathf.Clamp01(Page / (float)Total);
+
+        /// <summary>The thin bar shows only while reading with a known page count.</summary>
+        public bool ShowsBar => State == ReadingState.Reading && Total > 0;
+
+        public static readonly ReadingProgress None = new ReadingProgress(ReadingState.NotOpened, 0, 0);
+    }
+
     /// <summary>The pure rules of the Learn tab (no Unity, no network): texts, states, names, page numbers.</summary>
     public static class LearnRules
     {
@@ -182,6 +215,57 @@ namespace SatsangSpark.Core
 
         /// <summary>The page count's text key: "1 page" / "{0} pages"; null when the server does not know it.</summary>
         public static string PagesKey(int pageCount) => pageCount <= 0 ? null : pageCount == 1 ? "learn.page_one" : "learn.pages";
+
+        /// <summary>
+        /// The reading state from what the device saved: never opened → NotOpened; the last page reached once (or the
+        /// saved page is the last one) → Finished; else Reading at the saved page (0-based → shown from 1).
+        /// </summary>
+        public static ReadingProgress Progress(bool opened, int savedPage, bool reachedEnd, int total)
+        {
+            if (!opened) return ReadingProgress.None;
+            total = Math.Max(0, total);
+            int page = total > 0 ? ClampPage(savedPage, total) : Math.Max(0, savedPage);
+            if (reachedEnd || (total > 0 && page == total - 1)) return new ReadingProgress(ReadingState.Finished, total, total);
+            return new ReadingProgress(ReadingState.Reading, page + 1, total);
+        }
+
+        /// <summary>
+        /// The card's reading line: null while not opened (the card shows the page count); "Continue: page X of Y"
+        /// (or "Continue: page X" while the count is unknown); "Finished" (the tick is drawn beside it: no font has ✓).
+        /// </summary>
+        public static string ProgressText(ReadingProgress progress)
+        {
+            switch (progress.State)
+            {
+                case ReadingState.Finished: return Loc.Get("learn.finished");
+                case ReadingState.Reading:
+                    return progress.Total > 0
+                        ? Loc.Get("learn.continue", progress.Page, progress.Total)
+                        : Loc.Get("learn.continue_page", progress.Page);
+                default: return null;
+            }
+        }
+
+        /// <summary>The bar's fill in whole percent (0 – 100).</summary>
+        public static int BarPercent(ReadingProgress progress) => Percent(progress.Fraction);
+
+        /// <summary>
+        /// Why a PDF cannot open now (a text key), or null when it can: a file on the device opens offline too (our
+        /// reader); one that is not cached needs the internet the first time; the system's viewer (Editor, iOS) always
+        /// needs it (it opens the URL).
+        /// </summary>
+        public static string OpenProblem(PdfOpenMode mode, bool cached, bool online)
+        {
+            if (online) return null;
+            if (mode == PdfOpenMode.InApp && cached) return null;
+            return "learn.needs_internet";
+        }
+
+        /// <summary>The reader's message after a failed download: offline → "needs internet the first time", else the general one.</summary>
+        public static string DownloadFailedKey(bool online) => online ? "learn.download_failed" : "learn.needs_internet";
+
+        /// <summary>The small "Offline" note: the list on screen is an older one because the newest load failed.</summary>
+        public static bool ShowsOfflineNote(bool failed, IReadOnlyCollection<SanatanPdf> shown) => failed && shown != null;
 
         /// <summary>"3 / 12" (page numbers from 1). Empty while the count is unknown.</summary>
         public static string PageIndicator(int index, int count) =>
@@ -354,21 +438,67 @@ namespace SatsangSpark.Core
         {
             if (file != null) store?.Set(Key(file.id, file.language), Math.Max(0, page).ToString(CultureInfo.InvariantCulture));
         }
+
+        /// <summary>The page count the reader found in the file (the card uses it when the server sent none).</summary>
+        public static string CountKey(long pdfId, string language) =>
+            "ss_learn_pages_" + pdfId.ToString(CultureInfo.InvariantCulture) + "_" + LearnRules.FileLanguage(language);
+
+        /// <summary>Set once the last page was shown: the card then says Finished, also after paging back.</summary>
+        public static string FinishedKey(long pdfId, string language) =>
+            "ss_learn_done_" + pdfId.ToString(CultureInfo.InvariantCulture) + "_" + LearnRules.FileLanguage(language);
+
+        /// <summary>
+        /// The reader showed <paramref name="page"/> of <paramref name="pageCount"/>: saves the page, the count and, on
+        /// the last page, that the file was finished.
+        /// </summary>
+        public void Set(PdfFile file, int page, int pageCount)
+        {
+            if (file == null) return;
+            Set(file, page);
+            if (pageCount <= 0) return;
+            store?.Set(CountKey(file.id, file.language), pageCount.ToString(CultureInfo.InvariantCulture));
+            if (page >= pageCount - 1) store?.Set(FinishedKey(file.id, file.language), "1");
+        }
+
+        /// <summary>The file was opened in the reader on this device (a page was saved).</summary>
+        public bool Opened(PdfFile file) => file != null && store?.Get(Key(file.id, file.language)) != null;
+
+        /// <summary>
+        /// The card's reading state of this file: the server's page count (<paramref name="serverPages"/>), else the one
+        /// the reader found.
+        /// </summary>
+        public ReadingProgress ProgressOf(PdfFile file, int serverPages)
+        {
+            if (!Opened(file)) return ReadingProgress.None;
+            int total = serverPages;
+            if (total <= 0
+                && int.TryParse(store?.Get(CountKey(file.id, file.language)), NumberStyles.Integer, CultureInfo.InvariantCulture, out var saved))
+                total = Math.Max(0, saved);
+            bool finished = store?.Get(FinishedKey(file.id, file.language)) == "1";
+            return LearnRules.Progress(true, Get(file), finished, total);
+        }
     }
 
     /// <summary>
     /// GET /learn/sanatan-pdfs (public). <see cref="Load"/> throws <see cref="ApiException"/> (network: Status 0); the
-    /// last list of this app session stays in <see cref="Last"/> so a failed refresh keeps showing it.
+    /// last list of this app session stays in <see cref="Last"/> so a failed refresh keeps showing it. Every loaded list
+    /// is also saved on the device (<see cref="SavedKey"/>, plain prefs: public content, nothing personal), so offline,
+    /// even after a restart, <see cref="LastOrSaved"/> still lists the PDFs and the cached ones open.
     /// </summary>
     public sealed class LearnService
     {
-        readonly Func<Task<SanatanPdfList>> fetch;
+        /// <summary>The last list the server sent, as JSON (titles, files, covers: the public list).</summary>
+        public const string SavedKey = "ss_learn_pdfs";
 
-        public LearnService(Func<Task<SanatanPdfList>> fetch, PdfLibrary pdfs, ReadingPositions positions)
+        readonly Func<Task<SanatanPdfList>> fetch;
+        readonly IKeyValueStore saved;
+
+        public LearnService(Func<Task<SanatanPdfList>> fetch, PdfLibrary pdfs, ReadingPositions positions, IKeyValueStore saved = null)
         {
             this.fetch = fetch;
             Pdfs = pdfs;
             Positions = positions;
+            this.saved = saved;
         }
 
         public PdfLibrary Pdfs { get; }
@@ -382,7 +512,35 @@ namespace SatsangSpark.Core
         {
             var list = await fetch();
             Last = LearnRules.Shown(list);
+            Save(list);
             return Last;
+        }
+
+        /// <summary>This session's list, else the one saved on the device by an earlier load (null when there is none).</summary>
+        public List<SanatanPdf> LastOrSaved => Last ?? Saved();
+
+        /// <summary>The list saved on the device; null when none or damaged (never throws).</summary>
+        public List<SanatanPdf> Saved()
+        {
+            var json = saved?.Get(SavedKey);
+            if (string.IsNullOrEmpty(json)) return null;
+            try
+            {
+                var list = JsonConvert.DeserializeObject<SanatanPdfList>(json);
+                return list?.pdfs == null ? null : LearnRules.Shown(list);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Learn: saved list unreadable (" + e.GetType().Name + ")");
+                return null;
+            }
+        }
+
+        void Save(SanatanPdfList list)
+        {
+            if (saved == null || list == null) return;
+            try { saved.Set(SavedKey, JsonConvert.SerializeObject(new SanatanPdfList { pdfs = LearnRules.Shown(list) })); }
+            catch (Exception e) { Debug.LogWarning("Learn: list not saved (" + e.GetType().Name + ")"); }
         }
     }
 

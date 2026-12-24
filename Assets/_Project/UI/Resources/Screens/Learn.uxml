@@ -12,6 +12,10 @@
             </ui:VisualElement>
             <ui:VisualElement name="pdf-section" class="learn-section">
                 <ui:Label name="pdf-section-title" text="#learn.sanatan_pdfs" class="learn-section__title" />
+                <!-- The newest load failed: the last list loaded (saved on the device) stays, cached PDFs still open. -->
+                <SatsangSpark.UI.StartsHidden name="offline-note" class="learn__offline">
+                    <ui:Label text="#learn.offline" class="learn__offline-text" />
+                </SatsangSpark.UI.StartsHidden>
                 <ui:VisualElement name="loading" class="spark-loader learn__loading" />
                 <SatsangSpark.UI.StartsHidden name="error" class="card learn__message">
                     <ui:Label text="#learn.error" class="body text-center learn__message-text" />

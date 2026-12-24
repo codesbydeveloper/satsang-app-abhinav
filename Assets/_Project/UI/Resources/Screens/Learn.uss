@@ -142,6 +142,68 @@
     color: var(--color-on-navy);
 }
 
+/* Reading state (24 Dec 2026): "Continue: page X of Y" + a thin bar, or "Finished" + a drawn tick (no font has the tick). */
+.learn-pdf__progress {
+    align-self: stretch;
+    margin-top: var(--space-s);
+}
+
+.learn-pdf__progress-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.learn-pdf__progress-text {
+    flex-shrink: 1;
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    -unity-text-align: upper-left;
+    color: var(--color-on-navy);
+}
+
+.learn-pdf__progress--finished .learn-pdf__progress-text {
+    color: var(--color-gold);
+}
+
+.learn-pdf__tick {
+    width: 18px;
+    height: 18px;
+    margin-left: var(--space-xs);
+    flex-shrink: 0;
+}
+
+.learn-pdf__bar {
+    height: 4px;
+    margin-top: var(--space-xs);
+    border-radius: 2px;
+    overflow: hidden;
+    background-color: var(--color-navy-deep);
+}
+
+.learn-pdf__bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background-color: var(--color-brand-orange);
+}
+
+/* The list is an older one (the newest load failed): a small note on a solid pill. */
+.learn__offline {
+    align-self: flex-start;
+    margin-top: var(--space-xs);
+    padding: 2px var(--space-s);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-gold);
+    background-color: var(--color-navy-deep);
+}
+
+.learn__offline-text {
+    font-size: var(--font-small);
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
 /* ---- The reader (never scrolls) ---- */
 .pdf {
     flex-grow: 1;

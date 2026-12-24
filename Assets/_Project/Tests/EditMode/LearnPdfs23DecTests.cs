@@ -358,7 +358,7 @@ namespace SatsangSpark.Tests
 
             var reader = Source("Scripts/UI/Screens/PdfReaderScreen" + Cs);
             StringAssert.Contains("ShowPage(App.Learn.Positions.Get(pdf, pageCount));", reader, "opens on the last page read");
-            StringAssert.Contains("App.Learn.Positions.Set(pdf, current);", reader, "every page shown is saved");
+            StringAssert.Contains("App.Learn.Positions.Set(pdf, current, pageCount);", reader, "every page shown is saved");
             StringAssert.Contains("readonly PdfFile pdf;", reader, "the reader gets one file, never the whole entry");
         }
 
@@ -427,7 +427,7 @@ namespace SatsangSpark.Tests
             StringAssert.DoesNotContain("ScrollView", uxml, "the page needs the touch: nothing scrolls");
             var code = Source("Scripts/UI/Screens/PdfReaderScreen" + Cs);
             StringAssert.Contains("App.Learn.Pdfs.Ensure(pdf, ShowProgress)", code);
-            StringAssert.Contains("Failed(\"learn.download_failed\");", code);
+            StringAssert.Contains("Failed(LearnRules.DownloadFailedKey(LearnScreen.Online()));", code);
             StringAssert.Contains("OnClick(\"retry-button\", Start);", code);
             StringAssert.Contains("pages = PdfPages.ForThisDevice();", code);
         }
