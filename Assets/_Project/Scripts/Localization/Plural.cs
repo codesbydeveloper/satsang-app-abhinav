@@ -17,7 +17,7 @@ namespace SatsangSpark.Localization
         static readonly HashSet<string> WithOne = new HashSet<string>(StringComparer.Ordinal)
         {
             // Questions, pages, minutes, days
-            "quiz.questions", "missed.removed", "learn.pages", "pin.locked", "pin.wrong_left", "streak.milestone_left",
+            "quiz.questions", "missed.removed", "learn.pages", "learn.sabha_parts", "pin.locked", "pin.wrong_left", "streak.milestone_left",
             // Sparks
             "sparks.count", "sparks.added_plus", "quiz.sparks_earned", "quiz.sparks_number", "quiz.reason_full",
             "quiz.reason_repeat", "puzzle.sparks_earned", "congrats.sparks", "home.streak_unclaimed",

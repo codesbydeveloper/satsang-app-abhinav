@@ -73,6 +73,11 @@ namespace SatsangSpark.Core
     public sealed class PdfFile
     {
         public long id;
+        /// <summary>
+        /// Null for a Sanatan PDF; "sabha" for a Sabha's PDF block (Learn part 2): its id is the block's, so its cache file
+        /// and last page get their own names and never mix with a Sanatan PDF of the same id.
+        /// </summary>
+        public string scope;
         /// <summary>"en" or "gu": the language of this file (not of the menus).</summary>
         public string language;
         public string url;
@@ -307,7 +312,17 @@ namespace SatsangSpark.Core
             "pdf_" + id.ToString(CultureInfo.InvariantCulture) + "_" + FileLanguage(language) + "_";
 
         /// <summary>The cached file of this version: a changed file on the server = a new version = a new name.</summary>
-        public static string PdfFileName(PdfFile file) => PdfPrefix(file.id, file.language) + SafeVersion(file.version) + ".pdf";
+        public static string PdfFileName(PdfFile file) => PdfPrefix(file) + SafeVersion(file.version) + ".pdf";
+
+        /// <summary>The prefix of this file: a Sanatan PDF's as before; a Sabha PDF block's "pdf_sabha_&lt;id&gt;_&lt;language&gt;_".</summary>
+        public static string PdfPrefix(PdfFile file) => "pdf_" + FileId(file) + "_" + FileLanguage(file?.language) + "_";
+
+        /// <summary>The id part of a file's names and prefs keys: "12" for a Sanatan PDF, "sabha_12" for a Sabha's PDF block.</summary>
+        public static string FileId(PdfFile file)
+        {
+            var id = (file?.id ?? 0).ToString(CultureInfo.InvariantCulture);
+            return string.IsNullOrEmpty(file?.scope) ? id : SafeVersion(file.scope) + "_" + id;
+        }
 
         /// <summary>The cached cover of this PDF (null without a cover).</summary>
         public static string CoverFileName(SanatanPdf pdf)
@@ -394,7 +409,7 @@ namespace SatsangSpark.Core
                     files.Discard(name);
                     return null;
                 }
-                files.Prune(LearnRules.PdfPrefix(pdf.id, pdf.language), new[] { name });   // older versions of this file only
+                files.Prune(LearnRules.PdfPrefix(pdf), new[] { name });   // older versions of this file only
                 return files.PathFor(name);
             }
             catch (Exception e)
@@ -425,18 +440,24 @@ namespace SatsangSpark.Core
         public static string Key(long pdfId, string language) =>
             "ss_learn_page_" + pdfId.ToString(CultureInfo.InvariantCulture) + "_" + LearnRules.FileLanguage(language);
 
+        // The keys of one file: the same as Key / CountKey / FinishedKey for a Sanatan PDF; a Sabha's PDF block has its
+        // own (LearnRules.FileId: "sabha_<block id>").
+        static string KeyOf(PdfFile file) => "ss_learn_page_" + LearnRules.FileId(file) + "_" + LearnRules.FileLanguage(file.language);
+        static string CountKeyOf(PdfFile file) => "ss_learn_pages_" + LearnRules.FileId(file) + "_" + LearnRules.FileLanguage(file.language);
+        static string FinishedKeyOf(PdfFile file) => "ss_learn_done_" + LearnRules.FileId(file) + "_" + LearnRules.FileLanguage(file.language);
+
         /// <summary>The page to open (0 when never read); <paramref name="pageCount"/> ≤ 0 = unknown, not clamped.</summary>
         public int Get(PdfFile file, int pageCount = 0)
         {
             if (file == null) return 0;
-            var raw = store?.Get(Key(file.id, file.language));
+            var raw = store?.Get(KeyOf(file));
             if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var page) || page < 0) page = 0;
             return pageCount > 0 ? LearnRules.ClampPage(page, pageCount) : page;
         }
 
         public void Set(PdfFile file, int page)
         {
-            if (file != null) store?.Set(Key(file.id, file.language), Math.Max(0, page).ToString(CultureInfo.InvariantCulture));
+            if (file != null) store?.Set(KeyOf(file), Math.Max(0, page).ToString(CultureInfo.InvariantCulture));
         }
 
         /// <summary>The page count the reader found in the file (the card uses it when the server sent none).</summary>
@@ -456,12 +477,12 @@ namespace SatsangSpark.Core
             if (file == null) return;
             Set(file, page);
             if (pageCount <= 0) return;
-            store?.Set(CountKey(file.id, file.language), pageCount.ToString(CultureInfo.InvariantCulture));
-            if (page >= pageCount - 1) store?.Set(FinishedKey(file.id, file.language), "1");
+            store?.Set(CountKeyOf(file), pageCount.ToString(CultureInfo.InvariantCulture));
+            if (page >= pageCount - 1) store?.Set(FinishedKeyOf(file), "1");
         }
 
         /// <summary>The file was opened in the reader on this device (a page was saved).</summary>
-        public bool Opened(PdfFile file) => file != null && store?.Get(Key(file.id, file.language)) != null;
+        public bool Opened(PdfFile file) => file != null && store?.Get(KeyOf(file)) != null;
 
         /// <summary>
         /// The card's reading state of this file: the server's page count (<paramref name="serverPages"/>), else the one
@@ -472,9 +493,9 @@ namespace SatsangSpark.Core
             if (!Opened(file)) return ReadingProgress.None;
             int total = serverPages;
             if (total <= 0
-                && int.TryParse(store?.Get(CountKey(file.id, file.language)), NumberStyles.Integer, CultureInfo.InvariantCulture, out var saved))
+                && int.TryParse(store?.Get(CountKeyOf(file)), NumberStyles.Integer, CultureInfo.InvariantCulture, out var saved))
                 total = Math.Max(0, saved);
-            bool finished = store?.Get(FinishedKey(file.id, file.language)) == "1";
+            bool finished = store?.Get(FinishedKeyOf(file)) == "1";
             return LearnRules.Progress(true, Get(file), finished, total);
         }
     }

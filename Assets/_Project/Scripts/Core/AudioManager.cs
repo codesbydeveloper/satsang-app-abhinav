@@ -322,8 +322,118 @@ namespace SatsangSpark.Core
             streaming = next;
         }
 
+        // ---- Sabha audio (Learn part 2, 24 Dec 2026): ONE source, so only one Sabha audio plays at a time ----
+
+        AudioSource talk;
+        AudioClip talkClip;
+        bool talkClipOwned;   // downloaded (destroyed when replaced); a Resources clip is never destroyed
+        int talkLoad;
+
+        /// <summary>The Sabha audio: loading, playing, paused, stopped (also after it ended) or failed.</summary>
+        public SabhaAudioState TalkState { get; private set; }
+
+        public double TalkTime => talk != null && talk.clip != null ? talk.time : 0;
+
+        public double TalkLength => talkClip != null ? talkClip.length : 0;
+
+        /// <summary>
+        /// Loads and plays a Sabha audio from the start (a "resource:" sample from Resources, else the URL); whatever
+        /// Sabha audio played stops first. It is content the player asked for, so it plays with the Sound switches off.
+        /// </summary>
+        public void PlayTalk(string url)
+        {
+            if (this == null || quitting || string.IsNullOrWhiteSpace(url)) return;
+            StopTalk();
+            if (talk == null)
+            {
+                talk = gameObject.AddComponent<AudioSource>();
+                talk.playOnAwake = false;
+                talk.loop = false;
+                talk.spatialBlend = 0f;
+                talk.volume = 1f;
+            }
+            TalkState = SabhaAudioState.Loading;
+            StartCoroutine(LoadTalk(url, ++talkLoad));
+        }
+
+        IEnumerator LoadTalk(string url, int id)
+        {
+            var resource = SabhaRules.ResourcePath(url);
+            if (resource != null)
+            {
+                StartTalk(Resources.Load<AudioClip>(resource), false, id);
+                yield break;
+            }
+            using (var request = UnityWebRequestMultimedia.GetAudioClip(url, MusicRules.AudioTypeFor(url.Split('?')[0])))
+            {
+                yield return request.SendWebRequest();
+                if (id != talkLoad) yield break;   // another audio was asked for meanwhile
+                AudioClip clip = null;
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    try { clip = DownloadHandlerAudioClip.GetContent(request); }
+                    catch (Exception e) { Debug.LogWarning("Audio: Sabha audio unreadable (" + e.GetType().Name + ")"); }
+                }
+                else
+                {
+                    long status = request.responseCode;
+                    Debug.LogWarning("Audio: Sabha audio failed (" + status + ")");   // never the URL
+                }
+                StartTalk(clip, true, id);
+            }
+        }
+
+        void StartTalk(AudioClip clip, bool owned, int id)
+        {
+            if (id != talkLoad || talk == null) { if (owned && clip != null) Destroy(clip); return; }
+            if (clip == null) { TalkState = SabhaAudioState.Failed; return; }
+            ReleaseTalkClip();
+            talkClip = clip;
+            talkClipOwned = owned;
+            talk.clip = clip;
+            talk.time = 0f;
+            talk.Play();
+            TalkState = SabhaAudioState.Playing;
+        }
+
+        public void PauseTalk()
+        {
+            if (talk == null || TalkState != SabhaAudioState.Playing) return;
+            talk.Pause();
+            TalkState = SabhaAudioState.Paused;
+        }
+
+        public void ResumeTalk()
+        {
+            if (talk == null || TalkState != SabhaAudioState.Paused) return;
+            talk.UnPause();
+            TalkState = SabhaAudioState.Playing;
+        }
+
+        /// <summary>Stops the Sabha audio (leaving its page, another audio started) and frees a downloaded clip.</summary>
+        public void StopTalk()
+        {
+            talkLoad++;   // a clip still loading is dropped when it arrives
+            if (talk != null)
+            {
+                talk.Stop();
+                talk.clip = null;
+            }
+            ReleaseTalkClip();
+            TalkState = SabhaAudioState.Stopped;
+        }
+
+        void ReleaseTalkClip()
+        {
+            if (talkClip != null && talkClipOwned) Destroy(talkClip);
+            talkClip = null;
+            talkClipOwned = false;
+        }
+
         void Update()
         {
+            // The Sabha audio reached its end: stopped (Play starts it again from the beginning).
+            if (talk != null && TalkState == SabhaAudioState.Playing && !paused && !talk.isPlaying) TalkState = SabhaAudioState.Stopped;
             if (music == null) return;
             float step = Time.unscaledDeltaTime / AudioConfig.MusicFadeSeconds;
             music.volume = Mathf.MoveTowards(music.volume, targetVolume, step);
@@ -338,6 +448,7 @@ namespace SatsangSpark.Core
         void OnApplicationPause(bool pausedNow)
         {
             paused = pausedNow;
+            if (pausedNow && talk != null && TalkState == SabhaAudioState.Playing) PauseTalk();   // stays paused: the player taps Play again
             if (!CanApply) return;
             if (pausedNow)
             {

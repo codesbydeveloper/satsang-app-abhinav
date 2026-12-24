@@ -6,8 +6,8 @@
     margin-top: var(--space-m);
 }
 
-/* Sabhas (later): an empty place below the PDFs. */
-.learn-section--later {
+/* Sabhas (part 2): their section below the PDFs. */
+.learn-section--sabhas {
     margin-top: var(--space-l);
 }
 
@@ -310,4 +310,321 @@
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     -unity-text-align: middle-center;
     color: var(--color-on-navy);
+}
+
+/* ---- Sabhas (Learn part 2, 24 Dec 2026) ---- */
+
+/* One Sabha: pills on top ("Sabha 3", Quiz, progress), the title and description (both wrap), "N parts". */
+.unity-button.learn-sabha,
+.unity-button.learn-sabha:hover,
+.unity-button.learn-sabha:focus,
+.unity-button.learn-sabha:hover:focus {
+    flex-direction: column;
+    align-items: flex-start;
+    margin: var(--space-s) 0 0 0;
+    padding: var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-setup-header-border);
+    background-color: var(--color-navy-card);
+    white-space: normal;
+}
+
+.unity-button.learn-sabha:active,
+.unity-button.learn-sabha:hover:active {
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-brand-orange);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.learn-sabha__badges {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.learn-sabha__number,
+.learn-sabha__quiz,
+.learn-sabha__progress {
+    margin: 0 var(--space-xs) var(--space-xs) 0;
+    padding: 2px var(--space-s);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.learn-sabha__number {
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-navy-deep);
+    color: var(--color-festive-gold);
+}
+
+.learn-sabha__quiz {
+    border-color: var(--color-brand-orange);
+    background-color: var(--color-brand-orange);
+    color: var(--color-on-navy);
+}
+
+.learn-sabha__progress {
+    border-color: var(--color-on-navy-secondary);
+    background-color: var(--color-navy-deep);
+    color: var(--color-on-navy);
+}
+
+.learn-sabha__progress--finished {
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+}
+
+.learn-sabha__title {
+    align-self: stretch;
+    margin-top: var(--space-xs);
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    -unity-text-align: upper-left;
+    color: var(--color-on-navy);
+}
+
+.learn-sabha__description {
+    align-self: stretch;
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    color: var(--color-on-navy-secondary);
+}
+
+.learn-sabha__parts {
+    margin-top: var(--space-s);
+    font-size: var(--font-small);
+    color: var(--color-on-navy-secondary);
+}
+
+/* ---- One Sabha's page (SabhaDetail.uxml): every text sits on a solid navy card, never bare on the picture ---- */
+.sabha-header {
+    align-items: center;
+}
+
+.sabha-header__number {
+    margin-bottom: var(--space-xs);
+    padding: 2px var(--space-s);
+    border-radius: var(--radius-card);
+    background-color: var(--color-tab-learn);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    color: var(--color-festive-gold);
+}
+
+.sabha-header__title {
+    white-space: normal;
+}
+
+.sabha-description {
+    margin-top: var(--space-m);
+    padding: var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-setup-header-border);
+    background-color: var(--color-navy-card);
+}
+
+.sabha-description__text {
+    font-size: var(--font-body);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    color: var(--color-on-navy-secondary);
+}
+
+.sabha-blocks {
+    margin-top: var(--space-s);
+}
+
+/* Text: one label per paragraph, a full body size, a gap between paragraphs; Gujarati a little more room. */
+.sabha-text {
+    margin-top: var(--space-s);
+    padding: var(--space-m);
+    border-radius: var(--radius-card);
+    background-color: var(--color-navy-card);
+}
+
+.sabha-text__paragraph {
+    margin-bottom: var(--space-s);
+    font-size: var(--font-body);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    -unity-paragraph-spacing: 8px;
+    color: var(--color-on-navy);
+}
+
+.sabha-text--gu .sabha-text__paragraph {
+    margin-bottom: var(--space-m);
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+/* Image: as wide as the column, rounded, its own ratio (height set from the width); caption below. */
+.sabha-image {
+    margin-top: var(--space-s);
+    padding: var(--space-xs);
+    border-radius: var(--radius-card);
+    background-color: var(--color-navy-card);
+}
+
+.sabha-image__picture {
+    height: 180px;
+    border-radius: 16px;
+    overflow: hidden;
+    background-color: var(--color-navy-deep);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.sabha-image__caption {
+    margin: var(--space-xs) var(--space-s);
+    font-size: var(--font-small);
+    white-space: normal;
+    -unity-text-align: upper-center;
+    color: var(--color-on-navy-secondary);
+}
+
+/* Audio: a round play / pause button, title, a thin bar and the time. */
+.sabha-audio {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-s);
+    padding: var(--space-s) var(--space-m) var(--space-s) var(--space-s);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-setup-header-border);
+    background-color: var(--color-navy-card);
+}
+
+.unity-button.sabha-audio__play,
+.unity-button.sabha-audio__play:hover,
+.unity-button.sabha-audio__play:focus {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 14px;
+    border-width: 0;
+    border-radius: 26px;
+    background-color: var(--color-brand-orange);
+    color: var(--color-on-navy);
+}
+
+.unity-button.sabha-audio__play:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.sabha-audio--loading .sabha-audio__play {
+    opacity: 0.6;
+}
+
+.sabha-glyph {
+    flex-grow: 1;
+    align-self: stretch;
+}
+
+.sabha-audio__column {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: var(--space-m);
+}
+
+.sabha-audio__title,
+.sabha-block__title {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    -unity-text-align: upper-left;
+    color: var(--color-on-navy);
+}
+
+.sabha-audio__bar {
+    height: 4px;
+    margin-top: var(--space-s);
+    border-radius: 2px;
+    overflow: hidden;
+    background-color: var(--color-navy-deep);
+}
+
+.sabha-audio__fill {
+    width: 0;
+    height: 100%;
+    border-radius: 2px;
+    background-color: var(--color-brand-orange);
+}
+
+.sabha-audio__time {
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    color: var(--color-on-navy-secondary);
+}
+
+.sabha-audio--failed .sabha-audio__time {
+    color: var(--color-gold);
+}
+
+/* Video link and PDF: a card like the PDF list's; a tap opens it. */
+.unity-button.sabha-video,
+.unity-button.sabha-video:hover,
+.unity-button.sabha-video:focus,
+.unity-button.sabha-pdf,
+.unity-button.sabha-pdf:hover,
+.unity-button.sabha-pdf:focus {
+    flex-direction: row;
+    align-items: center;
+    margin: var(--space-s) 0 0 0;
+    padding: var(--space-s);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-setup-header-border);
+    background-color: var(--color-navy-card);
+    white-space: normal;
+}
+
+.unity-button.sabha-video:active,
+.unity-button.sabha-pdf:active {
+    background-color: var(--color-navy-pressed);
+    border-color: var(--color-brand-orange);
+    scale: var(--motion-press-scale) var(--motion-press-scale);
+}
+
+.sabha-video__icon {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    padding: 16px 14px 16px 18px;
+    border-radius: 28px;
+    border-width: 2px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-brand-orange);
+    color: var(--color-on-navy);
+}
+
+.sabha-card__column {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: var(--space-m);
+}
+
+.sabha-video__note {
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    white-space: normal;
+    -unity-text-align: upper-left;
+    color: var(--color-on-navy-secondary);
+}
+
+.sabha-pdf__cover {
+    width: 48px;
+    height: 64px;
+}
+
+.sabha-quiz {
+    margin-top: var(--space-l);
 }

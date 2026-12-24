@@ -17,7 +17,10 @@ namespace SatsangSpark.UI.Screens
     /// Polish (24 Dec 2026): each card shows its reading state (<see cref="ReadingProgress"/>: page count / Continue +
     /// bar / Finished); the last list loaded is saved on the device, so offline it still shows (with the Offline note)
     /// and the cached PDFs open; a PDF that is not cached says it needs the internet the first time.
-    /// Sabhas come later below (the empty "sabhas-slot"). No Sparks for reading (waiting for the client).
+    /// Sabhas (part 2, 24 Dec 2026; a local sample until the server list is connected: <see cref="ISabhaSource"/>): the
+    /// section below the PDFs, one card per Sabha by number ("Sabha 3", title and short description in the content
+    /// language, "N parts", a "Quiz" badge when it has a quiz, In progress / Finished on this device); loading, empty and
+    /// error + Try again of its own. A tap opens <see cref="SabhaDetailScreen"/>. No Sparks for reading (waiting for the client).
     /// </summary>
     public sealed class LearnScreen : AppScreen
     {
@@ -34,6 +37,14 @@ namespace SatsangSpark.UI.Screens
         public const string CardBarClass = "learn-pdf__bar";
         public const string CardBarFillClass = "learn-pdf__bar-fill";
         public const string CardTickClass = "learn-pdf__tick";
+        public const string SabhaCardClass = "learn-sabha";
+        public const string SabhaNumberClass = "learn-sabha__number";
+        public const string SabhaQuizClass = "learn-sabha__quiz";
+        public const string SabhaProgressClass = "learn-sabha__progress";
+        public const string SabhaFinishedClass = "learn-sabha__progress--finished";
+        public const string SabhaTitleClass = "learn-sabha__title";
+        public const string SabhaDescriptionClass = "learn-sabha__description";
+        public const string SabhaPartsClass = "learn-sabha__parts";
 
         /// <summary>The phone has a connection (tests replace it). A cached PDF opens without one.</summary>
         public static Func<bool> Online = () => Application.internetReachability != NetworkReachability.NotReachable;
@@ -42,6 +53,10 @@ namespace SatsangSpark.UI.Screens
         List<SanatanPdf> pdfs;   // null until a list arrived
         bool busy, failed;
         int request;             // only the newest request's answer counts
+        VisualElement sabhaLoading, sabhaError, sabhaEmpty, sabhaList;
+        List<Sabha> sabhas;      // null until a list arrived
+        bool sabhaBusy, sabhaFailed;
+        int sabhaRequest;
 
         protected override string UxmlPath => "Screens/Learn";
 
@@ -57,19 +72,36 @@ namespace SatsangSpark.UI.Screens
             list = Q<VisualElement>("pdf-list");
             offlineNote = Q<VisualElement>("offline-note");
             OnClick("retry-button", Load);
+            sabhaLoading = Q<VisualElement>("sabhas-loading");
+            sabhaError = Q<VisualElement>("sabhas-error");
+            sabhaEmpty = Q<VisualElement>("sabhas-empty");
+            sabhaList = Q<VisualElement>("sabha-list");
+            OnClick("sabhas-retry", LoadSabhas);
             pdfs = App?.Learn?.LastOrSaved;   // the list saved on the device shows at once (offline too)
+            sabhas = App?.Sabhas?.Last;
             Rebuild();
+            RebuildSabhas();
         }
 
-        protected override void OnShow() => Load();
+        protected override void OnShow()
+        {
+            Load();
+            LoadSabhas();
+        }
 
-        protected override void RefreshLanguage() => Rebuild();
+        protected override void RefreshLanguage()
+        {
+            Rebuild();
+            RebuildSabhas();
+        }
+
+        string ContentLanguage => ContentLanguageFor(App);
 
         /// <summary>Explore (no account): the Explore profile's language; else the playing profile's content language.</summary>
-        string ContentLanguage =>
-            App.Settings.ActiveProfile == null && App.Explore?.Current != null
-                ? App.Explore.Current.language ?? Loc.Language
-                : App.Settings.ContentLanguage;
+        public static string ContentLanguageFor(AppServices app) =>
+            app.Settings.ActiveProfile == null && app.Explore?.Current != null
+                ? app.Explore.Current.language ?? Loc.Language
+                : app.Settings.ContentLanguage;
 
         async void Load()
         {
@@ -266,6 +298,99 @@ namespace SatsangSpark.UI.Screens
             if (mode != PdfOpenMode.External || pdf == null || string.IsNullOrWhiteSpace(pdf.url)) return false;
             UrlOpener?.Invoke(pdf.url);
             return true;
+        }
+
+        // ---- Sabhas (part 2) ----
+
+        async void LoadSabhas()
+        {
+            if (App?.Sabhas == null) { RebuildSabhas(); return; }
+            int mine = ++sabhaRequest;
+            sabhaBusy = true;
+            sabhaFailed = false;
+            RebuildSabhas();
+            try
+            {
+                var answer = await App.Sabhas.Load();
+                if (IsDestroyed || mine != sabhaRequest) return;
+                sabhas = answer;
+            }
+            catch (ApiException e)
+            {
+                if (!e.IsNetwork) Debug.LogWarning($"Learn: Sabhas failed ({e.Status} {e.Code})");
+                if (!IsDestroyed && mine == sabhaRequest) sabhaFailed = true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Learn: Sabhas failed (" + e.GetType().Name + ")");
+                if (!IsDestroyed && mine == sabhaRequest) sabhaFailed = true;
+            }
+            finally
+            {
+                if (!IsDestroyed && mine == sabhaRequest)
+                {
+                    sabhaBusy = false;
+                    RebuildSabhas();
+                }
+            }
+        }
+
+        void RebuildSabhas()
+        {
+            if (IsDestroyed || sabhaList == null) return;
+            var state = SabhaRules.State(sabhaBusy || App?.Sabhas == null, sabhaFailed, sabhas);
+            Show(sabhaLoading, state == LearnListState.Loading);
+            Show(sabhaError, state == LearnListState.Error);
+            Show(sabhaEmpty, state == LearnListState.Empty);
+            sabhaList.Clear();
+            if (state != LearnListState.Ready) return;
+            var language = ContentLanguage;
+            long profileId = App.Settings.ActiveProfile?.id ?? 0;   // Explore: 0
+            foreach (var sabha in sabhas)
+            {
+                var item = sabha;
+                var card = SabhaCard(item, language, App.Sabhas.Progress?.Get(profileId, item.id) ?? SabhaProgress.NotOpened);
+                card.clicked += () => OpenSabha(item);
+                sabhaList.Add(card);
+            }
+        }
+
+        /// <summary>
+        /// One Sabha's card (no tap action): the "Sabha 3" pill, a "Quiz" badge when it has a quiz, the progress chip
+        /// (In progress / Finished; nothing while not opened), the title and description in <paramref name="language"/>
+        /// (both wrap) and "N parts".
+        /// </summary>
+        public static Button SabhaCard(Sabha sabha, string language, SabhaProgress progress)
+        {
+            var card = new Button { name = "sabha-" + sabha.id };
+            card.AddToClassList(SabhaCardClass);
+            var badges = new VisualElement { pickingMode = PickingMode.Ignore };
+            badges.AddToClassList("learn-sabha__badges");
+            var number = SabhaRules.NumberText(sabha);
+            if (number != null) badges.Add(Text(number, SabhaNumberClass));
+            if (SabhaRules.HasQuiz(sabha)) badges.Add(Text(Loc.Get("learn.sabha_quiz_badge"), SabhaQuizClass));
+            var progressKey = SabhaRules.ProgressKey(progress);
+            if (progressKey != null)
+            {
+                var chip = Text(Loc.Get(progressKey), SabhaProgressClass);
+                chip.EnableInClassList(SabhaFinishedClass, progress == SabhaProgress.Finished);
+                badges.Add(chip);
+            }
+            card.Add(badges);
+            var title = SabhaRules.Title(sabha, language);
+            card.Add(Text(title, SabhaTitleClass));
+            var description = SabhaRules.Description(sabha, language);
+            if (description != null) card.Add(Text(description, SabhaDescriptionClass));
+            var parts = SabhaRules.PartsText(sabha, language);
+            if (parts != null) card.Add(Text(parts, SabhaPartsClass));
+            card.tooltip = title;
+            return card;
+        }
+
+        void OpenSabha(Sabha sabha)
+        {
+            if (App.Screens.Current != this) return;   // a double tap opens one Sabha
+            App.Screens.Push(new SabhaDetailScreen(sabha));
         }
 
         static void Show(VisualElement e, bool show)

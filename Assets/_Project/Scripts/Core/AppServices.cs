@@ -195,6 +195,12 @@ namespace SatsangSpark.Core
         /// <summary>The PDFs' cover pictures (persistent cache, by id + version).</summary>
         public DressUpImages LearnCovers { get; internal set; }
 
+        /// <summary>
+        /// The Sabhas (Learn part 2): a local sample now (<see cref="SampleSabhaSource"/>), the server later behind the same
+        /// <see cref="ISabhaSource"/>; opened / finished per profile on this device. The pictures use <see cref="LearnCovers"/>.
+        /// </summary>
+        public SabhaService Sabhas { get; internal set; }
+
         // ---- Fresh profile data (client, 21 Nov 2026: an admin's student result must never look stale) ----
 
         /// <summary>Raised after GET /me refreshed the cached profiles (student status, reserved Sparks …).</summary>

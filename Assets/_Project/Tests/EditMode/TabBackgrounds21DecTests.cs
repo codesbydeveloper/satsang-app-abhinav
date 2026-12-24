@@ -32,7 +32,7 @@ namespace SatsangSpark.Tests
         /// <summary>The screens with a tab picture (class name without "Screen") and their page.</summary>
         static readonly string[] Mapped =
         {
-            "Learn learn", "Play play", "Puzzles puzzles", "PuzzleResult puzzles", "Quizzes quizzes", "QuizResult quizzes",
+            "Learn learn", "SabhaDetail learn", "Play play", "Puzzles puzzles", "PuzzleResult puzzles", "Quizzes quizzes", "QuizResult quizzes",
             "MissedQuestions quizzes",
         };
 
