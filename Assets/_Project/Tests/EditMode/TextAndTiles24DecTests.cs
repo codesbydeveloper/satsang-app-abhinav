@@ -180,6 +180,27 @@ namespace SatsangSpark.Tests
                 "nothing fits: the smallest font, never smaller");
         }
 
+        [Test]
+        public void TileLabels_Place_StartsInTheStrip_EvenAfterPixelSnapping_StaysInsideTheTile()
+        {
+            foreach (var spec in new[] { TileLabel.Soon, TileLabel.Category })
+                foreach (var tile in new[] { 66f, 72f, 74f, 80f, 90f, 93f, 112f })
+                {
+                    var place = spec.Place(tile);
+                    Assert.AreEqual(Mathf.Round(place.Top), place.Top, "whole dp: " + tile);
+                    Assert.GreaterOrEqual(place.Top, spec.StripTop(tile) + TileLabel.SnapRoom - 0.001f,
+                        $"{tile}: at or below the strip's top, also when snapped half a dp up");
+                    Assert.GreaterOrEqual(place.Side, tile * spec.SideShare - 0.001f, tile + ": sides inside the frame");
+                    Assert.GreaterOrEqual(place.Bottom, tile * spec.BottomShare - 0.001f, tile + ": bottom inside the frame");
+                    Assert.Greater(tile - place.Top - place.Bottom, spec.Font, tile + ": still room for a line");
+                }
+            Assert.AreEqual(39f, TileLabel.Category.Place(66f).Top, "66 dp: the strip starts at 38.28");
+            Assert.AreEqual(44f, TileLabel.Category.Place(74f).Top, "74 dp: the strip starts at 42.92");
+            var code = Source("Scripts/UI/DressUp/TileLabels" + Cs);
+            StringAssert.Contains("var place = spec.Place(tile);", code, "the label is placed by the rule, not in %");
+            StringAssert.DoesNotContain("schedule.Execute", code);
+        }
+
         static readonly string[] CategoryNamesEn =
             { "Upper Wear", "Lower Wear", "Headwear", "Shoes", "Earrings", "Bracelets", "Accessories", "Backgrounds", "Special Effects" };
 

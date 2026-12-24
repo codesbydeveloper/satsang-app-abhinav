@@ -37,6 +37,9 @@ namespace SatsangSpark.UI.Screens
         /// <summary>An idol card that is only the client's picture.</summary>
         public const string PictureCardClass = "shringar-card";
 
+        /// <summary>The subtitle under the title (DressUp.uxml "subtitle").</summary>
+        public const string SubtitleKey = "dressup.shringar_subtitle";
+
         protected override string UxmlPath => "Screens/DressUp";
 
         protected override ScreenLook Look => ScreenLook.Default;
@@ -66,6 +69,8 @@ namespace SatsangSpark.UI.Screens
             titleText = Q<Label>("title-text");
             titleOrnament = Q<VisualElement>("title-ornament");
             subtitle = Q<Label>("subtitle");
+            // Its first layout (the text is laid out): the width never depends on the label's own size, so no loop.
+            subtitle?.RegisterCallback<GeometryChangedEvent>(_ => SizeSubtitle());
             ShowTitle();
             Q<VisualElement>("future-icon").Add(Glyph(DressUpGlyph.Kind.Megaphone));
             Q<VisualElement>("previous-icon").Add(Glyph(DressUpGlyph.Kind.History));
@@ -184,12 +189,16 @@ namespace SatsangSpark.UI.Screens
 
         /// <summary>
         /// The subtitle band's width (<see cref="ShringarPage.SubtitleWidth"/>): from the page column and the text's one-line
-        /// width, never from its own size (no layout loop); the font is never changed. Again after a language change.
+        /// width, never from its own size (no layout loop); the font is never changed. The text measured is the one of the
+        /// app language (<see cref="SubtitleKey"/>), so a language change is sized at once, whatever order the label gets
+        /// its new text in. Called on the page's and the subtitle's GeometryChanged and from Render.
         /// </summary>
         void SizeSubtitle()
         {
-            if (subtitle == null || subtitle.panel == null || string.IsNullOrEmpty(subtitle.text)) return;
-            float oneLine = subtitle.MeasureTextSize(subtitle.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            if (subtitle == null || subtitle.panel == null || idolGrid == null) return;
+            var text = Loc.Get(SubtitleKey);
+            if (string.IsNullOrEmpty(text)) return;
+            float oneLine = subtitle.MeasureTextSize(text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
             float width = ShringarPage.SubtitleWidth(idolGrid.layout.width, oneLine);
             if (!(width > 0) || Math.Abs(width - subtitleWidth) <= ShringarPage.ResizeTolerance) return;
             subtitleWidth = width;
@@ -275,8 +284,7 @@ namespace SatsangSpark.UI.Screens
             ShowSparks();
             ShowSoonTiles();   // tooltips in the app language
             ShowTitle();       // a Gujarati title picture, when there is one
-            // The subtitle's text is replaced in the same language change: its width again on the next frame.
-            subtitle?.schedule.Execute(() => { subtitleWidth = 0f; SizeSubtitle(); });
+            SizeSubtitle();    // the width for the app language's text (measured from the text, not the label)
             BuildIdols(has ? catalog.idols : new List<DressUpIdol>());
         }
 

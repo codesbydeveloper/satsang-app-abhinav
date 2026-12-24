@@ -545,6 +545,34 @@ namespace SatsangSpark.Core
             /// <summary>The label's box on a tile of this side (dp).</summary>
             public float Width(float tile) => tile * (1f - 2f * SideShare);
             public float Height(float tile) => tile * StripShare;
+
+            /// <summary>The top edge of the blank strip on a tile of this side (dp, exact).</summary>
+            public float StripTop(float tile) => tile * (1f - StripShare - BottomShare);
+
+            /// <summary>
+            /// Where the label is placed (whole dp from the tile's edges): its top at or below the strip's top even after
+            /// the panel snaps it to pixels (rounded up, plus <see cref="SnapRoom"/>), its sides and bottom rounded inwards,
+            /// so the label always starts in the blank strip and stays inside the tile.
+            /// </summary>
+            public TilePlace Place(float tile)
+            {
+                if (!(tile > 0f)) return default;
+                float top = (float)Math.Ceiling(StripTop(tile) + SnapRoom);
+                float side = (float)Math.Ceiling(tile * SideShare);
+                float bottom = (float)Math.Ceiling(tile * BottomShare);
+                if (top + bottom > tile) bottom = Math.Max(0f, tile - top);
+                return new TilePlace(top, side, bottom);
+            }
+        }
+
+        /// <summary>The panel snaps edges to device pixels (up to half a pixel, at most 0.5 dp): this much room above.</summary>
+        public const float SnapRoom = 0.5f;
+
+        /// <summary>A label's insets from its tile's edges (dp).</summary>
+        public readonly struct TilePlace
+        {
+            public readonly float Top, Side, Bottom;
+            public TilePlace(float top, float side, float bottom) { Top = top; Side = side; Bottom = bottom; }
         }
 
         /// <summary>
