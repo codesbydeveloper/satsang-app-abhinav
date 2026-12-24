@@ -390,7 +390,7 @@ namespace SatsangSpark.Tests
             var a = new ProfileView { id = 1, username = "a", sparksBalance = 10 };
             var b = new ProfileView { id = 1, username = "a", sparksBalance = 20 };
             Assert.AreNotEqual(ProfileListSignature.Of(new[] { a }), ProfileListSignature.Of(new[] { b }), "a new balance rebuilds the card");
-            StringAssert.Contains("SetText(text, SparksText.CountKey, SparksText.Balance(sparks));", Source("Scripts/UI/Screens/ParentAreaScreen.cs"));
+            StringAssert.Contains("SetText(text, Plural.Key(SparksText.CountKey, sparks?.balance ?? 0), SparksText.Balance(sparks));", Source("Scripts/UI/Screens/ParentAreaScreen.cs"));
         }
     }
 }

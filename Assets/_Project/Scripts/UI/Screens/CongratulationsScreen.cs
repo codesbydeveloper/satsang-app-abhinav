@@ -65,7 +65,7 @@ namespace SatsangSpark.UI.Screens
                 FitName(nameLine);
             }
             var chip = Q<VisualElement>("congrats-sparks");
-            if (sparks > 0) SetText(Q<Label>("congrats-sparks-text"), "congrats.sparks", sparks);
+            if (sparks > 0) SetText(Q<Label>("congrats-sparks-text"), SatsangSpark.Localization.Plural.Key("congrats.sparks", sparks), sparks);
             else chip.style.display = DisplayStyle.None;
             var slot = Q<VisualElement>("congrats-badge-slot");
             if (AgeGroups.LocKey(ageGroup) != null)

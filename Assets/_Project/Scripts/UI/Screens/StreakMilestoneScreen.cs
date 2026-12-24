@@ -51,7 +51,7 @@ namespace SatsangSpark.UI.Screens
         {
             SetText(title, "streak.milestone_big", SparksText.Number(milestone.day));
             sparksChip.style.display = milestone.sparks > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            SetText(sparks, "congrats.sparks", SparksText.Number(milestone.sparks));
+            SetText(sparks, SatsangSpark.Localization.Plural.Key("congrats.sparks", milestone.sparks), SparksText.Number(milestone.sparks));
         }
 
         protected override void OnShow()

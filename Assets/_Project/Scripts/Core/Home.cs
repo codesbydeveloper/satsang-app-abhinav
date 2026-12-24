@@ -387,7 +387,7 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>"1 day to go" / "27 days to go".</summary>
-        public static string DaysLeftKey(int daysLeft) => daysLeft == 1 ? "streak.milestone_left_one" : "streak.milestone_left";
+        public static string DaysLeftKey(int daysLeft) => SatsangSpark.Localization.Plural.Key("streak.milestone_left", daysLeft);
     }
 
     /// <summary>

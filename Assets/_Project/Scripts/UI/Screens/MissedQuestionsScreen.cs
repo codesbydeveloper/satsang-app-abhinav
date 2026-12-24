@@ -99,7 +99,7 @@ namespace SatsangSpark.UI.Screens
             Show(root.Q("empty"), state == MissedRules.State.Empty);
             Show(root.Q("ready"), state == MissedRules.State.Ready);
             Show(root.Q("practice-button"), state == MissedRules.State.Ready);
-            root.Q<Label>("count").text = Loc.Get(MissedRules.CountKey, total);
+            root.Q<Label>("count").text = Loc.Count(MissedRules.CountKey, total);
             root.Q<Label>("error-text").text = Loc.Get(errorKey ?? "common.error");
         }
 

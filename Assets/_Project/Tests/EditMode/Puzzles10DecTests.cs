@@ -171,7 +171,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("ALREADY_EARNED_TODAY", none.reason);
 
             var result = Source("Scripts/UI/Screens/PuzzleResultScreen" + ".cs");
-            StringAssert.Contains("SetText(sparks, \"puzzle.sparks_earned\", result.sparksEarned);", result, "never sparks + bonus on the device");
+            StringAssert.Contains("SetText(sparks, Plural.Key(\"puzzle.sparks_earned\", result.sparksEarned), result.sparksEarned);", result, "never sparks + bonus on the device");
             Assert.IsFalse(Regex.IsMatch(result, @"sparksEarned\s*\+|\+\s*result\.featuredBonus"), "the app never adds Sparks up");
         }
 

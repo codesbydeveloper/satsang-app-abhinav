@@ -60,11 +60,11 @@ namespace SatsangSpark.UI
             setText(Need<Label>("student-title"), StudentQuestionText.Title(audience));
             setText(Need<Label>("student-subtitle"), StudentQuestionText.Subtitle);
             setText(Need<Label>("student-yes-text"), StudentQuestionText.Yes(audience));
-            setText(Need<Label>("student-verify-text"), StudentQuestionText.VerifyNote(audience),
+            setText(Need<Label>("student-verify-text"), SatsangSpark.Localization.Plural.Key(StudentQuestionText.VerifyNote(audience), rewards.Verified),
                 rewards.Verified.ToString(CultureInfo.InvariantCulture));
-            setText(Need<Label>("student-verify-sparks"), StudentQuestionText.SparksBadge, rewards.Verified.ToString(CultureInfo.InvariantCulture));
+            setText(Need<Label>("student-verify-sparks"), SatsangSpark.Localization.Plural.Key(StudentQuestionText.SparksBadge, rewards.Verified), rewards.Verified.ToString(CultureInfo.InvariantCulture));
             setText(Need<Label>("student-follow-up-text"), StudentQuestionText.FollowUp(audience));
-            setText(Need<Label>("student-interest-sparks"), StudentQuestionText.SparksBadge, rewards.InterestConfirmed.ToString(CultureInfo.InvariantCulture));
+            setText(Need<Label>("student-interest-sparks"), SatsangSpark.Localization.Plural.Key(StudentQuestionText.SparksBadge, rewards.InterestConfirmed), rewards.InterestConfirmed.ToString(CultureInfo.InvariantCulture));
 
             note = Need<VisualElement>("student-verify-note");
             followUp = Need<VisualElement>("student-follow-up");

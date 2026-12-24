@@ -117,7 +117,7 @@ namespace SatsangSpark.UI.Screens
             text.Add(Text(Loc.Get("missed.title"), "quiz-row__name"));
             if (total.HasValue)
             {
-                var count = Text(Loc.Get(MissedRules.CountKey, total.Value), "quiz-row__count");
+                var count = Text(Loc.Count(MissedRules.CountKey, total.Value), "quiz-row__count");
                 count.name = MissedCountName;
                 text.Add(count);
             }
@@ -217,7 +217,7 @@ namespace SatsangSpark.UI.Screens
             var text = new VisualElement { pickingMode = PickingMode.Ignore };
             text.AddToClassList("quiz-row__text");
             text.Add(Text(QuizRules.Text(item.name, Loc.Language), "quiz-row__name"));
-            text.Add(Text(Loc.Get("quiz.questions", item.questionCount), "quiz-row__count"));
+            text.Add(Text(Loc.Count("quiz.questions", item.questionCount), "quiz-row__count"));
             if (item.doneToday)
             {
                 var badge = Text(Loc.Get("quiz.earned_today"), "quiz-row__badge");

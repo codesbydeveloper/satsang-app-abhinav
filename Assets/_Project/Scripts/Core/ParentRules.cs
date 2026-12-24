@@ -137,7 +137,7 @@ namespace SatsangSpark.Core
                 case "PIN_REQUIRED":
                     int left = e.AttemptsLeft ?? 0;
                     return left > 0
-                        ? new PinFeedback(PinProblem.Incorrect, left == 1 ? "pin.wrong_one_left" : "pin.wrong_left", left)
+                        ? new PinFeedback(PinProblem.Incorrect, SatsangSpark.Localization.Plural.Key("pin.wrong_left", left), left)
                         : new PinFeedback(PinProblem.Incorrect, "pin.wrong");
                 case "PIN_LOCKED":
                     return Locked(LockSeconds(e.RetryAfterSeconds));
@@ -159,7 +159,7 @@ namespace SatsangSpark.Core
         public static PinFeedback Locked(int secondsLeft)
         {
             int minutes = LockMinutes(secondsLeft);
-            return new PinFeedback(PinProblem.Locked, minutes == 1 ? "pin.locked_one" : "pin.locked", minutes);
+            return new PinFeedback(PinProblem.Locked, SatsangSpark.Localization.Plural.Key("pin.locked", minutes), minutes);
         }
 
         /// <summary>The countdown under the lock message: "4:05". Digits only, the same in every language.</summary>

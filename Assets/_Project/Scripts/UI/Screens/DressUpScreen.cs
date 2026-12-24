@@ -28,8 +28,8 @@ namespace SatsangSpark.UI.Screens
     public sealed class DressUpScreen : AppScreen
     {
         VisualElement idolGrid, loading, error, topBar, titlePicture, titleOrnament;
-        Label offline, errorText, sparksBalance, titleText;
-        float cardSize, tileSize, titleWidth, titleAspect = ShringarPage.TitleAspect;
+        Label offline, errorText, sparksBalance, titleText, subtitle;
+        float cardSize, tileSize, titleWidth, subtitleWidth, titleAspect = ShringarPage.TitleAspect;
 
         /// <summary>The first page's look on the client's background (DressUp.uss).</summary>
         public const string ScreenClass = "shringar-screen";
@@ -65,6 +65,7 @@ namespace SatsangSpark.UI.Screens
             titlePicture = Q<VisualElement>("title-picture");
             titleText = Q<Label>("title-text");
             titleOrnament = Q<VisualElement>("title-ornament");
+            subtitle = Q<Label>("subtitle");
             ShowTitle();
             Q<VisualElement>("future-icon").Add(Glyph(DressUpGlyph.Kind.Megaphone));
             Q<VisualElement>("previous-icon").Add(Glyph(DressUpGlyph.Kind.History));
@@ -140,16 +141,24 @@ namespace SatsangSpark.UI.Screens
 
         /// <summary>
         /// A future section's tile: the client's picture (name and lock drawn in it), no label or lock of ours; its name as
-        /// the tooltip, and as the text only while the picture is missing.
+        /// the tooltip, and as the text only while the picture is missing. A copy of the picture without the drawn name
+        /// (<see cref="TileLabel.Plain"/>, requested from the client, 24 Dec 2026) wins: then our own label in the app
+        /// language (14 dp, one or two lines) sits in its blank bottom strip.
         /// </summary>
-        public static void ShowSoonTile(Button tile, string key)
+        public static void ShowSoonTile(Button tile, string key) =>
+            ShowSoonTile(tile, key, DressUpArt.Picture(ShringarPage.SoonImage(key)), DressUpArt.Picture(TileLabel.Plain(ShringarPage.SoonImage(key))));
+
+        /// <summary>The same with the pictures given (<paramref name="plain"/> = the copy without the drawn name, or null).</summary>
+        public static void ShowSoonTile(Button tile, string key, UnityEngine.Texture2D picture, UnityEngine.Texture2D plain)
         {
             if (tile == null) return;
-            var picture = DressUpArt.Picture(ShringarPage.SoonImage(key));
             var name = Loc.Get(ShringarPage.SoonLabelKey(key));
+            var shown = plain != null ? plain : picture;
             tile.tooltip = name;
-            tile.style.backgroundImage = picture != null ? new StyleBackground(picture) : new StyleBackground(StyleKeyword.None);
-            tile.text = picture != null ? "" : name;
+            tile.style.backgroundImage = shown != null ? new StyleBackground(shown) : new StyleBackground(StyleKeyword.None);
+            tile.text = shown != null ? "" : name;
+            if (plain != null) TileLabels.Show(tile, name, TileLabel.Soon, TileLabels.SoonClass);
+            else TileLabels.Remove(tile);
         }
 
         /// <summary>
@@ -173,10 +182,25 @@ namespace SatsangSpark.UI.Screens
             card.style.height = size;
         }
 
+        /// <summary>
+        /// The subtitle band's width (<see cref="ShringarPage.SubtitleWidth"/>): from the page column and the text's one-line
+        /// width, never from its own size (no layout loop); the font is never changed. Again after a language change.
+        /// </summary>
+        void SizeSubtitle()
+        {
+            if (subtitle == null || subtitle.panel == null || string.IsNullOrEmpty(subtitle.text)) return;
+            float oneLine = subtitle.MeasureTextSize(subtitle.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+            float width = ShringarPage.SubtitleWidth(idolGrid.layout.width, oneLine);
+            if (!(width > 0) || Math.Abs(width - subtitleWidth) <= ShringarPage.ResizeTolerance) return;
+            subtitleWidth = width;
+            subtitle.style.width = width;
+        }
+
         void SizeCards()
         {
             if (IsDestroyed) return;
             SizeTitle();
+            SizeSubtitle();
             float tile = ShringarPage.SoonTileSize(idolGrid.layout.width);
             if (tile > 0 && Math.Abs(tile - tileSize) > ShringarPage.ResizeTolerance)
             {
@@ -251,6 +275,8 @@ namespace SatsangSpark.UI.Screens
             ShowSparks();
             ShowSoonTiles();   // tooltips in the app language
             ShowTitle();       // a Gujarati title picture, when there is one
+            // The subtitle's text is replaced in the same language change: its width again on the next frame.
+            subtitle?.schedule.Execute(() => { subtitleWidth = 0f; SizeSubtitle(); });
             BuildIdols(has ? catalog.idols : new List<DressUpIdol>());
         }
 

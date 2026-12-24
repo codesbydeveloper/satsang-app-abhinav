@@ -1811,3 +1811,24 @@
     width: 72px;
     height: 72px;
 }
+
+/* Our name on a client tile picture WITHOUT a drawn name (24 Dec 2026, TileLabel / TileLabels; until the client sends the
+   _plain copies the drawn pictures stay and these never show). Box, position and font size are set in code (% of the
+   tile, TileLabel.Spec); the label wraps at spaces into at most two lines, centred in the picture's blank strip. */
+.tile-label {
+    margin: 0;
+    padding: 0;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+/* Coming-soon tiles (navy pictures): cream like the drawn names. */
+.tile-label--soon {
+    color: var(--color-shringar-title);
+}
+
+/* Thakorji category pictures (cream pictures): the drawn names' deep maroon. */
+.tile-label--category {
+    color: var(--color-dressup-maroon);
+}

@@ -162,7 +162,7 @@ namespace SatsangSpark.Tests
             }
             var code = Source("Scripts/UI/Screens/DressingScreen.cs");
             StringAssert.Contains("var tap = TapOf(entry, open, comingSoon);", code);
-            StringAssert.Contains("() => Open(entry.Key), () => App.Shell.Toast(lockedToast)));", code);
+            StringAssert.Contains("() => Open(entry.Key), () => App.Shell.Toast(lockedToast));", code);
         }
 
         [Test]

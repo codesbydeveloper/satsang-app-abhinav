@@ -52,7 +52,7 @@ namespace SatsangSpark.UI.Screens
             Show(sparks, earned);
             Show(reason, !earned);
             Show(bonus, result.featuredBonus > 0);
-            if (earned) SetText(sparks, "puzzle.sparks_earned", result.sparksEarned);   // featuredBonus is already in it
+            if (earned) SetText(sparks, Plural.Key("puzzle.sparks_earned", result.sparksEarned), result.sparksEarned);   // featuredBonus is already in it
             else SetText(reason, PuzzleRules.ReasonKey(result.reason));
             if (result.featuredBonus > 0) SetText(bonus, "puzzle.featured_bonus", result.featuredBonus);
         }

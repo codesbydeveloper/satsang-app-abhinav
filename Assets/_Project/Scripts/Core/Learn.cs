@@ -213,8 +213,8 @@ namespace SatsangSpark.Core
             return failed ? LearnListState.Error : LearnListState.Loading;
         }
 
-        /// <summary>The page count's text key: "1 page" / "{0} pages"; null when the server does not know it.</summary>
-        public static string PagesKey(int pageCount) => pageCount <= 0 ? null : pageCount == 1 ? "learn.page_one" : "learn.pages";
+        /// <summary>The page count's text key: "1 page" / "{0} pages" (<see cref="SatsangSpark.Localization.Plural"/>); null when the server does not know it.</summary>
+        public static string PagesKey(int pageCount) => pageCount <= 0 ? null : SatsangSpark.Localization.Plural.Key("learn.pages", pageCount);
 
         /// <summary>
         /// The reading state from what the device saved: never opened → NotOpened; the last page reached once (or the

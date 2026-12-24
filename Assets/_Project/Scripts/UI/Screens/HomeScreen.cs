@@ -1057,17 +1057,17 @@ namespace SatsangSpark.UI.Screens
             bool hasBonus = s != null && s.unclaimed > 0;
             streakPillButton.EnableInClassList("home-pill--bonus", hasBonus);   // a bonus is waiting: the pill glows orange
             streakUnclaimed.style.display = hasBonus ? DisplayStyle.Flex : DisplayStyle.None;
-            if (hasBonus) SetText(streakUnclaimed, "home.streak_unclaimed", SparksText.Number(s.unclaimed));
+            if (hasBonus) SetText(streakUnclaimed, Plural.Key("home.streak_unclaimed", s.unclaimed), SparksText.Number(s.unclaimed));
             bool hasNext = s != null && s.nextDayBonus > 0;
             streakNext.style.display = hasNext ? DisplayStyle.Flex : DisplayStyle.None;
-            if (hasNext) SetText(streakNext, s.checkedInToday ? "home.streak_next_tomorrow" : "home.streak_next_today", SparksText.Number(s.nextDayBonus));
+            if (hasNext) SetText(streakNext, Plural.Key(s.checkedInToday ? "home.streak_next_tomorrow" : "home.streak_next_today", s.nextDayBonus), SparksText.Number(s.nextDayBonus));
 
             claimButton.style.display = hasBonus ? DisplayStyle.Flex : DisplayStyle.None;
             claimButton.SetEnabled(StreakRules.CanClaim(s, Offline, false));   // offline: "Connect to the internet" below
             streakConnect.style.display = hasBonus && Offline ? DisplayStyle.Flex : DisplayStyle.None;
             bool lost = StreakRules.ShowsLost(s);
             streakLost.style.display = lost ? DisplayStyle.Flex : DisplayStyle.None;
-            if (lost) SetText(streakLost, "home.streak_lost", SparksText.Number(s.lostUnclaimed));
+            if (lost) SetText(streakLost, Plural.Key("home.streak_lost", s.lostUnclaimed), SparksText.Number(s.lostUnclaimed));
             ShowMilestones(s);
         }
 
@@ -1089,7 +1089,7 @@ namespace SatsangSpark.UI.Screens
             if (next == null) SetText(milestoneNext, "streak.milestone_all");
             else
             {
-                if (next.sparks > 0) SetText(milestoneNext, "streak.milestone_next", SparksText.Number(next.day), SparksText.Number(next.sparks));
+                if (next.sparks > 0) SetText(milestoneNext, Plural.Key("streak.milestone_next", next.sparks), SparksText.Number(next.day), SparksText.Number(next.sparks));
                 else SetText(milestoneNext, "streak.milestone_next_plain", SparksText.Number(next.day));
                 milestoneBar.style.width = Length.Percent(100f * StreakRules.MilestoneProgress(s.currentStreak, next.day));
                 SetText(milestoneLeft, StreakRules.DaysLeftKey(next.daysLeft), SparksText.Number(next.daysLeft));
@@ -1116,7 +1116,7 @@ namespace SatsangSpark.UI.Screens
             item.Add(badge);
             if (sparks > 0)
             {
-                var reward = new Label(Loc.Get("congrats.sparks", SparksText.Number(sparks))) { pickingMode = PickingMode.Ignore };
+                var reward = new Label(Loc.Count("congrats.sparks", sparks, SparksText.Number(sparks))) { pickingMode = PickingMode.Ignore };
                 reward.AddToClassList("home-milestone__sparks");
                 reward.AddToClassList(TextFit.OptOutClass);
                 item.Add(reward);
@@ -1247,7 +1247,7 @@ namespace SatsangSpark.UI.Screens
             {
                 var r = await App.Home.Claim(id);   // the same transactionId again after a network error
                 if (IsDestroyed) return;
-                App.Shell.Toast(Loc.Get(SparksText.AddedKey, SparksText.Number(r?.claimed ?? 0)));
+                App.Shell.Toast(Loc.Count(SparksText.AddedKey, r?.claimed ?? 0, SparksText.Number(r?.claimed ?? 0)));
                 App.PlaySound(SoundEffect.Reward);
                 Motion.Celebrate(Q<VisualElement>("streak-card"));
             }
@@ -1392,7 +1392,7 @@ namespace SatsangSpark.UI.Screens
             if (!show) return;
             SetText(celebrationTitle, StudentCelebration.TitleKey(profile.studentStatus));
             int sparks = StudentCelebration.SparksFor(profile.studentStatus, StudentRewards.From(App.Config));
-            SetText(celebrationSparks, SparksText.AddedKey, SparksText.Number(sparks));
+            SetText(celebrationSparks, Plural.Key(SparksText.AddedKey, sparks), SparksText.Number(sparks));
             if (wasShown) return;
             Motion.Celebrate(celebration);   // glow + petals once, when it appears
             App.PlaySound(SoundEffect.Reward);

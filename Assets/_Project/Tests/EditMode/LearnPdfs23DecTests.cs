@@ -238,7 +238,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("સનાતન PDF", (string)gu["learn.sanatan_pdfs"]);
             Assert.AreEqual("No PDFs yet", (string)en["learn.empty"]);
             Assert.AreEqual("હજુ કોઈ PDF નથી", (string)gu["learn.empty"]);
-            foreach (var key in new[] { "learn.error", "learn.pdf_label", "learn.pages", "learn.page_one", "learn.downloading",
+            foreach (var key in new[] { "learn.error", "learn.pdf_label", "learn.pages", "learn.pages_one", "learn.downloading",
                          "learn.download_failed", "learn.open_failed", "learn.previous", "learn.next" })
             {
                 Assert.IsNotNull((string)en[key], key);
@@ -249,7 +249,7 @@ namespace SatsangSpark.Tests
         /// <summary>Gujarati written by us (the two the client gave are not listed): for the client's review.</summary>
         public static readonly string[] GujaratiNeedsClientReview =
         {
-            "learn.error", "learn.pages", "learn.page_one", "learn.downloading", "learn.download_failed", "learn.open_failed",
+            "learn.error", "learn.pages", "learn.pages_one", "learn.downloading", "learn.download_failed", "learn.open_failed",
             "learn.previous", "learn.next",
         };
 

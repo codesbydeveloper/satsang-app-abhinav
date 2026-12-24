@@ -306,7 +306,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(7, spent[0].profileId);
 
             var code = Source("Scripts/UI/Screens/DressingScreen" + Cs);
-            StringAssert.Contains("Loc.Get(\"dressup.buy_message\", name, SparksText.Number(item.price))", code, "Buy for N Sparks?");
+            StringAssert.Contains("Loc.Count(\"dressup.buy_message\", item.price, name, SparksText.Number(item.price))", code, "Buy for N Sparks?");
             StringAssert.Contains("await App.ThakorjiShangar.Buy(profileId, part.Key);", code, "by key, never a position");
         }
 

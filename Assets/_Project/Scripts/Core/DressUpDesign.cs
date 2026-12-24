@@ -477,6 +477,123 @@ namespace SatsangSpark.Core
         /// <summary>The height that keeps the picture's shape for a width (never stretched).</summary>
         public static float TitleHeight(float width, float aspect = TitleAspect) =>
             width > 0f ? (float)Math.Round(width / (aspect > 0f ? aspect : TitleAspect), 1) : 0f;
+
+        // ---- The subtitle under the title (24 Dec 2026): never one long line touching both edges ----
+
+        /// <summary>Free space left and right of the subtitle's band, inside the page column.</summary>
+        public const float SubtitleSide = 16f;
+
+        /// <summary>The band's own padding left and right (DressUp.uss .shringar-screen .dressup-hero__subtitle: keep in step).</summary>
+        public const float SubtitlePad = 10f;
+
+        /// <summary>The band is never wider than this (tablets, landscape).</summary>
+        public const float SubtitleMax = 360f;
+
+        /// <summary>A single line wider than this share of the room counts as "touching the edges": it is split in two.</summary>
+        public const float SubtitleOneLineShare = 0.8f;
+
+        /// <summary>Room for word breaks when the lines are balanced (a line is never filled exactly).</summary>
+        public const float SubtitleSlack = 1.12f;
+
+        /// <summary>
+        /// The subtitle band's width (padding included) for the page column and the text's one-line width at its font. Same
+        /// rule in every language, the font is never shrunk: the band keeps <see cref="SubtitleSide"/> free on both sides;
+        /// a short text stays one line; a text that would fill (almost) the whole line, or wrap anyway, gets a width that
+        /// splits it into balanced lines (2 for the current texts), like the English one. 0 while the page has no width.
+        /// </summary>
+        public static float SubtitleWidth(float columnWidth, float oneLineWidth)
+        {
+            if (!(columnWidth > 0f)) return 0f;
+            float box = Math.Max(0f, Math.Min(columnWidth - 2f * SubtitleSide, SubtitleMax));
+            float room = box - 2f * SubtitlePad;
+            if (!(room > 0f) || !(oneLineWidth > 0f) || oneLineWidth <= room * SubtitleOneLineShare) return (float)Math.Floor(box);
+            int lines = Math.Max(2, (int)Math.Ceiling(oneLineWidth / room));
+            float balanced = oneLineWidth / lines * SubtitleSlack + 2f * SubtitlePad;
+            return (float)Math.Floor(Math.Min(box, balanced));
+        }
+    }
+
+    /// <summary>
+    /// Our own name label on a client tile picture WITHOUT a drawn name (24 Dec 2026). The current pictures (the Shringar
+    /// page's coming-soon tiles, the Thakorji category pictures) have the English name drawn in them, too small to read on
+    /// a phone and never in Gujarati; the client is asked for copies without it, same name + <see cref="PlainSuffix"/>
+    /// (docs/client-art-request-tile-names.md). When such a copy is in Art/dressup the app shows it with this label in the
+    /// app language, in the picture's blank bottom strip; until then the drawn picture stays exactly as it is.
+    /// </summary>
+    public static class TileLabel
+    {
+        /// <summary>shringar_soon_abhishek → shringar_soon_abhishek_plain; thakorji_cat_headwear → thakorji_cat_headwear_plain.</summary>
+        public const string PlainSuffix = "_plain";
+
+        public static string Plain(string picture) => string.IsNullOrEmpty(picture) ? picture : picture + PlainSuffix;
+
+        /// <summary>
+        /// Where the label sits on its tile (shares of the tile's side: the blank strip the art request asks for) and its
+        /// font: <see cref="Font"/> unless the name needs a smaller one (never below <see cref="MinFont"/>), at most
+        /// <see cref="MaxLines"/> lines, words never broken.
+        /// </summary>
+        public readonly struct Spec
+        {
+            public readonly float Font, MinFont, StripShare, SideShare, BottomShare;
+            public readonly int MaxLines;
+
+            public Spec(float font, float minFont, int maxLines, float stripShare, float sideShare, float bottomShare)
+            {
+                Font = font; MinFont = minFont; MaxLines = maxLines; StripShare = stripShare; SideShare = sideShare; BottomShare = bottomShare;
+            }
+
+            /// <summary>The label's box on a tile of this side (dp).</summary>
+            public float Width(float tile) => tile * (1f - 2f * SideShare);
+            public float Height(float tile) => tile * StripShare;
+        }
+
+        /// <summary>
+        /// The Shringar page's coming-soon tiles (90–112 dp): the drawn names are about 11 dp; ours always 14 dp
+        /// (--font-small, the app's small labels, never smaller), one or two lines in the blank bottom 45 % inside the frame.
+        /// </summary>
+        public static readonly Spec Soon = new Spec(14f, 14f, 2, 0.45f, 0.09f, 0.10f);
+
+        /// <summary>
+        /// The Thakorji category pictures (66–80 dp, the tiles keep their size): the drawn names are about 7 dp; ours 11 dp,
+        /// down to 9 only when a name needs it, one or two lines in the blank bottom 38 %.
+        /// </summary>
+        public static readonly Spec Category = new Spec(11f, 9f, 2, 0.38f, 0.07f, 0.04f);
+
+        /// <summary>The steps the font goes down while the name does not fit.</summary>
+        public const float FontStep = 0.5f;
+
+        /// <summary>
+        /// The largest font from <see cref="Spec.Font"/> down to <see cref="Spec.MinFont"/> at which the text fits the box:
+        /// no word wider than the box, at most <see cref="Spec.MaxLines"/> lines, within the box's height. The measures are
+        /// taken once at <paramref name="measuredFont"/> (text scales with its font): <paramref name="widestWord"/>, the
+        /// height of one line, and <paramref name="wrappedHeight"/> = the height of the whole text wrapped at a width.
+        /// When nothing fits, the smallest font.
+        /// </summary>
+        public static float FitFont(Spec spec, float boxWidth, float boxHeight, float measuredFont, float widestWord, float lineHeight,
+            Func<float, float> wrappedHeight)
+        {
+            if (!(boxWidth > 0f) || !(measuredFont > 0f) || wrappedHeight == null) return spec.Font;
+            for (float f = spec.Font; f >= spec.MinFont - 0.001f; f -= FontStep)
+                if (Fits(spec, f, boxWidth, boxHeight, measuredFont, widestWord, lineHeight, wrappedHeight)) return f;
+            return spec.MinFont;
+        }
+
+        /// <summary>Lines of the text at font <paramref name="font"/> in a box <paramref name="boxWidth"/> wide.</summary>
+        public static int Lines(float font, float boxWidth, float measuredFont, float lineHeight, Func<float, float> wrappedHeight)
+        {
+            if (!(lineHeight > 0f) || !(font > 0f)) return 0;
+            float scale = measuredFont / font;   // at a smaller font the same box holds as much as a wider box at the measured one
+            return (int)Math.Round(wrappedHeight(boxWidth * scale) / lineHeight);
+        }
+
+        public static bool Fits(Spec spec, float font, float boxWidth, float boxHeight, float measuredFont, float widestWord, float lineHeight,
+            Func<float, float> wrappedHeight)
+        {
+            float k = font / measuredFont;
+            if (widestWord * k > boxWidth + 0.5f) return false;
+            int lines = Lines(font, boxWidth, measuredFont, lineHeight, wrappedHeight);
+            return lines >= 1 && lines <= spec.MaxLines && lines * lineHeight * k <= boxHeight + 0.5f;
+        }
     }
 
     /// <summary>

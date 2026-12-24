@@ -28,7 +28,7 @@
                 <ui:VisualElement name="title-picture" class="shringar-title" picking-mode="Ignore" />
                 <ui:Label name="title-text" text="#dressup.shringar_title" class="dressup-hero__title" />
                 <ui:VisualElement name="title-ornament" class="dressup-hero__ornament" />
-                <ui:Label text="#dressup.shringar_subtitle" class="dressup-hero__subtitle" />
+                <ui:Label name="subtitle" text="#dressup.shringar_subtitle" class="dressup-hero__subtitle" />
             </ui:VisualElement>
             <SatsangSpark.UI.StartsHiddenLabel name="offline" text="#dressup.offline" class="dressup__note" />
 

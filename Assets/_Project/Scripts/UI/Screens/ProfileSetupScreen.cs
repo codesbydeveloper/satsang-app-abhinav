@@ -327,7 +327,7 @@ namespace SatsangSpark.UI.Screens
         {
             var r = await App.Auth.ApplyReferral(ReferralRules.Normalize(referralCode.Value), App.InstallId);
             referralApplied = true;
-            SetText(Q<Label>("referral-done-text"), ReferralRules.SuccessKey(r?.applied?.status), (r?.applied?.sparks ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            SetText(Q<Label>("referral-done-text"), Plural.Key(ReferralRules.SuccessKey(r?.applied?.status), r?.applied?.sparks ?? 0), (r?.applied?.sparks ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
             Show(referralEntry, false);
             Show(referralDone, true);
         }

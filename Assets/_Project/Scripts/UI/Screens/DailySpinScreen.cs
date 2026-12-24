@@ -442,7 +442,7 @@ namespace SatsangSpark.UI.Screens
                 spinning = false;
                 StopGlowPulse();
                 if (IsDestroyed) return;
-                SetText(resultSparks, SparksText.AddedKey, SparksText.Number(reward));
+                SetText(resultSparks, Plural.Key(SparksText.AddedKey, reward), SparksText.Number(reward));
                 result.style.display = DisplayStyle.Flex;
                 Motion.PopWin(result);
                 winBurst.Play();

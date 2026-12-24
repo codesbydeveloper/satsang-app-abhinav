@@ -66,6 +66,13 @@ namespace SatsangSpark.Localization
             return key;
         }
 
+        /// <summary>
+        /// A count text in the singular or plural (<see cref="Plural.Key"/>): "1 question" / "2 questions". Formatted with
+        /// <paramref name="args"/>, or with the count itself when none are given.
+        /// </summary>
+        public static string Count(string key, long count, params object[] args) =>
+            Get(Plural.Key(key, count), args == null || args.Length == 0 ? new object[] { count } : args);
+
         /// <summary>The text in a specific language, whatever the current one is (e.g. the bilingual Language screen title).</summary>
         public static string GetIn(string language, string key, params object[] args)
         {

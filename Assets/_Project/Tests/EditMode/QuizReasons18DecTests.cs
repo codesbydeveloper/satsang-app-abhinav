@@ -136,8 +136,8 @@ namespace SatsangSpark.Tests
             Assert.AreEqual("You earned 35 Sparks!", In(Loc.English, QuizRules.Reward(35, "FULL").MessageKey, 35));
             var screen = Source("Scripts/UI/Screens/QuizResultScreen.cs");
             StringAssert.Contains("var reward = QuizRules.Reward(result.sparksEarned, result.reason);", screen);
-            StringAssert.Contains("SetText(reason, reward.MessageKey, result.sparksEarned);", screen);
-            StringAssert.Contains("SetText(sparks, reward.SparksKey, result.sparksEarned);", screen);
+            StringAssert.Contains("SetText(reason, Plural.Key(reward.MessageKey, result.sparksEarned), result.sparksEarned);", screen);
+            StringAssert.Contains("SetText(sparks, Plural.Key(reward.SparksKey, result.sparksEarned), result.sparksEarned);", screen);
         }
 
         [TestCase(null, 0, "0 Sparks", "0 સ્પાર્ક્સ")]

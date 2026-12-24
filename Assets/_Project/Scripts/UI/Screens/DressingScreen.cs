@@ -656,6 +656,13 @@ namespace SatsangSpark.UI.Screens
             return button;
         }
 
+        /// <summary>
+        /// Our name on a category picture without a drawn name (<see cref="TileLabel.Category"/>: 11 dp, down to 9 for a long
+        /// name, one or two lines in the blank bottom strip; the tile keeps its size, the picture is not covered).
+        /// </summary>
+        public static Label ShowCategoryLabel(Button pictureButton, string name) =>
+            TileLabels.Show(pictureButton, name, TileLabel.Category, TileLabels.CategoryClass);
+
         /// <summary>What a tap on a category does: a locked one only says "Coming soon!".</summary>
         public static Action TapOf(RailEntry entry, Action open, Action comingSoon) => entry.Locked ? comingSoon : open;
 
@@ -677,12 +684,16 @@ namespace SatsangSpark.UI.Screens
                     entry.Locked = !ShangarBackgrounds.LocalOpens(entry.Key, shangarState);
                 var lockedToast = Loc.Get(LockedToastKey(entry.Key, localShangar));
                 bool isWorn = localShangar ? HasLocalWorn(entry.Key) : look.ContainsKey(entry.Key);
-                var picture = pictures ? DressUpArt.Picture(DressingPage.CategoryImage(idolKey, entry.Key)) : null;
+                // A copy without the drawn name (TileLabel.Plain, requested from the client) wins: then our own label.
+                var plain = pictures ? DressUpArt.Picture(TileLabel.Plain(DressingPage.CategoryImage(idolKey, entry.Key))) : null;
+                var picture = plain != null ? plain : pictures ? DressUpArt.Picture(DressingPage.CategoryImage(idolKey, entry.Key)) : null;
                 if (picture != null)
                 {
                     var name = entry.Category != null ? DressUpRules.Text(entry.Category.name, Loc.Language) : Loc.Get(entry.LabelKey);
-                    rail.Add(PictureButton(entry, picture, name, entry.Key == category, isWorn,
-                        () => Open(entry.Key), () => App.Shell.Toast(lockedToast)));
+                    var pictureButton = PictureButton(entry, picture, name, entry.Key == category, isWorn,
+                        () => Open(entry.Key), () => App.Shell.Toast(lockedToast));
+                    if (plain != null) ShowCategoryLabel(pictureButton, name);
+                    rail.Add(pictureButton);
                     continue;
                 }
                 var button = new Button { name = "cat-" + entry.Key };
@@ -963,7 +974,7 @@ namespace SatsangSpark.UI.Screens
             bool yes;
             try
             {
-                yes = await App.Shell.Confirm(Loc.Get("dressup.buy_title"), Loc.Get("dressup.buy_message", name, SparksText.Number(item.price)),
+                yes = await App.Shell.Confirm(Loc.Get("dressup.buy_title"), Loc.Count("dressup.buy_message", item.price, name, SparksText.Number(item.price)),
                     Loc.Get("dressup.buy_ok"), Loc.Get("common.cancel"));
             }
             finally { buyAsking = false; }
@@ -1112,7 +1123,7 @@ namespace SatsangSpark.UI.Screens
                 NotEnough(name, item.price);
                 return;
             }
-            bool yes = await App.Shell.Confirm(Loc.Get("dressup.buy_title"), Loc.Get("dressup.buy_message", name, SparksText.Number(item.price)),
+            bool yes = await App.Shell.Confirm(Loc.Get("dressup.buy_title"), Loc.Count("dressup.buy_message", item.price, name, SparksText.Number(item.price)),
                 Loc.Get("dressup.buy_ok"), Loc.Get("common.cancel"));
             if (!yes || IsDestroyed || busy) return;
             busy = true;
@@ -1170,7 +1181,7 @@ namespace SatsangSpark.UI.Screens
         {
             var have = Balance;
             bool earn = await App.Shell.Confirm(Loc.Get("dressup.not_enough_title"),
-                Loc.Get("dressup.not_enough", name, SparksText.Number(price), have.HasValue ? SparksText.Number(have.Value) : "–"),
+                Loc.Count("dressup.not_enough", price, name, SparksText.Number(price), have.HasValue ? SparksText.Number(have.Value) : "–"),
                 Loc.Get("dressup.earn"), Loc.Get("dressup.close"));
             if (earn && !IsDestroyed) App.Screens.Push(new DailySpinScreen(profileId));
         }

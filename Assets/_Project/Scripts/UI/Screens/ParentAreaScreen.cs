@@ -99,7 +99,7 @@ namespace SatsangSpark.UI.Screens
             icon.AddToClassList("chip__icon");
             var text = new Label();
             text.AddToClassList("chip__text");
-            SetText(text, SparksText.CountKey, SparksText.Balance(sparks));
+            SetText(text, Plural.Key(SparksText.CountKey, sparks?.balance ?? 0), SparksText.Balance(sparks));
             chip.Add(icon);
             chip.Add(text);
             Decorations.Apply(chip);   // the Spark picture in the .art slot

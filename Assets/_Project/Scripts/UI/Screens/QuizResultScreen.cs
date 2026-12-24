@@ -74,8 +74,8 @@ namespace SatsangSpark.UI.Screens
             var reward = QuizRules.Reward(result.sparksEarned, result.reason);
             Show(sparks, reward.SparksKey != null);
             Show(reason, reward.MessageKey != null);
-            if (reward.SparksKey != null) SetText(sparks, reward.SparksKey, result.sparksEarned);
-            if (reward.MessageKey != null) SetText(reason, reward.MessageKey, result.sparksEarned);
+            if (reward.SparksKey != null) SetText(sparks, Plural.Key(reward.SparksKey, result.sparksEarned), result.sparksEarned);
+            if (reward.MessageKey != null) SetText(reason, Plural.Key(reward.MessageKey, result.sparksEarned), result.sparksEarned);
             BuildReview(Q<VisualElement>("review"));
         }
 
@@ -144,7 +144,7 @@ namespace SatsangSpark.UI.Screens
             var left = root.Q<Label>("left");
             Show(removed, view.RemovedKey != null);
             Show(left, view.LeftKey != null);
-            if (view.RemovedKey != null) setText(removed, view.RemovedKey, new object[] { view.Removed });
+            if (view.RemovedKey != null) setText(removed, Plural.Key(view.RemovedKey, view.Removed), new object[] { view.Removed });
             if (view.LeftKey != null) setText(left, view.LeftKey, new object[] { view.Left });
             Show(root.Q("again-button"), view.PracticeAgain);
         }

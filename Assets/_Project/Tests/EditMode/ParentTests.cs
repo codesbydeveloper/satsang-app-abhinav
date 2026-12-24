@@ -83,7 +83,7 @@ namespace SatsangSpark.Tests
         }
 
         [TestCase(3, "pin.wrong_left", 3)]
-        [TestCase(1, "pin.wrong_one_left", 1)]
+        [TestCase(1, "pin.wrong_left_one", 1)]
         public void WrongPin_ShowsTriesLeft(int left, string key, int number)
         {
             var e = new ApiException(401, "PIN_INCORRECT", "Incorrect PIN", attemptsLeft: left);

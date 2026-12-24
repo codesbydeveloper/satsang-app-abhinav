@@ -350,7 +350,7 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("new DailySpinScreen(profileId)", screen, "Earn Sparks → the Daily Spin");
             StringAssert.Contains("case \"ALREADY_OWNED\":", screen);
             StringAssert.Contains("case \"PROFILE_NOT_ACTIVE\":", screen);
-            StringAssert.Contains("Loc.Get(\"dressup.buy_message\", name, SparksText.Number(item.price))", screen, "\"Buy X for N Sparks?\" first");
+            StringAssert.Contains("Loc.Count(\"dressup.buy_message\", item.price, name, SparksText.Number(item.price))", screen, "\"Buy X for N Sparks?\" first");
         }
 
         // ---- Saving and deleting ----
