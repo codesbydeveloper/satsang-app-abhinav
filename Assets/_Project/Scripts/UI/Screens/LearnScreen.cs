@@ -59,6 +59,7 @@ namespace SatsangSpark.UI.Screens
         List<Sabha> sabhas;      // null until a list arrived
         bool sabhaBusy, sabhaFailed;
         int sabhaRequest;
+        string drawnLanguage;    // "en" / "gu": the language the cards were drawn in (titles and the files a tap opens)
 
         protected override string UxmlPath => "Screens/Learn";
 
@@ -83,6 +84,7 @@ namespace SatsangSpark.UI.Screens
             pdfs = App?.Learn?.LastOrSaved;   // the list saved on the device shows at once (offline too)
             sabhas = App?.Sabhas?.LastOrSaved;
             if (App?.Settings != null) App.Settings.ContentLanguageChanged += RefreshLanguage;
+            if (App != null) App.ProfilesRefreshed += CheckLanguage;   // GET /me can change the content language (no event)
             Rebuild();
             RebuildSabhas();
         }
@@ -90,6 +92,14 @@ namespace SatsangSpark.UI.Screens
         protected override void OnDestroy()
         {
             if (App?.Settings != null) App.Settings.ContentLanguageChanged -= RefreshLanguage;
+            if (App != null) App.ProfilesRefreshed -= CheckLanguage;
+        }
+
+        /// <summary>Redraws both lists when the content language is no longer the one they were drawn in.</summary>
+        void CheckLanguage()
+        {
+            if (IsDestroyed || !SabhaRules.NeedsRedraw(drawnLanguage, ContentLanguage)) return;
+            RefreshLanguage();
         }
 
         protected override void OnShow()
@@ -162,7 +172,8 @@ namespace SatsangSpark.UI.Screens
             Show(offlineNote, !busy && LearnRules.ShowsOfflineNote(failed, pdfs));
             list.Clear();
             if (state != LearnListState.Ready) return;
-            var language = ContentLanguage;
+            var language = SabhaRules.DrawLanguage(ContentLanguage);
+            drawnLanguage = language;
             var positions = App?.Learn?.Positions;
             foreach (var pdf in pdfs)
             {
@@ -275,7 +286,8 @@ namespace SatsangSpark.UI.Screens
         void Open(SanatanPdf pdf)
         {
             if (App.Screens.Current != this) return;   // a double tap opens one reader
-            var language = ContentLanguage;
+            CheckLanguage();
+            var language = SabhaRules.DrawLanguage(ContentLanguage);   // the language of the card's title
             var file = LearnRules.FileFor(pdf, language);   // Gujarati file when there is one, else English
             if (file == null) return;
             var problem = OpenProblem(App.Learn.Pdfs, file, LearnRules.OpenModeHere, Online());
@@ -361,7 +373,8 @@ namespace SatsangSpark.UI.Screens
             Show(sabhaOfflineNote, !sabhaBusy && SabhaRules.ShowsOfflineNote(sabhaFailed, sabhas));
             sabhaList.Clear();
             if (state != LearnListState.Ready) return;
-            var language = ContentLanguage;
+            var language = SabhaRules.DrawLanguage(ContentLanguage);
+            drawnLanguage = language;
             long profileId = App.Settings.ActiveProfile?.id ?? 0;   // Explore: 0
             foreach (var sabha in sabhas)
             {

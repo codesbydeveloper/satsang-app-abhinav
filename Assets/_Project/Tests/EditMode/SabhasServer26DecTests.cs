@@ -119,7 +119,7 @@ namespace SatsangSpark.Tests
             var learn = Source("Scripts/UI/Screens/LearnScreen" + Cs);
             var detail = Source("Scripts/UI/Screens/SabhaDetailScreen" + Cs);
             StringAssert.Contains("string ContentLanguage => App == null ? Loc.Language : LearnScreen.ContentLanguageFor(App);", detail);
-            StringAssert.Contains("var language = ContentLanguage;", learn);
+            StringAssert.Contains("var language = SabhaRules.DrawLanguage(ContentLanguage);", learn);
             StringAssert.Contains("App.Settings.ContentLanguageChanged += RefreshLanguage;", learn);
             StringAssert.Contains("App.Settings.ContentLanguageChanged -= RefreshLanguage;", learn);
             StringAssert.Contains("App.Settings.ContentLanguageChanged += RefreshLanguage;", detail);

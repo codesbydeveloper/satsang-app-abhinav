@@ -317,6 +317,17 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>Gujarati when it is the content language and written, else English (<see cref="LearnRules.Text"/>).</summary>
+        /// <summary>
+        /// The one language a Sabha page or list is drawn in ("en" / "gu", the content language); the title, the
+        /// description, every block and the PDF / audio a tap opens all use it, so they can never differ.
+        /// </summary>
+        public static string DrawLanguage(string contentLanguage) => LearnRules.FileLanguage(contentLanguage);
+
+        /// <summary>True when a screen drawn in <paramref name="drawn"/> must redraw for the content language now (it can
+        /// change without an event: GET /me refreshed, another profile plays, a choice synced later).</summary>
+        public static bool NeedsRedraw(string drawn, string contentLanguage) =>
+            drawn == null || drawn != DrawLanguage(contentLanguage);
+
         public static string Title(Sabha sabha, string language) => LearnRules.Text(sabha?.title, language) ?? string.Empty;
 
         public static string Description(Sabha sabha, string language) => LearnRules.Text(sabha?.description, language);
@@ -774,13 +785,17 @@ namespace SatsangSpark.Core
         /// <summary>The block that plays / is paused / loads (0 = none).</summary>
         public long Current { get; private set; }
 
+        /// <summary>The URL that block plays. The server names a file by its content hash, so a replaced file has a new
+        /// URL: a block whose URL changed is a new audio and starts fresh (never the old clip resumed).</summary>
+        public string CurrentUrl { get; private set; }
+
         /// <summary>A block started, paused, resumed or stopped (the rows redraw).</summary>
         public event Action Changed;
 
         public void Toggle(long blockId, string url)
         {
             if (output == null || string.IsNullOrWhiteSpace(url)) return;
-            if (blockId == Current)
+            if (blockId == Current && url == CurrentUrl)
             {
                 switch (output.State)
                 {
@@ -794,6 +809,7 @@ namespace SatsangSpark.Core
             {
                 if (Current != 0) output.Stop();
                 Current = blockId;
+                CurrentUrl = url;
                 output.Start(url);
             }
             Changed?.Invoke();
@@ -804,7 +820,19 @@ namespace SatsangSpark.Core
             if (Current == 0) return;
             output?.Stop();
             Current = 0;
+            CurrentUrl = null;
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// After the page got a fresh copy of the Sabha: the playing / paused audio stops when its block is gone or now
+        /// has another URL (the file was replaced on the server), so the old clip never keeps playing as the new one.
+        /// <paramref name="urlOf"/> = the block's URL in the new copy (null = no such block).
+        /// </summary>
+        public void StopIfChanged(Func<long, string> urlOf)
+        {
+            if (Current == 0 || urlOf == null) return;
+            if (urlOf(Current) != CurrentUrl) Stop();
         }
 
         public SabhaAudioState StateOf(long blockId) =>

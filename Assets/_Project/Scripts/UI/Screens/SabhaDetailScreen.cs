@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
 using SatsangSpark.Networking;
@@ -61,6 +62,7 @@ namespace SatsangSpark.UI.Screens
         Label number, title, description, errorText;
         IVisualElementScheduledItem ticker;
         bool shown, requested, busy, failed, gone;
+        string drawnLanguage;   // "en" / "gu": the language of everything on the page now (Build)
         int request;              // only the newest request's answer counts
         long offlineAudio;        // the audio block that was tapped without a connection (0 = none)
 
@@ -106,12 +108,14 @@ namespace SatsangSpark.UI.Screens
             }
             if (detail == null && summary != null) detail = App?.Sabhas?.SavedSabha(summary.id);   // shows at once, offline too
             if (App?.Settings != null) App.Settings.ContentLanguageChanged += RefreshLanguage;
+            if (App != null) App.ProfilesRefreshed += CheckLanguage;   // GET /me can change the content language (no event)
             Build();
         }
 
         protected override void OnShow()
         {
             shown = true;
+            CheckLanguage();   // e.g. back from the PDF reader after the content language changed elsewhere
             if (summary != null) App?.Sabhas?.Progress?.MarkOpened(ProfileId, summary.id);
             if (ticker == null && Root != null) ticker = Root.schedule.Execute(RefreshAudioRows).Every(250);   // the time and bar while one plays
             else ticker?.Resume();
@@ -189,6 +193,25 @@ namespace SatsangSpark.UI.Screens
         {
             audio?.Stop();
             if (App?.Settings != null) App.Settings.ContentLanguageChanged -= RefreshLanguage;
+            if (App != null) App.ProfilesRefreshed -= CheckLanguage;
+        }
+
+        /// <summary>Redraws when the content language is no longer the one the page was drawn in.</summary>
+        void CheckLanguage()
+        {
+            if (IsDestroyed || !SabhaRules.NeedsRedraw(drawnLanguage, ContentLanguage)) return;
+            RefreshLanguage();
+        }
+
+        /// <summary>The language the page shows (title, description, blocks); every tap uses it too, after
+        /// <see cref="CheckLanguage"/>, so the PDF or audio that opens is always in the language of the title above it.</summary>
+        string Language
+        {
+            get
+            {
+                CheckLanguage();
+                return drawnLanguage ?? SabhaRules.DrawLanguage(ContentLanguage);
+            }
         }
 
         protected override void RefreshLanguage()
@@ -207,7 +230,10 @@ namespace SatsangSpark.UI.Screens
         {
             if (IsDestroyed || blocks == null) return;
             var sabha = Current;
-            var language = ContentLanguage;
+            var language = SabhaRules.DrawLanguage(ContentLanguage);
+            drawnLanguage = language;
+            // A fresh copy: the playing audio stops if its block is gone or its file was replaced (a new URL).
+            audio?.StopIfChanged(id => SabhaRules.MediaFor(sabha?.blocks?.FirstOrDefault(b => b != null && b.id == id), language)?.url);
             var numberText = SabhaRules.NumberText(sabha);
             if (number != null)
             {
@@ -407,7 +433,7 @@ namespace SatsangSpark.UI.Screens
         void ToggleAudio(SabhaBlock block)
         {
             if (audio == null) return;
-            var url = SabhaRules.MediaFor(block, ContentLanguage)?.url;
+            var url = SabhaRules.MediaFor(block, Language)?.url;   // this block's own server URL
             if (SabhaRules.AudioNeedsInternet(url, LearnScreen.Online(), audio.StateOf(block.id)))
             {
                 audio.Stop();
@@ -427,7 +453,7 @@ namespace SatsangSpark.UI.Screens
             {
                 var state = audio.StateOf(block.id);
                 double length = audio.LengthOf(block.id);
-                if (length <= 0) length = SabhaRules.MediaFor(block, ContentLanguage)?.durationSeconds ?? 0;
+                if (length <= 0) length = SabhaRules.MediaFor(block, drawnLanguage)?.durationSeconds ?? 0;
                 // Tapped offline, or the download failed while the phone is offline: "needs the internet".
                 bool needsInternet = block.id == offlineAudio || (state == SabhaAudioState.Failed && !online);
                 ShowAudio(row, state, audio.TimeOf(block.id), length, needsInternet);
@@ -452,7 +478,7 @@ namespace SatsangSpark.UI.Screens
         void OpenPdf(SabhaBlock block)
         {
             if (App.Screens.Current != this) return;   // a double tap opens one reader
-            var language = ContentLanguage;
+            var language = Language;   // the title's language
             var file = SabhaRules.PdfFileFor(block, language);
             if (file == null || App.Learn == null)
             {
@@ -471,7 +497,7 @@ namespace SatsangSpark.UI.Screens
 
         async void LoadImage(VisualElement picture, SabhaBlock block)
         {
-            var media = SabhaRules.MediaFor(block, ContentLanguage);
+            var media = SabhaRules.MediaFor(block, drawnLanguage);
             if (media == null || picture == null) return;
             Texture2D texture = null;
             var resource = SabhaRules.ResourcePath(media.url);
