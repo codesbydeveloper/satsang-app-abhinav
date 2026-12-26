@@ -480,6 +480,27 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
+/* Until the picture is loaded: a soft logo in the middle of the dark box. */
+.sabha-image__placeholder {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.sabha-image__placeholder-logo {
+    width: 56px;
+    height: 56px;
+    opacity: 0.35;
+}
+
+.sabha-image__picture--loaded .sabha-image__placeholder {
+    display: none;
+}
+
 .sabha-image__caption {
     margin: var(--space-xs) var(--space-s);
     font-size: var(--font-small);
@@ -567,6 +588,29 @@
 
 .sabha-audio--failed .sabha-audio__time {
     color: var(--color-gold);
+}
+
+/* "Try again" under an audio that failed or needs the internet (hidden otherwise, set in code). */
+.unity-button.sabha-audio__retry,
+.unity-button.sabha-audio__retry:hover,
+.unity-button.sabha-audio__retry:focus {
+    display: none;
+    align-self: flex-start;
+    min-height: 36px;
+    margin: var(--space-xs) 0 0 0;
+    padding: 4px var(--space-m);
+    border-width: 1px;
+    border-color: var(--color-gold);
+    border-radius: 18px;
+    background-color: var(--color-navy-deep);
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.unity-button.sabha-audio__retry:active {
+    scale: var(--motion-press-scale) var(--motion-press-scale);
 }
 
 /* Video link and PDF: a card like the PDF list's; a tap opens it. */

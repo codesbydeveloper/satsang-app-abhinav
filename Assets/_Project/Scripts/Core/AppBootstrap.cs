@@ -192,8 +192,9 @@ namespace SatsangSpark.Core
                 new PdfLibrary(System.IO.Path.Combine(Application.persistentDataPath, LearnConfig.PdfFolderName), new SatsangSpark.UI.UnityPdfDownloader()),
                 new ReadingPositions(prefs), prefs);
             Context.LearnCovers = new DressUpImages(System.IO.Path.Combine(Application.persistentDataPath, LearnConfig.CoverFolderName));
-            // Learn part 2: Sabhas from the local sample until the backend's list is connected (a server ISabhaSource).
-            Context.Sabhas = new SabhaService(new SampleSabhaSource(), new SabhaProgressStore(prefs));
+            // Learn part 2: Sabhas from the server (GET /learn/sabhas, GET /learn/sabhas/{id}; public). The last list and
+            // every opened Sabha are saved in plain prefs (public content), so they show offline like the PDFs.
+            Context.Sabhas = new SabhaService(new ServerSabhaSource(auth.GetSabhas, auth.GetSabha), new SabhaProgressStore(prefs), prefs);
             // Audio (chunk 2.4B): music + sound effects; switches, track and the track list are device choices (plain prefs).
             Context.Music = new MusicService(auth.GetMusic, prefs);
             Context.Audio = AudioManager.Create(gameObject, new AudioPrefs(prefs), Context.Music,

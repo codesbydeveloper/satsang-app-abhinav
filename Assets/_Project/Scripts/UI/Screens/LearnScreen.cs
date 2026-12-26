@@ -17,10 +17,12 @@ namespace SatsangSpark.UI.Screens
     /// Polish (24 Dec 2026): each card shows its reading state (<see cref="ReadingProgress"/>: page count / Continue +
     /// bar / Finished); the last list loaded is saved on the device, so offline it still shows (with the Offline note)
     /// and the cached PDFs open; a PDF that is not cached says it needs the internet the first time.
-    /// Sabhas (part 2, 24 Dec 2026; a local sample until the server list is connected: <see cref="ISabhaSource"/>): the
-    /// section below the PDFs, one card per Sabha by number ("Sabha 3", title and short description in the content
-    /// language, "N parts", a "Quiz" badge when it has a quiz, In progress / Finished on this device); loading, empty and
-    /// error + Try again of its own. A tap opens <see cref="SabhaDetailScreen"/>. No Sparks for reading (waiting for the client).
+    /// Sabhas (part 2, 24 Dec 2026; from the server since 26 Dec 2026, GET /learn/sabhas through <see cref="ISabhaSource"/>):
+    /// the section below the PDFs, one card per Sabha in the server's order ("Sabha 3", title and short description in the
+    /// content language, "N parts", a "Quiz" badge when it has a quiz, In progress / Finished on this device); loading,
+    /// empty and error + Try again of its own; the last list is saved on the device and shown offline with its own
+    /// Offline note. A tap opens <see cref="SabhaDetailScreen"/>. No Sparks for reading (waiting for the client).
+    /// Titles follow the content language: a change of it (Settings) redraws the page.
     /// </summary>
     public sealed class LearnScreen : AppScreen
     {
@@ -53,7 +55,7 @@ namespace SatsangSpark.UI.Screens
         List<SanatanPdf> pdfs;   // null until a list arrived
         bool busy, failed;
         int request;             // only the newest request's answer counts
-        VisualElement sabhaLoading, sabhaError, sabhaEmpty, sabhaList;
+        VisualElement sabhaLoading, sabhaError, sabhaEmpty, sabhaList, sabhaOfflineNote;
         List<Sabha> sabhas;      // null until a list arrived
         bool sabhaBusy, sabhaFailed;
         int sabhaRequest;
@@ -76,11 +78,18 @@ namespace SatsangSpark.UI.Screens
             sabhaError = Q<VisualElement>("sabhas-error");
             sabhaEmpty = Q<VisualElement>("sabhas-empty");
             sabhaList = Q<VisualElement>("sabha-list");
+            sabhaOfflineNote = Q<VisualElement>("sabhas-offline-note");
             OnClick("sabhas-retry", LoadSabhas);
             pdfs = App?.Learn?.LastOrSaved;   // the list saved on the device shows at once (offline too)
-            sabhas = App?.Sabhas?.Last;
+            sabhas = App?.Sabhas?.LastOrSaved;
+            if (App?.Settings != null) App.Settings.ContentLanguageChanged += RefreshLanguage;
             Rebuild();
             RebuildSabhas();
+        }
+
+        protected override void OnDestroy()
+        {
+            if (App?.Settings != null) App.Settings.ContentLanguageChanged -= RefreshLanguage;
         }
 
         protected override void OnShow()
@@ -318,12 +327,12 @@ namespace SatsangSpark.UI.Screens
             catch (ApiException e)
             {
                 if (!e.IsNetwork) Debug.LogWarning($"Learn: Sabhas failed ({e.Status} {e.Code})");
-                if (!IsDestroyed && mine == sabhaRequest) sabhaFailed = true;
+                if (!IsDestroyed && mine == sabhaRequest) SabhasFailed();
             }
             catch (Exception e)
             {
                 Debug.LogWarning("Learn: Sabhas failed (" + e.GetType().Name + ")");
-                if (!IsDestroyed && mine == sabhaRequest) sabhaFailed = true;
+                if (!IsDestroyed && mine == sabhaRequest) SabhasFailed();
             }
             finally
             {
@@ -335,6 +344,13 @@ namespace SatsangSpark.UI.Screens
             }
         }
 
+        /// <summary>The list could not load: the last one (this session, else saved on the device) stays, with the Offline note.</summary>
+        void SabhasFailed()
+        {
+            sabhaFailed = true;
+            sabhas = sabhas ?? App.Sabhas.Saved();
+        }
+
         void RebuildSabhas()
         {
             if (IsDestroyed || sabhaList == null) return;
@@ -342,6 +358,7 @@ namespace SatsangSpark.UI.Screens
             Show(sabhaLoading, state == LearnListState.Loading);
             Show(sabhaError, state == LearnListState.Error);
             Show(sabhaEmpty, state == LearnListState.Empty);
+            Show(sabhaOfflineNote, !sabhaBusy && SabhaRules.ShowsOfflineNote(sabhaFailed, sabhas));
             sabhaList.Clear();
             if (state != LearnListState.Ready) return;
             var language = ContentLanguage;
@@ -368,7 +385,7 @@ namespace SatsangSpark.UI.Screens
             badges.AddToClassList("learn-sabha__badges");
             var number = SabhaRules.NumberText(sabha);
             if (number != null) badges.Add(Text(number, SabhaNumberClass));
-            if (SabhaRules.HasQuiz(sabha)) badges.Add(Text(Loc.Get("learn.sabha_quiz_badge"), SabhaQuizClass));
+            if (SabhaRules.ShowsQuizBadge(sabha)) badges.Add(Text(Loc.Get("learn.sabha_quiz_badge"), SabhaQuizClass));
             var progressKey = SabhaRules.ProgressKey(progress);
             if (progressKey != null)
             {

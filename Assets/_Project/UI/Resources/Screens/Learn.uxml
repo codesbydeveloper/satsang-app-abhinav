@@ -27,10 +27,14 @@
                 </SatsangSpark.UI.StartsHidden>
                 <ui:VisualElement name="pdf-list" class="learn-list" />
             </ui:VisualElement>
-            <!-- Sabhas (Learn part 2, 24 Dec 2026; a local sample until the server list is connected): one card per Sabha
-                 by number; its own loading, empty and error + Try again. A tap opens the Sabha's page. -->
+            <!-- Sabhas (Learn part 2; GET /learn/sabhas since 26 Dec 2026): one card per Sabha in the server's order; its
+                 own loading, empty, error + Try again and Offline note. A tap opens the Sabha's page. -->
             <ui:VisualElement name="sabhas-slot" class="learn-section learn-section--sabhas">
                 <ui:Label name="sabhas-title" text="#learn.sabhas" class="learn-section__title" />
+                <!-- The newest load failed: the last list loaded (saved on the device) stays. -->
+                <SatsangSpark.UI.StartsHidden name="sabhas-offline-note" class="learn__offline">
+                    <ui:Label text="#learn.offline" class="learn__offline-text" />
+                </SatsangSpark.UI.StartsHidden>
                 <ui:VisualElement name="sabhas-loading" class="spark-loader learn__loading" />
                 <SatsangSpark.UI.StartsHidden name="sabhas-error" class="card learn__message">
                     <ui:Label text="#learn.sabhas_error" class="body text-center learn__message-text" />

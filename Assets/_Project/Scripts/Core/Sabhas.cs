@@ -3,14 +3,17 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
 using SatsangSpark.Localization;
+using SatsangSpark.Networking;
+using UnityEngine;
 
 namespace SatsangSpark.Core
 {
-    // ---- Learn tab part 2: Sabhas (24 Dec 2026). Design and structure only, from a local sample (SampleSabhaSource);
-    // the backend is being built (its docs: backend docs/postman-sabhas.md). The models below are the app's guess of the
-    // list's shape: when the docs arrive, map the server's answer onto them in the server source (ISabhaSource) and the
-    // screens stay as they are. ----
+    // ---- Learn tab part 2: Sabhas (24 Dec 2026; connected to the server 26 Dec 2026: backend docs/postman-sabhas.md,
+    // GET /learn/sabhas and GET /learn/sabhas/{id}, public, Explore mode too). The server's JSON (SabhaJson …, below) is
+    // mapped onto the app's models (Sabha, SabhaBlock, SabhaMedia) by SabhaMapping, so the screens only know the app's
+    // models. The local sample (SampleSabhaSource) is kept for tests only. ----
 
     /// <summary>A file of a block (picture, audio or PDF). <c>url</c> "resource:&lt;path&gt;" = a file inside the app (sample only).</summary>
     public class SabhaMedia
@@ -39,6 +42,8 @@ namespace SatsangSpark.Core
         public LearnText title;
         public LearnText caption;
         public string url;
+        /// <summary>The video's site ("youtube" / "vimeo"; the server sends it with the link).</summary>
+        public string provider;
         public SabhaMedia media;
         public SabhaMedia mediaGu;
     }
@@ -48,15 +53,24 @@ namespace SatsangSpark.Core
     {
         public long groupId;
         public LearnText name;
+        public string mode;   // "satsang" (null: satsang)
+        public string type;   // "sabha_range" (null: sabha_range)
     }
 
-    /// <summary>One Sabha: its number ("Sabha 3"), title and short description in both languages, its blocks and its quiz.</summary>
+    /// <summary>
+    /// One Sabha: its number ("Sabha 3"), title and short description in both languages, its blocks and its quiz. In the
+    /// list (GET /learn/sabhas) <c>blocks</c> is null (only <c>blockCount</c> and <c>hasQuiz</c>); one Sabha
+    /// (GET /learn/sabhas/{id}) has its blocks and its quiz group (<c>quiz</c>, null when none is active).
+    /// </summary>
     public class Sabha
     {
         public long id;
         public int number;
         public LearnText title;
         public LearnText description;
+        public LearnCover cover;
+        public int blockCount;
+        public bool hasQuiz;
         public SabhaQuiz quiz;
         public List<SabhaBlock> blocks;
     }
@@ -68,16 +82,201 @@ namespace SatsangSpark.Core
 
     public enum SabhaBlockType { Text, Image, Audio, VideoLink, Pdf }
 
+    /// <summary>The small line of an audio row: its time, loading, failed, or it needs the internet.</summary>
+    public enum SabhaAudioNote { Time, Loading, Failed, NeedsInternet }
+
     /// <summary>A Sabha on this device: never opened, opened (in progress), read to the end (finished).</summary>
     public enum SabhaProgress { NotOpened, InProgress, Finished }
 
     /// <summary>
-    /// Where the Sabhas come from. Now <see cref="SampleSabhaSource"/> (on the device, no server call); later the server
-    /// (GET of the Sabhas list) behind the same interface, so the screens never change. Throws when the list cannot load.
+    /// Where the Sabhas come from: the server in the app (<see cref="ServerSabhaSource"/>), the local sample in tests
+    /// (<see cref="SampleSabhaSource"/>). Throws when a call fails.
     /// </summary>
     public interface ISabhaSource
     {
+        /// <summary>The list (from the server: the Sabhas without their blocks).</summary>
         Task<SabhaList> Load();
+
+        /// <summary>One Sabha with its blocks and its quiz group.</summary>
+        Task<Sabha> LoadOne(long id);
+    }
+
+    // ---- The server's answer (backend docs/postman-sabhas.md; /api-docs.json SabhaSummary / Sabha) ----
+
+    /// <summary>GET /learn/sabhas: the published Sabhas in display order (no blocks).</summary>
+    public class SabhaListJson
+    {
+        public List<SabhaJson> sabhas;
+    }
+
+    /// <summary>GET /learn/sabhas/{id}: one published Sabha with its blocks (404 SABHA_NOT_FOUND when not published).</summary>
+    public class SabhaDetailJson
+    {
+        public SabhaJson sabha;
+    }
+
+    public class SabhaJson
+    {
+        public long id;
+        public int number;
+        public LearnText title;
+        public LearnText description;
+        public LearnCover cover;
+        public int blockCount;
+        public bool hasQuiz;
+        /// <summary>The linked quiz group while it is active, else null (then hasQuiz is false).</summary>
+        public SabhaQuizGroupJson quizGroup;
+        /// <summary>Only in GET /learn/sabhas/{id}.</summary>
+        public List<SabhaBlockJson> blocks;
+    }
+
+    public class SabhaQuizGroupJson
+    {
+        public long id;
+        public string mode;
+        public LearnText name;
+        public string type;
+    }
+
+    /// <summary>
+    /// One block: text → <c>text</c>; image → <c>caption</c> + <c>image</c>; audio → <c>title</c> + <c>audio</c>;
+    /// video_link → <c>title</c> + <c>video</c>; pdf → <c>title</c> + <c>files</c> { en, gu } (gu fields null when none).
+    /// </summary>
+    public class SabhaBlockJson
+    {
+        public long id;
+        public string type;
+        public LearnText text;
+        public LearnText caption;
+        public LearnText title;
+        public SabhaFileJson image;
+        public SabhaFileJson audio;
+        public SabhaVideoJson video;
+        public SabhaFilesJson files;
+    }
+
+    /// <summary>A file (never changes content: cache by block id + version). Numbers are null for a missing Gujarati PDF.</summary>
+    public class SabhaFileJson
+    {
+        public string url;
+        public string version;
+        public string mimeType;
+        public long? size;
+        public int? width;
+        public int? height;
+        public double? duration;   // audio, seconds
+        public int? pageCount;     // PDFs
+    }
+
+    public class SabhaFilesJson
+    {
+        public SabhaFileJson en;
+        public SabhaFileJson gu;
+    }
+
+    public class SabhaVideoJson
+    {
+        public string url;
+        public string provider;
+        public string videoId;
+    }
+
+    /// <summary>The server's JSON → the app's models (pure; nothing logged).</summary>
+    public static class SabhaMapping
+    {
+        public static SabhaList List(SabhaListJson json) => new SabhaList
+        {
+            sabhas = (json?.sabhas ?? new List<SabhaJson>()).Where(s => s != null).Select(One).ToList(),
+        };
+
+        public static Sabha One(SabhaJson json)
+        {
+            if (json == null) return null;
+            var group = json.quizGroup;
+            return new Sabha
+            {
+                id = json.id,
+                number = json.number,
+                title = json.title,
+                description = json.description,
+                cover = json.cover,
+                blockCount = json.blockCount,
+                hasQuiz = json.hasQuiz,
+                quiz = group != null && group.id > 0
+                    ? new SabhaQuiz { groupId = group.id, name = group.name, mode = group.mode, type = group.type }
+                    : null,
+                blocks = json.blocks?.Where(b => b != null).Select(Block).ToList(),
+            };
+        }
+
+        public static SabhaBlock Block(SabhaBlockJson json)
+        {
+            var block = new SabhaBlock { id = json.id, type = json.type };
+            switch (SabhaRules.TypeOf(json.type))
+            {
+                case SabhaBlockType.Text:
+                    block.text = json.text;
+                    break;
+                case SabhaBlockType.Image:
+                    block.caption = json.caption;
+                    block.media = Media(json.image);
+                    break;
+                case SabhaBlockType.Audio:
+                    block.title = json.title;
+                    block.media = Media(json.audio);
+                    break;
+                case SabhaBlockType.VideoLink:
+                    block.title = json.title;
+                    block.url = json.video?.url;
+                    block.provider = json.video?.provider;
+                    break;
+                case SabhaBlockType.Pdf:
+                    block.title = json.title;
+                    block.media = Media(json.files?.en);
+                    block.mediaGu = Media(json.files?.gu);   // null when the admin uploaded no Gujarati PDF
+                    break;
+            }
+            return block;
+        }
+
+        /// <summary>A file with a URL, else null (a missing Gujarati PDF has every field null).</summary>
+        public static SabhaMedia Media(SabhaFileJson file)
+        {
+            if (file == null || string.IsNullOrWhiteSpace(file.url)) return null;
+            return new SabhaMedia
+            {
+                url = file.url,
+                version = file.version,
+                mimeType = file.mimeType,
+                size = file.size ?? 0,
+                width = file.width ?? 0,
+                height = file.height ?? 0,
+                durationSeconds = file.duration.HasValue && file.duration.Value > 0 ? (int)Math.Round(file.duration.Value) : 0,
+                pageCount = file.pageCount ?? 0,
+            };
+        }
+    }
+
+    /// <summary>The Sabhas from the server (public calls: no login, Explore mode too). Throws ApiException when a call fails.</summary>
+    public sealed class ServerSabhaSource : ISabhaSource
+    {
+        readonly Func<Task<SabhaListJson>> list;
+        readonly Func<long, Task<SabhaDetailJson>> one;
+
+        public ServerSabhaSource(Func<Task<SabhaListJson>> list, Func<long, Task<SabhaDetailJson>> one)
+        {
+            this.list = list;
+            this.one = one;
+        }
+
+        public async Task<SabhaList> Load() => SabhaMapping.List(await list());
+
+        public async Task<Sabha> LoadOne(long id)
+        {
+            var sabha = SabhaMapping.One((await one(id))?.sabha);
+            if (sabha != null && sabha.blocks == null) sabha.blocks = new List<SabhaBlock>();   // a Sabha without blocks yet
+            return sabha;
+        }
     }
 
     /// <summary>The pure rules of the Sabhas (no Unity, no network): order, texts, blocks, quiz, progress, times.</summary>
@@ -102,10 +301,12 @@ namespace SatsangSpark.Core
             }
         }
 
-        /// <summary>The Sabhas in the list, by number (Sabha 1, 2, 3 …; the same number: by id). Null entries are dropped.</summary>
+        /// <summary>
+        /// The Sabhas in the server's display order (the admin orders them; never sorted here, like the PDFs). Null
+        /// entries are dropped.
+        /// </summary>
         public static List<Sabha> Shown(SabhaList list) =>
-            (list?.sabhas ?? new List<Sabha>()).Where(s => s != null)
-                .OrderBy(s => s.number <= 0 ? int.MaxValue : s.number).ThenBy(s => s.id).ToList();
+            (list?.sabhas ?? new List<Sabha>()).Where(s => s != null).ToList();
 
         /// <summary>The same rule as the PDFs: loading / error without a list; a list (also an older one) wins.</summary>
         public static LearnListState State(bool loading, bool failed, IReadOnlyCollection<Sabha> shown)
@@ -145,11 +346,39 @@ namespace SatsangSpark.Core
             }
         }
 
-        /// <summary>"N parts" on the card (<see cref="Plural"/>: "1 part").</summary>
+        /// <summary>
+        /// "N parts" on the card (<see cref="Plural"/>: "1 part"): the blocks shown when they are known, else the server's
+        /// <c>blockCount</c> (the list has no blocks).
+        /// </summary>
         public static string PartsText(Sabha sabha, string language)
         {
-            int count = Blocks(sabha, language).Count;
+            int count = sabha?.blocks != null ? Blocks(sabha, language).Count : Math.Max(0, sabha?.blockCount ?? 0);
             return count <= 0 ? null : Loc.Count("learn.sabha_parts", count);
+        }
+
+        /// <summary>
+        /// The Sabha page: its blocks (from the server, saved on the device, or the sample) win; without them Loading
+        /// while it loads, else Error. Never Empty (a Sabha without blocks shows its title and description).
+        /// </summary>
+        public static LearnListState DetailState(bool loading, bool failed, Sabha detail)
+        {
+            if (detail?.blocks != null) return LearnListState.Ready;
+            if (loading) return LearnListState.Loading;
+            return failed ? LearnListState.Error : LearnListState.Loading;
+        }
+
+        /// <summary>The same rule as the PDFs: the newest load failed and an older copy (saved on the device) is shown.</summary>
+        public static bool ShowsOfflineNote(bool failed, object shown) => failed && shown != null;
+
+        /// <summary>The page's error text: a Sabha the admin unpublished or deleted (404) says so; anything else = check the internet.</summary>
+        public static string DetailErrorKey(bool gone) => gone ? "learn.sabha_gone" : "learn.sabha_error";
+
+        /// <summary>Two copies of a Sabha show the same (the page is redrawn only when the server sent something new).</summary>
+        public static bool SameContent(Sabha a, Sabha b)
+        {
+            if (ReferenceEquals(a, b)) return true;
+            if (a == null || b == null) return false;
+            return JsonConvert.SerializeObject(a) == JsonConvert.SerializeObject(b);
         }
 
         /// <summary>A text block's paragraphs (split at line breaks, empty lines dropped), in the content language.</summary>
@@ -202,6 +431,14 @@ namespace SatsangSpark.Core
             };
         }
 
+        /// <summary>"Opens Vimeo" for a Vimeo link, else "Opens YouTube" (the server allows only these two sites).</summary>
+        public static string VideoNoteKey(SabhaBlock block)
+        {
+            bool vimeo = string.Equals(block?.provider, "vimeo", StringComparison.OrdinalIgnoreCase)
+                || (string.IsNullOrEmpty(block?.provider) && (block?.url ?? "").IndexOf("vimeo.com", StringComparison.OrdinalIgnoreCase) >= 0);
+            return vimeo ? "learn.sabha_opens_vimeo" : "learn.sabha_opens_youtube";
+        }
+
         /// <summary>The video link (http / https only), else null.</summary>
         public static string VideoUrl(SabhaBlock block)
         {
@@ -222,8 +459,14 @@ namespace SatsangSpark.Core
         /// <summary>The Resources path of a "resource:" file (null for anything else).</summary>
         public static string ResourcePath(string url) => IsResource(url) ? url.Substring(ResourceScheme.Length) : null;
 
-        /// <summary>The quiz button shows only when the Sabha is linked to a quiz group.</summary>
+        /// <summary>
+        /// The quiz button shows only when the server sent the Sabha's active quiz group (GET /learn/sabhas/{id}
+        /// <c>quizGroup</c>, null when the group is not active or none is linked).
+        /// </summary>
         public static bool HasQuiz(Sabha sabha) => sabha?.quiz != null && sabha.quiz.groupId > 0;
+
+        /// <summary>The card's "Quiz" badge: the list's <c>hasQuiz</c> (the list has no quiz group), or a known quiz group.</summary>
+        public static bool ShowsQuizBadge(Sabha sabha) => sabha != null && (sabha.hasQuiz || HasQuiz(sabha));
 
         /// <summary>The quiz group the button opens (the quiz screen shows its name in the app language).</summary>
         public static QuizGroup QuizGroupOf(Sabha sabha)
@@ -233,8 +476,8 @@ namespace SatsangSpark.Core
             return new QuizGroup
             {
                 id = sabha.quiz.groupId,
-                mode = "satsang",
-                type = "sabha_range",
+                mode = string.IsNullOrWhiteSpace(sabha.quiz.mode) ? "satsang" : sabha.quiz.mode,
+                type = string.IsNullOrWhiteSpace(sabha.quiz.type) ? "sabha_range" : sabha.quiz.type,
                 name = new QuizText { en = name?.en ?? name?.gu, gu = name?.gu },
             };
         }
@@ -258,6 +501,36 @@ namespace SatsangSpark.Core
         /// <summary>"0:12 / 3:05"; just the time played while the length is unknown.</summary>
         public static string AudioTimeText(double time, double length) =>
             length > 0 ? TimeText(time) + " / " + TimeText(length) : TimeText(time);
+
+        /// <summary>
+        /// A server audio needs a connection to start (it is streamed from its URL, never kept on the device); one that
+        /// already plays or is paused keeps working, and the app's own sample sounds never need one.
+        /// </summary>
+        public static bool AudioNeedsInternet(string url, bool online, SabhaAudioState state) =>
+            !online && !string.IsNullOrWhiteSpace(url) && !IsResource(url)
+            && state != SabhaAudioState.Playing && state != SabhaAudioState.Paused;
+
+        /// <summary>What the row's small line says: the time, "Loading audio…", the error, or "needs the internet".</summary>
+        public static SabhaAudioNote AudioNote(SabhaAudioState state, bool needsInternet) =>
+            needsInternet ? SabhaAudioNote.NeedsInternet
+                : state == SabhaAudioState.Loading ? SabhaAudioNote.Loading
+                : state == SabhaAudioState.Failed ? SabhaAudioNote.Failed
+                : SabhaAudioNote.Time;
+
+        /// <summary>The text key of a note (null = show the time).</summary>
+        public static string AudioNoteKey(SabhaAudioNote note)
+        {
+            switch (note)
+            {
+                case SabhaAudioNote.Loading: return "learn.sabha_audio_loading";
+                case SabhaAudioNote.Failed: return "learn.sabha_audio_failed";
+                case SabhaAudioNote.NeedsInternet: return "learn.sabha_audio_needs_internet";
+                default: return null;
+            }
+        }
+
+        /// <summary>"Try again" shows under an audio that failed or needs the internet.</summary>
+        public static bool ShowsAudioRetry(SabhaAudioNote note) => note == SabhaAudioNote.Failed || note == SabhaAudioNote.NeedsInternet;
 
         /// <summary>The bar's fill 0 – 1.</summary>
         public static float AudioFraction(double time, double length) =>
@@ -284,15 +557,30 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
-    /// The Sabhas list for the Learn tab (<c>App.Sabhas</c>). The source can be replaced (<see cref="Source"/>) when the
-    /// server list is connected; the screens only call <see cref="Load"/> and read <see cref="Last"/>.
+    /// The Sabhas for the Learn tab (<c>App.Sabhas</c>): the list and each Sabha from <see cref="Source"/> (the server in
+    /// the app). Like the Sanatan PDFs, the last list loaded and every Sabha opened are saved on the device (plain prefs:
+    /// public content, nothing personal), so offline, even after a restart, they still show (with the Offline note) and
+    /// their cached PDFs open. Saved Sabhas that are no longer in a fresh list are deleted; a 404 deletes that Sabha.
     /// </summary>
     public sealed class SabhaService
     {
-        public SabhaService(ISabhaSource source, SabhaProgressStore progress = null)
+        /// <summary>The last list as JSON (the app's models).</summary>
+        public const string SavedListKey = "ss_learn_sabhas";
+
+        /// <summary>One opened Sabha as JSON (+ its id).</summary>
+        public const string SavedSabhaPrefix = "ss_learn_sabha_";
+
+        /// <summary>The ids of the saved Sabhas ("1,4,7"), so old ones can be deleted.</summary>
+        public const string SavedIdsKey = "ss_learn_sabhas_saved";
+
+        readonly IKeyValueStore saved;
+        readonly Dictionary<long, Sabha> opened = new Dictionary<long, Sabha>();
+
+        public SabhaService(ISabhaSource source, SabhaProgressStore progress = null, IKeyValueStore saved = null)
         {
             Source = source;
             Progress = progress;
+            this.saved = saved;
         }
 
         public ISabhaSource Source { get; set; }
@@ -303,15 +591,123 @@ namespace SatsangSpark.Core
         /// <summary>The last list loaded in this session (null before).</summary>
         public List<Sabha> Last { get; private set; }
 
+        /// <summary>This session's list, else the one saved on the device (null when there is none).</summary>
+        public List<Sabha> LastOrSaved => Last ?? Saved();
+
         public async Task<List<Sabha>> Load()
         {
             if (Source == null) throw new InvalidOperationException("No Sabha source");
             var shown = SabhaRules.Shown(await Source.Load());
             Last = shown;
+            SaveList(shown);
+            Prune(shown);
             return shown;
         }
 
         public Sabha Find(long id) => Last?.FirstOrDefault(s => s.id == id);
+
+        /// <summary>
+        /// One Sabha with its blocks from the source; saved on the device. Throws when it cannot load (the screen then
+        /// shows <see cref="SavedSabha"/> with the Offline note); a 404 (unpublished / deleted) also deletes the saved copy.
+        /// </summary>
+        public async Task<Sabha> LoadSabha(long id)
+        {
+            if (Source == null) throw new InvalidOperationException("No Sabha source");
+            Sabha sabha;
+            try { sabha = await Source.LoadOne(id); }
+            catch (ApiException e) when (e.Status == 404)
+            {
+                Forget(id);
+                throw;
+            }
+            if (sabha == null) throw new InvalidOperationException("No Sabha");
+            if (sabha.blocks == null) sabha.blocks = new List<SabhaBlock>();
+            opened[id] = sabha;
+            SaveSabha(sabha);
+            return sabha;
+        }
+
+        /// <summary>The list saved on the device; null when none or damaged (never throws).</summary>
+        public List<Sabha> Saved()
+        {
+            var list = Read<SabhaList>(SavedListKey);
+            return list?.sabhas == null ? null : SabhaRules.Shown(list);
+        }
+
+        /// <summary>This session's copy of one Sabha, else the one saved on the device; null when none (never throws).</summary>
+        public Sabha SavedSabha(long id)
+        {
+            if (opened.TryGetValue(id, out var sabha)) return sabha;
+            sabha = Read<Sabha>(SavedSabhaPrefix + id.ToString(CultureInfo.InvariantCulture));
+            return sabha?.blocks == null || sabha.id != id ? null : sabha;
+        }
+
+        /// <summary>Deletes one saved Sabha (the server no longer has it).</summary>
+        public void Forget(long id)
+        {
+            opened.Remove(id);
+            if (saved == null) return;
+            saved.Delete(SavedSabhaPrefix + id.ToString(CultureInfo.InvariantCulture));
+            var ids = SavedIds();
+            if (ids.Remove(id)) WriteIds(ids);
+        }
+
+        void SaveList(List<Sabha> shown)
+        {
+            if (saved == null) return;
+            try { saved.Set(SavedListKey, JsonConvert.SerializeObject(new SabhaList { sabhas = shown })); }
+            catch (Exception e) { Debug.LogWarning("Learn: Sabhas not saved (" + e.GetType().Name + ")"); }
+        }
+
+        void SaveSabha(Sabha sabha)
+        {
+            if (saved == null) return;
+            try
+            {
+                saved.Set(SavedSabhaPrefix + sabha.id.ToString(CultureInfo.InvariantCulture), JsonConvert.SerializeObject(sabha));
+                var ids = SavedIds();
+                if (!ids.Contains(sabha.id))
+                {
+                    ids.Add(sabha.id);
+                    WriteIds(ids);
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("Learn: Sabha not saved (" + e.GetType().Name + ")"); }
+        }
+
+        /// <summary>A fresh list: every saved Sabha that is no longer in it is deleted (it was unpublished or deleted).</summary>
+        void Prune(List<Sabha> shown)
+        {
+            if (saved == null) return;
+            var keep = new HashSet<long>(shown.Select(s => s.id));
+            foreach (var id in SavedIds().Where(id => !keep.Contains(id)).ToList()) Forget(id);
+        }
+
+        List<long> SavedIds()
+        {
+            var ids = new List<long>();
+            foreach (var part in (saved?.Get(SavedIdsKey) ?? "").Split(','))
+                if (long.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) && !ids.Contains(id)) ids.Add(id);
+            return ids;
+        }
+
+        void WriteIds(List<long> ids)
+        {
+            if (ids.Count == 0) saved.Delete(SavedIdsKey);
+            else saved.Set(SavedIdsKey, string.Join(",", ids.Select(i => i.ToString(CultureInfo.InvariantCulture))));
+        }
+
+        T Read<T>(string key) where T : class
+        {
+            var json = saved?.Get(key);
+            if (string.IsNullOrEmpty(json)) return null;
+            try { return JsonConvert.DeserializeObject<T>(json); }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Learn: saved Sabhas unreadable (" + e.GetType().Name + ")");
+                return null;
+            }
+        }
     }
 
     /// <summary>
@@ -419,13 +815,19 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>
-    /// Three sample Sabhas (texts in English and Gujarati, every block type) for the design until the server list is
-    /// connected. Pictures and sounds are files inside the app ("resource:"); the PDF block has no file yet (a tap says
-    /// so); the video link opens YouTube. Nothing is sent anywhere.
+    /// Three sample Sabhas (texts in English and Gujarati, every block type), for tests only since the server is connected
+    /// (26 Dec 2026; the app uses <see cref="ServerSabhaSource"/>). Pictures and sounds are files inside the app
+    /// ("resource:"); the PDF block has no file. Nothing is sent anywhere.
     /// </summary>
     public sealed class SampleSabhaSource : ISabhaSource
     {
         public Task<SabhaList> Load() => Task.FromResult(Sample());
+
+        public Task<Sabha> LoadOne(long id)
+        {
+            var sabha = Sample().sabhas.FirstOrDefault(s => s.id == id);
+            return sabha != null ? Task.FromResult(sabha) : Task.FromException<Sabha>(new InvalidOperationException("No such sample Sabha"));
+        }
 
         static LearnText T(string en, string gu) => new LearnText { en = en, gu = gu };
 
@@ -433,30 +835,9 @@ namespace SatsangSpark.Core
 
         public static SabhaList Sample() => new SabhaList
         {
-            // Not in number order on purpose: the list is shown by number.
+            // In display order (the server's order is kept, never sorted by number).
             sabhas = new List<Sabha>
             {
-                new Sabha
-                {
-                    id = 102, number = 2,
-                    title = T("Seva and humility", "સેવા અને નમ્રતા"),
-                    description = T("Why serving others with a humble heart pleases Bhagwan.", "નમ્ર હૃદયથી બીજાની સેવા કરવાથી ભગવાન કેમ રાજી થાય છે."),
-                    blocks = new List<SabhaBlock>
-                    {
-                        Text(201, "Seva means serving others without wanting anything back.\nWhen we help at home, at school and at the mandir, we grow closer to Bhagwan.",
-                            "સેવા એટલે બદલામાં કંઈ ઇચ્છ્યા વગર બીજાની મદદ કરવી.\nઘરમાં, શાળામાં અને મંદિરમાં મદદ કરીએ ત્યારે આપણે ભગવાનની નજીક જઈએ છીએ."),
-                        new SabhaBlock
-                        {
-                            id = 202, type = "audio", title = T("Kirtan (sample)", "કીર્તન (નમૂનો)"),
-                            media = new SabhaMedia { url = SabhaRules.ResourceScheme + "Audio/Sfx/reward" },
-                        },
-                        new SabhaBlock
-                        {
-                            id = 203, type = "video_link", title = T("Watch the Sabha (sample)", "સભા જુઓ (નમૂનો)"),
-                            url = "https://www.youtube.com/",
-                        },
-                    },
-                },
                 new Sabha
                 {
                     id = 101, number = 1,
@@ -481,6 +862,27 @@ namespace SatsangSpark.Core
                         new SabhaBlock
                         {
                             id = 104, type = "pdf", title = T("Sabha notes (sample)", "સભાની નોંધ (નમૂનો)"),
+                        },
+                    },
+                },
+                new Sabha
+                {
+                    id = 102, number = 2,
+                    title = T("Seva and humility", "સેવા અને નમ્રતા"),
+                    description = T("Why serving others with a humble heart pleases Bhagwan.", "નમ્ર હૃદયથી બીજાની સેવા કરવાથી ભગવાન કેમ રાજી થાય છે."),
+                    blocks = new List<SabhaBlock>
+                    {
+                        Text(201, "Seva means serving others without wanting anything back.\nWhen we help at home, at school and at the mandir, we grow closer to Bhagwan.",
+                            "સેવા એટલે બદલામાં કંઈ ઇચ્છ્યા વગર બીજાની મદદ કરવી.\nઘરમાં, શાળામાં અને મંદિરમાં મદદ કરીએ ત્યારે આપણે ભગવાનની નજીક જઈએ છીએ."),
+                        new SabhaBlock
+                        {
+                            id = 202, type = "audio", title = T("Kirtan (sample)", "કીર્તન (નમૂનો)"),
+                            media = new SabhaMedia { url = SabhaRules.ResourceScheme + "Audio/Sfx/reward" },
+                        },
+                        new SabhaBlock
+                        {
+                            id = 203, type = "video_link", title = T("Watch the Sabha (sample)", "સભા જુઓ (નમૂનો)"),
+                            url = "https://www.youtube.com/",
                         },
                     },
                 },

@@ -158,6 +158,14 @@ namespace SatsangSpark.Networking
         public Task<SatsangSpark.Core.SanatanPdfList> GetSanatanPdfs() =>
             api.Get<SatsangSpark.Core.SanatanPdfList>("/learn/sanatan-pdfs", false);
 
+        /// <summary>GET /learn/sabhas (public: Explore mode too): the published Sabhas in display order, without their blocks.</summary>
+        public Task<SatsangSpark.Core.SabhaListJson> GetSabhas() =>
+            api.Get<SatsangSpark.Core.SabhaListJson>("/learn/sabhas", false);
+
+        /// <summary>GET /learn/sabhas/{id} (public): one published Sabha with its blocks; 404 SABHA_NOT_FOUND when not published.</summary>
+        public Task<SatsangSpark.Core.SabhaDetailJson> GetSabha(long id) =>
+            api.Get<SatsangSpark.Core.SabhaDetailJson>("/learn/sabhas/" + id.ToString(System.Globalization.CultureInfo.InvariantCulture), false);
+
         // ---- Dress Up (Milestone 2, chunk 2.5B; backend docs/postman-dressup.md) ----
 
         /// <summary>GET /dressup/idols (public: the catalogue is not personal).</summary>

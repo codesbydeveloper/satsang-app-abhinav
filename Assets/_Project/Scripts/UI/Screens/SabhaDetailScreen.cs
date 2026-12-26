@@ -2,19 +2,23 @@ using System;
 using System.Collections.Generic;
 using SatsangSpark.Core;
 using SatsangSpark.Localization;
+using SatsangSpark.Networking;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// One Sabha (Learn part 2, 24 Dec 2026; design + structure from the local sample, <see cref="SampleSabhaSource"/>):
-    /// on the Learn purple with its header ("Sabha 3" + title), the description, then the blocks in order — text
-    /// (paragraphs that wrap, roomy spacing for Gujarati), image (full width, rounded, optional caption), audio (one row:
-    /// play / pause, bar, time; ONE audio at a time through the app's AudioManager, stopped when the page is left), video
-    /// link (a card that opens the link outside the app, "Opens YouTube"; a grown-up first in Explore / for a child), PDF
-    /// (a card that opens our PDF reader) — and "Take the quiz" when the Sabha has a quiz group. Titles and blocks follow
-    /// the content language (Gujarati when written, else English); the rest the app language.
+    /// One Sabha (Learn part 2, 24 Dec 2026; from the server since 26 Dec 2026, GET /learn/sabhas/{id} through
+    /// <see cref="SabhaService.LoadSabha"/>): on the Learn purple with its header ("Sabha 3" + title), the description,
+    /// then the blocks in order — text (paragraphs that wrap, roomy spacing for Gujarati), image (full width, rounded,
+    /// optional caption; a placeholder until the picture is loaded and cached), audio (one row: play / pause, bar, time,
+    /// "Loading audio…" while it downloads, an error or "needs the internet" with Try again; ONE audio at a time through
+    /// the app's AudioManager, stopped when the page is left, paused in the background), video link (a card that opens the
+    /// link outside the app, "Opens YouTube" / "Opens Vimeo"; a grown-up first in Explore / for a child), PDF (a card that
+    /// opens our PDF reader, the Gujarati file in Gujarati when there is one) — and "Take the quiz" only when the server
+    /// sent an active quiz group. The Sabha opened last is saved on the device: offline it shows with the Offline note.
+    /// Titles and blocks follow the content language (Gujarati when written, else English); the rest the app language.
     /// </summary>
     public sealed class SabhaDetailScreen : AppScreen
     {
@@ -31,6 +35,9 @@ namespace SatsangSpark.UI.Screens
         public const string AudioTimeClass = "sabha-audio__time";
         public const string AudioLoadingClass = "sabha-audio--loading";
         public const string AudioFailedClass = "sabha-audio--failed";
+        public const string AudioRetryClass = "sabha-audio__retry";
+        public const string ImagePlaceholderClass = "sabha-image__placeholder";
+        public const string ImageLoadedClass = "sabha-image__picture--loaded";
         public const string VideoClass = "sabha-video";
         public const string VideoNoteClass = "sabha-video__note";
         public const string PdfClass = "sabha-pdf";
@@ -45,16 +52,26 @@ namespace SatsangSpark.UI.Screens
             public Action<VisualElement, SabhaBlock> LoadImage;
         }
 
-        readonly Sabha sabha;
+        readonly Sabha summary;   // the list's card (no blocks from the server)
+        Sabha detail;             // with its blocks: from the server, saved on the device, or the sample in tests
         readonly List<(SabhaBlock block, VisualElement row)> audioRows = new List<(SabhaBlock, VisualElement)>();
         SabhaAudioPlayer audio;
         ScrollView scroll;
-        VisualElement blocks, descriptionCard, quizArea;
-        Label number, title, description;
+        VisualElement blocks, descriptionCard, quizArea, loading, error, offlineNote;
+        Label number, title, description, errorText;
         IVisualElementScheduledItem ticker;
-        bool shown;
+        bool shown, requested, busy, failed, gone;
+        int request;              // only the newest request's answer counts
+        long offlineAudio;        // the audio block that was tapped without a connection (0 = none)
 
-        public SabhaDetailScreen(Sabha sabha) { this.sabha = sabha; }
+        public SabhaDetailScreen(Sabha sabha)
+        {
+            summary = sabha;
+            if (sabha?.blocks != null) detail = sabha;
+        }
+
+        /// <summary>What the page shows: the Sabha with its blocks when known, else the list's card.</summary>
+        Sabha Current => detail ?? summary;
 
         protected override string UxmlPath => "Screens/SabhaDetail";
 
@@ -74,23 +91,91 @@ namespace SatsangSpark.UI.Screens
             number = Q<Label>("sabha-number");
             title = Q<Label>("sabha-title");
             description = Q<Label>("sabha-description");
+            loading = Q<VisualElement>("loading");
+            error = Q<VisualElement>("error");
+            errorText = Q<Label>("error-text");
+            offlineNote = Q<VisualElement>("offline-note");
             audio = new SabhaAudioPlayer(new SabhaAudioOutput(App?.Audio));
             audio.Changed += RefreshAudioRows;
             OnClick("quiz-button", OpenQuiz);
+            OnClick("retry-button", LoadDetail);
             if (scroll != null)
             {
                 scroll.verticalScroller.valueChanged += _ => CheckEnd();
                 scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => CheckEnd());
             }
+            if (detail == null && summary != null) detail = App?.Sabhas?.SavedSabha(summary.id);   // shows at once, offline too
+            if (App?.Settings != null) App.Settings.ContentLanguageChanged += RefreshLanguage;
             Build();
         }
 
         protected override void OnShow()
         {
             shown = true;
-            if (sabha != null) App?.Sabhas?.Progress?.MarkOpened(ProfileId, sabha.id);
+            if (summary != null) App?.Sabhas?.Progress?.MarkOpened(ProfileId, summary.id);
             if (ticker == null && Root != null) ticker = Root.schedule.Execute(RefreshAudioRows).Every(250);   // the time and bar while one plays
             else ticker?.Resume();
+            if (!requested)   // once per page (coming back from the PDF reader keeps the page and its scroll position)
+            {
+                requested = true;
+                LoadDetail();
+            }
+        }
+
+        /// <summary>GET /learn/sabhas/{id}: a newer copy redraws the page; a failure keeps the saved copy (Offline note) or shows the error.</summary>
+        async void LoadDetail()
+        {
+            if (summary == null || App?.Sabhas == null) { ShowState(); return; }
+            int mine = ++request;
+            busy = true;
+            failed = false;
+            gone = false;
+            ShowState();
+            try
+            {
+                var fresh = await App.Sabhas.LoadSabha(summary.id);
+                if (IsDestroyed || mine != request) return;
+                bool changed = !SabhaRules.SameContent(detail, fresh);
+                detail = fresh;
+                if (changed) Build();
+            }
+            catch (ApiException e)
+            {
+                if (!e.IsNetwork) Debug.LogWarning($"Learn: Sabha failed ({e.Status} {e.Code})");
+                if (!IsDestroyed && mine == request)
+                {
+                    failed = true;
+                    if (e.Status == 404)   // unpublished or deleted: the saved copy is gone too
+                    {
+                        gone = true;
+                        detail = null;
+                        Build();
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Learn: Sabha failed (" + e.GetType().Name + ")");
+                if (!IsDestroyed && mine == request) failed = true;
+            }
+            finally
+            {
+                if (!IsDestroyed && mine == request)
+                {
+                    busy = false;
+                    ShowState();
+                }
+            }
+        }
+
+        void ShowState()
+        {
+            if (IsDestroyed) return;
+            var state = SabhaRules.DetailState(busy, failed, detail);
+            Show(loading, state == LearnListState.Loading);
+            Show(error, state == LearnListState.Error);
+            if (errorText != null) errorText.text = Loc.Get(SabhaRules.DetailErrorKey(gone));
+            Show(offlineNote, !busy && SabhaRules.ShowsOfflineNote(failed, detail));
         }
 
         protected override void OnHide()
@@ -100,7 +185,11 @@ namespace SatsangSpark.UI.Screens
             audio?.Stop();   // leaving the page (also to the PDF reader or the quiz) stops the audio
         }
 
-        protected override void OnDestroy() => audio?.Stop();
+        protected override void OnDestroy()
+        {
+            audio?.Stop();
+            if (App?.Settings != null) App.Settings.ContentLanguageChanged -= RefreshLanguage;
+        }
 
         protected override void RefreshLanguage()
         {
@@ -117,6 +206,7 @@ namespace SatsangSpark.UI.Screens
         void Build()
         {
             if (IsDestroyed || blocks == null) return;
+            var sabha = Current;
             var language = ContentLanguage;
             var numberText = SabhaRules.NumberText(sabha);
             if (number != null)
@@ -140,6 +230,7 @@ namespace SatsangSpark.UI.Screens
             }
             RefreshAudioRows();
             Show(quizArea, SabhaRules.HasQuiz(sabha));
+            ShowState();
         }
 
         // ---- the blocks (static: the tests build them without a screen) ----
@@ -176,6 +267,13 @@ namespace SatsangSpark.UI.Screens
             box.AddToClassList(ImageClass);
             var picture = new VisualElement { pickingMode = PickingMode.Ignore };
             picture.AddToClassList(ImagePictureClass);
+            // Until the picture is loaded (or when it cannot load): a soft logo on the dark box, never an empty hole.
+            var placeholder = new VisualElement { pickingMode = PickingMode.Ignore };
+            placeholder.AddToClassList(ImagePlaceholderClass);
+            var logo = new ArtElement("logo", 0) { pickingMode = PickingMode.Ignore };
+            logo.AddToClassList("sabha-image__placeholder-logo");
+            placeholder.Add(logo);
+            picture.Add(placeholder);
             box.Add(picture);
             var media = SabhaRules.MediaFor(block, language);
             float lastWidth = -1f;
@@ -213,26 +311,40 @@ namespace SatsangSpark.UI.Screens
             bar.Add(fill);
             column.Add(bar);
             column.Add(Text(string.Empty, AudioTimeClass));
+            var retry = new Button { name = "retry-" + block.id, text = Loc.Get("common.try_again") };
+            retry.AddToClassList(AudioRetryClass);
+            retry.clicked += () => actions?.ToggleAudio?.Invoke(block);
+            column.Add(retry);
             row.Add(column);
             ShowAudio(row, SabhaAudioState.Stopped, 0, SabhaRules.MediaFor(block, language)?.durationSeconds ?? 0);
             return row;
         }
 
-        /// <summary>The row's state: pause sign while it plays, play sign otherwise; bar and time; a failed load says so.</summary>
-        public static void ShowAudio(VisualElement row, SabhaAudioState state, double time, double length)
+        /// <summary>
+        /// The row's state: pause sign while it plays, play sign otherwise; bar and time; "Loading audio…" while the file
+        /// downloads; a failed load, or a tap without a connection (<paramref name="needsInternet"/>), says so with
+        /// "Try again" under it.
+        /// </summary>
+        public static void ShowAudio(VisualElement row, SabhaAudioState state, double time, double length, bool needsInternet = false)
         {
             if (row == null) return;
+            var note = SabhaRules.AudioNote(state, needsInternet);
             var glyph = row.Q<SabhaGlyph>();
             if (glyph != null) glyph.Kind = state == SabhaAudioState.Playing ? SabhaGlyph.Shape.Pause : SabhaGlyph.Shape.Play;
             var play = row.Q<Button>(className: AudioPlayClass);
             if (play != null) play.tooltip = Loc.Get(state == SabhaAudioState.Playing ? "learn.sabha_pause" : "learn.sabha_play");
-            row.EnableInClassList(AudioLoadingClass, state == SabhaAudioState.Loading);
-            row.EnableInClassList(AudioFailedClass, state == SabhaAudioState.Failed);
+            row.EnableInClassList(AudioLoadingClass, note == SabhaAudioNote.Loading);
+            row.EnableInClassList(AudioFailedClass, SabhaRules.ShowsAudioRetry(note));
             var fill = row.Q(className: AudioFillClass);
             if (fill != null) fill.style.width = Length.Percent(100f * SabhaRules.AudioFraction(time, length));
             var label = row.Q<Label>(className: AudioTimeClass);
             if (label != null)
-                label.text = state == SabhaAudioState.Failed ? Loc.Get("learn.sabha_audio_failed") : SabhaRules.AudioTimeText(time, length);
+            {
+                var key = SabhaRules.AudioNoteKey(note);
+                label.text = key != null ? Loc.Get(key) : SabhaRules.AudioTimeText(time, length);
+            }
+            var retry = row.Q<Button>(className: AudioRetryClass);
+            if (retry != null) retry.style.display = SabhaRules.ShowsAudioRetry(note) ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>A card with a play sign and the title, "Opens YouTube" under it; a tap opens the link outside the app.</summary>
@@ -248,7 +360,7 @@ namespace SatsangSpark.UI.Screens
             column.AddToClassList("sabha-card__column");
             var name = SabhaRules.BlockTitle(block, language);
             column.Add(Text(name, BlockTitleClass));
-            column.Add(Text(Loc.Get("learn.sabha_opens_youtube"), VideoNoteClass));
+            column.Add(Text(Loc.Get(SabhaRules.VideoNoteKey(block)), VideoNoteClass));
             card.Add(column);
             card.tooltip = name;
             card.clicked += () => actions?.OpenVideo?.Invoke(block);
@@ -288,16 +400,37 @@ namespace SatsangSpark.UI.Screens
 
         // ---- taps ----
 
-        void ToggleAudio(SabhaBlock block) => audio?.Toggle(block.id, SabhaRules.MediaFor(block, ContentLanguage)?.url);
+        /// <summary>
+        /// Play / pause / resume (and Try again). A server audio is streamed from its URL, so without a connection it
+        /// does not start: the row says it needs the internet (with Try again) instead of loading forever.
+        /// </summary>
+        void ToggleAudio(SabhaBlock block)
+        {
+            if (audio == null) return;
+            var url = SabhaRules.MediaFor(block, ContentLanguage)?.url;
+            if (SabhaRules.AudioNeedsInternet(url, LearnScreen.Online(), audio.StateOf(block.id)))
+            {
+                audio.Stop();
+                offlineAudio = block.id;
+                RefreshAudioRows();
+                return;
+            }
+            offlineAudio = 0;
+            audio.Toggle(block.id, url);
+        }
 
         void RefreshAudioRows()
         {
             if (audio == null) return;
+            bool online = audioRows.Count > 0 && LearnScreen.Online();
             foreach (var (block, row) in audioRows)
             {
+                var state = audio.StateOf(block.id);
                 double length = audio.LengthOf(block.id);
                 if (length <= 0) length = SabhaRules.MediaFor(block, ContentLanguage)?.durationSeconds ?? 0;
-                ShowAudio(row, audio.StateOf(block.id), audio.TimeOf(block.id), length);
+                // Tapped offline, or the download failed while the phone is offline: "needs the internet".
+                bool needsInternet = block.id == offlineAudio || (state == SabhaAudioState.Failed && !online);
+                ShowAudio(row, state, audio.TimeOf(block.id), length, needsInternet);
             }
         }
 
@@ -354,12 +487,12 @@ namespace SatsangSpark.UI.Screens
             }
             if (IsDestroyed || texture == null || picture.panel == null) return;
             picture.style.backgroundImage = new StyleBackground(texture);
-            picture.AddToClassList("sabha-image__picture--loaded");
+            picture.AddToClassList(ImageLoadedClass);   // hides the placeholder
         }
 
         async void OpenQuiz()
         {
-            var group = SabhaRules.QuizGroupOf(sabha);
+            var group = SabhaRules.QuizGroupOf(Current);
             if (group == null || App.Screens.Current != this) return;
             if (IsExplore)   // a quiz needs an account (as on the quiz list)
             {
@@ -373,7 +506,8 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Scrolled to the end of the page (or it fits on one screen): the Sabha is Finished on this device.</summary>
         void CheckEnd()
         {
-            if (!shown || sabha == null || scroll == null || blocks == null || blocks.childCount == 0) return;
+            var sabha = summary;
+            if (!shown || sabha == null || detail == null || scroll == null || blocks == null || blocks.childCount == 0) return;
             var bar = scroll.verticalScroller;
             if (scroll.contentContainer.layout.height <= 0) return;
             if (bar.highValue - bar.value > 8f) return;

@@ -53,6 +53,9 @@ namespace SatsangSpark.Tests
                 Calls++;
                 return Error != null ? Task.FromException<SabhaList>(Error) : Task.FromResult(List);
             }
+
+            public Task<Sabha> LoadOne(long id) =>
+                Error != null ? Task.FromException<Sabha>(Error) : Task.FromResult(List?.sabhas?.FirstOrDefault(s => s.id == id));
         }
 
         sealed class FakeOutput : ISabhaAudioOutput
@@ -89,8 +92,9 @@ namespace SatsangSpark.Tests
         }
 
         [Test]
-        public void ListOrder_ByNumber_ThenId_NullsDropped_UnnumberedLast()
+        public void ListOrder_TheServersDisplayOrder_NullsDropped()
         {
+            // Changed 26 Dec 2026: the server sends the admin's display order (backend docs), so the app never sorts by number.
             var list = new SabhaList
             {
                 sabhas = new List<Sabha>
@@ -99,8 +103,8 @@ namespace SatsangSpark.Tests
                     new Sabha { id = 5, number = 1 }, new Sabha { id = 2, number = 2 }, new Sabha { id = 1, number = 2 },
                 },
             };
-            CollectionAssert.AreEqual(new long[] { 5, 1, 2, 9, 7 }, SabhaRules.Shown(list).Select(s => s.id).ToArray());
-            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, SampleShown().Select(s => s.number).ToArray(), "the sample is not in order on purpose");
+            CollectionAssert.AreEqual(new long[] { 9, 7, 5, 2, 1 }, SabhaRules.Shown(list).Select(s => s.id).ToArray());
+            CollectionAssert.AreEqual(new[] { 1, 2, 3 }, SampleShown().Select(s => s.number).ToArray());
             Assert.AreEqual(0, SabhaRules.Shown(null).Count);
         }
 
@@ -115,16 +119,17 @@ namespace SatsangSpark.Tests
             Assert.AreSame(shown, service.Last);
             Assert.AreEqual(1, service.Find(1).number);
             var later = new ListSource { List = new SabhaList { sabhas = new List<Sabha>() } };
-            service.Source = later;   // the server source later: the screens only call Load
+            service.Source = later;   // the screens only call Load
             Assert.AreEqual(0, service.Load().GetAwaiter().GetResult().Count);
             Assert.AreEqual(1, later.Calls);
+            // Since 26 Dec 2026 the app uses the server source; the sample stays for tests (see SabhasServer26DecTests).
             var bootstrap = Source("Scripts/Core/AppBootstrap" + Cs);
-            StringAssert.Contains("Context.Sabhas = new SabhaService(new SampleSabhaSource(), new SabhaProgressStore(prefs));", bootstrap);
+            StringAssert.Contains("Context.Sabhas = new SabhaService(new ServerSabhaSource(auth.GetSabhas, auth.GetSabha), new SabhaProgressStore(prefs), prefs);", bootstrap);
+            StringAssert.DoesNotContain("new SampleSabhaSource()", bootstrap);
             StringAssert.Contains("public SabhaService Sabhas { get; internal set; }", Source("Scripts/Core/AppServices" + Cs));
             StringAssert.Contains("App.Sabhas.Load()", Source("Scripts/UI/Screens/LearnScreen" + Cs));
             var sample = Source("Scripts/Core/Sabhas" + Cs);
             StringAssert.Contains("public sealed class SampleSabhaSource : ISabhaSource", sample);
-            StringAssert.DoesNotContain("ApiClient", sample, "no server call yet");
         }
 
         // ---- states ----
@@ -197,6 +202,9 @@ namespace SatsangSpark.Tests
             "learn.sabha_parts", "learn.sabha_parts_one", "learn.sabha_in_progress", "learn.sabha_take_quiz",
             "learn.sabha_opens_youtube", "learn.sabha_video", "learn.sabha_audio", "learn.sabha_play", "learn.sabha_pause",
             "learn.sabha_audio_failed", "learn.sabha_pdf_unavailable", "learn.sabha_video_unavailable",
+            // 26 Dec 2026 (server connection):
+            "learn.sabha_audio_loading", "learn.sabha_audio_needs_internet", "learn.sabha_opens_vimeo", "learn.sabha_error",
+            "learn.sabha_gone",
         };
 
         [Test]
