@@ -311,6 +311,32 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("App.Screens.Push(new ParentalGateScreen(Open));", Source("Scripts/UI/Screens/SabhaDetailScreen" + Cs));
         }
 
+        /// <summary>The video site is found from the link's host (Uri.Host), not from text anywhere in the link; the host
+        /// names live in Networking (not UI text), never in screen or rules code.</summary>
+        [Test]
+        public void VideoHosts_ByUriHost_NotInScreenCode()
+        {
+            Assert.IsTrue(VideoHosts.IsVimeo("https://vimeo.com/76979871"));
+            Assert.IsTrue(VideoHosts.IsVimeo("https://player.vimeo.com/video/1"), "a subdomain");
+            Assert.IsTrue(VideoHosts.IsVimeo(" HTTPS://WWW.VIMEO.COM/1 "), "case and spaces");
+            Assert.IsFalse(VideoHosts.IsVimeo("https://www.youtube.com/watch?v=x&ref=vimeo.com"), "only the host counts");
+            Assert.IsFalse(VideoHosts.IsVimeo("https://notvimeo.com/1"), "not a subdomain");
+            Assert.IsFalse(VideoHosts.IsVimeo("vimeo"), "not a link");
+            Assert.IsFalse(VideoHosts.IsVimeo(null));
+            Assert.IsTrue(VideoHosts.IsYouTube("https://www.youtube.com/watch?v=x"));
+            Assert.IsTrue(VideoHosts.IsYouTube("https://m.youtube.com/watch?v=x"));
+            Assert.IsTrue(VideoHosts.IsYouTube("https://youtu.be/x"));
+            Assert.IsFalse(VideoHosts.IsYouTube("https://vimeo.com/1"));
+
+            Assert.AreEqual("learn.sabha_opens_youtube", SabhaRules.VideoNoteKey(new SabhaBlock { url = "https://youtu.be/x?from=vimeo.com" }));
+            Assert.AreEqual("learn.sabha_opens_vimeo", SabhaRules.VideoNoteKey(new SabhaBlock { url = "https://player.vimeo.com/video/1" }));
+
+            var dotCom = new Regex(@"""[a-z0-9\-]+\.(com|be)""");
+            foreach (var file in new[] { "Scripts/Core/Sabhas", "Scripts/UI/Screens/SabhaDetailScreen", "Scripts/UI/Screens/LearnScreen" })
+                Assert.IsFalse(dotCom.IsMatch(Source(file + Cs)), file + ": a host name in UI / rules code");
+            StringAssert.Contains("uri.Host", Source("Scripts/Networking/VideoHosts" + Cs));
+        }
+
         [Test]
         public void Pdf_FromServerData_GujaratiFileWhenThere_OwnCacheAndPage()
         {

@@ -431,11 +431,12 @@ namespace SatsangSpark.Core
             };
         }
 
-        /// <summary>"Opens Vimeo" for a Vimeo link, else "Opens YouTube" (the server allows only these two sites).</summary>
+        /// <summary>"Opens Vimeo" for a Vimeo link, else "Opens YouTube" (the server allows only these two sites). The
+        /// server's provider wins; without one the link's host decides (<see cref="VideoHosts"/>, Uri.Host).</summary>
         public static string VideoNoteKey(SabhaBlock block)
         {
             bool vimeo = string.Equals(block?.provider, "vimeo", StringComparison.OrdinalIgnoreCase)
-                || (string.IsNullOrEmpty(block?.provider) && (block?.url ?? "").IndexOf("vimeo.com", StringComparison.OrdinalIgnoreCase) >= 0);
+                || (string.IsNullOrEmpty(block?.provider) && VideoHosts.IsVimeo(block?.url));
             return vimeo ? "learn.sabha_opens_vimeo" : "learn.sabha_opens_youtube";
         }
 
