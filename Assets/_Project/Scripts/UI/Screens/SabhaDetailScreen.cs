@@ -149,7 +149,7 @@ namespace SatsangSpark.UI.Screens
                 if (!IsDestroyed && mine == request)
                 {
                     failed = true;
-                    if (e.Status == 404)   // unpublished or deleted: the saved copy is gone too
+                    if (e.Status == 404)   // not for this age group, unpublished or deleted: the saved copy is gone too
                     {
                         gone = true;
                         detail = null;

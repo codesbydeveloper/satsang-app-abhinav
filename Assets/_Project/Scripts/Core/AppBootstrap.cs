@@ -192,9 +192,10 @@ namespace SatsangSpark.Core
                 new PdfLibrary(System.IO.Path.Combine(Application.persistentDataPath, LearnConfig.PdfFolderName), new SatsangSpark.UI.UnityPdfDownloader()),
                 new ReadingPositions(prefs), prefs);
             Context.LearnCovers = new DressUpImages(System.IO.Path.Combine(Application.persistentDataPath, LearnConfig.CoverFolderName));
-            // Learn part 2: Sabhas from the server (GET /learn/sabhas, GET /learn/sabhas/{id}; public). The last list and
-            // every opened Sabha are saved in plain prefs (public content), so they show offline like the PDFs.
-            Context.Sabhas = new SabhaService(new ServerSabhaSource(auth.GetSabhas, auth.GetSabha), new SabhaProgressStore(prefs), prefs);
+            // Learn part 2: Sabhas from the server (GET /learn/sabhas, GET /learn/sabhas/{id}) for the playing
+            // profile's age group (all in Explore). The last list and every opened Sabha are saved per playing profile in
+            // plain prefs (public content), so they show offline like the PDFs.
+            Context.Sabhas = new SabhaService(new ServerSabhaSource(auth.GetSabhas, auth.GetSabha), new SabhaProgressStore(prefs), prefs, () => auth.SabhaViewer);
             // Audio (chunk 2.4B): music + sound effects; switches, track and the track list are device choices (plain prefs).
             Context.Music = new MusicService(auth.GetMusic, prefs);
             Context.Audio = AudioManager.Create(gameObject, new AudioPrefs(prefs), Context.Music,

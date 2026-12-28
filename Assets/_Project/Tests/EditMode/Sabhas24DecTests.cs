@@ -124,7 +124,7 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(1, later.Calls);
             // Since 26 Dec 2026 the app uses the server source; the sample stays for tests (see SabhasServer26DecTests).
             var bootstrap = Source("Scripts/Core/AppBootstrap" + Cs);
-            StringAssert.Contains("Context.Sabhas = new SabhaService(new ServerSabhaSource(auth.GetSabhas, auth.GetSabha), new SabhaProgressStore(prefs), prefs);", bootstrap);
+            StringAssert.Contains("Context.Sabhas = new SabhaService(new ServerSabhaSource(auth.GetSabhas, auth.GetSabha), new SabhaProgressStore(prefs), prefs, () => auth.SabhaViewer);", bootstrap);
             StringAssert.DoesNotContain("new SampleSabhaSource()", bootstrap);
             StringAssert.Contains("public SabhaService Sabhas { get; internal set; }", Source("Scripts/Core/AppServices" + Cs));
             StringAssert.Contains("App.Sabhas.Load()", Source("Scripts/UI/Screens/LearnScreen" + Cs));

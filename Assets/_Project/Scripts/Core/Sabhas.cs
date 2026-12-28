@@ -11,7 +11,7 @@ using UnityEngine;
 namespace SatsangSpark.Core
 {
     // ---- Learn tab part 2: Sabhas (24 Dec 2026; connected to the server 26 Dec 2026: backend docs/postman-sabhas.md,
-    // GET /learn/sabhas and GET /learn/sabhas/{id}, public, Explore mode too). The server's JSON (SabhaJson …, below) is
+    // GET /learn/sabhas and GET /learn/sabhas/{id}, Explore mode too). The server's JSON (SabhaJson …, below) is
     // mapped onto the app's models (Sabha, SabhaBlock, SabhaMedia) by SabhaMapping, so the screens only know the app's
     // models. The local sample (SampleSabhaSource) is kept for tests only. ----
 
@@ -71,6 +71,8 @@ namespace SatsangSpark.Core
         public LearnCover cover;
         public int blockCount;
         public bool hasQuiz;
+        /// <summary>The server's answer for the playing profile: finish the Sabha first (not shown yet).</summary>
+        public bool quizLocked;
         public SabhaQuiz quiz;
         public List<SabhaBlock> blocks;
     }
@@ -109,7 +111,7 @@ namespace SatsangSpark.Core
         public List<SabhaJson> sabhas;
     }
 
-    /// <summary>GET /learn/sabhas/{id}: one published Sabha with its blocks (404 SABHA_NOT_FOUND when not published).</summary>
+    /// <summary>GET /learn/sabhas/{id}: one Sabha with its blocks (404 SABHA_NOT_FOUND when not published or not for the profile's age group).</summary>
     public class SabhaDetailJson
     {
         public SabhaJson sabha;
@@ -124,6 +126,7 @@ namespace SatsangSpark.Core
         public LearnCover cover;
         public int blockCount;
         public bool hasQuiz;
+        public bool quizLocked;
         /// <summary>The linked quiz group while it is active, else null (then hasQuiz is false).</summary>
         public SabhaQuizGroupJson quizGroup;
         /// <summary>Only in GET /learn/sabhas/{id}.</summary>
@@ -181,6 +184,36 @@ namespace SatsangSpark.Core
         public string videoId;
     }
 
+    /// <summary>POST /learn/sabhas/{id}/progress (backend docs/postman-sabhas.md, "Report progress").</summary>
+    public class SabhaProgressAnswer
+    {
+        public long sabhaId;
+        public SabhaProgressJson progress;
+        public bool finishedNow;
+        public int sparksEarned;
+        public string reason;   // only when this report finished the Sabha
+        public bool quizLocked;
+        public SparksBalance balance;
+    }
+
+    public class SabhaProgressJson
+    {
+        public long sabhaId;    // only in GET /me/learn-progress
+        public int? lastBlockIndex;
+        public int? maxBlockIndex;
+        public int blockCount;
+        public bool finished;
+        public int sparksEarned;
+        public bool quizLocked;
+    }
+
+    /// <summary>GET /me/learn-progress: the Sabhas the playing profile opened (its PDFs are not read by the app yet).</summary>
+    public class LearnProgressAnswer
+    {
+        public long profileId;
+        public List<SabhaProgressJson> sabhas;
+    }
+
     /// <summary>The server's JSON → the app's models (pure; nothing logged).</summary>
     public static class SabhaMapping
     {
@@ -202,6 +235,7 @@ namespace SatsangSpark.Core
                 cover = json.cover,
                 blockCount = json.blockCount,
                 hasQuiz = json.hasQuiz,
+                quizLocked = json.quizLocked,
                 quiz = group != null && group.id > 0
                     ? new SabhaQuiz { groupId = group.id, name = group.name, mode = group.mode, type = group.type }
                     : null,
@@ -257,7 +291,7 @@ namespace SatsangSpark.Core
         }
     }
 
-    /// <summary>The Sabhas from the server (public calls: no login, Explore mode too). Throws ApiException when a call fails.</summary>
+    /// <summary>The Sabhas from the server, with the session's token (Explore mode: without one). Throws ApiException when a call fails.</summary>
     public sealed class ServerSabhaSource : ISabhaSource
     {
         readonly Func<Task<SabhaListJson>> list;
@@ -381,7 +415,7 @@ namespace SatsangSpark.Core
         /// <summary>The same rule as the PDFs: the newest load failed and an older copy (saved on the device) is shown.</summary>
         public static bool ShowsOfflineNote(bool failed, object shown) => failed && shown != null;
 
-        /// <summary>The page's error text: a Sabha the admin unpublished or deleted (404) says so; anything else = check the internet.</summary>
+        /// <summary>The page's error text: 404 (not for this age group, unpublished or deleted) says so; anything else = check the internet.</summary>
         public static string DetailErrorKey(bool gone) => gone ? "learn.sabha_gone" : "learn.sabha_error";
 
         /// <summary>Two copies of a Sabha show the same (the page is redrawn only when the server sent something new).</summary>
@@ -573,6 +607,8 @@ namespace SatsangSpark.Core
     /// the app). Like the Sanatan PDFs, the last list loaded and every Sabha opened are saved on the device (plain prefs:
     /// public content, nothing personal), so offline, even after a restart, they still show (with the Offline note) and
     /// their cached PDFs open. Saved Sabhas that are no longer in a fresh list are deleted; a 404 deletes that Sabha.
+    /// The server filters by the playing profile's age group, so every copy belongs to its viewer (the playing profile;
+    /// 0 = Explore / parent area): one profile never sees the Sabhas saved for another.
     /// </summary>
     public sealed class SabhaService
     {
@@ -586,10 +622,14 @@ namespace SatsangSpark.Core
         public const string SavedIdsKey = "ss_learn_sabhas_saved";
 
         readonly IKeyValueStore saved;
+        readonly Func<long> viewer;
         readonly Dictionary<long, Sabha> opened = new Dictionary<long, Sabha>();
+        List<Sabha> last;
+        long sessionViewer;   // whose copies `last` and `opened` are
 
-        public SabhaService(ISabhaSource source, SabhaProgressStore progress = null, IKeyValueStore saved = null)
+        public SabhaService(ISabhaSource source, SabhaProgressStore progress = null, IKeyValueStore saved = null, Func<long> viewer = null)
         {
+            this.viewer = viewer;
             Source = source;
             Progress = progress;
             this.saved = saved;
@@ -600,8 +640,39 @@ namespace SatsangSpark.Core
         /// <summary>Opened / finished per playing profile on this device (null in tests that do not need it).</summary>
         public SabhaProgressStore Progress { get; }
 
-        /// <summary>The last list loaded in this session (null before).</summary>
-        public List<Sabha> Last { get; private set; }
+        /// <summary>Whose Sabhas these are now: the playing profile's id, 0 = Explore / parent area. A change drops this session's copies.</summary>
+        public long Viewer
+        {
+            get
+            {
+                long now = viewer?.Invoke() ?? 0;
+                if (now != sessionViewer)
+                {
+                    sessionViewer = now;
+                    last = null;
+                    opened.Clear();
+                }
+                return now;
+            }
+        }
+
+        public static string ListKeyFor(long viewer) => SavedListKey + (viewer == 0 ? "" : "_p" + Number(viewer));
+
+        public static string SabhaKeyFor(long viewer, long id) => SavedSabhaPrefix + (viewer == 0 ? "" : "p" + Number(viewer) + "_") + Number(id);
+
+        public static string IdsKeyFor(long viewer) => SavedIdsKey + (viewer == 0 ? "" : "_p" + Number(viewer));
+
+        static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>The last list loaded in this session for the viewer (null before).</summary>
+        public List<Sabha> Last
+        {
+            get
+            {
+                _ = Viewer;   // drops another viewer's list first
+                return last;
+            }
+        }
 
         /// <summary>This session's list, else the one saved on the device (null when there is none).</summary>
         public List<Sabha> LastOrSaved => Last ?? Saved();
@@ -609,8 +680,10 @@ namespace SatsangSpark.Core
         public async Task<List<Sabha>> Load()
         {
             if (Source == null) throw new InvalidOperationException("No Sabha source");
+            long asked = Viewer;
             var shown = SabhaRules.Shown(await Source.Load());
-            Last = shown;
+            if (Viewer != asked) return shown;   // another profile plays now: a late answer is never kept as its list
+            last = shown;
             SaveList(shown);
             Prune(shown);
             return shown;
@@ -625,15 +698,17 @@ namespace SatsangSpark.Core
         public async Task<Sabha> LoadSabha(long id)
         {
             if (Source == null) throw new InvalidOperationException("No Sabha source");
+            long asked = Viewer;
             Sabha sabha;
             try { sabha = await Source.LoadOne(id); }
             catch (ApiException e) when (e.Status == 404)
             {
-                Forget(id);
+                if (Viewer == asked) Forget(id);
                 throw;
             }
             if (sabha == null) throw new InvalidOperationException("No Sabha");
             if (sabha.blocks == null) sabha.blocks = new List<SabhaBlock>();
+            if (Viewer != asked) return sabha;   // as in Load
             opened[id] = sabha;
             SaveSabha(sabha);
             return sabha;
@@ -642,24 +717,26 @@ namespace SatsangSpark.Core
         /// <summary>The list saved on the device; null when none or damaged (never throws).</summary>
         public List<Sabha> Saved()
         {
-            var list = Read<SabhaList>(SavedListKey);
+            var list = Read<SabhaList>(ListKeyFor(Viewer));
             return list?.sabhas == null ? null : SabhaRules.Shown(list);
         }
 
         /// <summary>This session's copy of one Sabha, else the one saved on the device; null when none (never throws).</summary>
         public Sabha SavedSabha(long id)
         {
+            var key = SabhaKeyFor(Viewer, id);   // first: a new viewer drops the session's copies
             if (opened.TryGetValue(id, out var sabha)) return sabha;
-            sabha = Read<Sabha>(SavedSabhaPrefix + id.ToString(CultureInfo.InvariantCulture));
+            sabha = Read<Sabha>(key);
             return sabha?.blocks == null || sabha.id != id ? null : sabha;
         }
 
         /// <summary>Deletes one saved Sabha (the server no longer has it).</summary>
         public void Forget(long id)
         {
+            var key = SabhaKeyFor(Viewer, id);
             opened.Remove(id);
             if (saved == null) return;
-            saved.Delete(SavedSabhaPrefix + id.ToString(CultureInfo.InvariantCulture));
+            saved.Delete(key);
             var ids = SavedIds();
             if (ids.Remove(id)) WriteIds(ids);
         }
@@ -667,7 +744,7 @@ namespace SatsangSpark.Core
         void SaveList(List<Sabha> shown)
         {
             if (saved == null) return;
-            try { saved.Set(SavedListKey, JsonConvert.SerializeObject(new SabhaList { sabhas = shown })); }
+            try { saved.Set(ListKeyFor(Viewer), JsonConvert.SerializeObject(new SabhaList { sabhas = shown })); }
             catch (Exception e) { Debug.LogWarning("Learn: Sabhas not saved (" + e.GetType().Name + ")"); }
         }
 
@@ -676,7 +753,7 @@ namespace SatsangSpark.Core
             if (saved == null) return;
             try
             {
-                saved.Set(SavedSabhaPrefix + sabha.id.ToString(CultureInfo.InvariantCulture), JsonConvert.SerializeObject(sabha));
+                saved.Set(SabhaKeyFor(Viewer, sabha.id), JsonConvert.SerializeObject(sabha));
                 var ids = SavedIds();
                 if (!ids.Contains(sabha.id))
                 {
@@ -698,15 +775,15 @@ namespace SatsangSpark.Core
         List<long> SavedIds()
         {
             var ids = new List<long>();
-            foreach (var part in (saved?.Get(SavedIdsKey) ?? "").Split(','))
+            foreach (var part in (saved?.Get(IdsKeyFor(Viewer)) ?? "").Split(','))
                 if (long.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) && !ids.Contains(id)) ids.Add(id);
             return ids;
         }
 
         void WriteIds(List<long> ids)
         {
-            if (ids.Count == 0) saved.Delete(SavedIdsKey);
-            else saved.Set(SavedIdsKey, string.Join(",", ids.Select(i => i.ToString(CultureInfo.InvariantCulture))));
+            if (ids.Count == 0) saved.Delete(IdsKeyFor(Viewer));
+            else saved.Set(IdsKeyFor(Viewer), string.Join(",", ids.Select(i => i.ToString(CultureInfo.InvariantCulture))));
         }
 
         T Read<T>(string key) where T : class

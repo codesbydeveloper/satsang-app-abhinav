@@ -480,3 +480,11 @@
 - [x] Log out in a child session ends only that device's session
 - [ ] Unity Test Runner (not compiled or run here); phone test on two devices with the backend (login, forbidden, password reset, turn off, log out all, en + gu)
 - [ ] Gujarati review by the client (`ChildLogin28DecTests.GujaratiNeedsClientReview`); consent wording from Loyadham's counsel
+
+### Sabhas per age group: the session's token (app `main`, 28 Dec 2026; backend 4a4c679, migration 048; `SabhaToken28DecTests`)
+- [x] GET /learn/sabhas and GET /learn/sabhas/{id} send the session's token (parent session playing as a child, or a child's own login); Explore sends none
+- [x] API calls for the Sabha progress report and GET /me/learn-progress added, with the token (no screen calls them yet)
+- [x] Saved Sabhas are kept apart per playing profile, so one child never sees the Sabhas saved for another
+- [x] 404 → "This Sabha is not available." / "આ સભા ઉપલબ્ધ નથી."
+- [ ] Not built: sending Sabha progress, Sparks for finishing, and showing `quizLocked` (Learn part 3 in the app)
+- [ ] Unity Test Runner (not compiled or run here); phone test with two children of different age groups, a child's own login and Explore; Gujarati review of the changed text

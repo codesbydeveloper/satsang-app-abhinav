@@ -158,13 +158,38 @@ namespace SatsangSpark.Networking
         public Task<SatsangSpark.Core.SanatanPdfList> GetSanatanPdfs() =>
             api.Get<SatsangSpark.Core.SanatanPdfList>("/learn/sanatan-pdfs", false);
 
-        /// <summary>GET /learn/sabhas (public: Explore mode too): the published Sabhas in display order, without their blocks.</summary>
-        public Task<SatsangSpark.Core.SabhaListJson> GetSabhas() =>
-            api.Get<SatsangSpark.Core.SabhaListJson>("/learn/sabhas", false);
+        // Sabhas (28 Dec 2026): the server filters them by the playing profile's age group and sends quizLocked for it, but
+        // only when the request has the session's token (a parent session playing as a child, or a child's own login).
+        // Never send these without it: the server would answer with the Explore list. Explore mode has no session, so no
+        // token is sent (ApiClient.AuthorizationHeader).
 
-        /// <summary>GET /learn/sabhas/{id} (public): one published Sabha with its blocks; 404 SABHA_NOT_FOUND when not published.</summary>
+        /// <summary>GET /learn/sabhas: the Sabhas for the playing profile (Explore, parent area: all), without their blocks.</summary>
+        public Task<SatsangSpark.Core.SabhaListJson> GetSabhas() =>
+            api.Get<SatsangSpark.Core.SabhaListJson>("/learn/sabhas");
+
+        /// <summary>GET /learn/sabhas/{id}: one Sabha with its blocks; 404 SABHA_NOT_FOUND when it is not published or not for this age group.</summary>
         public Task<SatsangSpark.Core.SabhaDetailJson> GetSabha(long id) =>
-            api.Get<SatsangSpark.Core.SabhaDetailJson>("/learn/sabhas/" + id.ToString(System.Globalization.CultureInfo.InvariantCulture), false);
+            api.Get<SatsangSpark.Core.SabhaDetailJson>("/learn/sabhas/" + id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+        /// <summary>
+        /// POST /learn/sabhas/{id}/progress { blockIndex }: the 0-based block now shown (null = the Sabha was only opened).
+        /// Only for a session with a playing profile (never in Explore or the parent area).
+        /// </summary>
+        public Task<SatsangSpark.Core.SabhaProgressAnswer> ReportSabhaProgress(long id, int? blockIndex = null) =>
+            api.Post<SatsangSpark.Core.SabhaProgressAnswer>("/learn/sabhas/" + id.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/progress", new { blockIndex });
+
+        /// <summary>GET /me/learn-progress: what the playing profile opened and finished (never in Explore or the parent area).</summary>
+        public Task<SatsangSpark.Core.LearnProgressAnswer> GetLearnProgress() =>
+            api.Get<SatsangSpark.Core.LearnProgressAnswer>("/me/learn-progress");
+
+        /// <summary>
+        /// Whose Sabhas the server sends now: the playing profile's id, or 0 without a token (Explore) and in the parent
+        /// area (all Sabhas). The copies saved on the device are kept apart by it.
+        /// </summary>
+        public long SabhaViewer => SabhaViewerOf(Current, api.Tokens.AccessToken);
+
+        public static long SabhaViewerOf(AuthResponse session, string accessToken) =>
+            string.IsNullOrEmpty(accessToken) ? 0 : session?.activeProfileId ?? 0;
 
         // ---- Dress Up (Milestone 2, chunk 2.5B; backend docs/postman-dressup.md) ----
 

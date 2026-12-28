@@ -110,6 +110,10 @@ namespace SatsangSpark.Networking
             return JsonConvert.DeserializeObject<T>(text, Json);
         }
 
+        /// <summary>The Authorization header of a call, or null for none (a public call, or no session: Explore mode).</summary>
+        public static string AuthorizationHeader(bool auth, string accessToken) =>
+            auth && !string.IsNullOrEmpty(accessToken) ? "Bearer " + accessToken : null;
+
         async Task<string> Raw(string method, string path, object body, bool auth)
         {
             using var req = new UnityWebRequest(ApiConfig.BaseUrl + path, method);
@@ -120,7 +124,8 @@ namespace SatsangSpark.Networking
                 req.SetRequestHeader("Content-Type", "application/json");
             }
             req.SetRequestHeader("X-App-Version", Application.version);
-            if (auth && !string.IsNullOrEmpty(Tokens.AccessToken)) req.SetRequestHeader("Authorization", "Bearer " + Tokens.AccessToken);
+            var authorization = AuthorizationHeader(auth, Tokens.AccessToken);
+            if (authorization != null) req.SetRequestHeader("Authorization", authorization);
             req.timeout = 20;
 
             await req.SendWebRequest().AsTask();

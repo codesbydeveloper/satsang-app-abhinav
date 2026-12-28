@@ -59,6 +59,7 @@ namespace SatsangSpark.UI.Screens
         List<Sabha> sabhas;      // null until a list arrived
         bool sabhaBusy, sabhaFailed;
         int sabhaRequest;
+        long sabhaViewer;        // whose list `sabhas` is (SabhaService.Viewer)
         string drawnLanguage;    // "en" / "gu": the language the cards were drawn in (titles and the files a tap opens)
 
         protected override string UxmlPath => "Screens/Learn";
@@ -83,6 +84,7 @@ namespace SatsangSpark.UI.Screens
             OnClick("sabhas-retry", LoadSabhas);
             pdfs = App?.Learn?.LastOrSaved;   // the list saved on the device shows at once (offline too)
             sabhas = App?.Sabhas?.LastOrSaved;
+            sabhaViewer = App?.Sabhas?.Viewer ?? 0;
             if (App?.Settings != null) App.Settings.ContentLanguageChanged += RefreshLanguage;
             if (App != null) App.ProfilesRefreshed += CheckLanguage;   // GET /me can change the content language (no event)
             Rebuild();
@@ -327,6 +329,11 @@ namespace SatsangSpark.UI.Screens
         {
             if (App?.Sabhas == null) { RebuildSabhas(); return; }
             int mine = ++sabhaRequest;
+            if (sabhaViewer != App.Sabhas.Viewer)   // another profile plays now: never the last one's Sabhas
+            {
+                sabhaViewer = App.Sabhas.Viewer;
+                sabhas = App.Sabhas.LastOrSaved;
+            }
             sabhaBusy = true;
             sabhaFailed = false;
             RebuildSabhas();

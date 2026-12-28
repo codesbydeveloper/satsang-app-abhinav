@@ -208,8 +208,8 @@ namespace SatsangSpark.Tests
             Assert.IsNotNull(empty.blocks);
 
             var auth = Source("Scripts/Networking/AuthService" + Cs);
-            StringAssert.Contains("api.Get<SatsangSpark.Core.SabhaListJson>(\"/learn/sabhas\", false)", auth, "public: no token");
-            StringAssert.Contains("api.Get<SatsangSpark.Core.SabhaDetailJson>(\"/learn/sabhas/\" + id.ToString(System.Globalization.CultureInfo.InvariantCulture), false)", auth);
+            StringAssert.Contains("api.Get<SatsangSpark.Core.SabhaListJson>(\"/learn/sabhas\")", auth, "with the session's token (SabhaToken28DecTests)");
+            StringAssert.Contains("api.Get<SatsangSpark.Core.SabhaDetailJson>(\"/learn/sabhas/\" + id.ToString(System.Globalization.CultureInfo.InvariantCulture))", auth);
         }
 
         // ---- each block type from server data ----
