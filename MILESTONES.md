@@ -462,3 +462,11 @@
 - [ ] Client / Om: deliver the 13 `_plain` pictures (see the request)
 - [ ] Gujarati review by the client of the new `_one` texts (written by us) and the category label look on a phone once the pictures arrive
 - [ ] Unity Test Runner green (not compiled or run here)
+
+### PDF reader for landscape slides + video start time (app `main`, 28 Dec 2026; `PdfLandscape28DecTests`)
+- [x] A page takes the full screen width (no side margins), pinch zoom kept; a zoomed slide moves only where it is larger than the screen
+- [x] The phone may turn to landscape only while the PDF reader is open (portrait again however it is left); sideways the slide fills the screen, the bars lie over it (hide after 3 s, a tap shows / hides them); one-time hint en + gu
+- [x] Pages rendered at the screen's own pixels; while zoomed only the part on screen is rendered again, sharp (at most 4 million pixels per picture)
+- [x] A YouTube link keeps its start time (`t=`; `start=` is also passed as `t=`)
+- [ ] Backend: keep the start time of a video link (`src/utils/sabhas.js` stores the canonical link without it, so today none reaches the app)
+- [ ] Phone test with a real Sabha PDF (rotation, sharpness while zoomed); Unity Test Runner (not compiled or run here)

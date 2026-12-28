@@ -451,13 +451,13 @@ namespace SatsangSpark.Core
             return vimeo ? "learn.sabha_opens_vimeo" : "learn.sabha_opens_youtube";
         }
 
-        /// <summary>The video link (http / https only), else null.</summary>
+        /// <summary>The video link (http / https only), else null; a YouTube start time is kept (<see cref="VideoHosts.WithStartTime"/>).</summary>
         public static string VideoUrl(SabhaBlock block)
         {
             var url = block?.url?.Trim();
             if (string.IsNullOrEmpty(url)) return null;
             return url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-                ? url : null;
+                ? VideoHosts.WithStartTime(url) : null;
         }
 
         /// <summary>

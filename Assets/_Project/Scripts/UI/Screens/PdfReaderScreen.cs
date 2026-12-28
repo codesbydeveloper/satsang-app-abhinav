@@ -12,24 +12,33 @@ namespace SatsangSpark.UI.Screens
     /// The in-app PDF reader (Learn part 1, 23 Dec 2026; opened from <see cref="LearnScreen"/> in an Android player).
     /// The PDF is downloaded once (progress bar + percent) and kept on the device by id + version
     /// (<see cref="PdfLibrary"/>); a failed download shows an error with Try again. Pages are rendered one at a time by
-    /// Android's PdfRenderer (<see cref="PdfPages"/>) at the screen's pixel width: swipe left / right or Previous / Next,
+    /// Android's PdfRenderer (<see cref="PdfPages"/>) at the pixels they take on screen: swipe left / right or Previous / Next,
     /// "3 / 12", pinch to zoom (double tap = the whole page again; while zoomed one finger moves the page and only the
     /// buttons turn it). The last page read is remembered per PDF on the device and opens next time
     /// (<see cref="ReadingPositions"/>), with the page count and "finished" once the last page was shown (the card's
     /// reading state). A cached file opens without the internet; a first download offline says it needs the internet.
     /// No Sparks for reading yet (waiting for the client).
+    /// Landscape slides (28 Dec 2026, <see cref="PdfPageFit"/>): the page takes the full width; this is the only screen where
+    /// the phone may turn (<see cref="AllowsRotation"/>); sideways the page fills the screen and the bars lie over it (a tap
+    /// shows / hides them). A one-time hint says so. While zoomed only the part on screen is rendered again, sharp.
     /// </summary>
     public sealed class PdfReaderScreen : AppScreen
     {
         readonly PdfFile pdf;   // the file of the content language (LearnRules.FileFor)
         readonly string title;
-        VisualElement topBar, progress, progressFill, error, viewer, frame, sheet, pageLoading;
+        public const string LandscapeClass = "pdf--landscape", BarsHiddenClass = "pdf--bars-hidden";
+
+        VisualElement page, topBar, progress, progressFill, error, viewer, frame, sheet, detail, pageLoading;
         Label progressText, errorText, indicator;
         Button previousButton, nextButton;
         IPdfPages pages;
-        int pageCount, current = -1, renderTicket;
-        bool starting;
+        int pageCount, current = -1, renderTicket, detailTicket;
+        bool starting, landscape;
+        Rect fit;   // the page in the frame (dp)
+        Texture2D detailTexture;
+        IVisualElementScheduledItem barsTimer;
         readonly Dictionary<int, Texture2D> rendered = new Dictionary<int, Texture2D>();
+        readonly Dictionary<int, int> renderedWidth = new Dictionary<int, int>();   // the width asked for
         readonly PdfGesture gesture = new PdfGesture();
 
         public PdfReaderScreen(PdfFile pdf, string title)
@@ -44,11 +53,14 @@ namespace SatsangSpark.UI.Screens
 
         protected override VisualElement BackArrowHost => topBar;
 
+        public override bool AllowsRotation => true;
+
         public int Page => current;
         public int PageCount => pageCount;
 
         protected override void OnCreate()
         {
+            page = Q<VisualElement>("page");
             topBar = Q<VisualElement>("top-bar");
             Q<Label>("pdf-title").text = title ?? string.Empty;   // server text (the content language)
             progress = Q<VisualElement>("progress");
@@ -59,6 +71,7 @@ namespace SatsangSpark.UI.Screens
             viewer = Q<VisualElement>("viewer");
             frame = Q<VisualElement>("frame");
             sheet = Q<VisualElement>("sheet");
+            detail = Q<VisualElement>("detail");
             pageLoading = Q<VisualElement>("page-loading");
             indicator = Q<Label>("page-indicator");
             previousButton = OnClick("previous-button", () => Turn(-1));
@@ -68,12 +81,15 @@ namespace SatsangSpark.UI.Screens
             frame.RegisterCallback<PointerDownEvent>(OnPointerDown);
             frame.RegisterCallback<PointerMoveEvent>(OnPointerMove);
             frame.RegisterCallback<PointerUpEvent>(OnPointerUp);
-            frame.RegisterCallback<PointerCancelEvent>(e => { gesture.Cancel(e.pointerId); ReleasePointer(e.pointerId); });
-            frame.RegisterCallback<GeometryChangedEvent>(_ =>
+            frame.RegisterCallback<PointerCancelEvent>(e =>
             {
-                gesture.Width = frame.layout.width;
-                gesture.Height = frame.layout.height;
+                gesture.Cancel(e.pointerId);
+                ReleasePointer(e.pointerId);
+                SharpenSoon();
             });
+            frame.RegisterCallback<GeometryChangedEvent>(_ => FrameChanged());
+            // One frame later: the bars move to another place in the tree, never inside the layout pass.
+            page.RegisterCallback<GeometryChangedEvent>(_ => page.schedule.Execute(UpdateOrientation));
         }
 
         protected override void OnShow()
@@ -115,6 +131,7 @@ namespace SatsangSpark.UI.Screens
                 return;
             }
             Show(viewer, true);
+            UpdateOrientation();
             ShowPage(App.Learn.Positions.Get(pdf, pageCount));
         }
 
@@ -148,21 +165,32 @@ namespace SatsangSpark.UI.Screens
             previousButton.SetEnabled(LearnRules.HasPrevious(current, pageCount));
             nextButton.SetEnabled(LearnRules.HasNext(current, pageCount));
             gesture.Reset();
+            ClearDetail();
+            PlacePage();
             ApplyZoom();
             Forget(current);
             if (rendered.TryGetValue(current, out var ready))
             {
                 ShowTexture(ready);
-                Prefetch();
-                return;
+                Show(pageLoading, false);
             }
-            sheet.style.backgroundImage = new StyleBackground(StyleKeyword.None);
-            Show(pageLoading, true);
+            else
+            {
+                sheet.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+                Show(pageLoading, true);
+            }
+            if (BarsShown) HideBarsSoon();   // the buttons were just used: the bars stay a little longer
+            RenderSoon(0);
+        }
+
+        /// <summary>Renders the current page a frame later, so the loading Spark is drawn before the (blocking) render.</summary>
+        void RenderSoon(long delayMs)
+        {
             int ticket = ++renderTicket;
-            // One frame later, so the loading Spark is drawn before the (blocking) render.
             Root.schedule.Execute(() =>
             {
-                if (IsDestroyed || ticket != renderTicket) return;
+                if (IsDestroyed || ticket != renderTicket || pages == null) return;
+                if (!PdfPageFit.IsKnown(FrameSize)) return;   // not laid out yet: FrameChanged renders it
                 var tex = Render(current);
                 Show(pageLoading, false);
                 if (tex == null)
@@ -171,17 +199,132 @@ namespace SatsangSpark.UI.Screens
                     return;
                 }
                 ShowTexture(tex);
+                if (App.Learn.TurnHint.Take(PdfPageFit.IsLandscape(pages.PageSize(current)), landscape))
+                    App.Shell.Toast(Loc.Get(TurnPhoneHint.TextKey), LearnConfig.TurnHintMs);
                 Prefetch();
-            });
+            }).ExecuteLater(delayMs);
         }
 
+        /// <summary>The page at the pixels it takes on screen now; a copy of another size (the phone was turned) is replaced.</summary>
         Texture2D Render(int index)
         {
-            if (rendered.TryGetValue(index, out var tex)) return tex;
-            if (pages == null) return null;
-            tex = pages.Render(index, Mathf.Clamp(Screen.width, 320, LearnConfig.PageMaxWidth));
-            if (tex != null) rendered[index] = tex;
+            rendered.TryGetValue(index, out var old);
+            if (IsSharp(index)) return old;
+            if (pages == null) return old;
+            int width = WidthFor(index);
+            var tex = pages.Render(index, width);
+            if (tex == null) return old;
+            rendered[index] = tex;
+            renderedWidth[index] = width;
+            if (old != null) UnityObjects.Release(old);   // the caller shows the new one in the same frame
             return tex;
+        }
+
+        bool IsSharp(int index) => rendered.ContainsKey(index) && renderedWidth.TryGetValue(index, out var width) && width == WidthFor(index);
+
+        int WidthFor(int index) => PdfPageFit.RenderWidth(
+            PdfPageFit.Fit(FrameSize, pages != null ? pages.PageSize(index) : Vector2.zero).size, PixelsPerDp, LearnConfig.PageMaxPixels);
+
+        Vector2 FrameSize => new Vector2(frame.layout.width, frame.layout.height);
+
+        float PixelsPerDp => Root.panel != null ? Root.scaledPixelsPerPoint : 1f;
+
+        // ---- Layout: the page as large as the frame allows; the phone upright or sideways ----
+
+        void FrameChanged()
+        {
+            if (pageCount <= 0 || !PdfPageFit.IsKnown(FrameSize)) return;
+            gesture.Reset();
+            ClearDetail();
+            PlacePage();
+            ApplyZoom();
+            // The old picture stays (stretched) until the sharp one is ready.
+            if (!IsSharp(current)) RenderSoon(rendered.ContainsKey(current) ? 100 : 0);
+        }
+
+        void PlacePage()
+        {
+            var size = FrameSize;
+            if (!PdfPageFit.IsKnown(size)) return;
+            fit = PdfPageFit.Fit(size, pages != null ? pages.PageSize(current) : Vector2.zero);
+            gesture.Width = size.x;
+            gesture.Height = size.y;
+            gesture.PageWidth = fit.width;
+            gesture.PageHeight = fit.height;
+            sheet.style.left = fit.x;
+            sheet.style.top = fit.y;
+            sheet.style.right = StyleKeyword.Auto;
+            sheet.style.bottom = StyleKeyword.Auto;
+            sheet.style.width = fit.width;
+            sheet.style.height = fit.height;
+        }
+
+        void UpdateOrientation()
+        {
+            if (IsDestroyed || pageCount <= 0) return;   // the bars stay in place while it downloads
+            bool wide = PdfPageFit.IsLandscape(page.layout.size);
+            if (wide == landscape) return;
+            landscape = wide;
+            page.EnableInClassList(LandscapeClass, wide);
+            if (wide) topBar.BringToFront();   // it lies over the page
+            else topBar.SendToBack();          // first in the column again
+            ShowBars(true);
+        }
+
+        bool BarsShown => !page.ClassListContains(BarsHiddenClass);
+
+        void ShowBars(bool show)
+        {
+            page.EnableInClassList(BarsHiddenClass, landscape && !show);
+            HideBarsSoon();
+        }
+
+        void HideBarsSoon()
+        {
+            barsTimer?.Pause();
+            if (!landscape || !BarsShown) return;
+            barsTimer = page.schedule.Execute(() => ShowBars(false));
+            barsTimer.ExecuteLater(LearnConfig.BarsHideMs);
+        }
+
+        // ---- The sharp part of a zoomed page ----
+
+        void SharpenSoon()
+        {
+            int ticket = ++detailTicket;
+            if (!gesture.IsZoomed || !gesture.IsIdle) return;
+            Root.schedule.Execute(() =>
+            {
+                if (!IsDestroyed && ticket == detailTicket) Sharpen();
+            }).ExecuteLater(LearnConfig.SharpenDelayMs);
+        }
+
+        void Sharpen()
+        {
+            if (pages == null || !gesture.IsZoomed || !rendered.ContainsKey(current)) return;
+            var part = PdfPageFit.Visible(FrameSize, fit.size, gesture.Zoom, gesture.Pan, PixelsPerDp, LearnConfig.PageMaxPixels);
+            var tex = pages.RenderPart(current, part);
+            if (tex == null) return;   // the page itself stays
+            var old = detailTexture;
+            detailTexture = tex;
+            var place = part.OnPage;
+            detail.style.left = Length.Percent(place.x * 100f);
+            detail.style.top = Length.Percent(place.y * 100f);
+            detail.style.width = Length.Percent(place.width * 100f);
+            detail.style.height = Length.Percent(place.height * 100f);
+            detail.style.backgroundImage = new StyleBackground(tex);
+            Show(detail, true);
+            if (old != null) UnityObjects.Release(old);
+        }
+
+        void ClearDetail()
+        {
+            detailTicket++;
+            if (detailTexture == null) return;
+            Show(detail, false);
+            detail.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+            UnityObjects.Release(detailTexture);
+            detailTexture = null;
         }
 
         void ShowTexture(Texture2D tex) => sheet.style.backgroundImage = new StyleBackground(tex);
@@ -193,8 +336,8 @@ namespace SatsangSpark.UI.Screens
             Root.schedule.Execute(() =>
             {
                 if (IsDestroyed || ticket != renderTicket) return;
-                if (LearnRules.HasNext(current, pageCount) && !rendered.ContainsKey(current + 1)) Render(current + 1);
-                else if (LearnRules.HasPrevious(current, pageCount) && !rendered.ContainsKey(current - 1)) Render(current - 1);
+                if (LearnRules.HasNext(current, pageCount) && !IsSharp(current + 1)) Render(current + 1);
+                else if (LearnRules.HasPrevious(current, pageCount) && !IsSharp(current - 1)) Render(current - 1);
             }).ExecuteLater(120);
         }
 
@@ -205,6 +348,7 @@ namespace SatsangSpark.UI.Screens
             {
                 UnityObjects.Release(rendered[index]);
                 rendered.Remove(index);
+                renderedWidth.Remove(index);
             }
         }
 
@@ -215,6 +359,7 @@ namespace SatsangSpark.UI.Screens
             if (pageCount <= 0) return;
             frame.CapturePointer(e.pointerId);
             gesture.Down(e.pointerId, e.position, Time.unscaledTime);
+            detailTicket++;   // no render while a finger moves
             ApplyZoom();
         }
 
@@ -232,6 +377,11 @@ namespace SatsangSpark.UI.Screens
             ApplyZoom();
             if (turn == PdfGesture.Turn.Next) Turn(1);
             else if (turn == PdfGesture.Turn.Previous) Turn(-1);
+            else
+            {
+                if (landscape && gesture.Tapped) ShowBars(!BarsShown);
+                SharpenSoon();
+            }
         }
 
         void ReleasePointer(int pointerId)
@@ -241,6 +391,7 @@ namespace SatsangSpark.UI.Screens
 
         void ApplyZoom()
         {
+            if (!gesture.IsZoomed) ClearDetail();
             sheet.style.scale = new Scale(new Vector3(gesture.Zoom, gesture.Zoom, 1f));
             sheet.style.translate = new Translate(gesture.Pan.x, gesture.Pan.y);
         }
@@ -248,8 +399,11 @@ namespace SatsangSpark.UI.Screens
         protected override void OnDestroy()
         {
             renderTicket++;
+            barsTimer?.Pause();
+            ClearDetail();
             foreach (var tex in rendered.Values) UnityObjects.Release(tex);
             rendered.Clear();
+            renderedWidth.Clear();
             pages?.Dispose();
             pages = null;
         }

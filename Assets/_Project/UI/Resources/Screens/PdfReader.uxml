@@ -20,7 +20,10 @@
         </SatsangSpark.UI.StartsHidden>
         <SatsangSpark.UI.StartsHidden name="viewer" class="pdf__viewer">
             <ui:VisualElement name="frame" class="pdf__frame">
-                <ui:VisualElement name="sheet" class="pdf__sheet" />
+                <!-- The page, exactly as large as it fits; detail = the sharp part on screen while zoomed. -->
+                <ui:VisualElement name="sheet" class="pdf__sheet">
+                    <ui:VisualElement name="detail" class="pdf__detail" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <SatsangSpark.UI.StartsHidden name="page-loading" class="spark-loader pdf__page-loading" />
             </ui:VisualElement>
             <ui:VisualElement class="pdf__nav">

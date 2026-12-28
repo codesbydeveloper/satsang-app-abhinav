@@ -56,6 +56,12 @@ namespace SatsangSpark.UI
         /// </summary>
         public virtual OnboardingSound Onboarding => OnboardingSound.Off;
 
+        /// <summary>
+        /// The phone may turn to landscape while this screen is shown (only the PDF reader; every other screen is portrait
+        /// only). Applied by the ScreenManager on every switch (<see cref="ScreenRotation"/>).
+        /// </summary>
+        public virtual bool AllowsRotation => false;
+
         protected virtual VisualElement CreateRoot()
         {
             var tree = Resources.Load<VisualTreeAsset>(UxmlPath);

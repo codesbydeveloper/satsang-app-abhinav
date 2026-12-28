@@ -205,16 +205,50 @@
 }
 
 /* ---- The reader (never scrolls) ---- */
+/* No side padding: the page takes the full width of the screen (landscape slides, 28 Dec 2026); the bars keep theirs. */
 .pdf {
     flex-grow: 1;
     overflow: hidden;
-    padding: var(--space-s);
+    padding: var(--space-s) 0;
 }
 
 .pdf__top {
     flex-direction: row;
     align-items: center;
     min-height: 48px;
+    padding: 0 var(--space-s);
+}
+
+/* The phone is held sideways: the page fills the screen, the bars lie over it (a tap shows / hides them). */
+.pdf--landscape {
+    padding: 0;
+}
+
+.pdf--landscape .pdf__frame {
+    margin-top: 0;
+}
+
+.pdf--landscape .pdf__top {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    background-color: var(--color-navy-deep);
+}
+
+.pdf--landscape .pdf__nav {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    margin-top: 0;
+    padding: var(--space-xs) var(--space-s);
+    background-color: var(--color-navy-deep);
+}
+
+.pdf--bars-hidden .pdf__top,
+.pdf--bars-hidden .pdf__nav {
+    display: none;
 }
 
 .pdf__title {
@@ -258,20 +292,25 @@
 }
 
 .pdf__message {
-    margin-top: var(--space-l);
+    margin: var(--space-l) var(--space-s) 0 var(--space-s);
 }
 
 .pdf__viewer {
     flex-grow: 1;
 }
 
-/* The page fits the frame (its ratio kept); zoom and pan move only the sheet. */
+/* The page fits the frame (its ratio kept, PdfPageFit); zoom and pan move only the sheet. */
 .pdf__frame {
     flex-grow: 1;
     margin-top: var(--space-s);
     overflow: hidden;
-    border-radius: 8px;
     background-color: var(--color-navy-deep);
+}
+
+.pdf__detail {
+    position: absolute;
+    display: none;
+    -unity-background-scale-mode: stretch-to-fill;
 }
 
 .pdf__sheet {
@@ -294,6 +333,7 @@
     flex-direction: row;
     align-items: center;
     margin-top: var(--space-s);
+    padding: 0 var(--space-s);
 }
 
 /* Two equal buttons with the page number between them (the full-width rule does not apply in a row). */

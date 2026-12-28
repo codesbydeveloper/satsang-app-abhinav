@@ -165,6 +165,7 @@ namespace SatsangSpark.UI
                     to: new Vector2(0, back ? slide : -slide / 2f));
             }
 
+            ScreenRotation.Set(to.AllowsRotation);   // portrait again as soon as the reader is left, however it was left
             bool firstTime = to.Create(Context);
             to.SetCanGoBack(stack.Count > 1 && Current == to);   // inner screens: the back arrow (root screens: never)
             to.Root.pickingMode = PickingMode.Position;

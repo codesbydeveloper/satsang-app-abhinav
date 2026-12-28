@@ -104,8 +104,26 @@ namespace SatsangSpark.Core
         /// <summary>Covers are shown about 96 × 128 dp: a sharp copy at most this many pixels on its long side.</summary>
         public const int CoverMaxPixels = 384;
 
-        /// <summary>Pages are rendered at the screen's pixel width, but never wider than this (memory on older phones).</summary>
-        public const int PageMaxWidth = 1600;
+        /// <summary>
+        /// The most pixels of one rendered page, or of the sharp part of a zoomed one (4 bytes each: 16 MB; a slide on a
+        /// 1080 px phone needs about 2.6 MB upright and 8 MB sideways).
+        /// </summary>
+        public const int PageMaxPixels = 4000000;
+
+        /// <summary>The longest side of a rendered page (texture limit of older phones).</summary>
+        public const int MaxTextureSide = 4096;
+
+        /// <summary>The zoomed page is rendered sharp this long after the fingers left it.</summary>
+        public const int SharpenDelayMs = 200;
+
+        /// <summary>A touch that moved less than this (dp) is a tap: it shows / hides the bars in landscape.</summary>
+        public const float TapMaxDp = 12f;
+
+        /// <summary>In landscape the bars lie over the page and hide by themselves after this time.</summary>
+        public const int BarsHideMs = 3000;
+
+        /// <summary>How long the "turn your phone" hint stays.</summary>
+        public const int TurnHintMs = 5000;
 
         /// <summary>Rendered pages kept in memory (the one shown and its neighbours).</summary>
         public const int PagesKept = 3;
@@ -520,11 +538,15 @@ namespace SatsangSpark.Core
             Pdfs = pdfs;
             Positions = positions;
             this.saved = saved;
+            TurnHint = new TurnPhoneHint(saved);
         }
 
         public PdfLibrary Pdfs { get; }
 
         public ReadingPositions Positions { get; }
+
+        /// <summary>The reader's one-time "turn your phone sideways" hint.</summary>
+        public TurnPhoneHint TurnHint { get; }
 
         /// <summary>The PDFs of the last successful load (null before one arrived).</summary>
         public List<SanatanPdf> Last { get; private set; }
@@ -568,7 +590,8 @@ namespace SatsangSpark.Core
     /// <summary>
     /// The reader's touch rules (pure): one finger = swipe to turn the page (while not zoomed) or move the zoomed page;
     /// two fingers = pinch zoom (<see cref="LearnConfig.MinZoom"/> – <see cref="LearnConfig.MaxZoom"/>); a double tap goes
-    /// back to the whole page. Positions in dp; the page is <see cref="Width"/> × <see cref="Height"/>.
+    /// back to the whole page. Positions in dp; the frame is <see cref="Width"/> × <see cref="Height"/>, the page in it
+    /// <see cref="PageWidth"/> × <see cref="PageHeight"/> (0 = as large as the frame).
     /// </summary>
     public sealed class PdfGesture
     {
@@ -576,7 +599,7 @@ namespace SatsangSpark.Core
 
         readonly Dictionary<int, Vector2> fingers = new Dictionary<int, Vector2>();
         Vector2 swipeStart;
-        bool swipeValid;
+        bool swipeValid, tapValid;
         float pinchStartDistance, pinchStartZoom;
         Vector2 lastSingle;
         float lastTapTime = -10f;
@@ -585,6 +608,14 @@ namespace SatsangSpark.Core
         public Vector2 Pan { get; private set; }
         public float Width { get; set; }
         public float Height { get; set; }
+        public float PageWidth { get; set; }
+        public float PageHeight { get; set; }
+
+        /// <summary>The last finger that left was a tap (not a swipe, pinch, move or the double tap that ends the zoom).</summary>
+        public bool Tapped { get; private set; }
+
+        /// <summary>No finger is on the page.</summary>
+        public bool IsIdle => fingers.Count == 0;
 
         public bool IsZoomed => Zoom > LearnConfig.MinZoom + 0.01f;
 
@@ -593,12 +624,14 @@ namespace SatsangSpark.Core
             fingers.Clear();
             Zoom = 1f;
             Pan = Vector2.zero;
-            swipeValid = false;
+            swipeValid = tapValid = false;
         }
 
         public void Down(int id, Vector2 position, float time)
         {
             fingers[id] = position;
+            Tapped = false;
+            tapValid = fingers.Count == 1;
             if (fingers.Count == 1)
             {
                 swipeStart = position;
@@ -608,7 +641,7 @@ namespace SatsangSpark.Core
                 {
                     Zoom = 1f;
                     Pan = Vector2.zero;
-                    swipeValid = false;
+                    swipeValid = tapValid = false;
                 }
                 lastTapTime = time;
             }
@@ -644,7 +677,9 @@ namespace SatsangSpark.Core
         /// <summary>A finger left: a sideways swipe (not zoomed, one finger) turns the page.</summary>
         public Turn Up(int id, Vector2 position)
         {
+            Tapped = false;
             if (!fingers.Remove(id)) return Turn.None;
+            Tapped = tapValid && fingers.Count == 0 && Vector2.Distance(position, swipeStart) < LearnConfig.TapMaxDp;
             if (fingers.Count == 1) lastSingle = fingers.Values.First();
             if (!IsZoomed && Zoom != 1f) { Zoom = 1f; Pan = Vector2.zero; }
             if (fingers.Count > 0 || !swipeValid) return Turn.None;
@@ -652,7 +687,11 @@ namespace SatsangSpark.Core
             return SwipeOf(position - swipeStart);
         }
 
-        public void Cancel(int id) { if (fingers.Remove(id)) swipeValid = false; }
+        public void Cancel(int id)
+        {
+            Tapped = false;
+            if (fingers.Remove(id)) swipeValid = tapValid = false;
+        }
 
         /// <summary>Left = the next page, right = the previous one; too short or mostly up/down = nothing.</summary>
         public static Turn SwipeOf(Vector2 delta)
@@ -661,10 +700,14 @@ namespace SatsangSpark.Core
             return delta.x < 0 ? Turn.Next : Turn.Previous;
         }
 
-        /// <summary>The zoomed page never leaves the frame: at most half the extra size each way.</summary>
+        /// <summary>
+        /// The zoomed page never leaves the frame: at most half of what is larger than the frame each way (a slide that is
+        /// still lower than the frame does not move up or down).
+        /// </summary>
         public Vector2 ClampPan(Vector2 pan)
         {
-            float maxX = Mathf.Max(0f, (Zoom - 1f) * Width / 2f), maxY = Mathf.Max(0f, (Zoom - 1f) * Height / 2f);
+            float pageW = PageWidth > 0f ? PageWidth : Width, pageH = PageHeight > 0f ? PageHeight : Height;
+            float maxX = Mathf.Max(0f, (Zoom * pageW - Width) / 2f), maxY = Mathf.Max(0f, (Zoom * pageH - Height) / 2f);
             return new Vector2(Mathf.Clamp(pan.x, -maxX, maxX), Mathf.Clamp(pan.y, -maxY, maxY));
         }
     }
@@ -675,7 +718,13 @@ namespace SatsangSpark.Core
         /// <summary>Opens the file: its page count, or ≤ 0 when it cannot be opened.</summary>
         int Open(string path);
 
+        /// <summary>The page's size in points (only its ratio matters); zero when unknown.</summary>
+        Vector2 PageSize(int index);
+
         /// <summary>One page, <paramref name="width"/> pixels wide (white background); null on failure.</summary>
         Texture2D Render(int index, int width);
+
+        /// <summary>Only a part of a page (the sharp picture of what is on screen while zoomed); null on failure.</summary>
+        Texture2D RenderPart(int index, PdfPart part);
     }
 }

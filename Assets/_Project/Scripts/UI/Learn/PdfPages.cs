@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using SatsangSpark.Core;
 using UnityEngine;
@@ -28,6 +29,7 @@ namespace SatsangSpark.UI
     {
         const string PluginClass = "org.loyadham.satsangspark.pdf.SatsangPdfRenderer";
         AndroidJavaObject renderer;
+        readonly Dictionary<int, Vector2> sizes = new Dictionary<int, Vector2>();   // asked for on every layout
         readonly string pageFile = Path.Combine(Application.temporaryCachePath, "pdf_page" + ".rgba");
 
         public int Open(string path)
@@ -46,12 +48,35 @@ namespace SatsangSpark.UI
             }
         }
 
-        public Texture2D Render(int index, int width)
+        public Vector2 PageSize(int index)
         {
-            if (renderer == null || width <= 0) return null;
+            if (renderer == null) return Vector2.zero;
+            if (sizes.TryGetValue(index, out var known)) return known;
             try
             {
-                int height = renderer.Call<int>("render", index, width, pageFile);
+                return sizes[index] = new Vector2(renderer.Call<int>("pageWidth", index), renderer.Call<int>("pageHeight", index));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Learn: page size unknown (" + e.GetType().Name + ")");
+                return Vector2.zero;
+            }
+        }
+
+        public Texture2D Render(int index, int width) =>
+            width <= 0 ? null : Read(() => renderer.Call<int>("render", index, width, pageFile));
+
+        public Texture2D RenderPart(int index, PdfPart part) =>
+            part.IsEmpty ? null : Read(() => renderer.Call<int>("renderPart", index, part.FullWidth, part.FullHeight,
+                part.X, part.Y, part.Width, part.Height, pageFile));
+
+        /// <summary>Lets the plugin draw into the page file (it returns the height) and reads that back as a texture.</summary>
+        Texture2D Read(Func<int> draw)
+        {
+            if (renderer == null) return null;
+            try
+            {
+                int height = draw();
                 if (height <= 0) return null;
                 int drawn = renderer.Call<int>("lastWidth");   // narrower only for a very tall page
                 var bytes = File.ReadAllBytes(pageFile);
@@ -74,6 +99,7 @@ namespace SatsangSpark.UI
 
         public void Dispose()
         {
+            sizes.Clear();
             if (renderer == null) return;
             try { renderer.Call("close"); } catch (Exception) { /* already closed */ }
             renderer.Dispose();
