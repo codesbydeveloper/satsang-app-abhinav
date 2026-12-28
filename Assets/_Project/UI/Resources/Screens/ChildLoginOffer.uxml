@@ -1,0 +1,33 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ChildLogin.uss" />
+    <!-- Add child, after the child was created: optional (28 Dec 2026). Skipped: Parent area > Child's own login. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#child_login.offer_title" class="title text-center" />
+                <ui:Label name="offer-text" class="body text-center text-secondary" />
+            </ui:VisualElement>
+            <ui:VisualElement class="card form-card">
+                <ui:TextField name="password" label="#child_login.password" class="input" />
+                <ui:Label name="password-error" class="input__error" />
+                <ui:Label name="password-hint" class="input__hint" />
+                <ui:TextField name="confirm" label="#auth.confirm_password" class="input" />
+                <ui:Label name="confirm-error" class="input__error" />
+                <!-- Wording to be confirmed by Loyadham's counsel -->
+                <ui:Button name="consent" class="switch-row">
+                    <ui:Label text="#child_login.consent" class="body switch-row__label" />
+                    <ui:VisualElement class="switch">
+                        <ui:VisualElement class="switch__knob" />
+                    </ui:VisualElement>
+                </ui:Button>
+                <ui:VisualElement class="auth__links">
+                    <ui:Button name="privacy-link" text="#register.privacy_link" class="btn btn--link" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="form-error" class="form__error" />
+            <ui:Button name="turn-on" text="#child_login.turn_on" class="btn" />
+            <ui:Button name="skip" text="#child_login.skip" class="btn btn--text" />
+            <ui:Label text="#child_login.offer_later" class="small text-center text-secondary" />
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

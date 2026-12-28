@@ -1,0 +1,25 @@
+/* "Child's own login" (parent area) and the offer after Add child: the shared form styles (Theme.uss) plus spacing. */
+.child-login__loading {
+    align-items: center;
+    padding: var(--space-l) 0;
+}
+
+.child-login__state {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: var(--space-xs);
+}
+
+.child-login__devices {
+    margin-left: var(--space-s);
+}
+
+.child-login__consent {
+    margin-top: var(--space-m);
+}
+
+.child-login__card,
+.unity-button.btn.child-login__logout {
+    margin-top: var(--space-m);
+}

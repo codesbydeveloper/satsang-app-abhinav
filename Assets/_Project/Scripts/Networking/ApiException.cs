@@ -54,6 +54,11 @@ namespace SatsangSpark.Networking
             (Code == "TOKEN_INVALID" || Code == "TOKEN_REVOKED" || Code == "SESSION_ENDED" || Code == "UNAUTHORIZED");
         /// <summary>The account no longer exists (deleted in the app, on another device or by an admin). No refresh.</summary>
         public bool IsAccountGone => Status == 401 && Code == "ACCOUNT_DELETED";
+        /// <summary>
+        /// A child logged in with its own login asked for something only the parent may do (28 Dec 2026): a friendly message
+        /// and one screen back (AppServices.LeaveForbidden).
+        /// </summary>
+        public bool IsChildForbidden => Status == 403 && Code == "CHILD_SESSION_FORBIDDEN";
         public bool IsRateLimited => Status == 429;
         public bool IsServerError => Status >= 500;
     }

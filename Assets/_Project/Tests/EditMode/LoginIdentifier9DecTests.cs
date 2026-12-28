@@ -137,8 +137,8 @@ namespace SatsangSpark.Tests
             var root = Resources.Load<VisualTreeAsset>("Screens/ForgotPassword").Instantiate();
             Assert.AreEqual("#forgot.email_label", root.Q<TextField>("email").label);
             Assert.AreEqual("Your account email", (string)Table("en")["forgot.email_label"]);
-            StringAssert.Contains("new FormField(Root, \"email\", FieldKind.Email, AuthValidation.Email)",
-                Source("Scripts/UI/Screens/ForgotPasswordScreen.cs"), "an email, checked as one");
+            StringAssert.Contains("new FormField(Root, \"email\", FieldKind.Email, AuthValidation.ForgotEmail)",
+                Source("Scripts/UI/Screens/ForgotPasswordScreen.cs"), "an email (a username is sent too: the server answers ASK_PARENT, ChildLogin28DecTests)");
             Assert.IsTrue(AuthValidation.LooksLikeEmail("asha@example.com"));
             Assert.IsFalse(AuthValidation.LooksLikeEmail("Radha_7"), "a username is never pre-filled as the email");
             StringAssert.Contains("AuthValidation.LooksLikeEmail(identifier.Trimmed) ? identifier.Trimmed : null",

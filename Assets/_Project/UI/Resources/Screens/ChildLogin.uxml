@@ -1,0 +1,67 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="ChildLogin.uss" />
+    <!-- Parent area > a child > "Child's own login" (28 Dec 2026), behind the Parent PIN. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content auth__content">
+            <!-- Brand header (navy card, like Change password). -->
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:VisualElement class="art art--lock art--hero-small" />
+                <ui:Label text="#child_login.title" class="title text-center" />
+                <ui:Label name="child-name" class="body text-center text-secondary" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="loading" class="child-login__loading">
+                <ui:VisualElement class="spark-loader" />
+            </ui:VisualElement>
+            <ui:VisualElement name="load-error" class="card form-card" style="display: none;">
+                <ui:Label name="load-error-text" text="#common.error" class="body text-center" />
+                <ui:Button name="retry" text="#common.try_again" class="btn btn--secondary" />
+            </ui:VisualElement>
+
+            <ui:VisualElement name="content" class="no-stagger" style="display: none;">
+                <!-- On / off and the current state -->
+                <ui:VisualElement class="card form-card">
+                    <ui:Button name="login-switch" class="switch-row">
+                        <ui:Label text="#child_login.switch" class="body switch-row__label" />
+                        <ui:VisualElement class="switch">
+                            <ui:VisualElement class="switch__knob" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                    <ui:VisualElement class="child-login__state">
+                        <ui:Label name="state" class="chip" />
+                        <ui:Label name="devices" class="small text-secondary child-login__devices" />
+                    </ui:VisualElement>
+                    <!-- Turning it on: the consent (wording to be confirmed by Loyadham's counsel), recorded by the server. -->
+                    <ui:VisualElement name="consent-block" class="child-login__consent" style="display: none;">
+                        <ui:Button name="consent" class="switch-row">
+                            <ui:Label text="#child_login.consent" class="body switch-row__label" />
+                            <ui:VisualElement class="switch">
+                                <ui:VisualElement class="switch__knob" />
+                            </ui:VisualElement>
+                        </ui:Button>
+                        <ui:VisualElement class="auth__links">
+                            <ui:Button name="privacy-link" text="#register.privacy_link" class="btn btn--link" />
+                        </ui:VisualElement>
+                        <ui:Button name="turn-on" text="#child_login.turn_on" class="btn" />
+                    </ui:VisualElement>
+                    <ui:Label name="state-error" class="form__error" />
+                </ui:VisualElement>
+
+                <!-- Set / reset the password -->
+                <ui:VisualElement class="card form-card child-login__card">
+                    <ui:Label name="password-title" class="heading" />
+                    <ui:TextField name="password" label="#child_login.password" class="input" />
+                    <ui:Label name="password-error" class="input__error" />
+                    <ui:Label name="password-hint" class="input__hint" />
+                    <ui:TextField name="confirm" label="#auth.confirm_password" class="input" />
+                    <ui:Label name="confirm-error" class="input__error" />
+                    <ui:Label name="reset-note" text="#child_login.reset_note" class="small text-secondary" />
+                    <ui:Label name="password-form-error" class="form__error" />
+                    <ui:Button name="save-password" text="#child_login.save_password" class="btn" />
+                </ui:VisualElement>
+
+                <ui:Button name="logout-all" text="#child_login.logout_all" class="btn btn--secondary child-login__logout" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

@@ -19,7 +19,8 @@ namespace SatsangSpark.UI.Screens
     /// the festive Congratulations page for every new child (client, 18 Nov 2026): the child's username and the age
     /// group the server worked out; "Let's start" → Set Parent PIN after the first child, else back to the parent area.
     /// Each step's Continue stays disabled until that step's answers are valid.
-    /// Children have no email, phone or login. The birthday is kept in memory only until it is sent; it is never shown
+    /// Before Congratulations the parent is offered the child's own login (optional, 28 Dec 2026:
+    /// <see cref="ChildLoginOfferScreen"/>). Children have no email or phone. The birthday is kept in memory only until it is sent; it is never shown
     /// again or logged. After the first child the parent sets the Parent PIN straight away.
     /// Back: one step back (everything entered stays); on step 1 "Leave setup?" (Cancel / Leave) → back to where Add
     /// child was opened.
@@ -342,15 +343,31 @@ namespace SatsangSpark.UI.Screens
                     try { await App.ImportExplore(created.id); }
                     catch (Exception ex) { Debug.LogException(ex); }
                 }
-                if (created != null && App.Congratulations.TryClaim(created.id))
+                if (created != null)
                 {
-                    // Every new child (client, 18 Nov 2026): "Congratulations, {child}!" with the age group (no Sparks:
-                    // the sign-up bonus belongs to the account, not to a child profile).
-                    ShowCongratulations(created.username ?? request.username, created.ageGroup);
+                    // Optional, after the numbered steps (28 Dec 2026): "Let your child log in by themselves" (can be skipped;
+                    // later: Parent area → Child's own login). The child exists either way; then Congratulations as before.
+                    request.dob = null;   // the request lives on in the callback: never the birthday
+                    App.Screens.Replace(new ChildLoginOfferScreen(created, () => AfterOwnLogin(request)));
                     return;
                 }
                 Finish();
             }, OnCreateFailed);
+        }
+
+        /// <summary>The own-login offer was answered or skipped (it is the screen on top now; this one is gone).</summary>
+        void AfterOwnLogin(AddChildRequest request)
+        {
+            if (created != null && App.Congratulations.TryClaim(created.id))
+            {
+                // Every new child (client, 18 Nov 2026): "Congratulations, {child}!" with the age group (no Sparks:
+                // the sign-up bonus belongs to the account, not to a child profile).
+                ShowCongratulations(created.username ?? request.username, created.ageGroup);
+                return;
+            }
+            if (firstChild) AfterFirstChild(App);
+            else if (App.Screens.Count > 1) App.Screens.PopWithoutAsking(App.Screens.Current);
+            else App.Screens.ResetTo(new ParentHomeScreen());
         }
 
         /// <summary>

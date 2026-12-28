@@ -24,6 +24,8 @@ namespace SatsangSpark.Localization
             "home.streak_next_today", "home.streak_next_tomorrow", "home.streak_lost", "streak.milestone_next",
             "dressup.buy_message", "dressup.not_enough", "referral.success", "referral.success_added",
             "student.sparks_badge", "student.self.verify_note", "student.child.verify_note",
+            // A child's own login
+            "child_login.devices",
         };
 
         /// <summary>The count texts with a singular form (read only).</summary>

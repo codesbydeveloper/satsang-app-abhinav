@@ -65,6 +65,7 @@ namespace SatsangSpark.Networking
         public ITokenStore Tokens { get; }
         public event Action SessionExpired;           // refresh failed: show the login screen
         public event Action AccountGone;              // 401 ACCOUNT_DELETED: tokens cleared, show the farewell screen
+        public event Action ChildSessionForbidden;    // 403 CHILD_SESSION_FORBIDDEN: friendly message, one screen back
         public event Action<AuthResponse> TokensRenewed;
         Task<bool> refreshing;
 
@@ -85,10 +86,20 @@ namespace SatsangSpark.Networking
                 AccountGone?.Invoke();
                 throw;
             }
+            catch (ApiException e) when (auth && e.IsChildForbidden)
+            {
+                ChildSessionForbidden?.Invoke();
+                throw;   // the caller still gets the error (its own busy state ends as usual)
+            }
             catch (ApiException e) when (auth && e.IsTokenProblem && !string.IsNullOrEmpty(Tokens.RefreshToken))
             {
                 if (!await RefreshOnce()) { SessionExpired?.Invoke(); throw; }
-                return await SendOnce<T>(method, path, body, auth);
+                try { return await SendOnce<T>(method, path, body, auth); }
+                catch (ApiException again) when (again.IsChildForbidden)
+                {
+                    ChildSessionForbidden?.Invoke();
+                    throw;
+                }
             }
         }
 

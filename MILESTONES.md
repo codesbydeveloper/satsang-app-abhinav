@@ -470,3 +470,13 @@
 - [x] A YouTube link keeps its start time (`t=`; `start=` is also passed as `t=`)
 - [ ] Backend: keep the start time of a video link (`src/utils/sabhas.js` stores the canonical link without it, so today none reaches the app)
 - [ ] Phone test with a real Sabha PDF (rotation, sharpness while zoomed); Unity Test Runner (not compiled or run here)
+
+### Child's own login in the app (app `main`, 28 Dec 2026; backend 2f2036f, migration 047, `docs/postman-child-login.md`; `ChildLogin28DecTests`)
+- [x] Login with a child's username + its own password → straight to Home in that profile, in the child's app language (no picker, no parent area, no Path step); the same at the next start
+- [x] Child session: no Switch player, Invite, Donate, languages, path, country, student status, password, referral code or account deletion; nothing of these is sent; `CHILD_SESSION_FORBIDDEN` → friendly message and one screen back
+- [x] Forgot password: a username → `ASK_PARENT` → "Ask your parent to reset your password. Adults: please use your email to reset." (en + gu)
+- [x] Parent area, per child: "Child's own login" with its state; Manage (Parent PIN) → on / off with the consent text (recorded by the server), set / reset password (min 6, eye, confirm), log out all the child's devices
+- [x] Add child: optional "Let your child log in by themselves" after the child is created (can be skipped, later in the parent area)
+- [x] Log out in a child session ends only that device's session
+- [ ] Unity Test Runner (not compiled or run here); phone test on two devices with the backend (login, forbidden, password reset, turn off, log out all, en + gu)
+- [ ] Gujarati review by the client (`ChildLogin28DecTests.GujaratiNeedsClientReview`); consent wording from Loyadham's counsel

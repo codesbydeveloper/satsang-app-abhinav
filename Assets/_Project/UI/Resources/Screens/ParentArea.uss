@@ -39,3 +39,27 @@
     align-self: flex-end;
     margin-top: var(--space-s);
 }
+
+/* "Child's own login" (28 Dec 2026): title + state chip on the left, "Manage" on the right. */
+.child-card__login {
+    flex-direction: row;
+    align-items: center;
+    margin-top: var(--space-m);
+}
+
+.child-card__login-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: flex-start;
+}
+
+.child-card__login-text > .chip {
+    margin-top: var(--space-xs);
+}
+
+.unity-button.btn.child-card__manage,
+.unity-button.btn.child-card__manage:hover,
+.unity-button.btn.child-card__manage:active {
+    flex-shrink: 0;
+    margin: 0 0 0 var(--space-s);
+}

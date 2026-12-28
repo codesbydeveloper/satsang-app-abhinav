@@ -79,6 +79,44 @@ namespace SatsangSpark.Networking
         public Task<ChildActivity> GetActivity(long profileId, int days = 7) =>
             api.Get<ChildActivity>($"/me/children/{profileId}/activity?days={days}");
 
+        // ---- A child's own login (28 Dec 2026; backend docs/postman-child-login.md): parent area only ----
+
+        /// <summary>GET /profiles/{id}/login: on / off, password set or not, devices logged in now.</summary>
+        public async Task<ChildLoginStatus> GetChildLogin(long profileId) =>
+            Remember(await api.Get<ChildLoginStatus>($"/profiles/{profileId}/login"));
+
+        /// <summary>
+        /// PUT /profiles/{id}/login. On: <paramref name="parentalConsent"/> must be true (recorded by the server) and the
+        /// child needs a password first (409 CHILD_PASSWORD_NOT_SET). Off: the child's own sessions end, the password stays.
+        /// </summary>
+        public async Task<ChildLoginStatus> SetChildLogin(long profileId, bool enabled, bool parentalConsent = false) =>
+            Remember(await api.Put<ChildLoginStatus>($"/profiles/{profileId}/login", LoginBody(enabled, parentalConsent)));
+
+        /// <summary>The body of PUT /profiles/{id}/login: the consent goes along only when turning it on.</summary>
+        public static ChildLoginRequest LoginBody(bool enabled, bool parentalConsent) =>
+            new ChildLoginRequest { enabled = enabled, parentalConsent = enabled ? parentalConsent : (bool?)null };
+
+        /// <summary>PUT /profiles/{id}/login/password: a new password; the child is logged out on its own devices.</summary>
+        public async Task<ChildLoginStatus> SetChildPassword(long profileId, string password) =>
+            Remember(await api.Put<ChildLoginStatus>($"/profiles/{profileId}/login/password", new ChildPasswordRequest { password = password }));
+
+        /// <summary>POST /profiles/{id}/login/logout-all: ends every session the child started with its own login.</summary>
+        public async Task<ChildLoginStatus> LogoutChildDevices(long profileId) =>
+            Remember(await api.Post<ChildLoginStatus>($"/profiles/{profileId}/login/logout-all"));
+
+        ChildLoginStatus Remember(ChildLoginStatus status)
+        {
+            ApplyChildLogin(auth.Current, status);
+            return status;
+        }
+
+        /// <summary>The cached child shows the new state at once (the chip in the parent area).</summary>
+        public static void ApplyChildLogin(AuthResponse session, ChildLoginStatus status)
+        {
+            var child = status == null ? null : session?.profiles?.Find(p => p.id == status.profileId);
+            if (child != null) child.childLogin = new ChildLoginInfo { enabled = status.loginEnabled, passwordSet = status.passwordSet };
+        }
+
         // ---- Who is playing ----
 
         /// <summary>POST /me/active-profile. profileId null = the parent area. Stores the new access token.</summary>

@@ -9,7 +9,9 @@ namespace SatsangSpark.Networking
     {
         public long id;
         public string email;
-        public string accountType;        // "adult" | "parent"
+        // "adult" | "parent" | "child" (a child logged in with its own login, 28 Dec 2026: ChildSession in Core/ChildLogin.cs).
+        // In a child session the account holds only accountType + language: no id (0), email, names or anything of the parent.
+        public string accountType;
         public string phone;
         public string language;           // "en" | "gu" (the backend field is "language", not "preferredLanguage")
         public bool emailVerified;
@@ -85,8 +87,43 @@ namespace SatsangSpark.Networking
         // Milestone 2 (backend chunk 2.1): this profile's current spendable Sparks (own account only; never pooled across a
         // parent account). Older servers: null (unknown). Details: GET /profiles/{id}/sparks (Core/Sparks.cs).
         public int? sparksBalance;
-        // The server also sends "dob" to the owning account. It is deliberately not read: the app never keeps, shows
-        // or logs a date of birth (the age group comes from the server).
+        // Parent sessions, child profiles only (28 Dec 2026): the child's own login. Null in a child session and on older servers.
+        public ChildLoginInfo childLogin;
+        // The server also sends "dob" to the owning account (never in a child's own session). It is deliberately not read:
+        // the app never keeps, shows or logs a date of birth (the age group comes from the server).
+    }
+
+    /// <summary>ProfileView.childLogin: whether the child may log in by itself, and whether it has a password.</summary>
+    public class ChildLoginInfo
+    {
+        public bool enabled;
+        public bool passwordSet;
+    }
+
+    /// <summary>GET /profiles/{id}/login, and the answer to every change of it (parent area only).</summary>
+    public class ChildLoginStatus
+    {
+        public long profileId;
+        public string username;
+        public bool loginEnabled;
+        public bool passwordSet;
+        public string consentVersion;     // the privacy-policy version the parent agreed to, null before the first time
+        public string consentAt;          // when (server time, UTC), null before the first time
+        public int activeDevices;         // devices where the child is logged in by itself now
+    }
+
+    /// <summary>PUT /profiles/{id}/login: turning it on needs parentalConsent true (the server records it).</summary>
+    public class ChildLoginRequest
+    {
+        public bool enabled;
+        public bool? parentalConsent;     // only sent when turning it on
+    }
+
+    /// <summary>PUT /profiles/{id}/login/password: sent once, never stored or logged.</summary>
+    public class ChildPasswordRequest
+    {
+        public string password;
+        public override string ToString() => "ChildPasswordRequest";   // never the password
     }
 
     public class AuthResponse
@@ -242,6 +279,8 @@ namespace SatsangSpark.Networking
         public string minAppVersion;
         public string privacyPolicyVersion;
         public int parentalConsentAge;
+        // The shortest password of a child's own login (28 Dec 2026: 6). Older servers: 0 (ChildLoginRules.MinLength).
+        public int childPasswordMinLength;
         public string gameDay;
         public string gameTimeZone;
         public string serverTimeUtc;

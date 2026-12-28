@@ -77,7 +77,8 @@ namespace SatsangSpark.Core
                 foreach (var p in profiles)
                     sb.Append(p.id).Append('|').Append(p.username).Append('|').Append(p.avatarId).Append('|').Append(p.ageGroup)
                       .Append('|').Append(p.mode).Append('|').Append(p.language).Append('|').Append(p.contentLanguage)
-                      .Append('|').Append(StudentStatus.Normalize(p.studentStatus)).Append('|').Append(p.studentSparksReserved).Append('|').Append(p.sparksBalance).Append(';');
+                      .Append('|').Append(StudentStatus.Normalize(p.studentStatus)).Append('|').Append(p.studentSparksReserved).Append('|').Append(p.sparksBalance)
+                      .Append('|').Append(ChildLoginRules.StateOf(p.childLogin)).Append(';');
             return sb.ToString();
         }
     }

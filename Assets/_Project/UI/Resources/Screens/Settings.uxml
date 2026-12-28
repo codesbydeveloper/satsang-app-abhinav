@@ -9,8 +9,10 @@
 
             <!-- Preferences: App language (everyone: menus, buttons, settings); Content language, path and country / region
                  (independent accounts; a parent sets each child's in Edit child, in the parent area). Client, 3 Nov 2026. -->
-            <ui:Label text="#settings.preferences" class="section-label" />
-            <ui:VisualElement class="card settings-group">
+            <!-- A child logged in with its own login (28 Dec 2026): the parent changes language, path and the rest. -->
+            <ui:Label name="child-session-note" text="#child_session.settings_note" class="small text-secondary settings__note" style="display: none;" />
+            <ui:Label name="preferences-label" text="#settings.preferences" class="section-label" />
+            <ui:VisualElement name="preferences-group" class="card settings-group">
                 <ui:Button name="language-row" class="settings-row">
                     <ui:Label text="#settings.language" class="settings-row__title" />
                     <ui:Label name="language-value" class="settings-row__value" />
@@ -65,8 +67,8 @@
                 </ui:Button>
             </ui:VisualElement>
 
-            <ui:Label text="#settings.account" class="section-label" />
-            <ui:VisualElement class="card settings-group">
+            <ui:Label name="account-label" text="#settings.account" class="section-label" />
+            <ui:VisualElement name="account-group" class="card settings-group">
                 <ui:Button name="password-row" class="settings-row settings-row--last">
                     <ui:Label text="#settings.change_password" class="settings-row__title" />
                     <ui:VisualElement class="settings-row__chevron" />
@@ -74,8 +76,8 @@
             </ui:VisualElement>
 
             <!-- Referrals (account level): my code + Share; "Enter referral code" only within 48 h of signing up. -->
-            <ui:Label text="#settings.referrals" class="section-label" />
-            <ui:VisualElement class="card settings-group">
+            <ui:Label name="referrals-label" text="#settings.referrals" class="section-label" />
+            <ui:VisualElement name="referrals-group" class="card settings-group">
                 <ui:Button name="my-referral-row" class="settings-row">
                     <ui:Label text="#settings.my_referral" class="settings-row__title" />
                     <ui:VisualElement class="settings-row__chevron" />

@@ -138,6 +138,7 @@ namespace SatsangSpark.Core
             // A parent's settings change only in the parent area (server: 403 PARENT_MODE_REQUIRED / PIN_REQUIRED from a
             // child's session): keep the choices queued until the parent area is active again.
             if (IsParent && ActiveProfile != null) return false;
+            if (IsChildSession) return false;   // only the parent changes a child's languages (403 CHILD_SESSION_FORBIDDEN)
             bool done = true;
             var lang = store.Get(PendingLanguageKey);
             if (lang != null)
@@ -216,12 +217,18 @@ namespace SatsangSpark.Core
             get
             {
                 var session = account.Current;
-                return session != null && (session.profiles == null || session.profiles.Count == 0);
+                return session != null && !IsChildSession && (session.profiles == null || session.profiles.Count == 0);
             }
         }
 
         /// <summary>A parent account (adds child profiles; no playable profile of its own).</summary>
         public bool IsParent => account.Current?.account?.accountType == "parent";
+
+        /// <summary>
+        /// A child logged in with its own username + password (28 Dec 2026): exactly one profile, no parent area, no
+        /// account settings (<see cref="ChildSession"/>). A child playing on a parent's device is a parent session.
+        /// </summary>
+        public bool IsChildSession => ChildSession.Is(account.Current);
 
         /// <summary>A parent session with no active child profile: "Who is playing?" / the parent area.</summary>
         public bool IsInParentArea => IsParent && ActiveProfile == null;
@@ -231,9 +238,9 @@ namespace SatsangSpark.Core
 
         /// <summary>
         /// Logged in with a playable profile that has no mode yet: show the Mode screen before Home. Never for a parent's
-        /// child: only the parent sets a child's path (Edit child, behind the PIN).
+        /// child, also not in the child's own session: only the parent sets a child's path (Edit child, behind the PIN).
         /// </summary>
-        public bool NeedsMode => ActiveProfile != null && Mode == null && !IsParent;
+        public bool NeedsMode => ActiveProfile != null && Mode == null && !IsParent && !IsChildSession;
 
         /// <summary>Shows <paramref name="language"/> and remembers it on the device (nothing is sent to the server).</summary>
         public void ApplyLanguageOf(string language)
@@ -263,6 +270,7 @@ namespace SatsangSpark.Core
             var key = PendingModePrefix + profileId;
             var mode = store.Get(key);
             if (mode == null) return true;
+            if (IsChildSession) return false;   // the parent sets it: nothing is sent from the child's own session
             try
             {
                 await account.UpdateProfile(profileId, new ProfilePatch { mode = mode });
@@ -332,6 +340,7 @@ namespace SatsangSpark.Core
             var key = PendingContentLanguagePrefix + profileId;
             var language = store.Get(key);
             if (language == null) return true;
+            if (IsChildSession) return false;   // the parent sets it: nothing is sent from the child's own session
             try
             {
                 var updated = await account.UpdateProfile(profileId, new ProfilePatch { contentLanguage = language });

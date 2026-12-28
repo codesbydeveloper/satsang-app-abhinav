@@ -5,7 +5,8 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// Step 1: email → always "If an account exists for this email, we sent a code" (never reveals accounts).
+    /// Step 1: email → always "If an account exists for this email, we sent a code" (never reveals accounts). A username
+    /// → 400 ASK_PARENT (the same for every username): "Ask your parent to reset your password…" (28 Dec 2026).
     /// Step 2: code + new password + confirm → "Password changed" → Login with the email filled.
     /// The backend signs out every device when the password changes (POST /auth/reset-password).
     /// </summary>
@@ -33,7 +34,7 @@ namespace SatsangSpark.UI.Screens
             step2 = Q<VisualElement>("step-reset");
             step2.style.display = DisplayStyle.None;
 
-            email = new FormField(Root, "email", FieldKind.Email, AuthValidation.Email);
+            email = new FormField(Root, "email", FieldKind.Email, AuthValidation.ForgotEmail);
             email.SetValue(initialEmail);
             email.Submit = SendCode;
             sendButton = OnClick("send-button", SendCode);

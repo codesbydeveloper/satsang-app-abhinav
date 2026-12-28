@@ -582,7 +582,8 @@ namespace SatsangSpark.UI.Screens
             bool changed = false;
             foreach (var item in ringItems)
             {
-                bool show = shown.Contains(item.Icon) && (hasProfile || item.Icon.Name != HomeIcons.SpinName);
+                bool show = shown.Contains(item.Icon) && (hasProfile || item.Icon.Name != HomeIcons.SpinName)
+                    && ChildSession.ShowsHomeIcon(item.Icon.Name, App.Settings.IsChildSession);   // no Invite / Donate for a child's own login
                 if (show == item.Shown) continue;
                 item.Shown = show;
                 item.Button.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;

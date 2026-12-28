@@ -212,6 +212,7 @@ namespace SatsangSpark.Core
             Context.Screens.ExitApp = ExitApp;
             api.SessionExpired += OnSessionExpired;
             api.AccountGone += OnAccountGone;
+            api.ChildSessionForbidden += OnChildSessionForbidden;
 
             shell.Root.RegisterCallback<GeometryChangedEvent>(_ => RefreshSafeArea(force: true));
             Boot();
@@ -290,6 +291,7 @@ namespace SatsangSpark.Core
                 if (result.Outcome == BootOutcome.LoggedIn)
                 {
                     settings.AdoptAccountLanguage();
+                    if (settings.IsChildSession) settings.ApplyActiveLanguage();   // the parent may have changed it meanwhile
                     try { await settings.SyncPending(); }   // choices saved while offline
                     catch (Exception e) { Debug.LogException(e); }
                     if (this == null) return;
@@ -333,6 +335,16 @@ namespace SatsangSpark.Core
         {
             Context.Screens.ResetTo(new FarewellScreen(alreadyDeleted: true));
             Context.ForgetAccountOnDevice();   // after the farewell is showing (see ForgetAccountOnDevice)
+        }
+
+        /// <summary>
+        /// A child's own session asked for something only the parent may do. On the next frame, after the screen that asked
+        /// dealt with its error, so this message is the one that stays.
+        /// </summary>
+        void OnChildSessionForbidden()
+        {
+            var screen = Context.Screens.Current;
+            shell.Root.schedule.Execute(() => Context?.LeaveForbidden(screen));
         }
 
         void Update()

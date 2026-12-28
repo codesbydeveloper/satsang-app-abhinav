@@ -10,7 +10,7 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// The parent area (opened with the PIN, or once right after a password login). For each child: avatar, username,
     /// age group, path, "App: English" + "Content: ગુજરાતી" chips, "Today: 25 min" and a 7-day chart of minutes (America/New_York days, from the server), plus
-    /// Edit. Also Add child, Change PIN, "Who is playing?" and Log out. It locks after 5 minutes without a tap, when the
+    /// "Child's own login" (state + Manage, behind the PIN) and Edit. Also Add child, Change PIN, "Who is playing?" and Log out. It locks after 5 minutes without a tap, when the
     /// app goes to the background, and when the parent leaves it (Back → "Who is playing?").
     /// </summary>
     public class ParentAreaScreen : AppScreen, IParentAreaScreen
@@ -154,6 +154,8 @@ namespace SatsangSpark.UI.Screens
             var chart = new ActivityChart();
             card.Add(chart);
 
+            card.Add(OwnLogin(child));
+
             var edit = new Button(() => App.Screens.Push(new EditChildScreen(child.id)));
             edit.AddToClassList("btn");
             edit.AddToClassList("btn--text");
@@ -164,6 +166,35 @@ namespace SatsangSpark.UI.Screens
 
             LoadActivity(child.id, today, chart);
             return card;
+        }
+
+        /// <summary>
+        /// "Child's own login" (28 Dec 2026): On / Off / No password yet and "Manage" → the Parent PIN, then
+        /// <see cref="ChildLoginScreen"/> (switch, password, log out all the child's devices).
+        /// </summary>
+        VisualElement OwnLogin(ProfileView child)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("child-card__login");
+            var text = new VisualElement();
+            text.AddToClassList("child-card__login-text");
+            var title = new Label();
+            title.AddToClassList("body");
+            SetText(title, "child_login.title");
+            var state = new Label { name = "child-login-state", pickingMode = PickingMode.Ignore };
+            state.AddToClassList("chip");
+            ChildLoginScreen.ShowState(state, SetText, ChildLoginRules.StateOf(child.childLogin));
+            text.Add(title);
+            text.Add(state);
+            var manage = new Button(() => ChildLoginScreen.Start(App, child)) { name = "child-login-manage" };
+            manage.AddToClassList("btn");
+            manage.AddToClassList("btn--text");
+            manage.AddToClassList("child-card__manage");
+            SetText(manage, "child_login.manage");
+            row.Add(text);
+            row.Add(manage);
+            foreach (var t in new TextElement[] { title, manage }) TextFit.Attach(t);
+            return row;
         }
 
         async void LoadActivity(long id, Label today, ActivityChart chart)

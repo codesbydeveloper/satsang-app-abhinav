@@ -25,6 +25,13 @@ namespace SatsangSpark.Core
             return email.Length > 0 && email.Length <= 254 && EmailPattern.IsMatch(email) ? null : "validation.email";
         }
 
+        /// <summary>
+        /// Forgot password (28 Dec 2026): an email, or a username, which the server answers with ASK_PARENT (a child has no
+        /// email: its parent sets a new password). Anything else: "enter a valid email".
+        /// </summary>
+        public static string ForgotEmail(string typed) =>
+            !LooksLikeEmail(typed) && UsernameRules.Validate(typed) == null ? null : Email(typed);
+
         /// <summary>8–72 characters, at least one letter and one number (backend rule).</summary>
         public static string Password(string password)
         {
@@ -241,6 +248,8 @@ namespace SatsangSpark.Core
                 case "RATE_LIMITED": return "auth.error.rate_limited";
                 case "VALIDATION_ERROR": return FieldMessageKey(e) ?? "auth.error.validation";
                 case "PARENT_ACCOUNT_REQUIRED": return "age_gate.message";
+                case "ASK_PARENT": return "forgot.ask_parent";   // a username in Forgot password (every username, known or not)
+                case "CHILD_SESSION_FORBIDDEN": return ChildSession.ForbiddenKey;
             }
             return e.IsRateLimited ? "auth.error.rate_limited" : "common.error";
         }

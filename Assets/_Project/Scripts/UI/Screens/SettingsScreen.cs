@@ -16,12 +16,14 @@ namespace SatsangSpark.UI.Screens
     /// Change password, Privacy Policy and Terms (behind the parental gate), Open-source notices, Log out and, red at
     /// the bottom, Delete account. Open it with <see cref="Open"/>: a parent account needs the Parent PIN first while a
     /// child plays (or the parent area is locked), and then it runs in the parent area (it closes when that locks).
+    /// A child logged in with its own login (28 Dec 2026) sees only Sound, About and Log out (ChildSession.HiddenSettings);
+    /// a note says that the parent changes the rest.
     /// </summary>
     public class SettingsScreen : AppScreen, IParentAreaScreen
     {
         Label languageValue, contentLanguageValue, pathValue, countryValue, studentChip, musicValue;
         Button myReferral, enterReferral;
-        bool isParent;
+        bool isParent, childSession;
         readonly long? playingChildId;   // a parent: the child who was playing when Settings was opened (PIN), or null
 
         public SettingsScreen(long? playingChildId = null) { this.playingChildId = playingChildId; }
@@ -62,6 +64,12 @@ namespace SatsangSpark.UI.Screens
         protected override void OnCreate()
         {
             isParent = App.Settings.IsParent;
+            childSession = App.Settings.IsChildSession;
+            if (childSession)
+            {
+                foreach (var name in ChildSession.HiddenSettings) Q<VisualElement>(name).style.display = DisplayStyle.None;
+                Q<VisualElement>("child-session-note").style.display = DisplayStyle.Flex;
+            }
             languageValue = Q<Label>("language-value");
             contentLanguageValue = Q<Label>("content-language-value");
             pathValue = Q<Label>("path-value");
@@ -121,7 +129,7 @@ namespace SatsangSpark.UI.Screens
         protected override void OnShow()
         {
             Refresh();
-            RefreshReferral();
+            if (!childSession) RefreshReferral();   // the account's: not for a child's own session
             _ = App.RefreshProfiles();   // the student status may have been confirmed meanwhile (21 Nov 2026)
         }
 

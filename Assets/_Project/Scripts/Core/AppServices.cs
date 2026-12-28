@@ -253,7 +253,15 @@ namespace SatsangSpark.Core
             Restart = restart;
             StoreUrl = storeUrl;
             Parent = new ParentService(api, auth);
-            auth.PasswordSignIn += () => ParentLock.Unlock(DateTime.UtcNow);   // the first pick after login needs no PIN
+            auth.PasswordSignIn += () =>
+            {
+                if (Settings.IsChildSession)
+                {
+                    ParentLock.Lock();                // a child's own login never opens anything of the parent
+                    Settings.ApplyActiveLanguage();   // the child's app language, as after "Who is playing?"
+                }
+                else ParentLock.Unlock(DateTime.UtcNow);   // the first pick after login needs no PIN
+            };
             auth.PasswordSignIn += () =>
             {
                 if (!KeepsPendingUsername(pendingUsernameEmail, Auth.Current?.account?.email)) PendingUsername = null;
@@ -295,6 +303,17 @@ namespace SatsangSpark.Core
             else ParentLock.Lock();
             Settings.ApplyActiveLanguage();   // a profile: its own app language; the parent area: the last one used
             if (profileId == null) _ = Settings.SyncLanguage();   // languages chosen for a child while it played can be sent now
+        }
+
+        /// <summary>
+        /// The server answered CHILD_SESSION_FORBIDDEN (28 Dec 2026): a friendly message, and back from
+        /// <paramref name="screen"/> (the one that was open when the answer came). Home, the root, stays; a screen the user
+        /// already left is not popped again.
+        /// </summary>
+        public void LeaveForbidden(AppScreen screen)
+        {
+            Shell?.Toast(SatsangSpark.Localization.Loc.Get(ChildSession.ForbiddenKey));
+            Screens.PopWithoutAsking(screen);   // nothing on the root or when another screen is on top
         }
 
         /// <summary>
