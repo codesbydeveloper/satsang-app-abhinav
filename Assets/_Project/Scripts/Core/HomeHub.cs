@@ -142,14 +142,14 @@ namespace SatsangSpark.Core
         };
 
         /// <summary>
-        /// The bottom bar: Home, Learn (Coming Soon), Play (Coming Soon), Dressup, More. Gujarati copies (12 Dec 2026); the
+        /// The bottom bar: Home, Learn, Play (Coming Soon until Bhakti Blast is ready), Dressup, More. Gujarati copies (12 Dec 2026); the
         /// Home tab has two: its selected, orange look and the white, unselected icon (15 Dec 2026).
         /// </summary>
         public static readonly Icon[] Nav =
         {
             new Icon("nav-home", Folder + "nav_home_white", "home.nav_home", textInImage: true, selectedPicture: Folder + "nav_home",
                 pictureGu: Gu(Folder + "nav_home_white"), selectedPictureGu: Gu(Folder + "nav_home")),
-            new Icon("nav-learn", Folder + "nav_learn", "home.nav_learn", textInImage: true, comingSoon: true, pictureGu: Gu(Folder + "nav_learn")),
+            new Icon("nav-learn", Folder + "nav_learn", "home.nav_learn", textInImage: true, pictureGu: Gu(Folder + "nav_learn")),
             new Icon("nav-play", Folder + "nav_play", "home.nav_play", textInImage: true, comingSoon: true, pictureGu: Gu(Folder + "nav_play")),
             new Icon("nav-dressup", Folder + "nav_dressup", "home.nav_dressup", textInImage: true, pictureGu: Gu(Folder + "nav_dressup")),
             new Icon("nav-more", Folder + "nav_more", "home.nav_more", textInImage: true, pictureGu: Gu(Folder + "nav_more")),

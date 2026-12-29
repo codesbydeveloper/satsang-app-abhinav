@@ -21,7 +21,7 @@ namespace SatsangSpark.UI.Screens
     /// + greeting by local time. The ring (<see cref="HomeRing"/>, never overlapping): Daily Spark Spin ("Free Spin
     /// Ready!" or the countdown in server time), Daily Challenge (Coming Soon), Puzzles, Quizzes, News &amp; Updates, Invite
     /// Friends, Donate (only with a donateUrl; a child needs the Parent PIN) around the Featured Today card (Coming Soon
-    /// until quizzes exist, M3). Bottom bar: Home, Learn / Play (Coming Soon), Dressup (→ Dress Up), More (Settings,
+    /// until quizzes exist, M3). Bottom bar: Home, Learn, Play (Coming Soon), Dressup (→ Dress Up), More (Settings,
     /// Feedback, My Sparks, Music, Switch player, Customize Profile Avatar (Coming Soon)). When Home opens and the free
     /// spin is ready, the Daily Spin screen opens by itself once per profile per app session
     /// (<see cref="SpinPopupSession"/>). Opening / returning counts today for the playing profile's streak. Offline: the
@@ -935,7 +935,7 @@ namespace SatsangSpark.UI.Screens
 
         void OnTab(HomeIcons.Icon icon)
         {
-            if (icon.Name == TabLearn || icon.Name == TabPlay)   // their own page, Coming Soon for now; the selection stays on Home
+            if (icon.Name == TabLearn || icon.Name == TabPlay)   // their own page (Play: Coming Soon for now); the selection stays on Home
             {
                 if (App.Screens.Current != this) return;   // a double tap opens one
                 App.Screens.Push(icon.Name == TabLearn ? new LearnScreen() : (AppScreen)new PlayScreen());

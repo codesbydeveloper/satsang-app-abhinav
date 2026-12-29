@@ -419,7 +419,7 @@
 ### Tab backgrounds (app `main`, 21 Dec 2026; client pictures)
 - [x] Learn (purple), Play (orange), Puzzles (cream) and Quizzes (green) backgrounds, cover scaling (`TabBackground`); also on the puzzle / quiz result pages and My Missed Questions (they shared the lists' old background); quiz questions and puzzle games keep their own
 - [x] Readable: light header card with dark text in the page's colour, dark back arrow tile, solid navy cards; en + gu
-- [x] Learn and Play tabs open their own page ("Coming soon!") instead of a toast; their content is not built yet
+- [x] Learn and Play tabs open their own page ("Coming soon!") instead of a toast; their content is not built yet. 29 Dec 2026: the "Soon" badge is gone from Learn (PDFs and Sabhas are there), in every session; Play keeps it until Bhakti Blast
 - [x] EditMode tests `TabBackgrounds21DecTests` (+ `Quizzes8DecTests`, `ClientFeedbackTests`, `DesignMotionTests` updated); not compiled or run here
 - [ ] Unity Test Runner green; phone test (en + gu, 16:9 / 20:9 phones, a tablet in landscape)
 

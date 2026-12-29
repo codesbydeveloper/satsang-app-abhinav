@@ -203,6 +203,17 @@ namespace SatsangSpark.Tests
             }
         }
 
+        [TestCase(true)]    // a child's own login
+        [TestCase(false)]   // a child playing in the parent's session
+        public void BottomBar_SoonOnlyOnPlay(bool ownLogin)
+        {
+            var settings = new UserSettings(new MemoryStore(), new FakeAccount { Current = ownLogin ? ChildAnswer() : ParentAnswer(12) });
+            var home = new HomeScreen();
+            new ScreenManager(new VisualElement(), App(settings)).Push(home);
+            foreach (var icon in HomeIcons.Nav)
+                Assert.AreEqual(icon.Name == "nav-play", home.Root.Q<Button>(icon.Name).Q<Label>(className: "home-nav__soon") != null, icon.Name);
+        }
+
         [TestCase(5)]
         [TestCase(6)]
         [TestCase(8)]
