@@ -478,6 +478,7 @@
 - [x] Parent area, per child: "Child's own login" with its state; Manage (Parent PIN) → on / off with the consent text (recorded by the server), set / reset password (min 6, eye, confirm), log out all the child's devices
 - [x] Add child: optional "Let your child log in by themselves" after the child is created (can be skipped, later in the parent area)
 - [x] Log out in a child session ends only that device's session
+- [x] Home in a child session (29 Dec 2026): the 5 icons left without Invite and Donate share the ring evenly (same ring, sizes and order); other sessions unchanged. Positions worked out for 16:9, 18:9 and 20:9, not yet seen on a phone
 - [ ] Unity Test Runner (not compiled or run here); phone test on two devices with the backend (login, forbidden, password reset, turn off, log out all, en + gu)
 - [ ] Gujarati review by the client (`ChildLogin28DecTests.GujaratiNeedsClientReview`); consent wording from Loyadham's counsel
 

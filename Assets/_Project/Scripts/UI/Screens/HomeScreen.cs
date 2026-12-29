@@ -670,6 +670,7 @@ namespace SatsangSpark.UI.Screens
             {
                 Width = w, Height = h, BarClear = barHeight, TopBottom = topBottom + HomeRing.LineBlock(w),   // the divider line right below the top bar
                 GreetingHeight = HomeLayout.Stack(greetHeight, bannerHeight), StatusHeight = PillHeight,
+                EvenlySpaced = App.Settings.IsChildSession,   // no Invite / Donate there: the others share the ring without gaps
             };
             float pillScale = HomeRing.StatusScaleFor(column);
             foreach (var item in ringItems)

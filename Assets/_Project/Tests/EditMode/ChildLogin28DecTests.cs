@@ -203,6 +203,89 @@ namespace SatsangSpark.Tests
             }
         }
 
+        [TestCase(5)]
+        [TestCase(6)]
+        [TestCase(8)]
+        public void HomeRing_EvenAngles_AreTheSameStepApart(int count)
+        {
+            float step = 360f / count;
+            for (int i = 1; i < count; i++)
+                Assert.AreEqual(step, HomeRing.EvenAngle(i, count) - HomeRing.EvenAngle(i - 1, count), 0.001f, $"{count} icons: step {i}");
+            Assert.AreEqual(step, HomeRing.EvenAngle(0, count) + 360f - HomeRing.EvenAngle(count - 1, count), 0.001f, $"{count} icons: no gap between the last and the first");
+            Assert.AreEqual(-180f, HomeRing.EvenAngle(0, count) + HomeRing.EvenAngle(1, count), 0.001f, "the first two are level at the top");
+
+            // On the ring itself: same centre and radii as the fixed places.
+            var image = HomeRing.Fit(412f, 915f);
+            for (int i = 0; i < count; i++)
+            {
+                HomeRing.PointOf(image, HomeRing.EvenAngle(i, count), out float x, out float y);
+                double dx = (x - image.X - HomeRing.RingCenterX * image.Width) / (HomeRing.RingRadiusX * image.Width);
+                double dy = (y - image.Y - HomeRing.RingCenterY * image.Height) / (HomeRing.RingRadiusY * image.Height);
+                Assert.AreEqual(1.0, Math.Sqrt(dx * dx + dy * dy), 0.001, $"{count} icons: icon {i} on the ring");
+            }
+        }
+
+        /// <summary>Home's measures for a child's own session: Free Spin Ready and Soon pills, a one-line greeting.</summary>
+        static HomeRing.Input Ring(float w, float h, bool even, params HomeRing.Spot[] hidden)
+        {
+            bool compact = HomeRing.CompactTopBar(w, h);
+            float name = (compact ? HomeLayout.NameFontCompact : HomeLayout.NameFont) * HomeLayout.LineHeight;
+            var input = new HomeRing.Input
+            {
+                Width = w, Height = h, BarClear = HomeScreen.BarHeightFor(Math.Min(w, 520f) - 16f),
+                TopBottom = HomeLayout.TopBarHeight(compact, name) + HomeRing.LineBlock(w),
+                GreetingHeight = 22f * HomeLayout.LineHeight, StatusHeight = 22f, EvenlySpaced = even,
+            };
+            input.StatusWidth[(int)HomeRing.Spot.TopLeft] = 112f;
+            input.StatusWidth[(int)HomeRing.Spot.TopRight] = 44f;
+            foreach (var spot in hidden) input.Shown[(int)spot] = false;
+            return input;
+        }
+
+        [Test]
+        public void HomeRing_ChildSession_FiveIconsEvenly_NoGaps_OnPhones()
+        {
+            var order = new[] { HomeRing.Spot.TopLeft, HomeRing.Spot.TopRight, HomeRing.Spot.Right, HomeRing.Spot.LowerRight, HomeRing.Spot.Left };
+            // 16:9, 18:9, 20:9
+            foreach (var (w, h) in new[] { (360f, 640f), (412f, 732f), (360f, 720f), (412f, 824f), (360f, 800f), (412f, 915f) })
+            {
+                string what = $"{w} x {h}";
+                var input = Ring(w, h, true, HomeRing.Spot.LowerLeft, HomeRing.Spot.Bottom);
+                var scene = HomeRing.For(input);
+                Assert.IsTrue(scene.Fits, what);
+                Assert.AreEqual(h, scene.ContentHeight, 0.5f, what + ": one screen, no scrolling");
+                Assert.IsEmpty(HomeRing.Overlaps(scene, input.TopBottom), what);
+                Assert.IsEmpty(HomeRing.OutsideScreen(scene, w), what);
+                Assert.IsFalse(HomeRing.CoversFlag(scene), what + ": the Mandir's flag stays visible");
+                Assert.AreEqual(HomeRing.For(Ring(w, h, false)).IconSize, scene.IconSize, 0.01f, what + ": the same icon size");
+                Assert.IsTrue(scene.Icons[(int)HomeRing.Spot.LowerLeft].IsEmpty && scene.Icons[(int)HomeRing.Spot.Bottom].IsEmpty, what);
+
+                float shortest = float.MaxValue, longest = 0f;
+                for (int i = 0; i < order.Length; i++)
+                {
+                    Assert.AreEqual(HomeRing.EvenAngle(i, 5), scene.Angles[(int)order[i]], 0.001f, $"{what}: {order[i]} keeps its place in the order");
+                    var a = scene.Icons[(int)order[i]];
+                    var b = scene.Icons[(int)order[(i + 1) % order.Length]];
+                    float d = (float)Math.Sqrt(Math.Pow(a.CenterX - b.CenterX, 2) + Math.Pow(a.CenterY - b.CenterY, 2));
+                    shortest = Math.Min(shortest, d);
+                    longest = Math.Max(longest, d);
+                }
+                Assert.LessOrEqual(longest, shortest * 1.15f, what + ": no gap (the ring is slightly wider than high, the bottom icon ends above the flag)");
+            }
+        }
+
+        [Test]
+        public void HomeRing_OtherSessions_KeepTheFixedPlaces()
+        {
+            foreach (var input in new[] { Ring(412f, 824f, false), Ring(412f, 824f, false, HomeRing.Spot.Bottom) })   // with and without Donate
+            {
+                var scene = HomeRing.For(input);
+                foreach (var spot in HomeRing.Spots) Assert.AreEqual(HomeRing.AngleOf(spot), scene.Angles[(int)spot], spot.ToString());
+            }
+            Assert.IsFalse(new HomeRing.Input().EvenlySpaced);
+            StringAssert.Contains("EvenlySpaced = App.Settings.IsChildSession,", Screen("HomeScreen"));
+        }
+
         [Test]
         public void Forbidden_IsRecognised_WithItsOwnMessage()
         {

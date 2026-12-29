@@ -19,6 +19,9 @@ namespace SatsangSpark.Core
     ///  * the glowing divider line is its own picture (home_header, <see cref="HeaderFor"/>), always right below the top bar
     ///    (client, 16 Dec 2026). On a short phone the scene makes room for it: the picture moves down a little behind the
     ///    bottom bar (<see cref="MaxDropV"/>), then the two top icons slide down along the ring (<see cref="MaxSlideV"/>).
+    ///  * a child's own login has no Invite Friends and no Donate: <see cref="Input.EvenlySpaced"/> then spreads the icons
+    ///    that are left evenly around the same ring, in the same order (<see cref="EvenAngle"/>). Every other session keeps
+    ///    the fixed places.
     /// Re-measure the constants if the client changes home_bg.
     /// </summary>
     public static class HomeRing
@@ -72,6 +75,16 @@ namespace SatsangSpark.Core
                 default: return 90f;
             }
         }
+
+        /// <summary>The places in their order around the ring, clockwise from the top left.</summary>
+        public static readonly Spot[] Clockwise = { Spot.TopLeft, Spot.TopRight, Spot.Right, Spot.LowerRight, Spot.Bottom, Spot.LowerLeft, Spot.Left };
+
+        /// <summary>
+        /// The angle of icon <paramref name="index"/> (0 = the first, top left; clockwise) when <paramref name="count"/>
+        /// icons share the ring evenly. The first two lie level at the top, so an odd count ends with one at the
+        /// bottom-centre. Degrees as in <see cref="AngleOf"/>.
+        /// </summary>
+        public static float EvenAngle(int index, int count) => count <= 0 ? 0f : -90f + (index - 0.5f) * 360f / count;
 
         // ---- Ring icons (icon_*.png, 1254 × 1254: a round badge with its label pill below) ----
 
@@ -160,7 +173,28 @@ namespace SatsangSpark.Core
             /// <summary>Per <see cref="Spot"/> (index = (int)Spot): is an icon there, and how wide its status pill is at full size (0 = none).</summary>
             public bool[] Shown = { true, true, true, true, true, true, true };
             public float[] StatusWidth = new float[7];
+            /// <summary>True (a child's own login): the shown icons share the ring evenly (<see cref="EvenAngle"/>); false: their fixed places.</summary>
+            public bool EvenlySpaced;
         }
+
+        /// <summary>
+        /// The shown icons' angles on the ring (index = (int)Spot). <paramref name="order"/>: the shown spots clockwise when
+        /// they are spread evenly, null for the fixed places.
+        /// </summary>
+        static float[] AnglesFor(Input input, out List<Spot> order)
+        {
+            var angles = new float[7];
+            foreach (var spot in Spots) angles[(int)spot] = AngleOf(spot);
+            order = null;
+            if (!input.EvenlySpaced) return angles;
+            order = new List<Spot>();
+            foreach (var spot in Clockwise)
+                if (input.Shown[(int)spot]) order.Add(spot);
+            for (int i = 0; i < order.Count; i++) angles[(int)order[i]] = EvenAngle(i, order.Count);
+            return angles;
+        }
+
+        static float Sin(float degrees) => (float)Math.Sin(degrees * Math.PI / 180.0);
 
         public sealed class Scene
         {
@@ -169,6 +203,10 @@ namespace SatsangSpark.Core
             /// <summary>Short phones: how far the picture's bottom is below the scene's, and the top icons slid down the ring (dp; else 0).</summary>
             public float Drop, Slide;
             public float IconSize;
+            /// <summary>Per <see cref="Spot"/>: the icon's angle on the ring.</summary>
+            public float[] Angles = new float[7];
+            /// <summary>The two icons at the top of the ring (one or none when fewer are shown).</summary>
+            public Spot[] Top = { Spot.TopLeft, Spot.TopRight };
             /// <summary>Per <see cref="Spot"/>: the icon's box (empty when not shown) and its status pill (empty when none).</summary>
             public Box[] Icons = new Box[7], Status = new Box[7];
             /// <summary>Featured Today (the visible gold frame).</summary>
@@ -194,9 +232,12 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>A spot's point on the ring (dp) for the picture at <paramref name="image"/>.</summary>
-        public static void PointOf(Box image, Spot spot, out float x, out float y)
+        public static void PointOf(Box image, Spot spot, out float x, out float y) => PointOf(image, AngleOf(spot), out x, out y);
+
+        /// <summary>The ring's point at an angle (degrees as in <see cref="AngleOf"/>).</summary>
+        public static void PointOf(Box image, float angle, out float x, out float y)
         {
-            double a = AngleOf(spot) * Math.PI / 180.0;
+            double a = angle * Math.PI / 180.0;
             x = image.X + (float)(RingCenterX + RingRadiusX * Math.Cos(a)) * image.Width;
             y = image.Y + (float)(RingCenterY + RingRadiusY * Math.Sin(a)) * image.Height;
         }
@@ -254,7 +295,10 @@ namespace SatsangSpark.Core
             // (tablets, landscape) gets a taller scene that scrolls, picture and icons together. A short upright phone first
             // lets the picture move down a little, then the top icons slide down the ring: no scrolling at 360 × 640.
             float ih = w / ImageAspect;
-            float needed = input.TopBottom + Gap + TopReach * s + ih * (1f - RingCenterY + RingRadiusY * (float)Math.Sin(-AngleOf(Spot.TopLeft) * Math.PI / 180.0));
+            scene.Angles = AnglesFor(input, out var order);
+            if (order != null) scene.Top = order.GetRange(0, Math.Min(2, order.Count)).ToArray();
+            float topAngle = scene.Top.Length > 0 ? scene.Angles[(int)scene.Top[0]] : AngleOf(Spot.TopLeft);
+            float needed = input.TopBottom + Gap + TopReach * s + ih * (1f - RingCenterY + RingRadiusY * Sin(-topAngle));
             scene.StatusScale = StatusScaleFor(column);
             float missing = Math.Max(0f, needed - input.Height);
             float maxDrop = input.Height >= 1.5f * w ? MaxDropV * ih : 0f;
@@ -262,7 +306,7 @@ namespace SatsangSpark.Core
             {
                 scene.Drop = Math.Min(missing, maxDrop);
                 missing -= scene.Drop;
-                scene.Slide = Math.Min(missing, SlideRoom(input, s, ih, scene.StatusScale));
+                scene.Slide = Math.Min(missing, SlideRoom(input, scene.Angles, order, s, ih, scene.StatusScale));
                 missing -= scene.Slide;
             }
             float contentHeight = input.Height + missing;
@@ -294,12 +338,18 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>How far the top icons may slide down the ring: at most <see cref="MaxSlideV"/>, their status pills never on the side icons.</summary>
-        static float SlideRoom(Input input, float s, float ih, float statusScale)
+        static float SlideRoom(Input input, float[] angles, List<Spot> order, float s, float ih, float statusScale)
         {
             float room = MaxSlideV * ih;
-            float apart = RingRadiusY * ih * (float)Math.Sin(-AngleOf(Spot.TopLeft) * Math.PI / 180.0);   // side icon below top icon
-            foreach (var pair in new[] { (Top: Spot.TopLeft, Side: Spot.Left), (Top: Spot.TopRight, Side: Spot.Right) })
+            var pairs = new[] { (Top: Spot.TopLeft, Side: Spot.Left), (Top: Spot.TopRight, Side: Spot.Right) };
+            if (order != null)
             {
+                if (order.Count < 3) return room;   // nothing below the top icons at the sides
+                pairs = new[] { (Top: order[0], Side: order[order.Count - 1]), (Top: order[1], Side: order[2]) };
+            }
+            foreach (var pair in pairs)
+            {
+                float apart = RingRadiusY * ih * (Sin(angles[(int)pair.Side]) - Sin(angles[(int)pair.Top]));   // side icon below top icon
                 if (!input.Shown[(int)pair.Top] || !input.Shown[(int)pair.Side] || !(input.StatusWidth[(int)pair.Top] > 0f)) continue;
                 float pillBottom = (StatusTop - 0.5f) * s + input.StatusHeight * statusScale;   // below the top icon's centre
                 room = Math.Min(room, apart - BadgeRadius * s - pillBottom - 1f);
@@ -328,7 +378,7 @@ namespace SatsangSpark.Core
         static bool PlaceAbove(Scene scene, Input input, float column)
         {
             float ringTop = float.MaxValue;
-            foreach (var spot in new[] { Spot.TopLeft, Spot.TopRight })
+            foreach (var spot in scene.Top)
                 if (!scene.Icons[(int)spot].IsEmpty) ringTop = Math.Min(ringTop, Visible(scene.Icons[(int)spot]).Y);
             if (ringTop == float.MaxValue) ringTop = scene.Image.Y + (RingCenterY - RingRadiusY) * scene.Image.Height;
             float bandTop = input.TopBottom + HeroGap, bandBottom = ringTop - HeroGap;
@@ -361,17 +411,21 @@ namespace SatsangSpark.Core
                     scene.Icons[i] = scene.Status[i] = default;
                     continue;
                 }
-                PointOf(scene.Image, spot, out float cx, out float cy);
-                if (scene.Slide > 0f && (spot == Spot.TopLeft || spot == Spot.TopRight)) SlideDown(scene.Image, scene.Slide, ref cx, ref cy);
+                PointOf(scene.Image, scene.Angles[i], out float cx, out float cy);
+                if (scene.Slide > 0f && Array.IndexOf(scene.Top, spot) >= 0) SlideDown(scene.Image, scene.Slide, ref cx, ref cy);
                 if (maxX >= minX) cx = Math.Max(minX, Math.Min(maxX, cx));   // never closer than SideMargin to an edge
-                // Donate sits on the ring's bottom ornament, right above the Mandir's flag: it moves up so it (and its
-                // label) ends above the flag pole's tip with a small gap; the flag and spire stay visible.
-                if (spot == Spot.Bottom) cy = Math.Min(cy, flagTop - FlagGap - (IconVisibleBottom - 0.5f) * s);
+                // Donate (evenly spaced: whichever icon is at the bottom-centre) sits on the ring's bottom ornament, right above
+                // the Mandir's flag: it moves up so it (and its label) ends above the flag pole's tip with a small gap; the
+                // flag and spire stay visible.
+                if (IsBottomCentre(scene.Angles[i])) cy = Math.Min(cy, flagTop - FlagGap - (IconVisibleBottom - 0.5f) * s);
                 scene.Icons[i] = new Box(cx - half, cy - half, s, s);
                 float sw = (input.StatusWidth != null && i < input.StatusWidth.Length ? input.StatusWidth[i] : 0f) * scene.StatusScale;
                 scene.Status[i] = sw > 0 ? new Box(cx - sw / 2f, cy - half + StatusTop * s, sw, input.StatusHeight * scene.StatusScale) : default;
             }
         }
+
+        static bool IsBottomCentre(float angle) => Math.Abs(angle - 90f) < 0.5f;
+
         /// <summary>The visible part of an icon (its transparent margins left out).</summary>
         public static Box Visible(Box icon) => icon.IsEmpty ? icon : new Box(
             icon.X + IconVisibleLeft * icon.Width, icon.Y + IconVisibleTop * icon.Height,
@@ -420,10 +474,13 @@ namespace SatsangSpark.Core
 
             // The greeting is as wide as the room between the side icons (its text wraps inside it).
             float left = 0f, right = input.Width;
-            foreach (var spot in new[] { Spot.Left, Spot.LowerLeft, Spot.TopLeft })
-                if (!scene.Icons[(int)spot].IsEmpty) left = Math.Max(left, Visible(scene.Icons[(int)spot]).Right + Gap);
-            foreach (var spot in new[] { Spot.Right, Spot.LowerRight, Spot.TopRight })
-                if (!scene.Icons[(int)spot].IsEmpty) right = Math.Min(right, Visible(scene.Icons[(int)spot]).X - Gap);
+            foreach (var spot in Spots)
+            {
+                var icon = scene.Icons[(int)spot];
+                if (icon.IsEmpty || IsBottomCentre(scene.Angles[(int)spot])) continue;
+                if (icon.CenterX < cx) left = Math.Max(left, Visible(icon).Right + Gap);
+                else right = Math.Min(right, Visible(icon).X - Gap);
+            }
             float sideRoom = Math.Max(0f, 2f * Math.Min(cx - left, right - cx));
             if (!withHero)
             {
@@ -511,9 +568,10 @@ namespace SatsangSpark.Core
         public static bool CoversFlag(Scene scene)
         {
             float flagTop = scene.Image.Y + FlagTopV * scene.Image.Height;
-            var donate = scene.Icons[(int)Spot.Bottom];
-            return !donate.IsEmpty && Visible(donate).Bottom > flagTop - FlagGap + 0.01f
-                || scene.Card.Bottom > flagTop - FlagGap + 0.01f;
+            foreach (var spot in Spots)
+                if (IsBottomCentre(scene.Angles[(int)spot]) && !scene.Icons[(int)spot].IsEmpty
+                    && Visible(scene.Icons[(int)spot]).Bottom > flagTop - FlagGap + 0.01f) return true;
+            return scene.Card.Bottom > flagTop - FlagGap + 0.01f;
         }
 
         static float CircleToBox(float cx, float cy, Box b)
