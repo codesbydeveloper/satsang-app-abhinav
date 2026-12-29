@@ -205,6 +205,8 @@ namespace SatsangSpark.Tests
             // 26 Dec 2026 (server connection):
             "learn.sabha_audio_loading", "learn.sabha_audio_needs_internet", "learn.sabha_opens_vimeo", "learn.sabha_error",
             "learn.sabha_gone",
+            // 29 Dec 2026 (Learn progress; learn.daily_cap is listed in LearnProgress29DecTests):
+            "learn.sabha_quiz_locked",
         };
 
         [Test]

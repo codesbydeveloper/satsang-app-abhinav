@@ -499,4 +499,4 @@
 - [x] The last page of a PDF on the device is kept per playing profile (it was shared by all profiles)
 - [ ] Unity Test Runner (not compiled or run here); phone test with the backend (Sparks rules and quiz lock on, offline, two children)
 - [ ] iOS: PDFs open outside the app there, so no PDF progress until the in-app reader is built for iOS
-- [ ] Gujarati review by the client of `LearnProgress29DecTests.GujaratiNeedsClientReview`
+- [ ] Gujarati review by the client of `learn.daily_cap` (`LearnProgress29DecTests.GujaratiNeedsClientReview`) and `learn.sabha_quiz_locked` (`Sabhas24DecTests.GujaratiNeedsClientReview`)
