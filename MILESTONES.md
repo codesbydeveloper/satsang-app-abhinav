@@ -501,3 +501,11 @@
 - [ ] Unity Test Runner (not compiled or run here); phone test with the backend (Sparks rules and quiz lock on, offline, two children)
 - [ ] iOS: PDFs open outside the app there, so no PDF progress until the in-app reader is built for iOS
 - [ ] Gujarati review by the client of `learn.daily_cap` (`LearnProgress29DecTests.GujaratiNeedsClientReview`) and `learn.sabha_quiz_locked` (`Sabhas24DecTests.GujaratiNeedsClientReview`)
+
+### Parent monitoring: a child's progress in the app (part 3, app `main`, 29 Dec 2026; backend a015d4b, migration 049, `docs/postman-parent-report.md`; `ChildProgress29DecTests`)
+- [x] Parent area, each child card: "Progress" (only in the parent area of a parent's session; never in a child's own login) → Child Progress; it closes when the parent area locks
+- [x] Last 7 days: tiles (time, quizzes, puzzles, Learn items finished, Sparks, streak) and the 7-day chart with minutes, quizzes, games and Sparks per day
+- [x] Quizzes (group, date, score, Sparks, Load more, questions in My Missed Questions), Learn (Sanatan PDFs and Sabhas opened / finished with dates, Learn Sparks, Load more), Puzzles (by type, Easy / Medium / Hard)
+- [x] Loading, "No activity yet" and error + Try again for each part; titles in the child's content language (else English), dates in the parent's app language as New York days
+- [ ] Unity Test Runner (not compiled or run here); phone test with the backend (two children, long Gujarati titles, offline, more than 20 quizzes)
+- [ ] Gujarati review by the client of `ChildProgress29DecTests.GujaratiNeedsClientReview` (all `child_progress.*` texts)

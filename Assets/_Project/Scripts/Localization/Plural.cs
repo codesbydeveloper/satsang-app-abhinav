@@ -26,6 +26,8 @@ namespace SatsangSpark.Localization
             "student.sparks_badge", "student.self.verify_note", "student.child.verify_note",
             // A child's own login
             "child_login.devices",
+            // A child's progress (parent area)
+            "child_progress.days", "child_progress.puzzles_done",
         };
 
         /// <summary>The count texts with a singular form (read only).</summary>

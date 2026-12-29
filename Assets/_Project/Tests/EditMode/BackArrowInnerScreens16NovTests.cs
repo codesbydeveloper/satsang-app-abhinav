@@ -98,7 +98,7 @@ namespace SatsangSpark.Tests
         {
             "MyReferral", "ContentLanguage", "Language", "CountryPicker", "ChangePassword", "Mode", "ParentalGate",
             "OpenSource", "LicenseText", "ParentPin", "ForgotPin", "EditChild", "DeleteChild", "DeleteAccount", "Settings",
-            "ParentArea", "ExploreInfo", "ExploreSettings", "ComingSoon",
+            "ParentArea", "ChildProgress", "ExploreInfo", "ExploreSettings", "ComingSoon",
         };
 
         [TestCaseSource(nameof(InnerScreens))]

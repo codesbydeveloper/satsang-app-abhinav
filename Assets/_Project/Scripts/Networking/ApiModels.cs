@@ -272,6 +272,8 @@ namespace SatsangSpark.Networking
         public string day;
         public int seconds;
         public int minutes;
+        // 29 Dec 2026 (parent report); older servers: 0. gamesPlayed = completed puzzles for now.
+        public int learnItemsDone, quizzesCompleted, gamesPlayed, sparksEarned;
     }
 
     public class AppConfig

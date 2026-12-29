@@ -1,0 +1,112 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="Puzzles.uss" />
+    <Style src="ChildProgress.uss" />
+    <!-- Parent area > a child > Progress (29 Dec 2026). Each part has its own loading / error / empty / content; rows,
+         tiles and the chart are built by ChildProgressScreen. -->
+    <ui:ScrollView name="scroll" class="screen__scroll">
+        <ui:VisualElement class="screen__content">
+            <ui:VisualElement class="brand-header brand-fill-navy">
+                <ui:Label text="#child_progress.title" class="title" />
+                <ui:Label name="child-name" class="body text-secondary" />
+            </ui:VisualElement>
+
+            <!-- Last 7 days: tiles + chart -->
+            <ui:VisualElement name="overview-loading" class="spark-loader progress__loading" />
+            <SatsangSpark.UI.StartsHidden name="overview-error" class="card">
+                <ui:Label name="overview-error-text" class="body text-center" />
+                <ui:Button name="overview-retry" text="#common.try_again" class="btn btn--secondary" />
+            </SatsangSpark.UI.StartsHidden>
+            <SatsangSpark.UI.StartsHidden name="overview-content" class="no-stagger">
+                <ui:VisualElement class="card">
+                    <ui:Label text="#child_progress.last_days" class="heading" />
+                    <ui:VisualElement name="tiles" class="progress-tiles" />
+                </ui:VisualElement>
+                <ui:VisualElement class="card">
+                    <ui:Label text="#child_progress.per_day" class="heading" />
+                    <ui:Label name="chart-empty" text="#child_progress.empty" class="body text-center text-secondary" />
+                    <ui:VisualElement name="chart-block">
+                        <ui:VisualElement name="chart-slot" />
+                        <ui:Label text="#child_progress.day_note" class="small progress__note" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </SatsangSpark.UI.StartsHidden>
+
+            <ui:VisualElement class="lang-toggle progress__tabs">
+                <ui:Button name="tab-quizzes" text="#quiz.title" class="lang-toggle__option progress__tab" />
+                <ui:Button name="tab-learn" text="#home.nav_learn" class="lang-toggle__option progress__tab" />
+                <ui:Button name="tab-puzzles" text="#puzzle.title" class="lang-toggle__option progress__tab" />
+            </ui:VisualElement>
+
+            <!-- Quizzes -->
+            <ui:VisualElement name="quizzes-panel" class="no-stagger">
+                <ui:VisualElement name="quizzes-loading" class="spark-loader progress__loading" />
+                <SatsangSpark.UI.StartsHidden name="quizzes-content">
+                    <ui:VisualElement class="card">
+                        <ui:VisualElement class="progress-count">
+                            <ui:Label text="#child_progress.missed_title" class="progress-count__title" />
+                            <ui:Label name="missed-count" class="progress-count__value" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="quizzes-list" class="card" />
+                </SatsangSpark.UI.StartsHidden>
+                <SatsangSpark.UI.StartsHidden name="quizzes-empty" class="card">
+                    <ui:Label text="#child_progress.empty" class="body text-center text-secondary" />
+                </SatsangSpark.UI.StartsHidden>
+                <SatsangSpark.UI.StartsHidden name="quizzes-error" class="card">
+                    <ui:Label name="quizzes-error-text" class="body text-center" />
+                    <ui:Button name="quizzes-retry" text="#common.try_again" class="btn btn--secondary" />
+                </SatsangSpark.UI.StartsHidden>
+                <SatsangSpark.UI.StartsHiddenButton name="quizzes-more" text="#sparks.load_more" class="btn btn--secondary" />
+            </ui:VisualElement>
+
+            <!-- Learn: the counts are for everything, the rows are paged -->
+            <ui:VisualElement name="learn-panel" class="no-stagger">
+                <ui:VisualElement name="learn-loading" class="spark-loader progress__loading" />
+                <SatsangSpark.UI.StartsHidden name="learn-content">
+                    <ui:VisualElement class="card">
+                        <ui:VisualElement class="progress-count">
+                            <ui:Label text="#learn.sanatan_pdfs" class="progress-count__title" />
+                            <ui:Label name="learn-pdfs" class="progress-count__value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="progress-count">
+                            <ui:Label text="#learn.sabhas" class="progress-count__title" />
+                            <ui:Label name="learn-sabhas" class="progress-count__value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="progress-count">
+                            <ui:Label text="#child_progress.learn_sparks" class="progress-count__title" />
+                            <ui:Label name="learn-sparks" class="progress-count__value" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="learn-list" class="card" />
+                </SatsangSpark.UI.StartsHidden>
+                <SatsangSpark.UI.StartsHidden name="learn-empty" class="card">
+                    <ui:Label text="#child_progress.empty" class="body text-center text-secondary" />
+                </SatsangSpark.UI.StartsHidden>
+                <SatsangSpark.UI.StartsHidden name="learn-error" class="card">
+                    <ui:Label name="learn-error-text" class="body text-center" />
+                    <ui:Button name="learn-retry" text="#common.try_again" class="btn btn--secondary" />
+                </SatsangSpark.UI.StartsHidden>
+                <SatsangSpark.UI.StartsHiddenButton name="learn-more" text="#sparks.load_more" class="btn btn--secondary" />
+            </ui:VisualElement>
+
+            <!-- Puzzles: all completed so far, by type and difficulty -->
+            <ui:VisualElement name="puzzles-panel" class="no-stagger">
+                <ui:VisualElement name="puzzles-loading" class="spark-loader progress__loading" />
+                <SatsangSpark.UI.StartsHidden name="puzzles-content">
+                    <ui:VisualElement class="card">
+                        <ui:Label name="puzzles-total" class="heading" />
+                        <ui:Label name="puzzles-last" class="small" />
+                        <ui:VisualElement name="puzzles-list" />
+                    </ui:VisualElement>
+                </SatsangSpark.UI.StartsHidden>
+                <SatsangSpark.UI.StartsHidden name="puzzles-empty" class="card">
+                    <ui:Label text="#child_progress.empty" class="body text-center text-secondary" />
+                </SatsangSpark.UI.StartsHidden>
+                <SatsangSpark.UI.StartsHidden name="puzzles-error" class="card">
+                    <ui:Label name="puzzles-error-text" class="body text-center" />
+                    <ui:Button name="puzzles-retry" text="#common.try_again" class="btn btn--secondary" />
+                </SatsangSpark.UI.StartsHidden>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:ScrollView>
+</ui:UXML>

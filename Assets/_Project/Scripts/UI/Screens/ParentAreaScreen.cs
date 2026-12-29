@@ -10,7 +10,7 @@ namespace SatsangSpark.UI.Screens
     /// <summary>
     /// The parent area (opened with the PIN, or once right after a password login). For each child: avatar, username,
     /// age group, path, "App: English" + "Content: ગુજરાતી" chips, "Today: 25 min" and a 7-day chart of minutes (America/New_York days, from the server), plus
-    /// "Child's own login" (state + Manage, behind the PIN) and Edit. Also Add child, Change PIN, "Who is playing?" and Log out. It locks after 5 minutes without a tap, when the
+    /// "Progress" (→ ChildProgressScreen), "Child's own login" (state + Manage, behind the PIN) and Edit. Also Add child, Change PIN, "Who is playing?" and Log out. It locks after 5 minutes without a tap, when the
     /// app goes to the background, and when the parent leaves it (Back → "Who is playing?").
     /// </summary>
     public class ParentAreaScreen : AppScreen, IParentAreaScreen
@@ -154,6 +154,8 @@ namespace SatsangSpark.UI.Screens
             var chart = new ActivityChart();
             card.Add(chart);
 
+            var progress = ChildProgressScreen.OpenButton(App, child, SetText);   // null outside the parent area
+            if (progress != null) card.Add(progress);
             card.Add(OwnLogin(child));
 
             var edit = new Button(() => App.Screens.Push(new EditChildScreen(child.id)));

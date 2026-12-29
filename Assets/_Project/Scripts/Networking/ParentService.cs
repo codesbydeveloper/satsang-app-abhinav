@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using SatsangSpark.Core;
 
 namespace SatsangSpark.Networking
 {
@@ -9,7 +10,7 @@ namespace SatsangSpark.Networking
     /// Every call that changes the session (switch, add, edit) keeps <see cref="AuthService.Current"/> in step.
     /// PINs and dates of birth are sent, never stored or logged.
     /// </summary>
-    public class ParentService
+    public class ParentService : IChildProgressApi
     {
         readonly ApiClient api;
         readonly AuthService auth;
@@ -78,6 +79,18 @@ namespace SatsangSpark.Networking
 
         public Task<ChildActivity> GetActivity(long profileId, int days = 7) =>
             api.Get<ChildActivity>($"/me/children/{profileId}/activity?days={days}");
+
+        // ---- A child's progress (29 Dec 2026; backend docs/postman-parent-report.md): parent area only, read only ----
+
+        public Task<ChildSummary> GetChildSummary(long profileId) => api.Get<ChildSummary>($"/parent/children/{profileId}/summary");
+
+        public Task<ChildQuizPage> GetChildQuizzes(long profileId, int page, int pageSize) =>
+            api.Get<ChildQuizPage>($"/parent/children/{profileId}/quizzes?page={page}&pageSize={pageSize}");
+
+        public Task<ChildLearnPage> GetChildLearn(long profileId, int page, int pageSize) =>
+            api.Get<ChildLearnPage>($"/parent/children/{profileId}/learn?page={page}&pageSize={pageSize}");
+
+        public Task<ChildPuzzles> GetChildPuzzles(long profileId) => api.Get<ChildPuzzles>($"/parent/children/{profileId}/puzzles");
 
         // ---- A child's own login (28 Dec 2026; backend docs/postman-child-login.md): parent area only ----
 

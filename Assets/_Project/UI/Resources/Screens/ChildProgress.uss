@@ -1,0 +1,172 @@
+/* Child Progress (29 Dec 2026): the parent area's warm look. Colours and sizes come from Theme.uss only. */
+
+.progress__loading {
+    align-self: center;
+    margin: var(--space-l) 0;
+}
+
+.progress__note {
+    margin-top: var(--space-m);
+}
+
+/* Last 7 days: small tiles, two per row (long Gujarati titles wrap inside their tile). */
+.progress-tiles {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: 0 -4px;
+}
+
+.progress-tile {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 40%;
+    align-items: center;
+    justify-content: center;
+    min-height: 76px;
+    margin: 4px;
+    padding: var(--space-s);
+    border-radius: var(--radius-input);
+    border-width: 1px;
+    border-color: var(--color-peach);
+    background-color: var(--color-bg);
+}
+
+.progress-tile__value {
+    font-size: var(--font-heading);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+}
+
+.progress-tile__title {
+    -unity-text-align: middle-center;
+}
+
+/* The numbers per day under the chart: seven equal columns, the same as the chart's bars. */
+.progress-days {
+    margin-top: var(--space-s);
+    padding-top: var(--space-s);
+    border-top-width: 1px;
+    border-color: var(--color-peach);
+}
+
+.progress-days__row {
+    flex-direction: row;
+}
+
+.progress-days__value {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    font-size: var(--font-small);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-center;
+}
+
+.progress-days__value--none {
+    color: var(--color-text-secondary);
+    opacity: 0.6;
+}
+
+/* Quizzes | Learn | Puzzles */
+.progress__tabs {
+    margin: var(--space-m) 0;
+}
+
+.unity-button.lang-toggle__option.progress__tab,
+.unity-button.lang-toggle__option.progress__tab:hover,
+.unity-button.lang-toggle__option.progress__tab:focus,
+.unity-button.lang-toggle__option.progress__tab:active,
+.unity-button.lang-toggle__option.progress__tab:hover:active {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 44px;
+    padding: 0 var(--space-xs);
+}
+
+/* "My Missed Questions … 3 questions" */
+.progress-count {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+}
+
+.progress-count__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.progress-count__value {
+    flex-shrink: 1;
+    max-width: 55%;
+    margin-left: var(--space-s);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: middle-right;
+}
+
+/* One quiz / PDF / Sabha: title and dates on the left, score and Sparks on the right. */
+.progress-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 60px;
+    padding: var(--space-s) 0;
+    border-bottom-width: 1px;
+    border-color: var(--color-peach);
+}
+
+.progress-row__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.progress-row__title,
+.progress-row__value {
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+}
+
+.progress-row__side {
+    flex-shrink: 0;
+    max-width: 40%;
+    margin-left: var(--space-s);
+    align-items: flex-end;
+}
+
+.progress-row__side > .unity-label {
+    -unity-text-align: middle-right;
+}
+
+/* Puzzles: one block per type */
+.progress-type {
+    padding: var(--space-m) 0;
+    border-bottom-width: 1px;
+    border-color: var(--color-peach);
+}
+
+.progress-type__head {
+    flex-direction: row;
+    align-items: center;
+}
+
+.progress-type__title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.progress-type__levels {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: var(--space-xs);
+}
+
+.difficulty-pill.progress-type__level,
+.progress-type__unknown {
+    margin: var(--space-xs) var(--space-s) 0 0;
+}
+
+.progress-row--last {
+    border-bottom-width: 0;
+}
