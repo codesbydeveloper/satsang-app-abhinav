@@ -20,6 +20,8 @@ namespace SatsangSpark.UI.Screens
     /// opens our PDF reader, the Gujarati file in Gujarati when there is one) — and "Take the quiz" only when the server
     /// sent an active quiz group. The Sabha opened last is saved on the device: offline it shows with the Offline note.
     /// Titles and blocks follow the content language (Gujarati when written, else English); the rest the app language.
+    /// Part 3 (29 Dec 2026): opening and the furthest block read are reported (<see cref="LearnProgressService"/>); a locked
+    /// quiz shows a lock and "Finish this Sabha to unlock the quiz" until the server's answer unlocks it, on this page.
     /// </summary>
     public sealed class SabhaDetailScreen : AppScreen
     {
@@ -59,11 +61,17 @@ namespace SatsangSpark.UI.Screens
         SabhaAudioPlayer audio;
         ScrollView scroll;
         VisualElement blocks, descriptionCard, quizArea, loading, error, offlineNote;
+        Button quizButton, quizLocked;
         Label number, title, description, errorText;
         IVisualElementScheduledItem ticker;
         bool shown, requested, busy, failed, gone;
         string drawnLanguage;   // "en" / "gu": the language of everything on the page now (Build)
         int request;              // only the newest request's answer counts
+        List<SabhaBlock> allBlocks;   // the Sabha's blocks the page was built from
+        readonly List<SabhaBlock> shownBlocks = new List<SabhaBlock>();   // those with an element, in the same order
+        SabhaReading reading = new SabhaReading();
+        bool checkPending;
+        bool? lockAnswer;         // quizLocked of the newest progress report (null = none yet)
         long offlineAudio;        // the audio block that was tapped without a connection (0 = none)
 
         public SabhaDetailScreen(Sabha sabha)
@@ -99,16 +107,18 @@ namespace SatsangSpark.UI.Screens
             offlineNote = Q<VisualElement>("offline-note");
             audio = new SabhaAudioPlayer(new SabhaAudioOutput(App?.Audio));
             audio.Changed += RefreshAudioRows;
-            OnClick("quiz-button", OpenQuiz);
+            quizButton = OnClick("quiz-button", OpenQuiz);
+            quizLocked = OnClick("quiz-locked", () => App.Shell.Toast(Loc.Get("learn.sabha_quiz_locked")));
             OnClick("retry-button", LoadDetail);
             if (scroll != null)
             {
-                scroll.verticalScroller.valueChanged += _ => CheckEnd();
-                scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => CheckEnd());
+                scroll.verticalScroller.valueChanged += _ => CheckSoon();
+                scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => CheckSoon());
             }
             if (detail == null && summary != null) detail = App?.Sabhas?.SavedSabha(summary.id);   // shows at once, offline too
             if (App?.Settings != null) App.Settings.ContentLanguageChanged += RefreshLanguage;
             if (App != null) App.ProfilesRefreshed += CheckLanguage;   // GET /me can change the content language (no event)
+            if (App?.LearnProgress != null) App.LearnProgress.SabhaReported += OnReported;
             Build();
         }
 
@@ -122,6 +132,7 @@ namespace SatsangSpark.UI.Screens
             if (!requested)   // once per page (coming back from the PDF reader keeps the page and its scroll position)
             {
                 requested = true;
+                if (summary != null) App?.LearnProgress?.SabhaOpened(summary.id);
                 LoadDetail();
             }
         }
@@ -141,7 +152,11 @@ namespace SatsangSpark.UI.Screens
                 if (IsDestroyed || mine != request) return;
                 bool changed = !SabhaRules.SameContent(detail, fresh);
                 detail = fresh;
-                if (changed) Build();
+                if (changed)
+                {
+                    reading = new SabhaReading();   // the blocks may be others now
+                    Build();
+                }
             }
             catch (ApiException e)
             {
@@ -184,7 +199,9 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnHide()
         {
+            if (checkPending) CheckReached();
             shown = false;
+            _ = App?.LearnProgress?.Flush();
             ticker?.Pause();
             audio?.Stop();   // leaving the page (also to the PDF reader or the quiz) stops the audio
         }
@@ -194,6 +211,7 @@ namespace SatsangSpark.UI.Screens
             audio?.Stop();
             if (App?.Settings != null) App.Settings.ContentLanguageChanged -= RefreshLanguage;
             if (App != null) App.ProfilesRefreshed -= CheckLanguage;
+            if (App?.LearnProgress != null) App.LearnProgress.SabhaReported -= OnReported;
         }
 
         /// <summary>Redraws when the content language is no longer the one the page was drawn in.</summary>
@@ -245,6 +263,8 @@ namespace SatsangSpark.UI.Screens
             if (description != null) description.text = about ?? string.Empty;
             Show(descriptionCard, about != null);
             blocks.Clear();
+            shownBlocks.Clear();
+            allBlocks = sabha?.blocks;
             audioRows.Clear();
             var actions = new BlockActions { ToggleAudio = ToggleAudio, OpenVideo = OpenVideo, OpenPdf = OpenPdf, LoadImage = LoadImage };
             foreach (var block in SabhaRules.Blocks(sabha, language))
@@ -252,11 +272,29 @@ namespace SatsangSpark.UI.Screens
                 var element = Block(block, language, actions);
                 if (element == null) continue;
                 blocks.Add(element);
+                shownBlocks.Add(block);
                 if (SabhaRules.TypeOf(block.type) == SabhaBlockType.Audio) audioRows.Add((block, element));
             }
             RefreshAudioRows();
             Show(quizArea, SabhaRules.HasQuiz(sabha));
+            ShowQuizLock();
             ShowState();
+        }
+
+        /// <summary>Locked: the lock and "Finish this Sabha to unlock the quiz" in place of the button.</summary>
+        void ShowQuizLock()
+        {
+            bool locked = SabhaRules.QuizLocked(Current, IsExplore, lockAnswer);
+            Show(quizButton, !locked);
+            Show(quizLocked, locked);
+        }
+
+        /// <summary>The server answered a report of this Sabha: finished → the quiz unlocks without leaving the page.</summary>
+        void OnReported(long profileId, SabhaProgressAnswer answer)
+        {
+            if (IsDestroyed || summary == null || answer.sabhaId != summary.id || profileId != ProfileId) return;
+            lockAnswer = answer.quizLocked;
+            ShowQuizLock();
         }
 
         // ---- the blocks (static: the tests build them without a screen) ----
@@ -529,16 +567,39 @@ namespace SatsangSpark.UI.Screens
             App.Screens.Push(new QuizPlayScreen(group));
         }
 
-        /// <summary>Scrolled to the end of the page (or it fits on one screen): the Sabha is Finished on this device.</summary>
-        void CheckEnd()
+        /// <summary>
+        /// A moment later (and at most a few times a second): when the page is drawn first, the pictures have no height
+        /// yet and every block would seem to be on screen.
+        /// </summary>
+        void CheckSoon()
         {
-            var sabha = summary;
-            if (!shown || sabha == null || detail == null || scroll == null || blocks == null || blocks.childCount == 0) return;
-            var bar = scroll.verticalScroller;
-            if (scroll.contentContainer.layout.height <= 0) return;
-            if (bar.highValue - bar.value > 8f) return;
+            if (!shown || checkPending || Root == null) return;
+            checkPending = true;
+            Root.schedule.Execute(() =>
+            {
+                if (checkPending) CheckReached();
+            }).ExecuteLater(CheckDelayMs);
+        }
+
+        const int CheckDelayMs = 250;
+
+        /// <summary>
+        /// The furthest block whose end was on screen is reported when it is further than before; the last one: the Sabha
+        /// is Finished on this device (the server decides for the Sparks and the quiz).
+        /// </summary>
+        void CheckReached()
+        {
+            checkPending = false;
+            if (IsDestroyed || !shown || summary == null || allBlocks == null || scroll == null || blocks == null) return;
+            if (blocks.childCount == 0 || !(scroll.contentViewport.layout.height > 0)) return;
+            var bottoms = blocks.Children().Select(b => b.worldBound.yMax).ToList();
+            int index = LearnProgressRules.ServerIndex(allBlocks, shownBlocks,
+                LearnProgressRules.FurthestShown(bottoms, scroll.contentViewport.worldBound.yMax));
+            if (!reading.Reach(index)) return;
+            App?.LearnProgress?.SabhaRead(summary.id, index, allBlocks.Count);
+            if (index < allBlocks.Count - 1) return;
             var store = App?.Sabhas?.Progress;
-            if (store != null && store.Get(ProfileId, sabha.id) != SabhaProgress.Finished) store.MarkFinished(ProfileId, sabha.id);
+            if (store != null && store.Get(ProfileId, summary.id) != SabhaProgress.Finished) store.MarkFinished(ProfileId, summary.id);
         }
 
         static void Show(VisualElement e, bool show)

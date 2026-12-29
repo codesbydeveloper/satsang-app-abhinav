@@ -21,7 +21,9 @@ namespace SatsangSpark.UI.Screens
     /// the section below the PDFs, one card per Sabha in the server's order ("Sabha 3", title and short description in the
     /// content language, "N parts", a "Quiz" badge when it has a quiz, In progress / Finished on this device); loading,
     /// empty and error + Try again of its own; the last list is saved on the device and shown offline with its own
-    /// Offline note. A tap opens <see cref="SabhaDetailScreen"/>. No Sparks for reading (waiting for the client).
+    /// Offline note. A tap opens <see cref="SabhaDetailScreen"/>.
+    /// Part 3 (29 Dec 2026): the cards show the server's progress when it has one, else this device's
+    /// (<see cref="LearnProgressService"/>; the last copy offline).
     /// Titles follow the content language: a change of it (Settings) redraws the page.
     /// </summary>
     public sealed class LearnScreen : AppScreen
@@ -108,6 +110,15 @@ namespace SatsangSpark.UI.Screens
         {
             Load();
             LoadSabhas();
+            LoadProgress();
+        }
+
+        /// <summary>GET /me/learn-progress: the cards' Continue / Finished (never in Explore).</summary>
+        async void LoadProgress()
+        {
+            if (App?.LearnProgress == null || !await App.LearnProgress.Load() || IsDestroyed) return;
+            Rebuild();
+            RebuildSabhas();
         }
 
         protected override void RefreshLanguage()
@@ -181,7 +192,8 @@ namespace SatsangSpark.UI.Screens
             {
                 var item = pdf;
                 var file = LearnRules.FileFor(item, language);
-                var card = Card(item, language, positions?.ProgressOf(file, file?.pageCount ?? 0) ?? ReadingProgress.None);
+                var local = positions?.ProgressOf(file, file?.pageCount ?? 0) ?? ReadingProgress.None;
+                var card = Card(item, language, App?.LearnProgress?.PdfState(file, local) ?? local);
                 card.clicked += () => Open(item);
                 list.Add(card);
                 ShowCover(card.Q(className: CoverClass), item);
@@ -386,7 +398,8 @@ namespace SatsangSpark.UI.Screens
             foreach (var sabha in sabhas)
             {
                 var item = sabha;
-                var card = SabhaCard(item, language, App.Sabhas.Progress?.Get(profileId, item.id) ?? SabhaProgress.NotOpened);
+                var local = App.Sabhas.Progress?.Get(profileId, item.id) ?? SabhaProgress.NotOpened;
+                var card = SabhaCard(item, language, App.LearnProgress?.SabhaState(item.id, local) ?? local);
                 card.clicked += () => OpenSabha(item);
                 sabhaList.Add(card);
             }

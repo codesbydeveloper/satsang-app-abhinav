@@ -712,3 +712,41 @@
 .sabha-quiz {
     margin-top: var(--space-l);
 }
+
+/* The quiz while the server keeps it locked: a lock, "Take the quiz" and what unlocks it (learnRules.sabhaQuizRequiresFinish). */
+.unity-button.sabha-quiz-locked,
+.unity-button.sabha-quiz-locked:hover,
+.unity-button.sabha-quiz-locked:focus {
+    flex-direction: row;
+    align-items: center;
+    min-height: var(--button-height);
+    margin: 0;
+    padding: var(--space-s) var(--space-m);
+    border-radius: var(--radius-card);
+    border-width: 1px;
+    border-color: var(--color-festive-gold);
+    background-color: var(--color-navy-card);
+    white-space: normal;
+}
+
+.sabha-quiz-locked__lock {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+.sabha-quiz-locked__title {
+    font-size: var(--font-body);
+    -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
+    -unity-text-align: upper-left;
+    white-space: normal;
+    color: var(--color-on-navy);
+}
+
+.sabha-quiz-locked__text {
+    margin-top: var(--space-xs);
+    font-size: var(--font-small);
+    -unity-text-align: upper-left;
+    white-space: normal;
+    color: var(--color-on-navy-secondary);
+}

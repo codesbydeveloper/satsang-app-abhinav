@@ -24,6 +24,13 @@
             <ui:VisualElement name="blocks" class="sabha-blocks" />
             <SatsangSpark.UI.StartsHidden name="quiz-area" class="sabha-quiz">
                 <ui:Button name="quiz-button" text="#learn.sabha_take_quiz" class="btn btn--arrow" />
+                <SatsangSpark.UI.StartsHiddenButton name="quiz-locked" class="sabha-quiz-locked">
+                    <ui:VisualElement class="art art--lock sabha-quiz-locked__lock" picking-mode="Ignore" />
+                    <ui:VisualElement class="sabha-card__column" picking-mode="Ignore">
+                        <ui:Label text="#learn.sabha_take_quiz" class="sabha-quiz-locked__title text-fit--off" picking-mode="Ignore" />
+                        <ui:Label text="#learn.sabha_quiz_locked" class="sabha-quiz-locked__text text-fit--off" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </SatsangSpark.UI.StartsHiddenButton>
             </SatsangSpark.UI.StartsHidden>
         </ui:VisualElement>
     </ui:ScrollView>

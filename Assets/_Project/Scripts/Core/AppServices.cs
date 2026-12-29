@@ -201,6 +201,9 @@ namespace SatsangSpark.Core
         /// </summary>
         public SabhaService Sabhas { get; internal set; }
 
+        /// <summary>Reading progress on the server (Learn part 3): reports, the offline queue, the cards' states.</summary>
+        public LearnProgressService LearnProgress { get; internal set; }
+
         // ---- Fresh profile data (client, 21 Nov 2026: an admin's student result must never look stale) ----
 
         /// <summary>Raised after GET /me refreshed the cached profiles (student status, reserved Sparks …).</summary>
@@ -281,6 +284,7 @@ namespace SatsangSpark.Core
                 Home?.Clear();              // nor its spin, streak or pending reward ids
                 DressUp?.Clear();           // nor its owned items, saved looks or the looks being dressed
                 ThakorjiShangar?.Clear();   // nor its Thakorji Shangar catalogue or saved looks
+                LearnProgress?.Clear();     // nor its reading progress or reports not sent yet
                 PendingUsername = null;   // log out / deleted: a sign-up's username never moves to another account
                 Activity?.Clear();   // log out / deleted: no queued daily time stays behind
                 PendingExploreHandover = null;   // a kept Explore record stays (import retried at the next sign-in)
@@ -298,7 +302,9 @@ namespace SatsangSpark.Core
                 try { await Activity.Flush(DateTime.UtcNow, Settings.ActiveChildId); }
                 catch (Exception e) { UnityEngine.Debug.LogException(e); }
             }
-            await Parent.Switch(profileId, pin);
+            if (LearnProgress != null) await LearnProgress.BeginSwitch();   // its reading progress too, then nothing until the switch is done
+            try { await Parent.Switch(profileId, pin); }
+            finally { LearnProgress?.EndSwitch(); }
             if (profileId == null) ParentLock.Unlock(DateTime.UtcNow);
             else ParentLock.Lock();
             Settings.ApplyActiveLanguage();   // a profile: its own app language; the parent area: the last one used

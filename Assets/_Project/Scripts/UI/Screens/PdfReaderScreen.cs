@@ -17,7 +17,8 @@ namespace SatsangSpark.UI.Screens
     /// buttons turn it). The last page read is remembered per PDF on the device and opens next time
     /// (<see cref="ReadingPositions"/>), with the page count and "finished" once the last page was shown (the card's
     /// reading state). A cached file opens without the internet; a first download offline says it needs the internet.
-    /// No Sparks for reading yet (waiting for the client).
+    /// Every page shown is reported to the server (<see cref="LearnProgressService.PdfPage"/>: at most every few seconds and
+    /// when the reader closes); it opens on the server's page when there is one.
     /// Landscape slides (28 Dec 2026, <see cref="PdfPageFit"/>): the page takes the full width; this is the only screen where
     /// the phone may turn (<see cref="AllowsRotation"/>); sideways the page fills the screen and the bars lie over it (a tap
     /// shows / hides them). A one-time hint says so. While zoomed only the part on screen is rendered again, sharp.
@@ -132,6 +133,8 @@ namespace SatsangSpark.UI.Screens
             }
             Show(viewer, true);
             UpdateOrientation();
+            var known = App.LearnProgress?.PageToOpen(pdf);
+            if (known != null) App.Learn.Positions.Set(pdf, known.Value);   // e.g. read further on another phone
             ShowPage(App.Learn.Positions.Get(pdf, pageCount));
         }
 
@@ -161,6 +164,7 @@ namespace SatsangSpark.UI.Screens
         {
             current = LearnRules.ClampPage(index, pageCount);
             App.Learn.Positions.Set(pdf, current, pageCount);   // opens here next time; the card shows Continue / Finished
+            App.LearnProgress?.PdfPage(pdf, current, pageCount);
             indicator.text = LearnRules.PageIndicator(current, pageCount);   // digits only
             previousButton.SetEnabled(LearnRules.HasPrevious(current, pageCount));
             nextButton.SetEnabled(LearnRules.HasNext(current, pageCount));
@@ -398,6 +402,7 @@ namespace SatsangSpark.UI.Screens
 
         protected override void OnDestroy()
         {
+            _ = App?.LearnProgress?.Flush();
             renderTicket++;
             barsTimer?.Pause();
             ClearDetail();

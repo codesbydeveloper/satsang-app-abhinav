@@ -71,7 +71,7 @@ namespace SatsangSpark.Core
         public LearnCover cover;
         public int blockCount;
         public bool hasQuiz;
-        /// <summary>The server's answer for the playing profile: finish the Sabha first (not shown yet).</summary>
+        /// <summary>The server's answer for the playing profile: finish the Sabha first (<see cref="SabhaRules.QuizLocked"/>).</summary>
         public bool quizLocked;
         public SabhaQuiz quiz;
         public List<SabhaBlock> blocks;
@@ -207,10 +207,11 @@ namespace SatsangSpark.Core
         public bool quizLocked;
     }
 
-    /// <summary>GET /me/learn-progress: the Sabhas the playing profile opened (its PDFs are not read by the app yet).</summary>
+    /// <summary>GET /me/learn-progress: the PDFs and Sabhas the playing profile opened (<see cref="LearnProgressService"/>).</summary>
     public class LearnProgressAnswer
     {
         public long profileId;
+        public List<PdfProgressEntry> pdfs;
         public List<SabhaProgressJson> sabhas;
     }
 
@@ -511,6 +512,14 @@ namespace SatsangSpark.Core
         /// </summary>
         public static bool HasQuiz(Sabha sabha) => sabha?.quiz != null && sabha.quiz.groupId > 0;
 
+        /// <summary>
+        /// The quiz button is locked ("Finish this Sabha to unlock the quiz"): the newest report's answer
+        /// (<paramref name="answered"/>, null = none yet) wins over the copy that was loaded. Explore: never locked, the
+        /// button leads to sign-up there (finishing could not unlock it).
+        /// </summary>
+        public static bool QuizLocked(Sabha sabha, bool explore, bool? answered) =>
+            HasQuiz(sabha) && !explore && (answered ?? sabha.quizLocked);
+
         /// <summary>The card's "Quiz" badge: the list's <c>hasQuiz</c> (the list has no quiz group), or a known quiz group.</summary>
         public static bool ShowsQuizBadge(Sabha sabha) => sabha != null && (sabha.hasQuiz || HasQuiz(sabha));
 
@@ -730,6 +739,22 @@ namespace SatsangSpark.Core
             return sabha?.blocks == null || sabha.id != id ? null : sabha;
         }
 
+        /// <summary>A progress report's answer: the copies of this Sabha (list, page, device) take the new quiz lock.</summary>
+        public void SetQuizLocked(long profileId, long id, bool locked)
+        {
+            if (Viewer != profileId) return;
+            var item = Find(id);
+            if (item != null && item.quizLocked != locked)
+            {
+                item.quizLocked = locked;
+                SaveList(last);
+            }
+            var sabha = SavedSabha(id);
+            if (sabha == null || sabha.quizLocked == locked) return;
+            sabha.quizLocked = locked;
+            SaveSabha(sabha);
+        }
+
         /// <summary>Deletes one saved Sabha (the server no longer has it).</summary>
         public void Forget(long id)
         {
@@ -802,7 +827,7 @@ namespace SatsangSpark.Core
     /// <summary>
     /// A Sabha's progress on this device, per playing profile (player data belongs to the profile; Explore = profile 0):
     /// opened → In progress; read to the end of its page → Finished (never goes back). Plain prefs: no personal data.
-    /// The server keeps it later (when the backend has Sabha progress).
+    /// The server's state wins where it has one (<see cref="LearnProgressService.SabhaState"/>).
     /// </summary>
     public sealed class SabhaProgressStore
     {

@@ -16,7 +16,7 @@ namespace SatsangSpark.Networking
     /// <summary>Milestone 1 account calls. Screens call this, never ApiClient directly.</summary>
     public class AuthService : IAccountApi, SatsangSpark.Core.IExploreImportApi, SatsangSpark.Core.IReferralApi,
         SatsangSpark.Core.ISparksApi, SatsangSpark.Core.IHomeApi, SatsangSpark.Core.IDressUpApi, SatsangSpark.Core.IThakorjiShangarApi,
-        SatsangSpark.Core.IQuizApi, SatsangSpark.Core.IPuzzleApi
+        SatsangSpark.Core.IQuizApi, SatsangSpark.Core.IPuzzleApi, SatsangSpark.Core.ILearnProgressApi
     {
         readonly ApiClient api;
         public AuthResponse Current { get; private set; }
@@ -177,6 +177,13 @@ namespace SatsangSpark.Networking
         /// </summary>
         public Task<SatsangSpark.Core.SabhaProgressAnswer> ReportSabhaProgress(long id, int? blockIndex = null) =>
             api.Post<SatsangSpark.Core.SabhaProgressAnswer>("/learn/sabhas/" + id.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/progress", new { blockIndex });
+
+        /// <summary>
+        /// POST /learn/sanatan-pdfs/{id}/progress { language, page }: the page (from 1) now shown in that language's file.
+        /// Only for a session with a playing profile.
+        /// </summary>
+        public Task<SatsangSpark.Core.PdfProgressAnswer> ReportPdfProgress(long id, string language, int page) =>
+            api.Post<SatsangSpark.Core.PdfProgressAnswer>("/learn/sanatan-pdfs/" + id.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/progress", new { language, page });
 
         /// <summary>GET /me/learn-progress: what the playing profile opened and finished (never in Explore or the parent area).</summary>
         public Task<SatsangSpark.Core.LearnProgressAnswer> GetLearnProgress() =>

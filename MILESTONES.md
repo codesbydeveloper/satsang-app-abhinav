@@ -483,8 +483,20 @@
 
 ### Sabhas per age group: the session's token (app `main`, 28 Dec 2026; backend 4a4c679, migration 048; `SabhaToken28DecTests`)
 - [x] GET /learn/sabhas and GET /learn/sabhas/{id} send the session's token (parent session playing as a child, or a child's own login); Explore sends none
-- [x] API calls for the Sabha progress report and GET /me/learn-progress added, with the token (no screen calls them yet)
+- [x] API calls for the Sabha progress report and GET /me/learn-progress added, with the token
 - [x] Saved Sabhas are kept apart per playing profile, so one child never sees the Sabhas saved for another
 - [x] 404 → "This Sabha is not available." / "આ સભા ઉપલબ્ધ નથી."
-- [ ] Not built: sending Sabha progress, Sparks for finishing, and showing `quizLocked` (Learn part 3 in the app)
+- [x] Sending Sabha progress, Sparks for finishing and showing `quizLocked`: see "Learn tab part 3" below
 - [ ] Unity Test Runner (not compiled or run here); phone test with two children of different age groups, a child's own login and Explore; Gujarati review of the changed text
+
+### Learn tab part 3 – progress, Sparks and the quiz lock in the app (app `main`, 29 Dec 2026; backend migration 046; `LearnProgress29DecTests`)
+- [x] Sanatan PDFs: the page shown is reported (PDF, file language, page) at most every 4 s and when the reader closes; the furthest page is sent too; the reader opens on the server's page when there is one
+- [x] Sabhas: "opened" at once, then the furthest block read (its end was on screen) when it increases, and when the page is left
+- [x] Learn cards: Continue / Finished from GET /me/learn-progress, else this device; the last copy offline; unsent reports count as newer
+- [x] Finishing pays on the server: FULL → "+N Sparks added" and the new balance; DAILY_CAP → a small note (once per app start); else nothing
+- [x] Quiz lock: a lock and "Finish this Sabha to unlock the quiz" (en + gu); unlocks on the page when the server's answer says so; the same text when starting the quiz gives `SABHA_NOT_FINISHED`
+- [x] Explore and the parent area: nothing sent, no Sparks. Offline: reports wait in secure storage (also over a restart), sent only while their own profile plays
+- [x] The last page of a PDF on the device is kept per playing profile (it was shared by all profiles)
+- [ ] Unity Test Runner (not compiled or run here); phone test with the backend (Sparks rules and quiz lock on, offline, two children)
+- [ ] iOS: PDFs open outside the app there, so no PDF progress until the in-app reader is built for iOS
+- [ ] Gujarati review by the client of `LearnProgress29DecTests.GujaratiNeedsClientReview`

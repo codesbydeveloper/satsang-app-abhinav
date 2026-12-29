@@ -217,6 +217,7 @@ namespace SatsangSpark.UI.Screens
         {
             if (problem == QuizProblem.ChooseProfile) QuizzesScreen.ChooseProfile(App);
             else if (problem == QuizProblem.NoMissed) ShowMessage(Stage.Ended, "missed.title", QuizErrors.KeyFor(problem));
+            else if (problem == QuizProblem.SabhaNotFinished) ShowMessage(Stage.Ended, "learn.sabha_quiz_badge", QuizErrors.KeyFor(problem));
             else if (problem == QuizProblem.NotAvailable) ShowMessage(Stage.Ended, "quiz.error_title", QuizErrors.KeyFor(problem));
             else ShowMessage(Stage.Ended, "quiz.error_title", QuizErrors.KeyFor(problem), "common.try_again", StartQuiz);
         }

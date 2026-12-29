@@ -1074,6 +1074,8 @@
   "learn.sabha_opens_vimeo": "Opens Vimeo",
   "learn.sabha_error": "This Sabha could not be loaded. Please check your internet connection.",
   "learn.sabha_gone": "This Sabha is not available.",
+  "learn.sabha_quiz_locked": "Finish this Sabha to unlock the quiz",
+  "learn.daily_cap": "Daily Learn Sparks limit reached",
   "home.nav_play": "Play",
   "home.nav_dressup": "Dress Up",
   "home.nav_more": "More",

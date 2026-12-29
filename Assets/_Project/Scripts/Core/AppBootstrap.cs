@@ -186,16 +186,23 @@ namespace SatsangSpark.Core
                 _ = Context.RefreshSparks();
             };
             // Learn (M3 part 1): Sanatan PDFs, public; PDFs and covers stay on the device by id + version, the last page
-            // read per PDF is a device choice (plain prefs). No Sparks for reading (waiting for the client). The last list
+            // read per PDF is a device choice (plain prefs, per playing profile). The last list
             // loaded stays in plain prefs too (public content), so the cached PDFs open offline.
             Context.Learn = new LearnService(auth.GetSanatanPdfs,
                 new PdfLibrary(System.IO.Path.Combine(Application.persistentDataPath, LearnConfig.PdfFolderName), new SatsangSpark.UI.UnityPdfDownloader()),
                 new ReadingPositions(prefs), prefs);
+            Context.Learn.Positions.Viewer = () => auth.SabhaViewer;
             Context.LearnCovers = new DressUpImages(System.IO.Path.Combine(Application.persistentDataPath, LearnConfig.CoverFolderName));
             // Learn part 2: Sabhas from the server (GET /learn/sabhas, GET /learn/sabhas/{id}) for the playing
             // profile's age group (all in Explore). The last list and every opened Sabha are saved per playing profile in
             // plain prefs (public content), so they show offline like the PDFs.
             Context.Sabhas = new SabhaService(new ServerSabhaSource(auth.GetSabhas, auth.GetSabha), new SabhaProgressStore(prefs), prefs, () => auth.SabhaViewer);
+            // Learn part 3: reading progress to the server (queue + last known state in secure storage). The server decides
+            // what is finished and pays; the app shows its Sparks and its balance.
+            Context.LearnProgress = new LearnProgressService(auth, new SecureKeyValueStore(secure), () => auth.SabhaViewer);
+            Context.LearnProgress.BalanceChanged += b => Context.Sparks.Accept(b);
+            Context.LearnProgress.SabhaReported += (profileId, answer) => Context.Sabhas.SetQuizLocked(profileId, answer.sabhaId, answer.quizLocked);
+            Context.LearnProgress.Rewarded += OnLearnRewarded;
             // Audio (chunk 2.4B): music + sound effects; switches, track and the track list are device choices (plain prefs).
             Context.Music = new MusicService(auth.GetMusic, prefs);
             Context.Audio = AudioManager.Create(gameObject, new AudioPrefs(prefs), Context.Music,
@@ -217,6 +224,19 @@ namespace SatsangSpark.Core
 
             shell.Root.RegisterCallback<GeometryChangedEvent>(_ => RefreshSafeArea(force: true));
             Boot();
+        }
+
+        /// <summary>A PDF or Sabha was finished and paid (the server's number), or the daily limit was reached.</summary>
+        void OnLearnRewarded(LearnNote note, int sparks)
+        {
+            if (note == LearnNote.DailyCap)
+            {
+                shell.Toast(Loc.Get("learn.daily_cap"));
+                return;
+            }
+            shell.Toast(Loc.Count(SparksText.AddedKey, sparks, SparksText.Number(sparks)));
+            Context.PlaySound(SoundEffect.Reward);
+            _ = Context.RefreshSparks();
         }
 
         static string SafeBaseUrl()
@@ -358,6 +378,7 @@ namespace SatsangSpark.Core
             {
                 nextReachabilityCheck = Time.unscaledTime + 1f;
                 UpdateOfflineBanner();
+                Context.LearnProgress?.Tick(Application.internetReachability != NetworkReachability.NotReachable);
                 Context.ParentLock.Check(DateTime.UtcNow);   // 5 minutes without a tap locks the parent area
             }
             TrackDailyTime();
@@ -393,6 +414,7 @@ namespace SatsangSpark.Core
                 _ = Context.CheckInStreak(force: true);   // the app is open again: today counts for the Streak Bonus
                 return;
             }
+            _ = Context.LearnProgress?.Flush();   // the page read last
             Context.Activity?.Pause();   // time in the background does not count
             Context.ParentLock.Lock();    // the parent area locks when the app leaves the screen
         }

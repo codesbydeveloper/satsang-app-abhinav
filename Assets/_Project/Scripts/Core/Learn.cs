@@ -455,14 +455,29 @@ namespace SatsangSpark.Core
 
         public ReadingPositions(IKeyValueStore store) { this.store = store; }
 
+        /// <summary>
+        /// Who reads: the playing profile's id, 0 = Explore / parent area. Each profile has its own pages: opening on a
+        /// brother's or sister's last page would report the PDF as finished for the wrong child.
+        /// </summary>
+        public Func<long> Viewer { get; set; }
+
+        string Suffix
+        {
+            get
+            {
+                long profile = Viewer?.Invoke() ?? 0;
+                return profile > 0 ? "_p" + profile.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            }
+        }
+
         public static string Key(long pdfId, string language) =>
             "ss_learn_page_" + pdfId.ToString(CultureInfo.InvariantCulture) + "_" + LearnRules.FileLanguage(language);
 
         // The keys of one file: the same as Key / CountKey / FinishedKey for a Sanatan PDF; a Sabha's PDF block has its
         // own (LearnRules.FileId: "sabha_<block id>").
-        static string KeyOf(PdfFile file) => "ss_learn_page_" + LearnRules.FileId(file) + "_" + LearnRules.FileLanguage(file.language);
-        static string CountKeyOf(PdfFile file) => "ss_learn_pages_" + LearnRules.FileId(file) + "_" + LearnRules.FileLanguage(file.language);
-        static string FinishedKeyOf(PdfFile file) => "ss_learn_done_" + LearnRules.FileId(file) + "_" + LearnRules.FileLanguage(file.language);
+        string KeyOf(PdfFile file) => "ss_learn_page_" + LearnRules.FileId(file) + "_" + LearnRules.FileLanguage(file.language) + Suffix;
+        string CountKeyOf(PdfFile file) => "ss_learn_pages_" + LearnRules.FileId(file) + "_" + LearnRules.FileLanguage(file.language) + Suffix;
+        string FinishedKeyOf(PdfFile file) => "ss_learn_done_" + LearnRules.FileId(file) + "_" + LearnRules.FileLanguage(file.language) + Suffix;
 
         /// <summary>The page to open (0 when never read); <paramref name="pageCount"/> ≤ 0 = unknown, not clamped.</summary>
         public int Get(PdfFile file, int pageCount = 0)

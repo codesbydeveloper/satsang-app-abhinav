@@ -338,7 +338,7 @@ namespace SatsangSpark.Core
     }
 
     /// <summary>What went wrong with a quiz call, and what the screen can offer.</summary>
-    public enum QuizProblem { Offline, RateLimited, Server, ChooseProfile, TimesUp, AlreadySubmitted, NotAvailable, SignedOut, Other, NoMissed }
+    public enum QuizProblem { Offline, RateLimited, Server, ChooseProfile, TimesUp, AlreadySubmitted, NotAvailable, SignedOut, Other, NoMissed, SabhaNotFinished }
 
     public static class QuizErrors
     {
@@ -355,6 +355,7 @@ namespace SatsangSpark.Core
                 case "QUIZ_ALREADY_SUBMITTED": return QuizProblem.AlreadySubmitted;
                 case "QUIZ_NOT_FOUND":
                 case "QUIZ_SESSION_NOT_FOUND": return QuizProblem.NotAvailable;
+                case "SABHA_NOT_FINISHED": return QuizProblem.SabhaNotFinished;   // the quiz of a Sabha not read to the end
                 case "NO_MISSED_QUESTIONS": return QuizProblem.NoMissed;   // practice start: the list is empty
             }
             return e.IsUnauthorized ? QuizProblem.SignedOut : QuizProblem.Other;
@@ -376,6 +377,7 @@ namespace SatsangSpark.Core
                 case QuizProblem.AlreadySubmitted: return "quiz.submitted";
                 case QuizProblem.NotAvailable: return "quiz.error_not_available";
                 case QuizProblem.NoMissed: return "missed.empty";
+                case QuizProblem.SabhaNotFinished: return "learn.sabha_quiz_locked";
                 default: return "common.error";
             }
         }
