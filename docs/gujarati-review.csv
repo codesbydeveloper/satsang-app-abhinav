@@ -1,0 +1,1225 @@
+﻿Screen / area,Key,English,Gujarati (ours),Client's correction,Notes
+Age group names,age_group.shishu,Shishu,શિશુ,,Month 1 text; review still open.
+Age group names,age_group.bals_a,Bals/Balikas A,બાળ/બાલિકા A,,Month 1 text; review still open.
+Age group names,age_group.bals_b,Bals/Balikas B,બાળ/બાલિકા B,,Month 1 text; review still open.
+Age group names,age_group.bals_c,Bals/Balikas C,બાળ/બાલિકા C,,Month 1 text; review still open.
+Age group names,age_group.kishor,Kishor/Kishori,કિશોર/કિશોરી,,Month 1 text; review still open.
+Age group names,age_group.yuvak_a,Yuvak/Yuvati A,યુવક/યુવતી A,,Month 1 text; review still open.
+Age group names,age_group.yuvak_b,Yuvak/Yuvati B,યુવક/યુવતી B,,Month 1 text; review still open.
+Age group names,age_group.vadil,Vadil,વડીલ,,Month 1 text; review still open.
+Avatar names,avatar.1,Shadow,શેડો,,Month 1 text; review still open.
+Avatar names,avatar.2,Frosty,ફ્રોસ્ટી,,Month 1 text; review still open.
+Avatar names,avatar.3,Waddles,વૉડલ્સ,,Month 1 text; review still open.
+Avatar names,avatar.4,Turbo,ટર્બો,,Month 1 text; review still open.
+Avatar names,avatar.5,Blaze,બ્લેઝ,,Month 1 text; review still open.
+Avatar names,avatar.6,Zippy,ઝિપી,,Month 1 text; review still open.
+Avatar names,avatar.7,Bamboo,બામ્બૂ,,Month 1 text; review still open.
+Avatar names,avatar.8,Ace,એસ,,Month 1 text; review still open.
+Avatar names,avatar.9,Mango,મેંગો,,Month 1 text; review still open.
+Avatar names,avatar.10,Coco,કોકો,,Month 1 text; review still open.
+Avatar names,avatar.11,Young Boy,નાનો છોકરો,,Month 1 text; review still open.
+Avatar names,avatar.12,Young Man,યુવાન,,Month 1 text; review still open.
+Avatar names,avatar.13,Gentleman,સજ્જન,,Month 1 text; review still open.
+Avatar names,avatar.14,Young Girl,નાની છોકરી,,Month 1 text; review still open.
+Avatar names,avatar.15,Young Woman,યુવતી,,Month 1 text; review still open.
+Avatar names,avatar.16,Lady,મહિલા,,Month 1 text; review still open.
+Child Progress (parent area),child_progress.button,Progress,પ્રગતિ,,Written by us.
+Child Progress (parent area),child_progress.title,Progress,પ્રગતિ,,Written by us.
+Child Progress (parent area),child_progress.last_days,Last 7 days,છેલ્લા 7 દિવસ,,Written by us.
+Child Progress (parent area),child_progress.time_min,{0} min,{0} મિનિટ,,Written by us. Keep {0} (the app fills in the number or name).
+Child Progress (parent area),child_progress.time_hours,{0} h {1} min,{0} કલાક {1} મિનિટ,,"Written by us. Keep {0} and {1} ({0} = hours, {1} = minutes)."
+Child Progress (parent area),child_progress.tile_time,Time in the app,એપમાં સમય,,Written by us.
+Child Progress (parent area),child_progress.tile_learn,Learn items finished,શીખવાની પૂરી કરેલી સામગ્રી,,Written by us.
+Child Progress (parent area),child_progress.tile_sparks,Sparks earned,મેળવેલા સ્પાર્ક્સ,,Written by us.
+Child Progress (parent area),child_progress.tile_streak,Current streak,હાલની સ્ટ્રીક,,Written by us.
+Child Progress (parent area),child_progress.days,{0} days,{0} દિવસ,,Written by us. Keep {0} (the app fills in the number or name).
+Child Progress (parent area),child_progress.days_one,1 day,1 દિવસ,,Written by us. Used when the number is exactly 1.
+Child Progress (parent area),child_progress.per_day,Each day,દરેક દિવસ,,Written by us.
+Child Progress (parent area),child_progress.per_day_minutes,Minutes in the app,એપમાં મિનિટ,,Written by us.
+Child Progress (parent area),child_progress.per_day_games,Games,રમતો,,Written by us.
+Child Progress (parent area),child_progress.per_day_sparks,Sparks earned,મેળવેલા સ્પાર્ક્સ,,Written by us.
+Child Progress (parent area),child_progress.day_note,Days follow New York time.,દિવસો ન્યૂ યોર્કના સમય પ્રમાણે છે.,,Written by us.
+Child Progress (parent area),child_progress.missed_title,In My Missed Questions now,હાલ મારા ચૂકી ગયેલા પ્રશ્નોમાં,,Written by us.
+Child Progress (parent area),child_progress.quiz_deleted,This quiz is no longer available,આ ક્વિઝ હવે ઉપલબ્ધ નથી,,Written by us.
+Child Progress (parent area),child_progress.opened_finished,"{0} opened, {1} finished","{0} ખોલ્યાં, {1} પૂરાં કર્યાં",,"Written by us. Keep {0} and {1} ({0} = opened, {1} = finished)."
+Child Progress (parent area),child_progress.learn_sparks,Learn Sparks earned,શીખવાથી મેળવેલા સ્પાર્ક્સ,,Written by us.
+Child Progress (parent area),child_progress.opened_on,Opened: {0},ખોલ્યું: {0},,Written by us. Keep {0} (the app fills in the number or name).
+Child Progress (parent area),child_progress.finished_on,Finished: {0},પૂરું કર્યું: {0},,Written by us. Keep {0} (the app fills in the number or name).
+Child Progress (parent area),child_progress.puzzles_done,{0} puzzles completed,{0} પઝલ પૂરી થઈ,,Written by us. Keep {0} (the app fills in the number or name).
+Child Progress (parent area),child_progress.puzzles_done_one,1 puzzle completed,1 પઝલ પૂરી થઈ,,Written by us. Used when the number is exactly 1.
+Child Progress (parent area),child_progress.puzzles_last,Last completed: {0},છેલ્લે પૂરી કરી: {0},,Written by us. Keep {0} (the app fills in the number or name).
+Child Progress (parent area),child_progress.level_count,{0}: {1},{0}: {1},,"Written by us. Keep {0} and {1} ({0} = level (Easy / Medium / Hard), {1} = number)."
+Child Progress (parent area),child_progress.level_unknown,Not known,અજ્ઞાત,,Written by us.
+Child Progress (parent area),child_progress.empty,No activity yet,હજુ કોઈ પ્રવૃત્તિ નથી,,Written by us.
+Child Progress (parent area),child_progress.error,This could not be loaded. Please try again.,આ લોડ થઈ શક્યું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.,,Written by us.
+Child Progress (parent area),child_progress.offline,You're offline. Connect to the internet to see your child's progress.,તમે ઑફલાઇન છો. તમારા બાળકની પ્રગતિ જોવા માટે ઇન્ટરનેટથી જોડાઓ.,,Written by us.
+Child's own login,forgot.ask_parent,Ask your parent to reset your password. Adults: please use your email to reset.,તમારો પાસવર્ડ રીસેટ કરવા તમારા વાલીને કહો. પુખ્ત વયના લોકો: રીસેટ કરવા કૃપા કરીને તમારું ઇમેઇલ વાપરો.,,Written by us.
+Child's own login,child_session.forbidden,This is not available here. Please ask your parent.,આ અહીં ઉપલબ્ધ નથી. કૃપા કરીને તમારા વાલીને પૂછો.,,Written by us.
+Child's own login,child_session.settings_note,"To change your language, path or password, please ask your parent.","ભાષા, માર્ગ અથવા પાસવર્ડ બદલવા માટે કૃપા કરીને તમારા વાલીને કહો.",,Written by us.
+Child's own login,pin.title_child_login,Parent PIN for {0}'s own login,{0} ના પોતાના લૉગ ઇન માટે વાલી PIN,,Written by us. Keep {0} (the app fills in the number or name).
+Child's own login,child_login.title,Child's own login,બાળકનું પોતાનું લૉગ ઇન,,Written by us.
+Child's own login,child_login.manage,Manage,મેનેજ કરો,,Written by us.
+Child's own login,child_login.for_child,{0} can log in on their own device with this username and their own password.,{0} પોતાના ડિવાઇસ પર આ યુઝરનેમ અને પોતાના પાસવર્ડથી લૉગ ઇન કરી શકે છે.,,Written by us. Keep {0} (the app fills in the number or name).
+Child's own login,child_login.switch,Allow own login,પોતાનું લૉગ ઇન ચાલુ રાખો,,Written by us.
+Child's own login,child_login.state_on,On,ચાલુ,,Written by us.
+Child's own login,child_login.state_off,Off,બંધ,,Written by us.
+Child's own login,child_login.state_no_password,No password yet,હજી પાસવર્ડ નથી,,Written by us.
+Child's own login,child_login.devices,Logged in on {0} devices,{0} ડિવાઇસ પર લૉગ ઇન છે,,Written by us. Keep {0} (the app fills in the number or name).
+Child's own login,child_login.devices_one,Logged in on 1 device,1 ડિવાઇસ પર લૉગ ઇન છે,,Written by us. Used when the number is exactly 1.
+Child's own login,child_login.consent,"I am this child's parent or legal guardian. I agree that this child may log in by themselves, and I agree to the Privacy Policy for this profile.",હું આ બાળકનો માતા-પિતા અથવા કાનૂની વાલી છું. આ બાળક જાતે લૉગ ઇન કરી શકે તેની હું સંમતિ આપું છું અને આ પ્રોફાઇલ માટે ગોપનીયતા નીતિ સ્વીકારું છું.,,Written by us.
+Child's own login,child_login.turn_on,Turn on login,લૉગ ઇન ચાલુ કરો,,Written by us.
+Child's own login,child_login.turned_on,Your child can log in now,તમારું બાળક હવે લૉગ ઇન કરી શકે છે,,Written by us.
+Child's own login,child_login.turned_off,The child's own login is off,બાળકનું પોતાનું લૉગ ઇન બંધ છે,,Written by us.
+Child's own login,child_login.off_title,Turn off own login?,પોતાનું લૉગ ઇન બંધ કરવું છે?,,Written by us.
+Child's own login,child_login.off_message,{0} will be logged out on their own devices. The password is kept.,{0} પોતાના ડિવાઇસ પરથી લૉગ આઉટ થઈ જશે. પાસવર્ડ સચવાયેલો રહેશે.,,Written by us. Keep {0} (the app fills in the number or name).
+Child's own login,child_login.off_confirm,Turn off,બંધ કરો,,Written by us.
+Child's own login,child_login.password,Password for your child,તમારા બાળક માટે પાસવર્ડ,,Written by us.
+Child's own login,child_login.password_hint,At least {0} characters,ઓછામાં ઓછા {0} અક્ષર,,Written by us. Keep {0} (the app fills in the number or name).
+Child's own login,child_login.password_short,This password is too short,આ પાસવર્ડ ખૂબ ટૂંકો છે,,Written by us.
+Child's own login,child_login.password_long,This password is too long,આ પાસવર્ડ ખૂબ લાંબો છે,,Written by us.
+Child's own login,child_login.password_first,Set a password for your child first,પહેલા તમારા બાળક માટે પાસવર્ડ સેટ કરો,,Written by us.
+Child's own login,child_login.set_password,Set password,પાસવર્ડ સેટ કરો,,Written by us.
+Child's own login,child_login.reset_password,Reset password,પાસવર્ડ રીસેટ કરો,,Written by us.
+Child's own login,child_login.save_password,Save password,પાસવર્ડ સાચવો,,Written by us.
+Child's own login,child_login.password_saved,Password saved,પાસવર્ડ સચવાયો,,Written by us.
+Child's own login,child_login.reset_note,"With a new password, your child is logged out on their own devices.",નવો પાસવર્ડ સેટ કરતાં તમારું બાળક પોતાના ડિવાઇસ પરથી લૉગ આઉટ થઈ જશે.,,Written by us.
+Child's own login,child_login.logout_all,Log out all the child's devices,બાળકના બધા ડિવાઇસ લૉગ આઉટ કરો,,Written by us.
+Child's own login,child_login.logout_all_title,Log out all devices?,બધા ડિવાઇસ લૉગ આઉટ કરવા છે?,,Written by us.
+Child's own login,child_login.logout_all_message,{0} will be logged out on every device where they logged in by themselves.,{0} એ જાતે લૉગ ઇન કરેલા દરેક ડિવાઇસ પરથી લૉગ આઉટ થઈ જશે.,,Written by us. Keep {0} (the app fills in the number or name).
+Child's own login,child_login.logout_all_confirm,Log out all,બધા લૉગ આઉટ કરો,,Written by us.
+Child's own login,child_login.logged_out_all,All the child's devices are logged out,બાળકના બધા ડિવાઇસ લૉગ આઉટ થયા,,Written by us.
+Child's own login,child_login.parent_area_needed,Open the parent area to change this.,આ બદલવા માટે વાલી વિભાગ ખોલો.,,Written by us.
+Child's own login,child_login.offer_title,Let your child log in by themselves,તમારા બાળકને જાતે લૉગ ઇન કરવા દો,,Written by us.
+Child's own login,child_login.offer_text,Optional: {0} can use their own device with this username and a password you choose.,વૈકલ્પિક: {0} પોતાના ડિવાઇસ પર આ યુઝરનેમ અને તમે પસંદ કરેલા પાસવર્ડથી લૉગ ઇન કરી શકે છે.,,Written by us. Keep {0} (the app fills in the number or name).
+Child's own login,child_login.offer_later,You can do this later in the parent area.,તમે આ પછીથી વાલી વિભાગમાં કરી શકો છો.,,Written by us.
+Child's own login,child_login.skip,Skip for now,હમણાં છોડી દો,,Written by us.
+Congratulations,congrats.subtitle,Your profile is ready. Let's begin your journey.,"તમારી પ્રોફાઇલ તૈયાર છે. ચાલો, તમારી યાત્રા શરૂ કરીએ.",,Month 1 text; review still open.
+Congratulations,congrats.start,Let's start,ચાલો શરૂ કરીએ,,Month 1 text; review still open.
+Congratulations,congrats.greeting,"Congratulations,","અભિનંદન,",,Month 1 text; review still open.
+Congratulations,congrats.sparks,'+{0} Sparks,'+{0} સ્પાર્ક્સ,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Congratulations,congrats.sparks_one,'+{0} Spark,'+{0} સ્પાર્ક,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Congratulations,congrats.alone,Congratulations!,અભિનંદન!,,Month 1 text; review still open.
+Country names,country.field_label,Country / region,દેશ / પ્રદેશ,,Month 1 text; review still open.
+Country names,country.placeholder,Choose a country or region,દેશ અથવા પ્રદેશ પસંદ કરો,,Month 1 text; review still open.
+Country names,country.private_hint,Private — used for age rules and local content.,ખાનગી — ઉંમરના નિયમો અને સ્થાનિક સામગ્રી માટે વપરાય છે.,,Month 1 text; review still open.
+Country names,country.picker_title,Country / region,દેશ / પ્રદેશ,,Month 1 text; review still open.
+Country names,country.search_placeholder,Search country or region,દેશ અથવા પ્રદેશ શોધો,,Month 1 text; review still open.
+Country names,country.suggested,Suggested,સૂચવેલા,,Month 1 text; review still open.
+Country names,country.all,All countries and regions,બધા દેશો અને પ્રદેશો,,Month 1 text; review still open.
+Country names,country.no_match,No country or region matches your search.,તમારી શોધ સાથે કોઈ દેશ કે પ્રદેશ મળતો નથી.,,Month 1 text; review still open.
+Country names,country.saved,Country / region saved,દેશ / પ્રદેશ સાચવ્યો,,Month 1 text; review still open.
+Country names,country.AD,Andorra,એન્ડોરા,,Month 1 text; review still open.
+Country names,country.AE,United Arab Emirates,સંયુક્ત આરબ અમીરાત,,Month 1 text; review still open.
+Country names,country.AF,Afghanistan,અફઘાનિસ્તાન,,Month 1 text; review still open.
+Country names,country.AG,Antigua and Barbuda,એન્ટિગુઆ અને બાર્બુડા,,Month 1 text; review still open.
+Country names,country.AI,Anguilla,એન્ગ્વિલા,,Month 1 text; review still open.
+Country names,country.AL,Albania,અલ્બેનિયા,,Month 1 text; review still open.
+Country names,country.AM,Armenia,આર્મેનિયા,,Month 1 text; review still open.
+Country names,country.AO,Angola,અંગોલા,,Month 1 text; review still open.
+Country names,country.AQ,Antarctica,એન્ટાર્કટિકા,,Month 1 text; review still open.
+Country names,country.AR,Argentina,આર્જેન્ટિના,,Month 1 text; review still open.
+Country names,country.AS,American Samoa,અમેરિકન સમોઆ,,Month 1 text; review still open.
+Country names,country.AT,Austria,ઑસ્ટ્રિયા,,Month 1 text; review still open.
+Country names,country.AU,Australia,ઑસ્ટ્રેલિયા,,Month 1 text; review still open.
+Country names,country.AW,Aruba,અરુબા,,Month 1 text; review still open.
+Country names,country.AX,Åland Islands,ઑલેન્ડ ટાપુઓ,,Month 1 text; review still open.
+Country names,country.AZ,Azerbaijan,અઝરબૈજાન,,Month 1 text; review still open.
+Country names,country.BA,Bosnia and Herzegovina,બોસ્નિયા અને હર્ઝેગોવિના,,Month 1 text; review still open.
+Country names,country.BB,Barbados,બાર્બાડોસ,,Month 1 text; review still open.
+Country names,country.BD,Bangladesh,બાંગ્લાદેશ,,Month 1 text; review still open.
+Country names,country.BE,Belgium,બેલ્જિયમ,,Month 1 text; review still open.
+Country names,country.BF,Burkina Faso,બુર્કિના ફાસો,,Month 1 text; review still open.
+Country names,country.BG,Bulgaria,બલ્ગેરિયા,,Month 1 text; review still open.
+Country names,country.BH,Bahrain,બહેરીન,,Month 1 text; review still open.
+Country names,country.BI,Burundi,બુરુંડી,,Month 1 text; review still open.
+Country names,country.BJ,Benin,બેનિન,,Month 1 text; review still open.
+Country names,country.BL,Saint Barthélemy,સેન્ટ બાર્થેલેમી,,Month 1 text; review still open.
+Country names,country.BM,Bermuda,બર્મુડા,,Month 1 text; review still open.
+Country names,country.BN,Brunei,બ્રુનેઈ,,Month 1 text; review still open.
+Country names,country.BO,Bolivia,બોલિવિયા,,Month 1 text; review still open.
+Country names,country.BQ,Caribbean Netherlands,કેરેબિયન નેધરલેન્ડ્સ,,Month 1 text; review still open.
+Country names,country.BR,Brazil,બ્રાઝિલ,,Month 1 text; review still open.
+Country names,country.BS,Bahamas,બહામાસ,,Month 1 text; review still open.
+Country names,country.BT,Bhutan,ભૂતાન,,Month 1 text; review still open.
+Country names,country.BV,Bouvet Island,બૌવેત ટાપુ,,Month 1 text; review still open.
+Country names,country.BW,Botswana,બોત્સ્વાના,,Month 1 text; review still open.
+Country names,country.BY,Belarus,બેલારુસ,,Month 1 text; review still open.
+Country names,country.BZ,Belize,બેલીઝ,,Month 1 text; review still open.
+Country names,country.CA,Canada,કેનેડા,,Month 1 text; review still open.
+Country names,country.CC,Cocos (Keeling) Islands,કોકોસ (કીલિંગ) ટાપુઓ,,Month 1 text; review still open.
+Country names,country.CD,Congo (Democratic Republic),કોંગો (લોકશાહી પ્રજાસત્તાક),,Month 1 text; review still open.
+Country names,country.CF,Central African Republic,મધ્ય આફ્રિકન પ્રજાસત્તાક,,Month 1 text; review still open.
+Country names,country.CG,Congo (Republic),કોંગો (પ્રજાસત્તાક),,Month 1 text; review still open.
+Country names,country.CH,Switzerland,સ્વિટ્ઝર્લેન્ડ,,Month 1 text; review still open.
+Country names,country.CI,Côte d'Ivoire,કોટ ડી'આઇવોર,,Month 1 text; review still open.
+Country names,country.CK,Cook Islands,કૂક ટાપુઓ,,Month 1 text; review still open.
+Country names,country.CL,Chile,ચિલી,,Month 1 text; review still open.
+Country names,country.CM,Cameroon,કૅમરૂન,,Month 1 text; review still open.
+Country names,country.CN,China,ચીન,,Month 1 text; review still open.
+Country names,country.CO,Colombia,કોલંબિયા,,Month 1 text; review still open.
+Country names,country.CR,Costa Rica,કોસ્ટા રિકા,,Month 1 text; review still open.
+Country names,country.CU,Cuba,ક્યુબા,,Month 1 text; review still open.
+Country names,country.CV,Cape Verde,કેપ વર્ડે,,Month 1 text; review still open.
+Country names,country.CW,Curaçao,કુરાકાઓ,,Month 1 text; review still open.
+Country names,country.CX,Christmas Island,ક્રિસમસ ટાપુ,,Month 1 text; review still open.
+Country names,country.CY,Cyprus,સાયપ્રસ,,Month 1 text; review still open.
+Country names,country.CZ,Czechia,ચેકિયા,,Month 1 text; review still open.
+Country names,country.DE,Germany,જર્મની,,Month 1 text; review still open.
+Country names,country.DJ,Djibouti,જીબૌટી,,Month 1 text; review still open.
+Country names,country.DK,Denmark,ડેનમાર્ક,,Month 1 text; review still open.
+Country names,country.DM,Dominica,ડોમિનિકા,,Month 1 text; review still open.
+Country names,country.DO,Dominican Republic,ડોમિનિકન રિપબ્લિક,,Month 1 text; review still open.
+Country names,country.DZ,Algeria,અલ્જીરિયા,,Month 1 text; review still open.
+Country names,country.EC,Ecuador,એક્વાડોર,,Month 1 text; review still open.
+Country names,country.EE,Estonia,એસ્ટોનિયા,,Month 1 text; review still open.
+Country names,country.EG,Egypt,ઇજિપ્ત,,Month 1 text; review still open.
+Country names,country.EH,Western Sahara,પશ્ચિમી સહારા,,Month 1 text; review still open.
+Country names,country.ER,Eritrea,એરિટ્રિયા,,Month 1 text; review still open.
+Country names,country.ES,Spain,સ્પેન,,Month 1 text; review still open.
+Country names,country.ET,Ethiopia,ઇથિયોપિયા,,Month 1 text; review still open.
+Country names,country.FI,Finland,ફિનલેન્ડ,,Month 1 text; review still open.
+Country names,country.FJ,Fiji,ફિજી,,Month 1 text; review still open.
+Country names,country.FK,Falkland Islands,ફૉકલૅન્ડ ટાપુઓ,,Month 1 text; review still open.
+Country names,country.FM,Micronesia,માઇક્રોનેશિયા,,Month 1 text; review still open.
+Country names,country.FO,Faroe Islands,ફેરો ટાપુઓ,,Month 1 text; review still open.
+Country names,country.FR,France,ફ્રાન્સ,,Month 1 text; review still open.
+Country names,country.GA,Gabon,ગેબન,,Month 1 text; review still open.
+Country names,country.GB,United Kingdom,યુનાઇટેડ કિંગડમ,,Month 1 text; review still open.
+Country names,country.GD,Grenada,ગ્રેનેડા,,Month 1 text; review still open.
+Country names,country.GE,Georgia,જ્યોર્જિયા,,Month 1 text; review still open.
+Country names,country.GF,French Guiana,ફ્રેન્ચ ગયાના,,Month 1 text; review still open.
+Country names,country.GG,Guernsey,ગર્નસી,,Month 1 text; review still open.
+Country names,country.GH,Ghana,ઘાના,,Month 1 text; review still open.
+Country names,country.GI,Gibraltar,જિબ્રાલ્ટર,,Month 1 text; review still open.
+Country names,country.GL,Greenland,ગ્રીનલેન્ડ,,Month 1 text; review still open.
+Country names,country.GM,Gambia,ગામ્બિયા,,Month 1 text; review still open.
+Country names,country.GN,Guinea,ગિની,,Month 1 text; review still open.
+Country names,country.GP,Guadeloupe,ગ્વાડેલુપ,,Month 1 text; review still open.
+Country names,country.GQ,Equatorial Guinea,ઇક્વેટોરિયલ ગિની,,Month 1 text; review still open.
+Country names,country.GR,Greece,ગ્રીસ,,Month 1 text; review still open.
+Country names,country.GS,South Georgia and the South Sandwich Islands,દક્ષિણ જ્યોર્જિયા અને દક્ષિણ સેન્ડવિચ ટાપુઓ,,Month 1 text; review still open.
+Country names,country.GT,Guatemala,ગ્વાટેમાલા,,Month 1 text; review still open.
+Country names,country.GU,Guam,ગ્વામ,,Month 1 text; review still open.
+Country names,country.GW,Guinea-Bissau,ગિની-બિસાઉ,,Month 1 text; review still open.
+Country names,country.GY,Guyana,ગયાના,,Month 1 text; review still open.
+Country names,country.HK,Hong Kong,હોંગકોંગ,,Month 1 text; review still open.
+Country names,country.HM,Heard Island and McDonald Islands,હર્ડ ટાપુ અને મેકડોનાલ્ડ ટાપુઓ,,Month 1 text; review still open.
+Country names,country.HN,Honduras,હોન્ડુરાસ,,Month 1 text; review still open.
+Country names,country.HR,Croatia,ક્રોએશિયા,,Month 1 text; review still open.
+Country names,country.HT,Haiti,હૈતી,,Month 1 text; review still open.
+Country names,country.HU,Hungary,હંગેરી,,Month 1 text; review still open.
+Country names,country.ID,Indonesia,ઇન્ડોનેશિયા,,Month 1 text; review still open.
+Country names,country.IE,Ireland,આયર્લેન્ડ,,Month 1 text; review still open.
+Country names,country.IL,Israel,ઇઝરાયલ,,Month 1 text; review still open.
+Country names,country.IM,Isle of Man,આઇલ ઑફ મેન,,Month 1 text; review still open.
+Country names,country.IN,India,ભારત,,Month 1 text; review still open.
+Country names,country.IO,British Indian Ocean Territory,બ્રિટિશ હિંદ મહાસાગર ક્ષેત્ર,,Month 1 text; review still open.
+Country names,country.IQ,Iraq,ઇરાક,,Month 1 text; review still open.
+Country names,country.IR,Iran,ઈરાન,,Month 1 text; review still open.
+Country names,country.IS,Iceland,આઇસલેન્ડ,,Month 1 text; review still open.
+Country names,country.IT,Italy,ઇટાલી,,Month 1 text; review still open.
+Country names,country.JE,Jersey,જર્સી,,Month 1 text; review still open.
+Country names,country.JM,Jamaica,જમૈકા,,Month 1 text; review still open.
+Country names,country.JO,Jordan,જોર્ડન,,Month 1 text; review still open.
+Country names,country.JP,Japan,જાપાન,,Month 1 text; review still open.
+Country names,country.KE,Kenya,કેન્યા,,Month 1 text; review still open.
+Country names,country.KG,Kyrgyzstan,કિર્ગિઝસ્તાન,,Month 1 text; review still open.
+Country names,country.KH,Cambodia,કંબોડિયા,,Month 1 text; review still open.
+Country names,country.KI,Kiribati,કિરિબાતી,,Month 1 text; review still open.
+Country names,country.KM,Comoros,કોમોરોસ,,Month 1 text; review still open.
+Country names,country.KN,Saint Kitts and Nevis,સેન્ટ કિટ્સ અને નેવિસ,,Month 1 text; review still open.
+Country names,country.KP,North Korea,ઉત્તર કોરિયા,,Month 1 text; review still open.
+Country names,country.KR,South Korea,દક્ષિણ કોરિયા,,Month 1 text; review still open.
+Country names,country.KW,Kuwait,કુવૈત,,Month 1 text; review still open.
+Country names,country.KY,Cayman Islands,કેમેન ટાપુઓ,,Month 1 text; review still open.
+Country names,country.KZ,Kazakhstan,કઝાકિસ્તાન,,Month 1 text; review still open.
+Country names,country.LA,Laos,લાઓસ,,Month 1 text; review still open.
+Country names,country.LB,Lebanon,લેબનોન,,Month 1 text; review still open.
+Country names,country.LC,Saint Lucia,સેન્ટ લુસિયા,,Month 1 text; review still open.
+Country names,country.LI,Liechtenstein,લિક્ટેંસ્ટેઇન,,Month 1 text; review still open.
+Country names,country.LK,Sri Lanka,શ્રીલંકા,,Month 1 text; review still open.
+Country names,country.LR,Liberia,લાઇબેરિયા,,Month 1 text; review still open.
+Country names,country.LS,Lesotho,લેસોથો,,Month 1 text; review still open.
+Country names,country.LT,Lithuania,લિથુઆનિયા,,Month 1 text; review still open.
+Country names,country.LU,Luxembourg,લક્ઝમબર્ગ,,Month 1 text; review still open.
+Country names,country.LV,Latvia,લાતવિયા,,Month 1 text; review still open.
+Country names,country.LY,Libya,લિબિયા,,Month 1 text; review still open.
+Country names,country.MA,Morocco,મોરોક્કો,,Month 1 text; review still open.
+Country names,country.MC,Monaco,મોનાકો,,Month 1 text; review still open.
+Country names,country.MD,Moldova,મોલ્ડોવા,,Month 1 text; review still open.
+Country names,country.ME,Montenegro,મોન્ટેનેગ્રો,,Month 1 text; review still open.
+Country names,country.MF,Saint Martin,સેન્ટ માર્ટિન,,Month 1 text; review still open.
+Country names,country.MG,Madagascar,મેડાગાસ્કર,,Month 1 text; review still open.
+Country names,country.MH,Marshall Islands,માર્શલ ટાપુઓ,,Month 1 text; review still open.
+Country names,country.MK,North Macedonia,ઉત્તર મેસેડોનિયા,,Month 1 text; review still open.
+Country names,country.ML,Mali,માલી,,Month 1 text; review still open.
+Country names,country.MM,Myanmar,મ્યાનમાર,,Month 1 text; review still open.
+Country names,country.MN,Mongolia,મંગોલિયા,,Month 1 text; review still open.
+Country names,country.MO,Macao,મકાઉ,,Month 1 text; review still open.
+Country names,country.MP,Northern Mariana Islands,ઉત્તરી મારિયાના ટાપુઓ,,Month 1 text; review still open.
+Country names,country.MQ,Martinique,માર્ટિનિક,,Month 1 text; review still open.
+Country names,country.MR,Mauritania,મોરિટાનિયા,,Month 1 text; review still open.
+Country names,country.MS,Montserrat,મોન્ટસેરાત,,Month 1 text; review still open.
+Country names,country.MT,Malta,માલ્ટા,,Month 1 text; review still open.
+Country names,country.MU,Mauritius,મોરેશિયસ,,Month 1 text; review still open.
+Country names,country.MV,Maldives,માલદીવ્સ,,Month 1 text; review still open.
+Country names,country.MW,Malawi,માલાવી,,Month 1 text; review still open.
+Country names,country.MX,Mexico,મેક્સિકો,,Month 1 text; review still open.
+Country names,country.MY,Malaysia,મલેશિયા,,Month 1 text; review still open.
+Country names,country.MZ,Mozambique,મોઝામ્બિક,,Month 1 text; review still open.
+Country names,country.NA,Namibia,નામિબિયા,,Month 1 text; review still open.
+Country names,country.NC,New Caledonia,ન્યૂ કૅલેડોનિયા,,Month 1 text; review still open.
+Country names,country.NE,Niger,નાઇજર,,Month 1 text; review still open.
+Country names,country.NF,Norfolk Island,નોર્ફોક ટાપુ,,Month 1 text; review still open.
+Country names,country.NG,Nigeria,નાઇજીરિયા,,Month 1 text; review still open.
+Country names,country.NI,Nicaragua,નિકારાગુઆ,,Month 1 text; review still open.
+Country names,country.NL,Netherlands,નેધરલેન્ડ્સ,,Month 1 text; review still open.
+Country names,country.NO,Norway,નૉર્વે,,Month 1 text; review still open.
+Country names,country.NP,Nepal,નેપાળ,,Month 1 text; review still open.
+Country names,country.NR,Nauru,નૌરુ,,Month 1 text; review still open.
+Country names,country.NU,Niue,નિયુ,,Month 1 text; review still open.
+Country names,country.NZ,New Zealand,ન્યૂઝીલેન્ડ,,Month 1 text; review still open.
+Country names,country.OM,Oman,ઓમાન,,Month 1 text; review still open.
+Country names,country.PA,Panama,પનામા,,Month 1 text; review still open.
+Country names,country.PE,Peru,પેરુ,,Month 1 text; review still open.
+Country names,country.PF,French Polynesia,ફ્રેન્ચ પોલિનેશિયા,,Month 1 text; review still open.
+Country names,country.PG,Papua New Guinea,પાપુઆ ન્યૂ ગિની,,Month 1 text; review still open.
+Country names,country.PH,Philippines,ફિલિપાઇન્સ,,Month 1 text; review still open.
+Country names,country.PK,Pakistan,પાકિસ્તાન,,Month 1 text; review still open.
+Country names,country.PL,Poland,પોલેન્ડ,,Month 1 text; review still open.
+Country names,country.PM,Saint Pierre and Miquelon,સેન્ટ પિયર અને મિક્વેલોન,,Month 1 text; review still open.
+Country names,country.PN,Pitcairn Islands,પિટકેર્ન ટાપુઓ,,Month 1 text; review still open.
+Country names,country.PR,Puerto Rico,પ્યુઅર્ટો રિકો,,Month 1 text; review still open.
+Country names,country.PS,Palestine,પેલેસ્ટાઇન,,Month 1 text; review still open.
+Country names,country.PT,Portugal,પોર્ટુગલ,,Month 1 text; review still open.
+Country names,country.PW,Palau,પલાઉ,,Month 1 text; review still open.
+Country names,country.PY,Paraguay,પેરાગ્વે,,Month 1 text; review still open.
+Country names,country.QA,Qatar,કતાર,,Month 1 text; review still open.
+Country names,country.RE,Réunion,રીયુનિયન,,Month 1 text; review still open.
+Country names,country.RO,Romania,રોમાનિયા,,Month 1 text; review still open.
+Country names,country.RS,Serbia,સર્બિયા,,Month 1 text; review still open.
+Country names,country.RU,Russia,રશિયા,,Month 1 text; review still open.
+Country names,country.RW,Rwanda,રવાન્ડા,,Month 1 text; review still open.
+Country names,country.SA,Saudi Arabia,સાઉદી અરેબિયા,,Month 1 text; review still open.
+Country names,country.SB,Solomon Islands,સોલોમન ટાપુઓ,,Month 1 text; review still open.
+Country names,country.SC,Seychelles,સેશેલ્સ,,Month 1 text; review still open.
+Country names,country.SD,Sudan,સુદાન,,Month 1 text; review still open.
+Country names,country.SE,Sweden,સ્વીડન,,Month 1 text; review still open.
+Country names,country.SG,Singapore,સિંગાપોર,,Month 1 text; review still open.
+Country names,country.SH,Saint Helena,સેન્ટ હેલેના,,Month 1 text; review still open.
+Country names,country.SI,Slovenia,સ્લોવેનિયા,,Month 1 text; review still open.
+Country names,country.SJ,Svalbard and Jan Mayen,સ્વાલબાર્ડ અને જાન મેયન,,Month 1 text; review still open.
+Country names,country.SK,Slovakia,સ્લોવાકિયા,,Month 1 text; review still open.
+Country names,country.SL,Sierra Leone,સિએરા લિઓન,,Month 1 text; review still open.
+Country names,country.SM,San Marino,સૅન મેરિનો,,Month 1 text; review still open.
+Country names,country.SN,Senegal,સેનેગલ,,Month 1 text; review still open.
+Country names,country.SO,Somalia,સોમાલિયા,,Month 1 text; review still open.
+Country names,country.SR,Suriname,સુરીનામ,,Month 1 text; review still open.
+Country names,country.SS,South Sudan,દક્ષિણ સુદાન,,Month 1 text; review still open.
+Country names,country.ST,São Tomé and Príncipe,સાઓ ટૉમે અને પ્રિન્સિપે,,Month 1 text; review still open.
+Country names,country.SV,El Salvador,અલ સાલ્વાડોર,,Month 1 text; review still open.
+Country names,country.SX,Sint Maarten,સિન્ટ માર્ટેન,,Month 1 text; review still open.
+Country names,country.SY,Syria,સીરિયા,,Month 1 text; review still open.
+Country names,country.SZ,Eswatini,ઇસ્વાટિની,,Month 1 text; review still open.
+Country names,country.TC,Turks and Caicos Islands,ટર્ક્સ અને કેકોસ ટાપુઓ,,Month 1 text; review still open.
+Country names,country.TD,Chad,ચાડ,,Month 1 text; review still open.
+Country names,country.TF,French Southern Territories,ફ્રેન્ચ દક્ષિણી પ્રદેશો,,Month 1 text; review still open.
+Country names,country.TG,Togo,ટોગો,,Month 1 text; review still open.
+Country names,country.TH,Thailand,થાઇલેન્ડ,,Month 1 text; review still open.
+Country names,country.TJ,Tajikistan,તાજિકિસ્તાન,,Month 1 text; review still open.
+Country names,country.TK,Tokelau,ટોકેલાઉ,,Month 1 text; review still open.
+Country names,country.TL,Timor-Leste,તિમોર-લેસ્તે,,Month 1 text; review still open.
+Country names,country.TM,Turkmenistan,તુર્કમેનિસ્તાન,,Month 1 text; review still open.
+Country names,country.TN,Tunisia,ટ્યુનિશિયા,,Month 1 text; review still open.
+Country names,country.TO,Tonga,ટોંગા,,Month 1 text; review still open.
+Country names,country.TR,Türkiye,તુર્કી,,Month 1 text; review still open.
+Country names,country.TT,Trinidad and Tobago,ત્રિનિદાદ અને ટોબેગો,,Month 1 text; review still open.
+Country names,country.TV,Tuvalu,તુવાલુ,,Month 1 text; review still open.
+Country names,country.TW,Taiwan,તાઇવાન,,Month 1 text; review still open.
+Country names,country.TZ,Tanzania,તાન્ઝાનિયા,,Month 1 text; review still open.
+Country names,country.UA,Ukraine,યુક્રેન,,Month 1 text; review still open.
+Country names,country.UG,Uganda,યુગાન્ડા,,Month 1 text; review still open.
+Country names,country.UM,U.S. Outlying Islands,યુ.એસ. આઉટલાઇંગ ટાપુઓ,,Month 1 text; review still open.
+Country names,country.US,United States,યુનાઇટેડ સ્ટેટ્સ (અમેરિકા),,Month 1 text; review still open.
+Country names,country.UY,Uruguay,ઉરુગ્વે,,Month 1 text; review still open.
+Country names,country.UZ,Uzbekistan,ઉઝ્બેકિસ્તાન,,Month 1 text; review still open.
+Country names,country.VA,Vatican City,વેટિકન સિટી,,Month 1 text; review still open.
+Country names,country.VC,Saint Vincent and the Grenadines,સેન્ટ વિન્સેન્ટ અને ગ્રેનેડાઇન્સ,,Month 1 text; review still open.
+Country names,country.VE,Venezuela,વેનેઝુએલા,,Month 1 text; review still open.
+Country names,country.VG,British Virgin Islands,બ્રિટિશ વર્જિન ટાપુઓ,,Month 1 text; review still open.
+Country names,country.VI,U.S. Virgin Islands,યુ.એસ. વર્જિન ટાપુઓ,,Month 1 text; review still open.
+Country names,country.VN,Vietnam,વિયેતનામ,,Month 1 text; review still open.
+Country names,country.VU,Vanuatu,વાનુઆતુ,,Month 1 text; review still open.
+Country names,country.WF,Wallis and Futuna,વૉલિસ અને ફ્યુચુના,,Month 1 text; review still open.
+Country names,country.WS,Samoa,સમોઆ,,Month 1 text; review still open.
+Country names,country.YE,Yemen,યમન,,Month 1 text; review still open.
+Country names,country.YT,Mayotte,મેયોટ,,Month 1 text; review still open.
+Country names,country.ZA,South Africa,દક્ષિણ આફ્રિકા,,Month 1 text; review still open.
+Country names,country.ZM,Zambia,ઝામ્બિયા,,Month 1 text; review still open.
+Country names,country.ZW,Zimbabwe,ઝિમ્બાબ્વે,,Month 1 text; review still open.
+Daily Spin,home.section_spin,Daily Spark Spin,દૈનિક સ્પાર્ક સ્પિન,,Written by us.
+Daily Spin,home.spin_ready,Your free spin is ready!,તમારું મફત સ્પિન તૈયાર છે!,,Written by us. Low priority: not shown on a screen at the moment.
+Daily Spin,home.spin_next,Next spin in {0},આગલું સ્પિન {0} માં,,Written by us. Keep {0} (the app fills in the number or name).
+Daily Spin,spin.title,Daily Spark Spin,દૈનિક સ્પાર્ક સ્પિન,,Written by us. Low priority: not shown on a screen at the moment.
+Daily Spin,spin.subtitle,Spin once every 24 hours for free Sparks.,મફત સ્પાર્ક્સ માટે દર 24 કલાકે એક વાર સ્પિન કરો.,,Written by us.
+Daily Spin,spin.button,Spin,ફેરવો,,Written by us.
+Daily Spin,spin.result_title,Wonderful!,અદ્ભુત!,,Written by us.
+Daily Spin,spin.next,Next spin in {0},આગલું સ્પિન {0} માં,,Written by us. Keep {0} (the app fills in the number or name).
+Daily Spin,spin.winners,Today's {0} Spark winners:,આજના {0} સ્પાર્ક વિજેતાઓ:,,Written by us. Keep {0} (the app fills in the number or name).
+Daily Spin,spin.not_available,Your next spin is not ready yet.,તમારું આગલું સ્પિન હજી તૈયાર નથી.,,Written by us.
+Daily Spin,spin.load_error,The wheel could not be loaded.,ચક્ર લોડ થઈ શક્યું નહીં.,,Written by us.
+Daily Spin,home.spin_free,Free Spin Ready!,મફત સ્પિન તૈયાર!,,Written by us.
+"Dates (months, weekdays)",month.1,January,જાન્યુઆરી,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.2,February,ફેબ્રુઆરી,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.3,March,માર્ચ,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.4,April,એપ્રિલ,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.5,May,મે,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.6,June,જૂન,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.7,July,જુલાઈ,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.8,August,ઑગસ્ટ,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.9,September,સપ્ટેમ્બર,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.10,October,ઑક્ટોબર,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.11,November,નવેમ્બર,,Month 1 text; review still open.
+"Dates (months, weekdays)",month.12,December,ડિસેમ્બર,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.1,Jan,જાન્યુઆરી,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.2,Feb,ફેબ્રુઆરી,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.3,Mar,માર્ચ,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.4,Apr,એપ્રિલ,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.5,May,મે,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.6,Jun,જૂન,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.7,Jul,જુલાઈ,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.8,Aug,ઑગસ્ટ,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.9,Sep,સપ્ટેમ્બર,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.10,Oct,ઑક્ટોબર,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.11,Nov,નવેમ્બર,,Month 1 text; review still open.
+"Dates (months, weekdays)",month_short.12,Dec,ડિસેમ્બર,,Month 1 text; review still open.
+"Dates (months, weekdays)",weekday.sun,Sun,રવિ,,Month 1 text; review still open.
+"Dates (months, weekdays)",weekday.mon,Mon,સોમ,,Month 1 text; review still open.
+"Dates (months, weekdays)",weekday.tue,Tue,મંગળ,,Month 1 text; review still open.
+"Dates (months, weekdays)",weekday.wed,Wed,બુધ,,Month 1 text; review still open.
+"Dates (months, weekdays)",weekday.thu,Thu,ગુરુ,,Month 1 text; review still open.
+"Dates (months, weekdays)",weekday.fri,Fri,શુક્ર,,Month 1 text; review still open.
+"Dates (months, weekdays)",weekday.sat,Sat,શનિ,,Month 1 text; review still open.
+Delete child / account,delete_child.title,Delete {0}'s profile?,{0} ની પ્રોફાઇલ કાઢી નાખવી છે?,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Delete child / account,delete_child.lost_intro,This permanently deletes:,આ કાયમ માટે કાઢી નાખશે:,,Month 1 text; review still open.
+Delete child / account,delete_child.lost_time,• Daily time history,• રોજના સમયનો ઇતિહાસ,,Month 1 text; review still open.
+Delete child / account,delete_child.others_safe,Your account and your other children are not affected.,તમારા એકાઉન્ટ અને બીજાં બાળકો પર કોઈ અસર નહીં થાય.,,Month 1 text; review still open.
+Delete child / account,delete_child.type_name,Type {0} to confirm,ખાતરી માટે {0} લખો,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Delete child / account,delete_child.done,{0} has been deleted,{0} કાઢી નાખ્યું,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Delete child / account,delete.lost_identity,• Username and avatar,• યુઝરનેમ અને અવતાર,,Month 1 text; review still open.
+Delete child / account,delete.lost_progress,"• Learn and quiz progress, scores and personal bests","• શીખવાની અને ક્વિઝની પ્રગતિ, સ્કોર અને શ્રેષ્ઠ પરિણામો",,Month 1 text; review still open.
+Delete child / account,delete.lost_sparks,"• Sparks, Lifetime Sparks, streak and Daily Spin","• સ્પાર્ક્સ, લાઇફટાઇમ સ્પાર્ક્સ, સ્ટ્રીક અને ડેઇલી સ્પિન",,Month 1 text; review still open.
+Delete child / account,delete.lost_dress_up,• Dress Up items and saved Shangars,• ડ્રેસ અપની વસ્તુઓ અને સાચવેલા શણગાર,,Month 1 text; review still open.
+Delete child / account,delete.irreversible,This cannot be undone.,આ પાછું લાવી શકાશે નહીં.,,Month 1 text; review still open.
+Delete child / account,delete.permanently,Delete permanently,કાયમ માટે કાઢી નાખો,,Month 1 text; review still open.
+Delete child / account,delete.offline,No internet connection. Nothing was deleted. Please try again.,ઇન્ટરનેટ નથી. કંઈ કાઢી નાખ્યું નથી. ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Delete child / account,delete.already_deleted,This was already deleted.,આ પહેલેથી કાઢી નખાયું હતું.,,Month 1 text; review still open.
+Delete child / account,delete_account.lost_intro,Deleting your account permanently removes:,એકાઉન્ટ કાઢી નાખવાથી આ કાયમ માટે દૂર થશે:,,Month 1 text; review still open.
+Delete child / account,delete_account.lost_login,• Your account and email login,• તમારું એકાઉન્ટ અને ઇમેઇલ લૉગ ઇન,,Month 1 text; review still open.
+Delete child / account,delete_account.lost_referral,• Your referral link and places on leaderboards,• તમારી રેફરલ લિંક અને લીડરબોર્ડ પરનાં સ્થાન,,Month 1 text; review still open.
+Delete child / account,delete_account.children_one,Your child profile will also be deleted.,તમારા બાળકની પ્રોફાઇલ પણ કાઢી નખાશે.,,Month 1 text; review still open.
+Delete child / account,delete_account.children_many,All {0} child profiles will also be deleted.,બધી {0} બાળ પ્રોફાઇલ પણ કાઢી નખાશે.,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Delete child / account,delete_account.password,Enter your password to confirm,ખાતરી માટે તમારો પાસવર્ડ લખો,,Month 1 text; review still open.
+Delete child / account,delete_account.password_wrong,That password isn't right. Nothing was deleted.,આ પાસવર્ડ સાચો નથી. કંઈ કાઢી નાખ્યું નથી.,,Month 1 text; review still open.
+Delete child / account,farewell.title,Your account has been deleted,તમારું એકાઉન્ટ કાઢી નખાયું છે,,Month 1 text; review still open.
+Delete child / account,farewell.title_already,This account was deleted,આ એકાઉન્ટ કાઢી નખાયું છે,,Month 1 text; review still open.
+Delete child / account,farewell.message,"Everything linked to it has been removed, and you have been logged out on every device.","તેની સાથે જોડાયેલું બધું દૂર થયું છે, અને દરેક ફોનમાંથી તમે લૉગ આઉટ થયા છો.",,Month 1 text; review still open.
+Delete child / account,farewell.message_already,"It was deleted on another device or by request, so you have been logged out.","તે બીજા ફોનમાંથી અથવા વિનંતીથી કાઢી નખાયું હતું, તેથી તમે લૉગ આઉટ થયા છો.",,Month 1 text; review still open.
+Delete child / account,farewell.thanks,Thank you for being part of Satsang Spark.,સત્સંગ સ્પાર્કનો ભાગ બનવા બદલ આભાર.,,Month 1 text; review still open.
+Dress Up / Shangar,dressup.title,Dress Up,ડ્રેસ અપ,,Written by us.
+Dress Up / Shangar,dressup.subtitle,Dress Thakorji and Krishna in beautiful Shangar.,ઠાકોરજી અને કૃષ્ણને સુંદર શણગાર કરો.,,Written by us. Low priority: not shown on a screen at the moment.
+Dress Up / Shangar,dressup.choose,Choose a Shangar,શણગાર પસંદ કરો,,Written by us. Low priority: not shown on a screen at the moment.
+Dress Up / Shangar,dressup.idol_title,{0} Shangar,{0} શણગાર,,Written by us. Keep {0} ({0} = Thakorji or Krishna).
+Dress Up / Shangar,dressup.more_soon,More coming soon,વધુ ટૂંક સમયમાં,,Written by us.
+Dress Up / Shangar,dressup.soon_shorts,10-Second Shorts,10 સેકન્ડના શોર્ટ્સ,,Written by us.
+Dress Up / Shangar,dressup.soon_abhishek,Abhishek,અભિષેક,,Written by us.
+Dress Up / Shangar,dressup.soon_dhyan,Dhyan,ધ્યાન,,Written by us.
+Dress Up / Shangar,dressup.soon_aarti,Aarti,આરતી,,Written by us.
+Dress Up / Shangar,dressup.previous,Previous Shangars,અગાઉના શણગાર,,Written by us.
+Dress Up / Shangar,dressup.load_error,Dress Up could not be loaded.,ડ્રેસ અપ ખોલી શકાયું નહીં.,,Written by us.
+Dress Up / Shangar,dressup.offline_empty,Connect to the internet to open Dress Up the first time.,પહેલી વાર ડ્રેસ અપ ખોલવા ઇન્ટરનેટ સાથે જોડાઓ.,,Written by us.
+Dress Up / Shangar,dressup.offline,Offline – buying and saving need the internet,ઑફલાઇન – ખરીદવા અને સાચવવા ઇન્ટરનેટ જોઈએ,,Written by us.
+Dress Up / Shangar,dressup.connect,Connect to the internet to do this,આ કરવા ઇન્ટરનેટ સાથે જોડાઓ,,Written by us.
+Dress Up / Shangar,dressup.missing,Some pictures need the internet the first time.,કેટલાક ચિત્રો માટે પહેલી વાર ઇન્ટરનેટ જોઈએ.,,Written by us.
+Dress Up / Shangar,dressup.hint,Tap an item to wear it. Tap it again to take it off.,પહેરાવવા માટે વસ્તુ પર ટૅપ કરો. ઉતારવા ફરી ટૅપ કરો.,,Written by us. Low priority: not shown on a screen at the moment.
+Dress Up / Shangar,dressup.free,Free,મફત,,Written by us.
+Dress Up / Shangar,dressup.owned,Yours,તમારું,,Written by us.
+Dress Up / Shangar,dressup.empty_category,No items here yet.,અહીં હજી કોઈ વસ્તુ નથી.,,Written by us.
+Dress Up / Shangar,dressup.buy_title,Buy this item?,આ વસ્તુ ખરીદવી છે?,,Written by us.
+Dress Up / Shangar,dressup.buy_message,Buy {0} for {1} Sparks?,{0} {1} સ્પાર્ક્સમાં ખરીદવું છે?,,"Written by us. Keep {0} and {1} ({0} = item, {1} = price)."
+Dress Up / Shangar,dressup.buy_message_one,Buy {0} for {1} Spark?,{0} {1} સ્પાર્કમાં ખરીદવું છે?,,"Written by us. Used when the number is exactly 1. Keep {0} and {1} ({0} = item, {1} = price (1))."
+Dress Up / Shangar,dressup.buy_ok,Buy,ખરીદો,,Written by us.
+Dress Up / Shangar,dressup.bought,{0} is yours!,{0} હવે તમારું છે!,,Written by us. Keep {0} (the app fills in the number or name).
+Dress Up / Shangar,dressup.already_owned,You already have this item.,આ વસ્તુ તમારી પાસે પહેલેથી છે.,,Written by us.
+Dress Up / Shangar,dressup.not_enough_title,Not enough Sparks,પૂરતા સ્પાર્ક્સ નથી,,Written by us.
+Dress Up / Shangar,dressup.not_enough,{0} costs {1} Sparks. You have {2}. Earn Sparks with the Daily Spark Spin and the Streak Bonus on Home.,{0}ની કિંમત {1} સ્પાર્ક્સ છે. તમારી પાસે {2} છે. હોમ પર દૈનિક સ્પાર્ક સ્પિન અને સ્ટ્રીક બોનસથી સ્પાર્ક્સ કમાઓ.,,"Written by us. Keep {0} and {1} and {2} ({0} = item, {1} = price, {2} = Sparks the player has)."
+Dress Up / Shangar,dressup.not_enough_one,{0} costs {1} Spark. You have {2}. Earn Sparks with the Daily Spark Spin and the Streak Bonus on Home.,{0}ની કિંમત {1} સ્પાર્ક છે. તમારી પાસે {2} છે. હોમ પર દૈનિક સ્પાર્ક સ્પિન અને સ્ટ્રીક બોનસથી સ્પાર્ક્સ કમાઓ.,,"Written by us. Used when the number is exactly 1. Keep {0} and {1} and {2} ({0} = item, {1} = price (1), {2} = Sparks the player has)."
+Dress Up / Shangar,dressup.earn,Earn Sparks,સ્પાર્ક્સ કમાઓ,,Written by us.
+Dress Up / Shangar,dressup.close,Close,બંધ કરો,,Written by us.
+Dress Up / Shangar,dressup.full_view,Full view,પૂર્ણ દૃશ્ય,,Written by us.
+Dress Up / Shangar,dressup.item_unavailable,This item is no longer available.,આ વસ્તુ હવે ઉપલબ્ધ નથી.,,Written by us.
+Dress Up / Shangar,dressup.item_not_owned,Some items in this look are not yours yet.,આ શણગારની કેટલીક વસ્તુઓ હજી તમારી નથી.,,Written by us.
+Dress Up / Shangar,dressup.limit,You can keep up to {0} saved Shangars. Delete one to save a new one.,તમે {0} સુધી શણગાર સાચવી શકો છો. નવો સાચવવા એક કાઢી નાખો.,,Written by us. Keep {0} (the app fills in the number or name).
+Dress Up / Shangar,dressup.save,Save Shangar,શણગાર સાચવો,,Written by us.
+Dress Up / Shangar,dressup.backgrounds_soon,Backgrounds are coming soon.,પૃષ્ઠભૂમિ ટૂંક સમયમાં આવશે.,,Written by us.
+Dress Up / Shangar,dressup.saved,Shangar saved,શણગાર સચવાયો,,Written by us.
+Dress Up / Shangar,dressup.shangar_loading,Loading Shangar items…,શણગારની વસ્તુઓ લોડ થઈ રહી છે…,,Written by us.
+Dress Up / Shangar,dressup.shangar_error,Could not load the Shangar items. Please check your internet and try again.,શણગારની વસ્તુઓ લોડ થઈ શકી નહીં. ઇન્ટરનેટ તપાસીને ફરી પ્રયાસ કરો.,,Written by us.
+Dress Up / Shangar,dressup.shangar_save_empty,Choose at least one item to save a Shangar.,શણગાર સાચવવા ઓછામાં ઓછી એક વસ્તુ પસંદ કરો.,,Written by us.
+Dress Up / Shangar,dressup.look_worn,Shangar worn again,શણગાર ફરીથી પહેરાવ્યો,,Written by us.
+Dress Up / Shangar,dressup.look_partly,"Shangar worn. Some items are not yours yet, so they were left off.","શણગાર પહેરાવ્યો. કેટલીક વસ્તુઓ હજી તમારી નથી, તેથી તે બાકી રાખી છે.",,Written by us.
+Dress Up / Shangar,dressup.wear_again,Wear this Shangar,આ શણગાર પહેરાવો,,Written by us.
+Dress Up / Shangar,dressup.thakorji_shangar,Thakorji Shangar,ઠાકોરજી શણગાર,,Written by us.
+Dress Up / Shangar,dressup.gallery_title,Previous Shangars,અગાઉના શણગાર,,Written by us.
+Dress Up / Shangar,dressup.gallery_subtitle,Your saved Shangars,તમારા સાચવેલા શણગાર,,Written by us.
+Dress Up / Shangar,dressup.gallery_count,{0} of {1} saved,{1} માંથી {0} સાચવેલા,,"Written by us. Keep {0} and {1} ({0} = saved, {1} = most allowed)."
+Dress Up / Shangar,dressup.gallery_empty,No saved Shangars yet. Dress Thakorji or Krishna and tap Save Shangar.,હજી કોઈ શણગાર સાચવ્યો નથી. ઠાકોરજી કે કૃષ્ણને શણગાર કરો અને શણગાર સાચવો પર ટૅપ કરો.,,Written by us.
+Dress Up / Shangar,dressup.saved_on,Saved {0},સાચવ્યો: {0},,Written by us. Keep {0} ({0} = date). Low priority: not shown on a screen at the moment.
+Dress Up / Shangar,dressup.download,Download,ડાઉનલોડ કરો,,Written by us.
+Dress Up / Shangar,dressup.delete,Delete,કાઢી નાખો,,Written by us.
+Dress Up / Shangar,dressup.delete_title,Delete this Shangar?,આ શણગાર કાઢી નાખવો છે?,,Written by us.
+Dress Up / Shangar,dressup.delete_message,It is removed from your saved Shangars. Your items stay yours.,તે તમારા સાચવેલા શણગારમાંથી નીકળી જશે. તમારી વસ્તુઓ તમારી જ રહેશે.,,Written by us.
+Dress Up / Shangar,dressup.deleted,Shangar deleted,શણગાર કાઢી નાખ્યો,,Written by us.
+Dress Up / Shangar,dressup.downloaded,Saved to your phone's gallery,તમારા ફોનની ગૅલેરીમાં સચવાયું,,Written by us.
+Dress Up / Shangar,dressup.download_failed,The picture could not be saved.,ચિત્ર સાચવી શકાયું નહીં.,,Written by us.
+Dress Up / Shangar,dressup.download_offline,Some pictures of this Shangar need the internet first.,આ શણગારના કેટલાક ચિત્રો માટે પહેલા ઇન્ટરનેટ જોઈએ.,,Written by us.
+Dress Up / Shangar,dressup.gallery_offline,Offline – deleting needs the internet,ઑફલાઇન – કાઢી નાખવા ઇન્ટરનેટ જોઈએ,,Written by us.
+Dress Up / Shangar,dressup.share_title,Save your Shangar,તમારો શણગાર સાચવો,,Written by us.
+Dress Up / Shangar,dressup.shringar_title,Shangar,શણગાર,,Written by us.
+Dress Up / Shangar,dressup.shringar_subtitle,Choose a Shangar experience and dress your beloved Thakorji or Krishna.,શણગાર પસંદ કરો અને તમારા વહાલા ઠાકોરજી કે કૃષ્ણને શણગારો.,,Written by us.
+Dress Up / Shangar,dressup.card_thakorji,Dress up Thakorji with outfits and accessories.,ઠાકોરજીને સુંદર વસ્ત્રો અને આભૂષણોથી શણગારો.,,Written by us.
+Dress Up / Shangar,dressup.card_krishna,"Dress up Krishna with outfits, ornaments and flutes.","કૃષ્ણને વસ્ત્રો, આભૂષણો અને વાંસળીથી શણગારો.",,Written by us.
+Dress Up / Shangar,dressup.card_other,Choose outfits and accessories.,વસ્ત્રો અને આભૂષણો પસંદ કરો.,,Written by us.
+Dress Up / Shangar,dressup.open,Open,ખોલો,,Written by us.
+Dress Up / Shangar,dressup.future_note,More Shangar themes coming in future updates.,આવનારા અપડેટમાં વધુ શણગાર થીમ આવશે.,,Written by us.
+Dress Up / Shangar,dressup.rail_backgrounds,Backgrounds,પૃષ્ઠભૂમિ,,Written by us.
+Dress Up / Shangar,dressup.rail_effects,Special Effects,ખાસ અસરો,,Written by us.
+Dress Up / Shangar,dressup.view_all,View all,બધું જુઓ,,Written by us.
+Dress Up / Shangar,dressup.show_less,Show less,ઓછું બતાવો,,Written by us.
+Dress Up / Shangar,dressup.download_image,Download Image,છબી ડાઉનલોડ કરો,,Written by us.
+Dress Up / Shangar,dressup.save_name_label,Name (optional),નામ (વૈકલ્પિક),,Written by us.
+Dress Up / Shangar,dressup.save_name_hint,e.g. Janmashtami Special,દા.ત. જન્માષ્ટમી વિશેષ,,Written by us.
+Dress Up / Shangar,dressup.save_name_note,The name is shown in Previous Shangars.,આ નામ અગાઉના શણગારમાં દેખાશે.,,Written by us.
+Dress Up / Shangar,dressup.name_blocked,Please choose a different name.,કૃપા કરીને બીજું નામ પસંદ કરો.,,Written by us.
+Dress Up / Shangar,dressup.save_confirm,Save,સાચવો,,Written by us.
+Dress Up / Shangar,dressup.gallery_quote,Every Shangar is a memory of your love.,દરેક શણગાર તમારા પ્રેમની યાદ છે.,,Written by us.
+Explore mode,explore.info_title,Explore mode,એક્સપ્લોર મોડ,,Month 1 text; review still open.
+Explore mode,explore.info_intro,You can explore the app and your progress will be saved on this device.,તમે એપ એક્સપ્લોર કરી શકો છો અને તમારી પ્રગતિ આ ઉપકરણ પર સાચવવામાં આવશે.,,Month 1 text; review still open.
+Explore mode,explore.benefit_protect,Permanently protect your progress.,તમારી પ્રગતિ કાયમ માટે સુરક્ષિત રાખો.,,Changed in your review of 24 Nov 2026; please confirm.
+Explore mode,explore.benefit_sparks,Keep your Sparks and purchases safe.,તમારા સ્પાર્ક્સ અને ખરીદીઓ સુરક્ષિત રાખો.,,Changed in your review of 24 Nov 2026; please confirm.
+Explore mode,explore.benefit_devices,Access your progress on other devices.,બીજાં ઉપકરણો પર તમારી પ્રગતિ જુઓ.,,Changed in your review of 24 Nov 2026; please confirm.
+Explore mode,explore.benefit_leaderboards,Join leaderboards and save achievements.,લીડરબોર્ડમાં જોડાઓ અને સિદ્ધિઓ સાચવો.,,Changed in your review of 24 Nov 2026; please confirm.
+Explore mode,explore.benefit_restore,Restore everything if you change or lose your device.,ઉપકરણ બદલો કે ખોવાઈ જાય તો બધું પાછું મેળવો.,,Changed in your review of 24 Nov 2026; please confirm.
+Explore mode,explore.info_warning,"Your Explore Mode data may be lost if the app is deleted, app data is cleared, or you change devices.","એપ ડિલીટ કરવાથી, એપનો ડેટા સાફ કરવાથી અથવા ઉપકરણ બદલવાથી તમારો એક્સપ્લોર મોડનો ડેટા ખોવાઈ શકે છે.",,Month 1 text; review still open.
+Explore mode,explore.signup_button,Sign Up & Get 100 Sparks,સાઇન અપ કરો અને 100 સ્પાર્ક્સ મેળવો,,Month 1 text; review still open.
+Explore mode,explore.continue,Continue Exploring,એક્સપ્લોર ચાલુ રાખો,,Month 1 text; review still open.
+Explore mode,explore.nickname_title,Choose a nickname,યુઝરનેમ પસંદ કરો,,Changed in your review of 24 Nov 2026; please confirm.
+Explore mode,explore.nickname_hint,Only this nickname is shown.,ફક્ત આ યુઝરનેમ જ દેખાશે.,,Changed in your review of 24 Nov 2026; please confirm.
+Explore mode,explore.nickname_label,Nickname,યુઝરનેમ,,Changed in your review of 24 Nov 2026; please confirm.
+Explore mode,explore.chip,Explore mode,એક્સપ્લોર મોડ,,Month 1 text; review still open.
+Explore mode,explore.banner,Create a free account to save your progress — get 100 Sparks,તમારી પ્રગતિ સાચવવા મફત એકાઉન્ટ બનાવો — 100 સ્પાર્ક્સ મેળવો,,Month 1 text; review still open.
+Explore mode,explore.sparks,Sparks,સ્પાર્ક્સ,,Month 1 text; review still open.
+Explore mode,explore.locked_title,Create a free account,મફત એકાઉન્ટ બનાવો,,Written by us.
+Explore mode,explore.locked_message,This needs a free account. Sign up to save your progress and get 100 Sparks.,આ માટે મફત એકાઉન્ટ જરૂરી છે. તમારી પ્રગતિ સાચવવા અને 100 સ્પાર્ક્સ મેળવવા સાઇન અપ કરો.,,Written by us.
+Explore mode,explore.locked_signup,Sign Up,સાઇન અપ કરો,,Written by us.
+Explore mode,explore.locked_later,Not now,હમણાં નહીં,,Written by us.
+Explore mode,explore.settings_note,In Explore mode your progress stays on this device only.,એક્સપ્લોર મોડમાં તમારી પ્રગતિ ફક્ત આ ઉપકરણ પર રહે છે.,,Month 1 text; review still open.
+Explore mode,explore.create_account,Create account,એકાઉન્ટ બનાવો,,Month 1 text; review still open.
+Explore mode,explore.leave,Leave Explore mode,એક્સપ્લોર મોડ છોડો,,Month 1 text; review still open.
+Explore mode,explore.leave_title,Leave Explore mode?,એક્સપ્લોર મોડ છોડવો છે?,,Month 1 text; review still open.
+Explore mode,explore.leave_message,Your Explore profile and progress on this device will be deleted.,આ ઉપકરણ પરથી તમારી એક્સપ્લોર પ્રોફાઇલ અને પ્રગતિ ડિલીટ થઈ જશે.,,Month 1 text; review still open.
+Explore mode,explore.leave_confirm,Leave and delete,છોડો અને ડિલીટ કરો,,Month 1 text; review still open.
+Explore mode,explore_import.parent_title,Use your Explore progress?,તમારી Explore પ્રગતિ વાપરવી છે?,,Month 1 text; review still open.
+Explore mode,explore_import.parent_message,"Use the Explore profile ""{0}"" for your first child? Its nickname, avatar and path are filled in, and its Sparks and progress move to this child.","તમારા પ્રથમ બાળક માટે Explore પ્રોફાઇલ ""{0}"" વાપરવી છે? તેનું યુઝરનેમ, અવતાર અને માર્ગ ભરાઈ જશે, અને તેના Sparks તથા પ્રગતિ આ બાળકને મળશે.",,Changed in your review of 24 Nov 2026; please confirm. Keep {0} (the app fills in the number or name).
+Explore mode,explore_import.parent_yes,"Yes, use it","હા, વાપરો",,Month 1 text; review still open.
+Explore mode,explore_import.parent_no,"No, start fresh","ના, નવેસરથી",,Month 1 text; review still open.
+Feedback,feedback.title,Feedback,પ્રતિભાવ,,Written by us.
+Feedback,feedback.subtitle,Found a problem or have an idea? Tell us.,કોઈ સમસ્યા મળી કે કોઈ વિચાર છે? અમને જણાવો.,,Written by us.
+Feedback,feedback.category,Type,પ્રકાર,,Written by us.
+Feedback,feedback.cat_bug,Bug,ખામી,,Written by us.
+Feedback,feedback.cat_idea,Idea,વિચાર,,Written by us.
+Feedback,feedback.cat_other,Other,અન્ય,,Written by us.
+Feedback,feedback.message,Your message,તમારો સંદેશ,,Written by us.
+Feedback,feedback.placeholder,Write your message here,તમારો સંદેશ અહીં લખો,,Written by us.
+Feedback,feedback.child_warning,"Please don't write your name, phone number, address or school.","કૃપા કરીને તમારું નામ, ફોન નંબર, સરનામું કે શાળાનું નામ લખશો નહીં.",,Written by us.
+Feedback,feedback.send,Send,મોકલો,,Written by us.
+Feedback,feedback.sent_title,Thank you!,આભાર!,,Written by us.
+Feedback,feedback.sent,Your feedback was sent.,તમારો પ્રતિભાવ મોકલાઈ ગયો.,,Written by us.
+Feedback,feedback.rate_limited,Thank you! You have sent a lot of feedback recently. Please try again later.,આભાર! તમે તાજેતરમાં ઘણો પ્રતિભાવ મોકલ્યો છે. કૃપા કરીને થોડી વાર પછી ફરી પ્રયાસ કરો.,,Written by us.
+Feedback,feedback.error,Your feedback could not be sent. Please try again.,તમારો પ્રતિભાવ મોકલી શકાયો નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.,,Written by us.
+Form error messages,validation.email,Enter a valid email address,માન્ય ઇમેઇલ સરનામું લખો,,Month 1 text; review still open.
+Form error messages,validation.identifier,Enter your email or username,તમારું ઈમેલ અથવા યુઝરનેમ લખો,,Written by us.
+Form error messages,validation.password_required,Enter your password,તમારો પાસવર્ડ લખો,,Month 1 text; review still open.
+Form error messages,validation.password_length,Use 8 to 72 characters,8 થી 72 અક્ષર વાપરો,,Month 1 text; review still open.
+Form error messages,validation.password_letter,Include at least one letter,ઓછામાં ઓછો એક અક્ષર ઉમેરો,,Month 1 text; review still open.
+Form error messages,validation.password_number,Include at least one number,ઓછામાં ઓછો એક અંક ઉમેરો,,Month 1 text; review still open.
+Form error messages,validation.password_match,Passwords do not match,પાસવર્ડ મેળ ખાતા નથી,,Month 1 text; review still open.
+Form error messages,validation.phone,Enter a valid phone number,માન્ય ફોન નંબર લખો,,Month 1 text; review still open.
+Form error messages,validation.code,Enter the 6-digit code,6 અંકનો કોડ લખો,,Month 1 text; review still open.
+Form error messages,validation.name_required,Enter a name,નામ લખો,,Month 1 text; review still open.
+Form error messages,validation.name_length,Use at most 50 characters,વધુમાં વધુ 50 અક્ષરો વાપરો,,Month 1 text; review still open.
+Form error messages,validation.name_chars,"Use letters, spaces, - and ' only","ફક્ત અક્ષરો, જગ્યા, - અને ' વાપરો",,Month 1 text; review still open.
+Form error messages,validation.name_letter,Include at least one letter,ઓછામાં ઓછો એક અક્ષર લખો,,Month 1 text; review still open.
+Form error messages,validation.gender,Choose one,એક પસંદ કરો,,Month 1 text; review still open.
+"General (buttons, messages)",app.name,Satsang Spark,સત્સંગ સ્પાર્ક,,Month 1 text; review still open.
+"General (buttons, messages)",common.ok,OK,બરાબર,,Month 1 text; review still open.
+"General (buttons, messages)",common.cancel,Cancel,રદ કરો,,Month 1 text; review still open.
+"General (buttons, messages)",common.back,Back,પાછા,,Month 1 text; review still open.
+"General (buttons, messages)",common.continue,Continue,આગળ વધો,,Month 1 text; review still open.
+"General (buttons, messages)",common.loading,Loading…,લોડ થઈ રહ્યું છે…,,Month 1 text; review still open.
+"General (buttons, messages)",common.try_again,Try again,ફરી પ્રયાસ કરો,,Month 1 text; review still open.
+"General (buttons, messages)",common.error,Something went wrong. Please try again.,કંઈક ખોટું થયું. કૃપા કરીને ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+"General (buttons, messages)",common.offline_banner,No internet connection,ઇન્ટરનેટ કનેક્શન નથી,,Month 1 text; review still open.
+"General (buttons, messages)",session.expired,Your session has ended. Please log in again.,તમારું સત્ર પૂરું થયું છે. કૃપા કરીને ફરી લૉગ ઇન કરો.,,Month 1 text; review still open.
+"General (buttons, messages)",exit.title,Exit Satsang Spark?,સત્સંગ સ્પાર્કમાંથી બહાર નીકળવું છે?,,Month 1 text; review still open.
+"General (buttons, messages)",exit.confirm,Exit,બહાર નીકળો,,Month 1 text; review still open.
+"General (buttons, messages)",legal.unavailable,This page will be available soon.,આ પેજ ટૂંક સમયમાં ઉપલબ્ધ થશે.,,Month 1 text; review still open.
+"General (buttons, messages)",common.done,Done,થઈ ગયું,,Month 1 text; review still open.
+"General (buttons, messages)",text_menu.select_all,Select all,બધું પસંદ કરો,,Month 1 text; review still open.
+"General (buttons, messages)",text_menu.copy,Copy,કૉપિ કરો,,Month 1 text; review still open.
+"General (buttons, messages)",text_menu.paste,Paste,પેસ્ટ કરો,,Month 1 text; review still open.
+"General (buttons, messages)",common.close,Close,બંધ કરો,,Written by us.
+Home,home.mode_info,Path: {0},માર્ગ: {0},,Written by us. Keep {0} (the app fills in the number or name).
+Home,home.mode_none,Path: not chosen yet,માર્ગ: હજી પસંદ કર્યો નથી,,Written by us.
+Home,home.log_out,Log out,લૉગ આઉટ,,Written by us.
+Home,home.log_out_title,Log out?,લૉગ આઉટ કરવું છે?,,Written by us.
+Home,home.log_out_message,You can log in again at any time.,તમે ગમે ત્યારે ફરી લૉગ ઇન કરી શકો છો.,,Written by us.
+Home,home.parent_mode,Parent account – your children's profiles come here soon.,વાલી એકાઉન્ટ – તમારા બાળકોની પ્રોફાઇલ જલ્દી અહીં આવશે.,,Written by us.
+Home,home.coming_soon,"Learn, Quizzes, Puzzles and more are coming soon.","શીખો, ક્વિઝ, પઝલ અને ઘણું બધું જલ્દી આવી રહ્યું છે.",,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.switch,Switch player,ખેલાડી બદલો,,Written by us.
+Home,home.section_news,News & Updates,સમાચાર અને અપડેટ્સ,,Written by us.
+Home,home.news_empty,No news yet.,હજી કોઈ સમાચાર નથી.,,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.news_see_all,See all,બધું જુઓ,,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.section_invite,Invite Friends,મિત્રોને આમંત્રણ આપો,,Written by us.
+Home,home.invite_hint,Share your referral code,તમારો રેફરલ કોડ શેર કરો,,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.section_feedback,Feedback,પ્રતિભાવ,,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.feedback_hint,Tell us what you think,તમારો અભિપ્રાય અમને જણાવો,,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.section_donate,Donate,દાન કરો,,Written by us.
+Home,home.donate_hint,Support Loyadham,લોયાધામને સહયોગ આપો,,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.section_leaderboards,Leaderboards,લીડરબોર્ડ,,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.section_avatar,Customize Profile Avatar,પ્રોફાઇલ અવતાર કસ્ટમાઇઝ કરો,,Written by us.
+Home,home.section_music,Music,સંગીત,,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.coming_soon_chip,Coming Soon,ટૂંક સમયમાં,,Written by us.
+Home,home.coming_soon_toast,Coming soon!,ટૂંક સમયમાં આવી રહ્યું છે!,,Written by us.
+Home,home.connect,Connect to the internet,ઇન્ટરનેટ સાથે જોડાઓ,,Written by us.
+Home,home.offline_cached,Offline – showing saved data,ઑફલાઇન – સાચવેલી માહિતી બતાવીએ છીએ,,Written by us.
+Home,home.not_active,Only the profile playing on this device can do this. Switch to it first.,આ ફક્ત આ ઉપકરણ પર રમી રહેલી પ્રોફાઇલ કરી શકે છે. પહેલા તેના પર બદલો.,,Written by us.
+Home,home.section_dressup,Dress Up,ડ્રેસ અપ,,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.dressup_hint,Thakorji and Krishna Shangar,ઠાકોરજી અને કૃષ્ણનો શણગાર,,Written by us. Low priority: not shown on a screen at the moment.
+Home,home.greeting_morning,"Good Morning, {0}","સુપ્રભાત, {0}",,Written by us. Keep {0} (the app fills in the number or name).
+Home,home.greeting_afternoon,"Good Afternoon, {0}","શુભ બપોર, {0}",,Written by us. Keep {0} (the app fills in the number or name).
+Home,home.greeting_evening,"Good Evening, {0}","શુભ સાંજ, {0}",,Written by us. Keep {0} (the app fills in the number or name).
+Home,home.rank_pill,Rank,ક્રમ,,Written by us.
+Home,home.soon_chip,Soon,જલ્દી,,Written by us.
+Home,home.featured_title,Featured Today,આજનું વિશેષ,,Written by us.
+Home,home.section_challenge,Daily Challenge,દૈનિક પડકાર,,Written by us.
+Home,home.section_quizzes,Quizzes,ક્વિઝ,,Written by us.
+Home,home.section_puzzles,Puzzles,કોયડા,,Written by us.
+Home,home.nav_home,Home,હોમ,,Written by us.
+Home,home.nav_learn,Learn,શીખો,,Written by us.
+Home,home.nav_play,Play,રમો,,Written by us.
+Home,home.nav_dressup,Dress Up,ડ્રેસ અપ,,Written by us.
+Home,home.nav_more,More,વધુ,,Written by us.
+"Learn – Progress, Sparks",learn.daily_cap,Daily Learn Sparks limit reached,આજની શીખવાની સ્પાર્ક્સની મર્યાદા પૂરી થઈ,,Written by us.
+Learn – Sabhas,learn.sabhas,Sabhas,સભા,,Written by us.
+Learn – Sabhas,learn.sabhas_empty,No Sabhas yet,હજુ કોઈ સભા નથી,,Written by us.
+Learn – Sabhas,learn.sabhas_error,The Sabhas could not be loaded. Please check your internet connection.,સભાઓ લોડ થઈ શકી નહીં. કૃપા કરીને તમારું ઇન્ટરનેટ કનેક્શન તપાસો.,,Written by us.
+Learn – Sabhas,learn.sabha_number,Sabha {0},સભા {0},,Written by us. Keep {0} (the app fills in the number or name).
+Learn – Sabhas,learn.sabha_quiz_badge,Quiz,ક્વિઝ,,Written by us.
+Learn – Sabhas,learn.sabha_parts,{0} parts,{0} ભાગ,,Written by us. Keep {0} (the app fills in the number or name).
+Learn – Sabhas,learn.sabha_parts_one,1 part,1 ભાગ,,Written by us. Used when the number is exactly 1.
+Learn – Sabhas,learn.sabha_in_progress,In progress,ચાલુ છે,,Written by us.
+Learn – Sabhas,learn.sabha_take_quiz,Take the quiz,ક્વિઝ આપો,,Written by us.
+Learn – Sabhas,learn.sabha_opens_youtube,Opens YouTube,YouTube માં ખુલશે,,Written by us.
+Learn – Sabhas,learn.sabha_video,Video,વિડિયો,,Written by us.
+Learn – Sabhas,learn.sabha_audio,Audio,ઑડિયો,,Written by us.
+Learn – Sabhas,learn.sabha_play,Play,ચલાવો,,Written by us.
+Learn – Sabhas,learn.sabha_pause,Pause,થોભાવો,,Written by us.
+Learn – Sabhas,learn.sabha_audio_failed,This audio could not be played.,આ ઑડિયો ચલાવી શકાયો નહીં.,,Written by us.
+Learn – Sabhas,learn.sabha_audio_loading,Loading audio…,ઑડિયો લોડ થાય છે…,,Written by us.
+Learn – Sabhas,learn.sabha_audio_needs_internet,This audio needs the internet. Please connect and try again.,આ ઑડિયો માટે ઇન્ટરનેટ જરૂરી છે. કૃપા કરીને ઇન્ટરનેટ સાથે જોડાઈને ફરી પ્રયાસ કરો.,,Written by us.
+Learn – Sabhas,learn.sabha_pdf_unavailable,This PDF is not available yet.,આ PDF હજુ ઉપલબ્ધ નથી.,,Written by us.
+Learn – Sabhas,learn.sabha_video_unavailable,This video is not available yet.,આ વિડિયો હજુ ઉપલબ્ધ નથી.,,Written by us.
+Learn – Sabhas,learn.sabha_opens_vimeo,Opens Vimeo,Vimeo માં ખુલશે,,Written by us.
+Learn – Sabhas,learn.sabha_error,This Sabha could not be loaded. Please check your internet connection.,આ સભા લોડ થઈ શકી નહીં. કૃપા કરીને તમારું ઇન્ટરનેટ કનેક્શન તપાસો.,,Written by us.
+Learn – Sabhas,learn.sabha_gone,This Sabha is not available.,આ સભા ઉપલબ્ધ નથી.,,Written by us.
+Learn – Sabhas,learn.sabha_quiz_locked,Finish this Sabha to unlock the quiz,ક્વિઝ ખોલવા આ સભા પૂરી કરો,,Wording given to us for this text; please confirm.
+Learn – Sample Sabhas (test only),sample_sabha.1,Introduction to Satsang,સત્સંગનો પરિચય,,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.2,What Satsang means and how it helps us every day.,સત્સંગ એટલે શું અને તે રોજ આપણને કેવી રીતે મદદ કરે છે.,,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.3,Sabha 1-10,સભા 1-10,,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.4,"Satsang means the company of the truth. In Satsang we listen to kathas, sing kirtans and learn to live a good life.
+Every Sabha teaches one small lesson that we can try at home.","સત્સંગ એટલે સત્યનો સંગ. સત્સંગમાં આપણે કથા સાંભળીએ છીએ, કીર્તન ગાઈએ છીએ અને સારું જીવન જીવતા શીખીએ છીએ.
+દરેક સભા એક નાનો પાઠ શીખવે છે, જે આપણે ઘરે અજમાવી શકીએ.",,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.5,Sabha in the mandir (sample picture),મંદિરમાં સભા (નમૂનાનું ચિત્ર),,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.6,Katha (sample),કથા (નમૂનો),,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.7,Sabha notes (sample),સભાની નોંધ (નમૂનો),,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.8,Seva and humility,સેવા અને નમ્રતા,,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.9,Why serving others with a humble heart pleases Bhagwan.,નમ્ર હૃદયથી બીજાની સેવા કરવાથી ભગવાન કેમ રાજી થાય છે.,,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.10,"Seva means serving others without wanting anything back.
+When we help at home, at school and at the mandir, we grow closer to Bhagwan.","સેવા એટલે બદલામાં કંઈ ઇચ્છ્યા વગર બીજાની મદદ કરવી.
+ઘરમાં, શાળામાં અને મંદિરમાં મદદ કરીએ ત્યારે આપણે ભગવાનની નજીક જઈએ છીએ.",,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.11,Kirtan (sample),કીર્તન (નમૂનો),,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.12,Watch the Sabha (sample),સભા જુઓ (નમૂનો),,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.13,Daily prayer,રોજની પ્રાર્થના,,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.14,A short prayer for the morning and the evening.,સવાર અને સાંજ માટે એક નાની પ્રાર્થના.,,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.15,In the morning we thank Bhagwan for the new day. In the evening we thank Him for everything we learned.,સવારે આપણે નવા દિવસ માટે ભગવાનનો આભાર માનીએ છીએ. સાંજે જે શીખ્યા તે બધા માટે આભાર માનીએ છીએ.,,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.16,Prayer (sample),પ્રાર્થના (નમૂનો),,"Optional: test sample written by us, not shown to players."
+Learn – Sample Sabhas (test only),sample_sabha.17,Prayer booklet (sample),પ્રાર્થના પુસ્તિકા (નમૂનો),,"Optional: test sample written by us, not shown to players."
+Learn – Sanatan PDFs,learn.error,The PDFs could not be loaded. Please check your internet connection.,PDF લોડ થઈ શક્યા નહીં. કૃપા કરીને તમારું ઇન્ટરનેટ કનેક્શન તપાસો.,,Written by us.
+Learn – Sanatan PDFs,learn.pages,{0} pages,{0} પાનાં,,Written by us. Keep {0} (the app fills in the number or name).
+Learn – Sanatan PDFs,learn.pages_one,1 page,1 પાનું,,Written by us. Used when the number is exactly 1.
+Learn – Sanatan PDFs,learn.downloading,Downloading… {0}%,ડાઉનલોડ થઈ રહ્યું છે… {0}%,,Written by us. Keep {0} (the app fills in the number or name).
+Learn – Sanatan PDFs,learn.download_failed,The PDF could not be downloaded. Please check your internet connection and try again.,PDF ડાઉનલોડ થઈ શકી નહીં. કૃપા કરીને ઇન્ટરનેટ કનેક્શન તપાસીને ફરી પ્રયાસ કરો.,,Written by us.
+Learn – Sanatan PDFs,learn.open_failed,This PDF could not be opened.,આ PDF ખોલી શકાઈ નહીં.,,Written by us.
+Learn – Sanatan PDFs,learn.previous,Previous,પાછળ,,Written by us.
+Learn – Sanatan PDFs,learn.next,Next,આગળ,,Written by us.
+Learn – Sanatan PDFs,learn.continue_page,Continue: page {0},ચાલુ રાખો: પાનું {0},,Written by us. Keep {0} (the app fills in the number or name).
+Learn – Sanatan PDFs,learn.offline,Offline,ઓફલાઇન,,Written by us.
+Learn – Sanatan PDFs,learn.turn_phone,Turn your phone sideways for a bigger view,મોટું જોવા માટે ફોન આડો કરો,,Written by us.
+Learn – Sanatan PDFs,learn.needs_internet,This PDF needs the internet the first time it opens. Please connect to the internet and try again.,આ PDF પહેલી વાર ખોલવા માટે ઇન્ટરનેટ જરૂરી છે. કૃપા કરીને ઇન્ટરનેટ સાથે જોડાઈને ફરી પ્રયાસ કરો.,,Written by us.
+Login & password,auth.email,Email,ઇમેઇલ,,Month 1 text; review still open.
+Login & password,auth.password,Password,પાસવર્ડ,,Month 1 text; review still open.
+Login & password,auth.password_hint,"At least 8 characters, with a letter and a number","ઓછામાં ઓછા 8 અક્ષર, જેમાં એક અક્ષર અને એક અંક હોય",,Month 1 text; review still open.
+Login & password,auth.confirm_password,Confirm password,પાસવર્ડની પુષ્ટિ કરો,,Month 1 text; review still open.
+Login & password,auth.error.invalid_credentials,Email or password is incorrect.,ઇમેઇલ અથવા પાસવર્ડ ખોટો છે.,,Month 1 text; review still open.
+Login & password,auth.error.not_verified,Please verify your email first.,કૃપા કરીને પહેલા તમારું ઇમેઇલ ચકાસો.,,Month 1 text; review still open.
+Login & password,auth.error.email_taken,An account with this email already exists.,આ ઇમેઇલથી એકાઉન્ટ પહેલેથી છે.,,Month 1 text; review still open.
+Login & password,auth.error.code_invalid,That code is incorrect or has expired.,આ કોડ ખોટો છે અથવા તેની મુદત પૂરી થઈ ગઈ છે.,,Month 1 text; review still open.
+Login & password,auth.error.code_locked,Too many wrong codes. Request a new code.,ઘણા ખોટા કોડ. નવો કોડ મંગાવો.,,Month 1 text; review still open.
+Login & password,auth.error.rate_limited,Too many attempts. Please wait and try again.,ઘણા પ્રયાસો થયા. કૃપા કરીને થોડી રાહ જોઈને ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Login & password,auth.error.network,No internet connection. Check your connection and try again.,ઇન્ટરનેટ કનેક્શન નથી. કનેક્શન તપાસીને ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Login & password,auth.error.server,Satsang Spark is not responding. Please try again in a moment.,સત્સંગ સ્પાર્ક જવાબ આપતું નથી. થોડી વાર પછી ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Login & password,auth.error.validation,Please check the details and try again.,કૃપા કરીને વિગતો તપાસીને ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Login & password,login.identifier,Email or username,ઈમેલ અથવા યુઝરનેમ,,Written by us.
+Login & password,login.identifier_placeholder,Enter your email or username,તમારું ઈમેલ અથવા યુઝરનેમ લખો,,Written by us.
+Login & password,login.error.invalid,Username/email or password is incorrect.,યુઝરનેમ/ઈમેલ અથવા પાસવર્ડ ખોટો છે.,,Written by us.
+Login & password,login.error.too_many,Too many attempts. Please wait a few minutes and try again.,ઘણા પ્રયાસો થયા. કૃપા કરીને થોડી મિનિટ રાહ જોઈને ફરી પ્રયાસ કરો.,,Written by us.
+Login & password,forgot.email_label,Your account email,તમારા એકાઉન્ટનું ઇમેઇલ,,Written by us.
+Login & password,login.title,Welcome back,ફરી સ્વાગત છે,,Month 1 text; review still open.
+Login & password,login.subtitle,Log in to continue your journey.,તમારી યાત્રા ચાલુ રાખવા માટે લૉગ ઇન કરો.,,Month 1 text; review still open.
+Login & password,login.forgot,Forgot password?,પાસવર્ડ ભૂલી ગયા?,,Month 1 text; review still open.
+Login & password,login.remember_me,Remember me,મને યાદ રાખો,,Month 1 text; review still open.
+Login & password,forgot.title,Reset password,પાસવર્ડ રીસેટ કરો,,Month 1 text; review still open.
+Login & password,forgot.intro,Enter your email and we will send you a code.,"તમારું ઇમેઇલ લખો, અમે તમને કોડ મોકલીશું.",,Month 1 text; review still open.
+Login & password,forgot.send,Send code,કોડ મોકલો,,Month 1 text; review still open.
+Login & password,forgot.sent,"If an account exists for this email, we sent a code.","જો આ ઇમેઇલ માટે એકાઉન્ટ હશે, તો અમે કોડ મોકલ્યો છે.",,Month 1 text; review still open.
+Login & password,forgot.code_label,Code from the email,ઇમેઇલમાંનો કોડ,,Month 1 text; review still open.
+Login & password,forgot.new_password,New password,નવો પાસવર્ડ,,Month 1 text; review still open.
+Login & password,forgot.submit,Change password,પાસવર્ડ બદલો,,Month 1 text; review still open.
+Login & password,forgot.changed,Password changed,પાસવર્ડ બદલાઈ ગયો,,Month 1 text; review still open.
+Login & password,forgot.different_email,Use a different email,બીજું ઇમેઇલ વાપરો,,Month 1 text; review still open.
+Login & password,auth.have_account,Already have an account?,પહેલેથી એકાઉન્ટ છે?,,Month 1 text; review still open.
+Login & password,auth.new_here,New here?,નવા છો?,,Month 1 text; review still open.
+Loyadham Online Satsang Classes,student.self.yes,"Yes, I'm a current student","હા, હું હાલમાં વિદ્યાર્થી છું",,Written by us.
+Loyadham Online Satsang Classes,student.child.yes,"Yes, my child is a current student","હા, મારું બાળક હાલમાં વિદ્યાર્થી છે",,Written by us.
+Loyadham Online Satsang Classes,student.no,No,ના,,Written by us.
+Loyadham Online Satsang Classes,student.self.verify_note_one,'+{0} Spark once verified.,ચકાસણી પછી +{0} સ્પાર્ક.,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Loyadham Online Satsang Classes,student.child.verify_note_one,'+{0} Spark once verified.,ચકાસણી પછી +{0} સ્પાર્ક.,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Loyadham Online Satsang Classes,student.self.follow_up,Interested in joining our online Satsang classes?,શું તમે અમારી ઓનલાઇન સત્સંગ સભામાં જોડાવા ઇચ્છો છો?,,Changed in your review of 24 Nov 2026; please confirm.
+Loyadham Online Satsang Classes,student.child.follow_up,Would you be interested in enrolling your child in our online Satsang classes?,શું તમે તમારા બાળકને અમારી ઓનલાઇન સત્સંગ સભામાં જોડવા ઇચ્છો છો?,,Changed in your review of 24 Nov 2026; please confirm.
+Loyadham Online Satsang Classes,student.interested,"Yes, I'm interested","હા, મને રસ છે",,Written by us.
+Loyadham Online Satsang Classes,student.not_now,Not right now,હમણાં નહીં,,Written by us.
+Loyadham Online Satsang Classes,student.open_form,Open the interest form,રસ દર્શાવવાનું ફોર્મ ખોલો,,Written by us.
+Loyadham Online Satsang Classes,student.sparks_badge,'+{0} Sparks,'+{0} સ્પાર્ક્સ,,Written by us. Keep {0} (the app fills in the number or name).
+Loyadham Online Satsang Classes,student.sparks_badge_one,'+{0} Spark,'+{0} સ્પાર્ક,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Loyadham Online Satsang Classes,student.status.not_asked,Not answered,જવાબ આપ્યો નથી,,Written by us.
+Loyadham Online Satsang Classes,student.status.pending_verification,Pending verification,ચકાસણી બાકી,,Written by us.
+Loyadham Online Satsang Classes,student.status.verified,Verified student,ચકાસાયેલ વિદ્યાર્થી,,Written by us.
+Loyadham Online Satsang Classes,student.status.interested,Interested,રસ છે,,Written by us.
+Loyadham Online Satsang Classes,student.status.interest_confirmed,Interested – confirmed,રસ છે – પુષ્ટિ થઈ,,Written by us.
+Loyadham Online Satsang Classes,student.status.not_enrolled,Not enrolled,જોડાયેલા નથી,,Written by us.
+Loyadham Online Satsang Classes,student.current_status,Current status,હાલની સ્થિતિ,,Written by us.
+Loyadham Online Satsang Classes,student.for_child,For {0},{0} માટે,,Written by us. Keep {0} (the app fills in the number or name).
+Loyadham Online Satsang Classes,student.locked_note,Confirmed by Loyadham. This can no longer be changed.,લોયાધામ દ્વારા પુષ્ટિ થઈ ગઈ છે. હવે તેમાં ફેરફાર થઈ શકશે નહીં.,,Written by us.
+Loyadham Online Satsang Classes,student.locked,Already confirmed: {0},પુષ્ટિ થઈ ગઈ છે: {0},,Written by us. Keep {0} (the app fills in the number or name).
+Loyadham Online Satsang Classes,student.save,Save,સાચવો,,Written by us.
+Loyadham Online Satsang Classes,student.saved,Saved,સચવાયું,,Written by us.
+Loyadham Online Satsang Classes,student.save_failed_title,Couldn't save your answer,તમારો જવાબ સાચવી શકાયો નહીં,,Written by us.
+Loyadham Online Satsang Classes,student.save_failed_offline,No internet connection. Your answer is kept - try again when you're online.,ઇન્ટરનેટ કનેક્શન નથી. તમારો જવાબ સચવાયેલો છે - ઓનલાઇન થાઓ ત્યારે ફરી પ્રયાસ કરો.,,Written by us.
+Loyadham Online Satsang Classes,student.save_failed_server,Something went wrong on our side. Your answer is kept - please try again.,અમારી બાજુએ કંઈક ખોટું થયું. તમારો જવાબ સચવાયેલો છે - કૃપા કરીને ફરી પ્રયાસ કરો.,,Written by us.
+Loyadham Online Satsang Classes,student.later,Later,પછી,,Written by us.
+Loyadham Online Satsang Classes,student.celebrate_verified,You're a verified Loyadham student!,તમે લોયાધામના ચકાસાયેલ વિદ્યાર્થી છો!,,Written by us.
+Loyadham Online Satsang Classes,student.celebrate_interest,Your interest in Loyadham Online Satsang Classes is confirmed!,લોયાધામ ઓનલાઇન સત્સંગ સભામાં તમારા રસની પુષ્ટિ થઈ ગઈ છે!,,Changed in your review of 24 Nov 2026; please confirm.
+Music & sounds,settings.sound,Sound,અવાજ,,Written by us.
+Music & sounds,music.title,Music & sounds,સંગીત અને અવાજ,,Written by us.
+Music & sounds,music.hint,Choose the music for games and puzzles.,રમતો અને પઝલ માટે સંગીત પસંદ કરો.,,Written by us.
+Music & sounds,music.switch_music,Background music,પૃષ્ઠભૂમિ સંગીત,,Written by us.
+Music & sounds,music.choose,Choose music,સંગીત પસંદ કરો,,Written by us.
+Music & sounds,music.none,No Music,સંગીત નહીં,,Written by us.
+Music & sounds,music.off,Off,બંધ,,Written by us.
+Music & sounds,music.saved_offline,Saved for offline,ઑફલાઇન માટે સાચવેલું,,Written by us.
+Music & sounds,music.empty,No music has been added yet.,હજી સુધી કોઈ સંગીત ઉમેરાયું નથી.,,Written by us.
+Music & sounds,music.offline,Connect to the internet to load the music.,સંગીત લાવવા માટે ઇન્ટરનેટ સાથે જોડાઓ.,,Written by us.
+Music & sounds,music.more,More sound settings,અવાજની વધુ સેટિંગ્સ,,Written by us.
+Music & sounds,music.switch_home,Music on Home,હોમ પર સંગીત,,Written by us.
+Music & sounds,music.home_hint,Plays softly while Home is open.,હોમ ખુલ્લું હોય ત્યારે ધીમેથી વાગે છે.,,Written by us.
+Music & sounds,music.switch_effects,Sound effects,ધ્વનિ અસરો,,Written by us.
+Music & sounds,music.effects_hint,"Taps, Daily Spin, rewards and the opening sound. Quiet while your phone is on silent.","ટૅપ, દૈનિક સ્પિન, ઇનામો અને શરૂઆતનો અવાજ. ફોન સાયલન્ટ પર હોય ત્યારે શાંત રહે છે.",,Written by us.
+Music & sounds,music.games_note,Music plays during games and puzzles.,રમતો અને પઝલ દરમિયાન સંગીત વાગે છે.,,Written by us.
+My Sparks,sparks.title,My Sparks,મારા સ્પાર્ક્સ,,Written by us.
+My Sparks,sparks.chip_label,My Sparks,મારા સ્પાર્ક્સ,,Written by us.
+My Sparks,sparks.balance_label,Sparks to spend,વાપરવા માટેના સ્પાર્ક્સ,,Written by us.
+My Sparks,sparks.offline,Offline – showing your last saved Sparks,ઑફલાઇન – છેલ્લે સાચવેલા સ્પાર્ક્સ બતાવીએ છીએ,,Written by us.
+My Sparks,sparks.lifetime_earned,Lifetime earned,કુલ મેળવેલા,,Written by us.
+My Sparks,sparks.lifetime_spent,Lifetime spent,કુલ વાપરેલા,,Written by us.
+My Sparks,sparks.pending,Pending,બાકી,,Written by us.
+My Sparks,sparks.pending_note,Waiting for verification,ચકાસણીની રાહ જોઈ રહ્યા છે,,Written by us.
+My Sparks,sparks.history_title,History,ઇતિહાસ,,Written by us.
+My Sparks,sparks.empty_title,No Sparks yet,હજી કોઈ સ્પાર્ક્સ નથી,,Written by us.
+My Sparks,sparks.empty,"Play, learn and take quizzes to earn your first Sparks.","તમારા પહેલા સ્પાર્ક્સ મેળવવા માટે રમો, શીખો અને ક્વિઝ આપો.",,Written by us.
+My Sparks,sparks.load_more,Load more,વધુ બતાવો,,Written by us.
+My Sparks,sparks.history_offline,You're offline. Connect to the internet to see your history.,તમે ઑફલાઇન છો. તમારો ઇતિહાસ જોવા માટે ઇન્ટરનેટથી જોડાઓ.,,Written by us.
+My Sparks,sparks.history_error,Your history could not be loaded. Please try again.,તમારો ઇતિહાસ લોડ થઈ શક્યો નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.,,Written by us.
+My Sparks,sparks.balance_error,Your Sparks could not be updated. Please try again.,તમારા સ્પાર્ક્સ અપડેટ થઈ શક્યા નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.,,Written by us.
+My Sparks,sparks.status_pending,Waiting for verification,ચકાસણીની રાહ જોઈ રહ્યા છે,,Written by us.
+My Sparks,sparks.status_reversed,Reversed,પાછા લેવાયા,,Written by us.
+My Sparks,sparks.added_plus,'+{0} Sparks added,'+{0} સ્પાર્ક્સ ઉમેરાયા,,Written by us. Keep {0} (the app fills in the number or name).
+My Sparks,sparks.added_plus_one,'+{0} Spark added,'+{0} સ્પાર્ક ઉમેરાયો,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+My Sparks,sparks.count,{0} Sparks,{0} સ્પાર્ક્સ,,Written by us. Keep {0} (the app fills in the number or name).
+My Sparks,sparks.count_one,{0} Spark,{0} સ્પાર્ક,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+My Sparks,sparks.type.signup_bonus,Sign-up bonus,સાઇન અપ બોનસ,,Written by us.
+My Sparks,sparks.type.student_verified,Student verified,વિદ્યાર્થી ચકાસાયેલ,,Written by us.
+My Sparks,sparks.type.student_interest,Interest confirmed,રસની પુષ્ટિ,,Written by us.
+My Sparks,sparks.type.referral,Referral,રેફરલ,,Written by us.
+My Sparks,sparks.type.explore_import,Explore,એક્સપ્લોર,,Written by us.
+My Sparks,sparks.type.daily_spin,Daily Spin,દૈનિક સ્પિન,,Written by us.
+My Sparks,sparks.type.streak,Streak,સ્ટ્રીક,,Written by us.
+My Sparks,sparks.type.streak_milestone,Streak milestone,સ્ટ્રીક સીમાચિહ્ન,,Written by us.
+My Sparks,sparks.type.quiz,Quiz,ક્વિઝ,,Written by us.
+My Sparks,sparks.type.game,Game,રમત,,Written by us.
+My Sparks,sparks.type.puzzle,Puzzle,પઝલ,,Written by us.
+My Sparks,sparks.type.learn,Learn,શીખો,,Written by us.
+My Sparks,sparks.type.purchase,Purchase,ખરીદી,,Written by us.
+My Sparks,sparks.type.admin_adjust,Admin adjustment,એડમિન દ્વારા ફેરફાર,,Written by us.
+My Sparks,sparks.type.other,Sparks,સ્પાર્ક્સ,,Written by us.
+News & Updates,news.title,News & Updates,સમાચાર અને અપડેટ્સ,,Written by us.
+News & Updates,news.empty_title,No news yet,હજી કોઈ સમાચાર નથી,,Written by us.
+News & Updates,news.empty,Updates from Loyadham will appear here.,લોયાધામના અપડેટ્સ અહીં દેખાશે.,,Written by us.
+News & Updates,news.pinned,Pinned,મહત્વનું,,Written by us.
+News & Updates,news.load_more,Load more,વધુ જુઓ,,Written by us.
+News & Updates,news.offline,You're offline. Showing saved news.,તમે ઑફલાઇન છો. સાચવેલા સમાચાર બતાવીએ છીએ.,,Written by us.
+News & Updates,news.error,News could not be loaded.,સમાચાર લોડ થઈ શક્યા નહીં.,,Written by us.
+News & Updates,news.pull,Pull down to refresh,તાજું કરવા નીચે ખેંચો,,Written by us.
+Parent PIN,pin.title_ask,Enter your Parent PIN,તમારો વાલી PIN દાખલ કરો,,Month 1 text; review still open.
+Parent PIN,pin.title_current,Enter your current PIN,તમારો હાલનો PIN દાખલ કરો,,Month 1 text; review still open.
+Parent PIN,pin.title_new,Choose a Parent PIN,વાલી PIN પસંદ કરો,,Month 1 text; review still open.
+Parent PIN,pin.title_confirm,Enter the PIN again,PIN ફરી દાખલ કરો,,Month 1 text; review still open.
+Parent PIN,pin.title_switch,Parent PIN to switch to {0},{0} પર બદલવા વાલી PIN,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Parent PIN,pin.title_parent_area,Parent PIN for the parent area,વાલી વિભાગ માટે વાલી PIN,,Month 1 text; review still open.
+Parent PIN,pin.title_log_out,Parent PIN to log out,લૉગ આઉટ કરવા વાલી PIN,,Month 1 text; review still open.
+Parent PIN,pin.hint_ask,4 digits,4 અંક,,Month 1 text; review still open.
+Parent PIN,pin.hint_current,Then choose a new one.,પછી નવો પસંદ કરો.,,Month 1 text; review still open.
+Parent PIN,pin.hint_new,4 digits you will remember. Keep it to yourself.,તમને યાદ રહે એવા 4 અંક. કોઈને કહેશો નહીં.,,Month 1 text; review still open.
+Parent PIN,pin.hint_confirm,Just to be sure.,ખાતરી કરવા માટે.,,Month 1 text; review still open.
+Parent PIN,pin.mismatch,The PINs didn't match. Please try again.,બંને PIN સરખા ન હતા. ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Parent PIN,pin.wrong,That PIN isn't right.,આ PIN સાચો નથી.,,Month 1 text; review still open.
+Parent PIN,pin.wrong_left,That PIN isn't right. {0} tries left.,આ PIN સાચો નથી. હજી {0} પ્રયાસ બાકી.,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Parent PIN,pin.wrong_left_one,That PIN isn't right. 1 try left.,આ PIN સાચો નથી. હજી 1 પ્રયાસ બાકી.,,Written by us. Used when the number is exactly 1.
+Parent PIN,pin.locked,Too many tries. Try again in {0} minutes.,ઘણા પ્રયાસ થયા. {0} મિનિટ પછી ફરી પ્રયાસ કરો.,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Parent PIN,pin.locked_one,Too many tries. Try again in 1 minute.,ઘણા પ્રયાસ થયા. 1 મિનિટ પછી ફરી પ્રયાસ કરો.,,Written by us. Used when the number is exactly 1.
+Parent PIN,pin.not_set,Set a Parent PIN first.,પહેલાં વાલી PIN સેટ કરો.,,Month 1 text; review still open.
+Parent PIN,pin.saved,Parent PIN saved,વાલી PIN સચવાયો,,Month 1 text; review still open.
+Parent PIN,pin.forgot,Forgot PIN?,PIN ભૂલી ગયા?,,Month 1 text; review still open.
+Parent PIN,pin.forgot_title,Reset your Parent PIN,વાલી PIN રીસેટ કરો,,Month 1 text; review still open.
+Parent PIN,pin.forgot_hint,"Enter your account password, then choose a new PIN.","તમારા એકાઉન્ટનો પાસવર્ડ દાખલ કરો, પછી નવો PIN પસંદ કરો.",,Month 1 text; review still open.
+Parent PIN,pin.password_required,Enter your password,તમારો પાસવર્ડ દાખલ કરો,,Month 1 text; review still open.
+Parent PIN,pin.password_wrong,That password isn't right.,આ પાસવર્ડ સાચો નથી.,,Month 1 text; review still open.
+Parent PIN,pin.title_settings,Parent PIN for settings,સેટિંગ્સ માટે વાલી PIN,,Month 1 text; review still open.
+Parent PIN,pin.title_delete_child,Parent PIN to delete {0},{0} ને કાઢી નાખવા વાલી PIN,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Parent PIN,pin.title_donate,Parent PIN to open the donation page,દાનનું પેજ ખોલવા વાલી PIN,,Written by us.
+Parent PIN,pin.title_invite,Parent PIN to invite friends,મિત્રોને આમંત્રણ આપવા વાલી PIN,,Written by us.
+Parent area,parent_home.welcome,"Welcome, parent",સ્વાગત છે,,Month 1 text; review still open.
+Parent area,parent_home.who,Who is playing?,કોણ રમી રહ્યું છે?,,Month 1 text; review still open.
+Parent area,parent_home.who_subtitle,Tap a name to start. The parent area is protected by your PIN.,શરૂ કરવા નામ પર ટૅપ કરો. વાલી વિભાગ તમારા PIN થી સુરક્ષિત છે.,,Month 1 text; review still open.
+Parent area,parent_home.empty_subtitle,Let's set up your family.,ચાલો તમારા પરિવારને તૈયાર કરીએ.,,Month 1 text; review still open.
+Parent area,parent_home.empty_text,Add a profile for each child. Children don't need an email or a password.,દરેક બાળક માટે પ્રોફાઇલ ઉમેરો. બાળકોને ઇમેઇલ કે પાસવર્ડની જરૂર નથી.,,Month 1 text; review still open.
+Parent area,parent_home.add_first,Add your first child,તમારું પહેલું બાળક ઉમેરો,,Month 1 text; review still open.
+Parent area,parent_home.needs_pin,Choose a 4-digit Parent PIN. It keeps the parent area and switching between children safe.,4 અંકનો વાલી PIN પસંદ કરો. તે વાલી વિભાગ અને બાળકો વચ્ચે બદલવાનું સુરક્ષિત રાખે છે.,,Month 1 text; review still open.
+Parent area,parent_home.needs_pin_subtitle,One more step before your children can play.,તમારાં બાળકો રમી શકે તે પહેલાં એક વધુ પગલું.,,Month 1 text; review still open.
+Parent area,parent_home.set_pin,Set Parent PIN,વાલી PIN સેટ કરો,,Month 1 text; review still open.
+Parent area,parent_home.parent_area,Parent area,વાલી વિભાગ,,Month 1 text; review still open.
+Parent area,parent_home.playing_now,Playing now,હમણાં રમે છે,,Month 1 text; review still open.
+Parent area,parent_area.title,Parent area,વાલી વિભાગ,,Month 1 text; review still open.
+Parent area,parent_area.subtitle,Your children's profiles and their time in the app.,તમારાં બાળકોની પ્રોફાઇલ અને ઍપમાં તેમનો સમય.,,Month 1 text; review still open.
+Parent area,parent_area.add_child,Add child,બાળક ઉમેરો,,Month 1 text; review still open.
+Parent area,parent_area.change_pin,Change PIN,PIN બદલો,,Month 1 text; review still open.
+Parent area,parent_area.who,Who is playing?,કોણ રમી રહ્યું છે?,,Month 1 text; review still open.
+Parent area,parent_area.edit,Edit,ફેરફાર કરો,,Month 1 text; review still open.
+Parent area,parent_area.today,Today: {0} min,આજે: {0} મિનિટ,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Parent area,parent_area.today_loading,Today: …,આજે: …,,Month 1 text; review still open.
+Parent area,parent_area.today_unavailable,Today's time can't be loaded right now.,આજનો સમય અત્યારે લોડ થઈ શકતો નથી.,,Month 1 text; review still open.
+Parent area,parent_area.app_chip,App: {0},એપ: {0},,Month 1 text; review still open. Keep {0} ({0} = language name).
+Parent area,parent_area.content_chip,Content: {0},સામગ્રી: {0},,Month 1 text; review still open. Keep {0} ({0} = language name).
+Parent area – Add / Edit child,add_child.username_hint,This is the only name other people will see.,બીજા લોકો ફક્ત આ જ નામ જોશે.,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.about_title,About your child,તમારા બાળક વિશે,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.preferences_title,Preferences,પસંદગીઓ,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.preferences_hint,You can change these later in Edit child.,તમે આ પછીથી બાળકની પ્રોફાઇલમાં ફેરફાર કરી શકો છો.,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.finish_title,Avatar & finish,અવતાર અને પૂર્ણ,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.rule_no_real_name,Please don't use your child's real name.,કૃપા કરીને બાળકનું સાચું નામ વાપરશો નહીં.,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.birthday_hint,Used only to set the age group. It is never shown to anyone.,ફક્ત વય જૂથ નક્કી કરવા માટે. તે ક્યારેય કોઈને બતાવાતો નથી.,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.birthday_placeholder,Select the birthday,જન્મદિવસ પસંદ કરો,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.too_old,Child profiles are for ages 18 and under. Older children can create their own account.,બાળ પ્રોફાઇલ 18 વર્ષ સુધીના માટે છે. મોટાં બાળકો પોતાનું એકાઉન્ટ બનાવી શકે છે.,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.path_title,Choose a path,માર્ગ પસંદ કરો,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.consent,I am this child's parent or legal guardian and I agree to the Privacy Policy for this profile.,હું આ બાળકનો માતા-પિતા અથવા કાનૂની વાલી છું અને આ પ્રોફાઇલ માટે ગોપનીયતા નીતિ સ્વીકારું છું.,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.create,Add child,બાળક ઉમેરો,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.parent_area_needed,Open the parent area to add a child.,બાળક ઉમેરવા વાલી વિભાગ ખોલો.,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.title,Edit child,બાળકની માહિતી બદલો,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.avatar,Avatar,અવતાર,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.path,Path,માર્ગ,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.language,App language,એપ ભાષા,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.save,Save changes,ફેરફાર સાચવો,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.saved,Saved,સચવાયું,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.discard_title,Discard changes?,ફેરફાર રદ કરવા છે?,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.discard_message,Your changes to this profile will not be saved.,આ પ્રોફાઇલમાં કરેલા ફેરફાર સચવાશે નહીં.,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.discard,Discard,રદ કરો,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.keep_editing,Keep editing,ફેરફાર ચાલુ રાખો,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.delete,Delete this profile,આ પ્રોફાઇલ કાઢી નાખો,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.country_title,Where does your child live?,તમારું બાળક ક્યાં રહે છે?,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.language_title,Content Language,સામગ્રી ભાષા,,Month 1 text; review still open.
+Parent area – Add / Edit child,add_child.language_hint,"For your child's questions, games, PDFs and learning content.","તમારા બાળકના પ્રશ્નો, રમતો, PDF અને શીખવાની સામગ્રી માટે.",,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.country,Country / region,દેશ / પ્રદેશ,,Month 1 text; review still open.
+Parent area – Add / Edit child,edit_child.content_language,Content language,સામગ્રી ભાષા,,Month 1 text; review still open.
+Path (Sanatan / Satsang),mode.title,Choose your path,તમારો માર્ગ પસંદ કરો,,Month 1 text; review still open.
+Path (Sanatan / Satsang),mode.subtitle,You can change this later in Settings.,તમે પછીથી સેટિંગ્સમાં બદલી શકો છો.,,Month 1 text; review still open.
+Path (Sanatan / Satsang),mode.sanatan,Sanatan,સનાતન,,Wording given to us for this text; please confirm.
+Path (Sanatan / Satsang),mode.sanatan_line2,Hinduism,હિન્દુ ધર્મ,,Wording given to us for this text; please confirm.
+Path (Sanatan / Satsang),mode.sanatan_line3,Games • Puzzles • Quizzes & More,રમતો • પઝલ • ક્વિઝ અને વધુ,,Wording given to us for this text; please confirm.
+Path (Sanatan / Satsang),mode.satsang,Satsang,સત્સંગ,,Wording given to us for this text; please confirm.
+Path (Sanatan / Satsang),mode.satsang_line2,Swaminarayan,સ્વામિનારાયણ,,Wording given to us for this text; please confirm.
+Path (Sanatan / Satsang),mode.satsang_line3,Sabhas • Games • Puzzles & More,સભાઓ • રમતો • પઝલ અને વધુ,,Wording given to us for this text; please confirm.
+Path (Sanatan / Satsang),mode.start,Start,શરૂ કરો,,Month 1 text; review still open.
+Path (Sanatan / Satsang),mode.saved_offline,Saved on this phone. It will be sent when you are online.,આ ફોન પર સાચવ્યું. તમે ઓનલાઇન થશો ત્યારે મોકલાશે.,,Month 1 text; review still open.
+Path (Sanatan / Satsang),mode.no_profile,Choose a profile first.,પહેલા પ્રોફાઇલ પસંદ કરો.,,Month 1 text; review still open.
+Profile setup,profile_setup.step,Step {0} of {1},પગલું {0} / {1},,Month 1 text; review still open. Keep {0} and {1} (Step 2 of 4).
+Profile setup,profile_setup.username_label,Username,યુઝરનેમ,,Month 1 text; review still open.
+Profile setup,profile_setup.username_placeholder,For example: lotus_star,ઉદાહરણ: lotus_star,,Month 1 text; review still open.
+Profile setup,profile_setup.avatars_failed,We couldn't load the avatars. Check your internet connection.,અવતાર લોડ થઈ શક્યા નહીં. તમારું ઇન્ટરનેટ કનેક્શન તપાસો.,,Month 1 text; review still open.
+Profile setup,profile_setup.customize_soon,Customize avatar – Coming soon,અવતાર કસ્ટમાઇઝ કરો – જલ્દી આવી રહ્યું છે,,Month 1 text; review still open.
+Profile setup,profile_setup.offline,No internet connection. Your choices are kept – tap Continue again when you're online.,"ઇન્ટરનેટ કનેક્શન નથી. તમારી પસંદગી સચવાયેલી છે – ઓનલાઇન થાઓ ત્યારે ફરી ""આગળ વધો"" દબાવો.",,Month 1 text; review still open.
+Profile setup,username.error.required,Choose a username,યુઝરનેમ પસંદ કરો,,Month 1 text; review still open.
+Profile setup,username.error.spaces,"No spaces, please",કૃપા કરીને જગ્યા (space) નહીં,,Month 1 text; review still open.
+Profile setup,username.error.characters,"Please use only letters, numbers, _ or .","કૃપા કરીને ફક્ત અક્ષરો, અંકો, _ કે . વાપરો",,Month 1 text; review still open.
+Profile setup,username.error.too_short,"A little longer, please – at least 3",થોડું લાંબું રાખો – ઓછામાં ઓછા 3,,Month 1 text; review still open.
+Profile setup,username.error.too_long,"A little shorter, please – up to 20",થોડું ટૂંકું રાખો – વધુમાં વધુ 20,,Month 1 text; review still open.
+Profile setup,username.checking,Checking…,તપાસી રહ્યા છીએ…,,Month 1 text; review still open.
+Profile setup,username.available,Available,ઉપલબ્ધ છે,,Month 1 text; review still open.
+Profile setup,username.taken,That name is taken – try another one,આ નામ લેવાઈ ગયું છે – બીજું અજમાવો,,Month 1 text; review still open.
+Profile setup,username.not_allowed,Please choose a different name,કૃપા કરીને બીજું નામ પસંદ કરો,,Month 1 text; review still open.
+Profile setup,username.check_offline,Couldn't check right now. We'll check again when you continue.,અત્યારે તપાસી શક્યા નહીં. તમે આગળ વધશો ત્યારે ફરી તપાસીશું.,,Month 1 text; review still open.
+Profile setup,username.check_later,"Too many checks. Wait a moment, or continue and we'll check it then.","ઘણી વાર તપાસ્યું. થોડી રાહ જુઓ, અથવા આગળ વધો – ત્યારે તપાસીશું.",,Month 1 text; review still open.
+Profile setup,username.current,Current name,હાલનું નામ,,Month 1 text; review still open.
+Profile setup,profile_setup.language_title,Content Language,સામગ્રી ભાષા,,Month 1 text; review still open.
+Profile setup,profile_setup.language_hint,"For questions, games, PDFs and learning content. The app's menus stay as they are.","પ્રશ્નો, રમતો, PDF અને શીખવાની સામગ્રી માટે. એપના મેનુ જેમ છે તેમ જ રહેશે.",,Month 1 text; review still open.
+Puzzles,puzzle.title,Puzzles,પઝલ,,Written by us.
+Puzzles,puzzle.featured,Featured Today,આજની ખાસ પઝલ,,Written by us.
+Puzzles,puzzle.bonus,'+{0} bonus,'+{0} બોનસ,,Written by us. Keep {0} (the app fills in the number or name).
+Puzzles,puzzle.featured_pill,Featured · +{0},આજનું વિશેષ · +{0},,Written by us. Keep {0} (the app fills in the number or name).
+Puzzles,puzzle.featured_pill_plain,Featured,આજનું વિશેષ,,Written by us.
+Puzzles,puzzle.done_today,Done today,આજે પૂર્ણ,,Written by us.
+Puzzles,puzzle.coming_soon,Coming soon,ટૂંક સમયમાં,,Written by us.
+Puzzles,puzzle.coming_soon_note,New puzzles are on the way.,નવી પઝલ આવી રહી છે.,,Written by us.
+Puzzles,puzzle.type.word_search,Word Search,શબ્દ શોધ,,Written by us.
+Puzzles,puzzle.type.guess_difference,Guess the Difference,તફાવત શોધો,,Written by us.
+Puzzles,puzzle.type.jigsaw,Jigsaw,જિગ્સૉ પઝલ,,Written by us.
+Puzzles,puzzle.type.connect_dots,Connect the Dots,ટપકાં જોડો,,Written by us.
+Puzzles,puzzle.type.coloring,Coloring,રંગ પૂરો,,Written by us.
+Puzzles,puzzle.type.crossword,Crossword,ક્રોસવર્ડ,,Written by us.
+Puzzles,puzzle.difficulty.easy,Easy,સરળ,,Written by us.
+Puzzles,puzzle.difficulty.medium,Medium,મધ્યમ,,Written by us.
+Puzzles,puzzle.difficulty.hard,Hard,મુશ્કેલ,,Written by us.
+Puzzles,puzzle.empty_title,No puzzles yet,હજી કોઈ પઝલ નથી,,Written by us.
+Puzzles,puzzle.empty,There are no puzzles for your age group yet. Please check back soon.,તમારા વય જૂથ માટે હજી કોઈ પઝલ નથી. થોડા સમય પછી ફરી જુઓ.,,Written by us.
+Puzzles,puzzle.signup,Sign up to play puzzles and earn Sparks,પઝલ રમવા અને સ્પાર્ક્સ મેળવવા સાઇન અપ કરો,,Written by us.
+Puzzles,puzzle.signup_row,Sign up to play,રમવા માટે સાઇન અપ કરો,,Written by us.
+Puzzles,puzzle.error_title,Something went wrong,કંઈક ખોટું થયું,,Written by us.
+Puzzles,puzzle.error_offline,No internet connection. Please check it and try again.,ઇન્ટરનેટ કનેક્શન નથી. તપાસીને ફરી પ્રયાસ કરો.,,Written by us.
+Puzzles,puzzle.error_rate,Too many tries. Please wait a minute and try again.,ઘણા બધા પ્રયાસ થયા. એક મિનિટ રાહ જોઈને ફરી પ્રયાસ કરો.,,Written by us.
+Puzzles,puzzle.error_server,The server has a problem right now. Please try again.,હમણાં સર્વરમાં સમસ્યા છે. ફરી પ્રયાસ કરો.,,Written by us.
+Puzzles,puzzle.error_not_available,This puzzle is not available,આ પઝલ ઉપલબ્ધ નથી,,Written by us.
+Puzzles,puzzle.choose_profile,Choose who is playing first.,પહેલા કોણ રમે છે તે પસંદ કરો.,,Written by us.
+Puzzles,puzzle.times_up_title,Time's up,સમય પૂરો થયો,,Written by us.
+Puzzles,puzzle.times_up,The time for this puzzle is over. Play again to start a new one.,આ પઝલનો સમય પૂરો થઈ ગયો. નવી પઝલ શરૂ કરવા ફરી રમો.,,Written by us.
+Puzzles,puzzle.play_again,Play again,ફરી રમો,,Written by us.
+Puzzles,puzzle.back_to_list,Back to Puzzles,પઝલ પર પાછા જાઓ,,Written by us.
+Puzzles,puzzle.keep_playing,Something did not match. Please try again.,કંઈક મેળ ન ખાધું. કૃપા કરીને ફરી પ્રયાસ કરો.,,Written by us.
+Puzzles,puzzle.complete_title,Puzzle complete!,પઝલ પૂર્ણ!,,Written by us.
+Puzzles,puzzle.complete_note,This puzzle was already completed. Your Sparks balance is being updated.,આ પઝલ પહેલેથી પૂર્ણ થઈ ગઈ છે. તમારું સ્પાર્ક્સ બેલેન્સ અપડેટ થઈ રહ્યું છે.,,Written by us.
+Puzzles,puzzle.time,Time: {0},સમય: {0},,Written by us. Keep {0} (the app fills in the number or name).
+Puzzles,puzzle.sparks_earned,'+{0} Sparks,'+{0} સ્પાર્ક્સ,,Written by us. Keep {0} (the app fills in the number or name).
+Puzzles,puzzle.sparks_earned_one,'+{0} Spark,'+{0} સ્પાર્ક,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Puzzles,puzzle.featured_bonus,Featured bonus +{0},ખાસ પઝલ બોનસ +{0},,Written by us. Keep {0} (the app fills in the number or name).
+Puzzles,puzzle.reason_earned_today,You already earned Sparks for this puzzle today – come back tomorrow! You can still play for fun.,આ પઝલ માટે આજના સ્પાર્ક્સ તમને મળી ગયા છે – આવતીકાલે ફરી આવો! મજા માટે તમે હજી રમી શકો છો.,,Written by us.
+Puzzles,puzzle.reason_no_reward,There are no Sparks for this puzzle.,આ પઝલ માટે સ્પાર્ક્સ નથી.,,Written by us.
+Puzzles,puzzle.hint,Hint,સંકેત,,Written by us.
+Puzzles,puzzle.pause,Pause,થોભો,,Written by us.
+Puzzles,puzzle.paused,Paused,થોભાવ્યું,,Written by us.
+Puzzles,puzzle.resume,Resume,ચાલુ રાખો,,Written by us.
+Puzzles,puzzle.exit,Exit,બહાર નીકળો,,Written by us.
+Puzzles,puzzle.exit_title,Leave this puzzle?,આ પઝલ છોડવી છે?,,Written by us.
+Puzzles,puzzle.exit_confirm,Leave,છોડો,,Written by us.
+Puzzles,puzzle.exit_stay,Keep playing,રમતા રહો,,Written by us.
+Puzzles,puzzle.send_failed_title,Your puzzle was not sent,તમારી પઝલ મોકલાઈ નથી,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_found,{0} of {1} found,{1} માંથી {0} તફાવત મળ્યા,,"Written by us. Keep {0} and {1} ({0} = found, {1} = all differences)."
+Puzzles – Guess the Difference,puzzle.gd_instruction,Tap where the two pictures are different,બંને ચિત્રોમાં જ્યાં તફાવત છે ત્યાં ટેપ કરો,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_picture_a,First picture,પહેલું ચિત્ર,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_picture_b,Second picture,બીજું ચિત્ર,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_pictures_failed,The pictures could not be loaded. Please check your internet connection and try again.,ચિત્રો લોડ થઈ શક્યાં નહીં. ઇન્ટરનેટ કનેક્શન તપાસીને ફરી પ્રયાસ કરો.,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_too_many,Too many guesses! Let's try again,ઘણા બધા અનુમાન! ચાલો ફરી પ્રયાસ કરીએ,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_too_many_note,Look closely at both pictures and tap only where you see a difference.,બંને ચિત્રો ધ્યાનથી જુઓ અને જ્યાં તફાવત દેખાય ત્યાં જ ટૅપ કરો.,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_well_done,Well done! You found every difference.,શાબાશ! તમે દરેક તફાવત શોધી કાઢ્યો.,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_exit_message,The differences you found in this puzzle will be lost.,આ પઝલમાં શોધેલા તફાવત જતા રહેશે.,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_progress_kept,The differences you found are kept.,તમે શોધેલા તફાવત સચવાયેલા છે.,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_too_fast,Take your time and look closely!,આરામથી રમો અને ધ્યાનથી જુઓ!,,Written by us.
+Puzzles – Guess the Difference,puzzle.gd_look_here,Look here!,અહીં જુઓ!,,Written by us.
+Puzzles – Jigsaw,puzzle.jg_placed,{0} of {1} pieces placed,{1} માંથી {0} ટુકડા ગોઠવ્યા,,"Written by us. Keep {0} and {1} ({0} = placed, {1} = all pieces)."
+Puzzles – Jigsaw,puzzle.jg_instruction,Drag the pieces onto the board,ટુકડાઓને ખેંચીને બોર્ડ પર મૂકો,,Written by us.
+Puzzles – Jigsaw,puzzle.jg_instruction_turn,Drag the pieces onto the board. Tap a piece to turn it.,ટુકડાઓને ખેંચીને બોર્ડ પર મૂકો. ફેરવવા માટે ટુકડા પર ટેપ કરો.,,Written by us.
+Puzzles – Jigsaw,puzzle.jg_picture,Picture,ચિત્ર,,Written by us.
+Puzzles – Jigsaw,puzzle.jg_picture_failed,The picture could not be loaded. Please check your internet connection and try again.,ચિત્ર લોડ થઈ શક્યું નહીં. ઇન્ટરનેટ કનેક્શન તપાસીને ફરી પ્રયાસ કરો.,,Written by us.
+Puzzles – Jigsaw,puzzle.jg_well_done,Well done! The picture is complete.,શાબાશ! ચિત્ર પૂર્ણ થયું.,,Written by us.
+Puzzles – Jigsaw,puzzle.jg_exit_message,The pieces you placed in this puzzle will be lost.,આ પઝલમાં ગોઠવેલા ટુકડા જતા રહેશે.,,Written by us.
+Puzzles – Jigsaw,puzzle.jg_progress_kept,Your finished picture is kept.,તમારું પૂર્ણ કરેલું ચિત્ર સચવાયેલું છે.,,Written by us.
+Puzzles – Jigsaw,puzzle.jg_too_fast,"That was quick! One moment, please …",તમે બહુ ઝડપી છો! એક ક્ષણ રાહ જુઓ …,,Written by us.
+Puzzles – Jigsaw,puzzle.jg_too_few_moves,Some of your moves were not counted. Please play this puzzle again.,તમારી કેટલીક ચાલ ગણાઈ નથી. કૃપા કરીને આ પઝલ ફરી રમો.,,Written by us.
+Puzzles – Word Search,puzzle.too_fast,Take your time and find every word!,આરામથી રમો અને દરેક શબ્દ શોધો!,,Written by us.
+Puzzles – Word Search,puzzle.found,{0} of {1} found,{1} માંથી {0} શબ્દ મળ્યા,,"Written by us. Keep {0} and {1} ({0} = found, {1} = all words)."
+Puzzles – Word Search,puzzle.shuffle,Shuffle,શફલ,,Written by us.
+Puzzles – Word Search,puzzle.exit_message,The words you found in this puzzle will be lost.,આ પઝલમાં શોધેલા શબ્દો જતા રહેશે.,,Written by us.
+Puzzles – Word Search,puzzle.word_hint,{0} – hint: {1},{0} – સંકેત: {1},,"Written by us. Keep {0} and {1} ({0} = the word, {1} = its hint)."
+Puzzles – Word Search,puzzle.no_hint,{0}: there is no hint for this word.,{0}: આ શબ્દ માટે સંકેત નથી.,,Written by us. Keep {0} (the app fills in the number or name).
+Puzzles – Word Search,puzzle.tap_word,Tap a word to see its hint.,સંકેત જોવા માટે શબ્દ પર ટેપ કરો.,,Written by us.
+Puzzles – Word Search,puzzle.well_done,Well done! You found every word.,શાબાશ! તમે દરેક શબ્દ શોધી કાઢ્યો.,,Written by us.
+Puzzles – Word Search,puzzle.progress_kept,The words you found are kept.,તમે શોધેલા શબ્દો સચવાયેલા છે.,,Written by us.
+Quizzes,quiz.title,Quizzes,ક્વિઝ,,Written by us.
+Quizzes,quiz.questions,{0} questions,{0} પ્રશ્નો,,Written by us. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.questions_one,{0} question,{0} પ્રશ્ન,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.earned_today,Sparks earned today,આજના સ્પાર્ક્સ મળી ગયા,,Written by us.
+Quizzes,quiz.empty_title,No quizzes yet,હજી કોઈ ક્વિઝ નથી,,Written by us.
+Quizzes,quiz.empty,There are no quizzes for your age group here yet. Please check back soon.,તમારા વય જૂથ માટે અહીં હજી કોઈ ક્વિઝ નથી. થોડા સમય પછી ફરી જુઓ.,,Written by us.
+Quizzes,quiz.signup,Sign up to play quizzes and earn Sparks,ક્વિઝ રમવા અને સ્પાર્ક્સ મેળવવા સાઇન અપ કરો,,Written by us.
+Quizzes,quiz.error_title,Something went wrong,કંઈક ખોટું થયું,,Written by us.
+Quizzes,quiz.error_offline,No internet connection. Please check it and try again.,ઇન્ટરનેટ કનેક્શન નથી. તપાસીને ફરી પ્રયાસ કરો.,,Written by us.
+Quizzes,quiz.error_rate,Too many tries. Please wait a minute and try again.,ઘણા બધા પ્રયાસ થયા. એક મિનિટ રાહ જોઈને ફરી પ્રયાસ કરો.,,Written by us.
+Quizzes,quiz.error_server,The server has a problem right now. Please try again.,હમણાં સર્વરમાં સમસ્યા છે. ફરી પ્રયાસ કરો.,,Written by us.
+Quizzes,quiz.error_not_available,This quiz is not available right now.,આ ક્વિઝ હમણાં ઉપલબ્ધ નથી.,,Written by us.
+Quizzes,quiz.submit_failed_title,Your quiz was not sent,તમારી ક્વિઝ મોકલાઈ નથી,,Written by us.
+Quizzes,quiz.answers_kept,Your answers are kept.,તમારા જવાબો સચવાયેલા છે.,,Written by us.
+Quizzes,quiz.choose_profile,Choose who is playing first.,પહેલા કોણ રમે છે તે પસંદ કરો.,,Written by us.
+Quizzes,quiz.hint_one,Choose one answer,એક જવાબ પસંદ કરો,,Written by us. Used when the number is exactly 1.
+Quizzes,quiz.hint_many,Choose all the right answers,બધા સાચા જવાબ પસંદ કરો,,Written by us.
+Quizzes,quiz.hint_order,Tap in the right order. Tap again to undo.,સાચા ક્રમમાં ટૅપ કરો. રદ કરવા ફરી ટૅપ કરો.,,Written by us.
+Quizzes,quiz.next,Next,આગળ,,Written by us.
+Quizzes,quiz.finish,Finish,પૂર્ણ કરો,,Written by us.
+Quizzes,quiz.skip,Skip,છોડો,,Written by us.
+Quizzes,quiz.time_left,Time left: {0},બાકી સમય: {0},,Written by us. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.image_failed,The picture could not be loaded.,ચિત્ર લોડ થઈ શક્યું નથી.,,Written by us.
+Quizzes,quiz.leave_title,Leave this quiz?,આ ક્વિઝ છોડવી છે?,,Written by us.
+Quizzes,quiz.leave_message,Your answers will be lost.,તમારા જવાબો જતા રહેશે.,,Written by us.
+Quizzes,quiz.leave_confirm,Leave,છોડો,,Written by us.
+Quizzes,quiz.leave_stay,Keep playing,રમતા રહો,,Written by us.
+Quizzes,quiz.times_up_title,Time's up,સમય પૂરો થયો,,Written by us.
+Quizzes,quiz.times_up,The time for this quiz is over. Would you like to start again?,આ ક્વિઝનો સમય પૂરો થયો. ફરી શરૂ કરવી છે?,,Written by us.
+Quizzes,quiz.start_again,Start again,ફરી શરૂ કરો,,Written by us.
+Quizzes,quiz.back_to_list,Back to quizzes,ક્વિઝ પર પાછા જાઓ,,Written by us.
+Quizzes,quiz.play_again,Play again,ફરી રમો,,Written by us.
+Quizzes,quiz.result_title,Quiz complete,ક્વિઝ પૂર્ણ,,Written by us.
+Quizzes,quiz.submitted,Your quiz was submitted,તમારી ક્વિઝ સબમિટ થઈ ગઈ,,Written by us.
+Quizzes,quiz.submitted_note,"The connection dropped, so the results cannot be shown. Your Sparks balance is being updated.","કનેક્શન તૂટી ગયું, તેથી પરિણામ બતાવી શકાતું નથી. તમારા સ્પાર્ક્સ અપડેટ થઈ રહ્યા છે.",,Written by us.
+Quizzes,quiz.correct_count,{0} of {1} correct,{1} માંથી {0} સાચા,,"Written by us. Keep {0} and {1} ({0} = right answers, {1} = questions)."
+Quizzes,quiz.sparks_earned,'+{0} Sparks,'+{0} સ્પાર્ક્સ,,Written by us. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.sparks_earned_one,'+{0} Spark,'+{0} સ્પાર્ક,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.reason_low_score,Score higher to earn Sparks. Try again!,સ્પાર્ક્સ મેળવવા વધુ સ્કોર કરો. ફરી પ્રયાસ કરો!,,Wording given to us for this text; please confirm.
+Quizzes,quiz.reason_earned_today,You already earned Sparks for this quiz today.,આ ક્વિઝ માટે તમે આજે સ્પાર્ક્સ મેળવી લીધા છે.,,Wording given to us for this text; please confirm.
+Quizzes,quiz.reason_no_reward,No Sparks for this quiz.,આ ક્વિઝ માટે કોઈ સ્પાર્ક્સ નથી.,,Wording given to us for this text; please confirm.
+Quizzes,quiz.reason_full,You earned {0} Sparks!,તમે {0} સ્પાર્ક્સ મેળવ્યા!,,Wording given to us for this text; please confirm. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.reason_full_one,You earned {0} Spark!,તમે {0} સ્પાર્ક મેળવ્યો!,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.reason_repeat,Replay reward: {0} Sparks,ફરીથી રમવાનું ઇનામ: {0} સ્પાર્ક્સ,,Wording given to us for this text; please confirm. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.reason_repeat_one,Replay reward: {0} Spark,ફરીથી રમવાનું ઇનામ: {0} સ્પાર્ક,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.sparks_number,{0} Sparks,{0} સ્પાર્ક્સ,,Written by us. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.sparks_number_one,{0} Spark,{0} સ્પાર્ક,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Quizzes,quiz.review,Review,જવાબો જુઓ,,Written by us.
+Quizzes,quiz.right,Correct,સાચું,,Written by us.
+Quizzes,quiz.wrong,Not correct,સાચું નથી,,Written by us.
+Quizzes,quiz.your_answer,Your answer,તમારો જવાબ,,Written by us.
+Quizzes,quiz.correct_answer,Correct answer,સાચો જવાબ,,Written by us.
+Quizzes,quiz.not_answered,Not answered,જવાબ આપ્યો નથી,,Written by us.
+Quizzes,quiz.explanation,Explanation,સમજૂતી,,Written by us.
+Quizzes – My Missed Questions,missed.title,My Missed Questions,મારા ચૂકી ગયેલા પ્રશ્નો,,Wording given to us for this text; please confirm.
+Quizzes – My Missed Questions,missed.practice,Practice,પ્રેક્ટિસ કરો,,Wording given to us for this text; please confirm.
+Quizzes – My Missed Questions,missed.no_sparks,Practice gives no Sparks.,પ્રેક્ટિસમાં સ્પાર્ક્સ મળતા નથી.,,Wording given to us for this text; please confirm.
+Quizzes – My Missed Questions,missed.empty,No missed questions. Great job!,કોઈ ચૂકી ગયેલા પ્રશ્નો નથી. શાબાશ!,,Wording given to us for this text; please confirm.
+Quizzes – My Missed Questions,missed.removed,{0} questions removed from your list,{0} પ્રશ્નો તમારી યાદીમાંથી દૂર થયા,,Wording given to us for this text; please confirm. Keep {0} (the app fills in the number or name).
+Quizzes – My Missed Questions,missed.removed_one,{0} question removed from your list,{0} પ્રશ્ન તમારી યાદીમાંથી દૂર થયો,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Quizzes – My Missed Questions,missed.left,{0} left to practice,{0} પ્રેક્ટિસ માટે બાકી,,Wording given to us for this text; please confirm. Keep {0} (the app fills in the number or name).
+Quizzes – My Missed Questions,missed.all_done,All done!,બધું પૂરું!,,Wording given to us for this text; please confirm.
+Quizzes – My Missed Questions,missed.practice_again,Practice again,ફરી પ્રેક્ટિસ કરો,,Written by us.
+Referral code,referral.title,Have a referral code?,તમારી પાસે રેફરલ કોડ છે?,,Month 1 text; review still open.
+Referral code,referral.subtitle,Enter a friend's referral code to connect your signup reward.,તમારા સાઇન અપ ઇનામ સાથે જોડવા માટે મિત્રનો રેફરલ કોડ દાખલ કરો.,,Month 1 text; review still open.
+Referral code,referral.field,Referral code,રેફરલ કોડ,,Month 1 text; review still open.
+Referral code,referral.placeholder,e.g. K7P2QX,ઉદા. K7P2QX,,Month 1 text; review still open.
+Referral code,referral.apply,Apply code,કોડ લાગુ કરો,,Month 1 text; review still open.
+Referral code,referral.skip,Skip for now,હમણાં છોડો,,Month 1 text; review still open.
+Referral code,referral.success,'+{0} Sparks reserved,'+{0} Sparks અનામત,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Referral code,referral.success_one,'+{0} Spark reserved,'+{0} Spark અનામત,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Referral code,referral.success_hint,Thank you! Your friend gets their Sparks after your first full quiz.,આભાર! તમારી પહેલી પૂરી ક્વિઝ પછી તમારા મિત્રને તેમના Sparks મળશે.,,Month 1 text; review still open.
+Referral code,referral.error.format,A referral code has 6 letters and numbers.,રેફરલ કોડમાં 6 અક્ષર અને અંક હોય છે.,,Month 1 text; review still open.
+Referral code,referral.error.invalid,We couldn't find that code. Please check it and try again.,આ કોડ મળ્યો નથી. કૃપા કરીને તપાસીને ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Referral code,referral.error.self,That's your own code. Ask a friend for theirs.,આ તમારો પોતાનો કોડ છે. મિત્ર પાસેથી તેમનો કોડ માંગો.,,Month 1 text; review still open.
+Referral code,referral.error.already,A referral code has already been used for this account.,આ એકાઉન્ટ માટે રેફરલ કોડ પહેલેથી વપરાઈ ગયો છે.,,Month 1 text; review still open.
+Referral code,referral.error.expired,Referral codes can only be entered within 48 hours of signing up.,રેફરલ કોડ સાઇન અપ કર્યાના 48 કલાકમાં જ દાખલ કરી શકાય છે.,,Month 1 text; review still open.
+Referral code,referral.error.limit,This code can't be used any more. Please ask your friend.,આ કોડ હવે વાપરી શકાતો નથી. કૃપા કરીને તમારા મિત્રને પૂછો.,,Month 1 text; review still open.
+Referral code,referral.error.offline,No internet connection. Please try again.,ઇન્ટરનેટ કનેક્શન નથી. કૃપા કરીને ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Referral code,referral.error.parent_area,Open the parent area to enter a referral code.,રેફરલ કોડ દાખલ કરવા માટે વાલી વિભાગ ખોલો.,,Month 1 text; review still open.
+Referral code,my_referral.title,My referral code,મારો રેફરલ કોડ,,Month 1 text; review still open.
+Referral code,my_referral.subtitle,"Share your code. Friends get {0} Sparks when they sign up, and you get {1} Sparks after their first full quiz.","તમારો કોડ શેર કરો. મિત્રોને સાઇન અપ કરતાં {0} Sparks મળશે, અને તેમની પહેલી પૂરી ક્વિઝ પછી તમને {1} Sparks મળશે.",,"Month 1 text; review still open. Keep {0} and {1} ({0} = friend's Sparks, {1} = your Sparks)."
+Referral code,my_referral.counts,Friends who joined: {0},જોડાયેલા મિત્રો: {0},,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Referral code,my_referral.waiting,Waiting for their first quiz: {0},પહેલી ક્વિઝની રાહ: {0},,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Referral code,my_referral.share,Share,શેર કરો,,Month 1 text; review still open.
+Referral code,my_referral.copy,Copy code,કોડ કૉપિ કરો,,Month 1 text; review still open.
+Referral code,my_referral.copied,Code copied,કોડ કૉપિ થયો,,Month 1 text; review still open.
+Referral code,my_referral.share_text,Join me on Satsang Spark! Use my referral code {0} when you sign up.,Satsang Spark પર મારી સાથે જોડાઓ! સાઇન અપ કરતી વખતે મારો રેફરલ કોડ {0} વાપરો.,,Month 1 text; review still open. Keep {0} ({0} = the code).
+Referral code,my_referral.unavailable,Your referral code could not be loaded. Please try again.,તમારો રેફરલ કોડ લોડ થઈ શક્યો નથી. કૃપા કરીને ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Referral code,referral.success_added,'+{0} Sparks added,'+{0} સ્પાર્ક્સ ઉમેરાયા,,Written by us. Keep {0} (the app fills in the number or name).
+Referral code,referral.success_added_one,'+{0} Spark added,'+{0} સ્પાર્ક ઉમેરાયો,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Settings,settings.title,Settings,સેટિંગ્સ,,Month 1 text; review still open.
+Settings,settings.preferences,Preferences,પસંદગીઓ,,Month 1 text; review still open.
+Settings,settings.language,App language,એપ ભાષા,,Month 1 text; review still open.
+Settings,settings.path,Path,માર્ગ,,Month 1 text; review still open.
+Settings,settings.path_none,Not chosen,પસંદ કર્યો નથી,,Month 1 text; review still open.
+Settings,settings.account,Account,એકાઉન્ટ,,Month 1 text; review still open.
+Settings,settings.change_password,Change password,પાસવર્ડ બદલો,,Month 1 text; review still open.
+Settings,settings.about,About,માહિતી,,Month 1 text; review still open.
+Settings,settings.privacy,Privacy Policy,ગોપનીયતા નીતિ,,Month 1 text; review still open.
+Settings,settings.terms,Terms of Use,ઉપયોગની શરતો,,Month 1 text; review still open.
+Settings,settings.licenses,Open-source notices,ઓપન-સોર્સ સૂચનાઓ,,Month 1 text; review still open.
+Settings,settings.delete_account,Delete account,એકાઉન્ટ કાઢી નાખો,,Month 1 text; review still open.
+Settings,change_password.title,Change password,પાસવર્ડ બદલો,,Month 1 text; review still open.
+Settings,change_password.current,Current password,હાલનો પાસવર્ડ,,Month 1 text; review still open.
+Settings,change_password.new,New password,નવો પાસવર્ડ,,Month 1 text; review still open.
+Settings,change_password.save,Change password,પાસવર્ડ બદલો,,Month 1 text; review still open.
+Settings,change_password.done,Password changed,પાસવર્ડ બદલાયો,,Month 1 text; review still open.
+Settings,change_password.current_wrong,That password isn't right.,આ પાસવર્ડ સાચો નથી.,,Month 1 text; review still open.
+Settings,change_password.same,Choose a password different from the current one,હાલના પાસવર્ડથી અલગ પાસવર્ડ પસંદ કરો,,Month 1 text; review still open.
+Settings,gate.title,Ask a grown-up,કોઈ મોટાને પૂછો,,Month 1 text; review still open.
+Settings,gate.intro,This opens a page outside the app.,આ એપની બહારનું પાનું ખોલે છે.,,Month 1 text; review still open.
+Settings,gate.question,What is {0} × {1}?,{0} × {1} કેટલા થાય?,,Month 1 text; review still open. Keep {0} and {1} (What is 7 × 8?).
+Settings,gate.answer,Answer,જવાબ,,Month 1 text; review still open.
+Settings,gate.wrong,That's not right. Try this one.,એ સાચું નથી. આ પ્રશ્ન અજમાવો.,,Month 1 text; review still open.
+Settings,licenses.title,Open-source notices,ઓપન-સોર્સ સૂચનાઓ,,Month 1 text; review still open.
+Settings,licenses.intro,Satsang Spark uses these libraries and fonts. Thank you to their authors.,સત્સંગ સ્પાર્ક આ લાઇબ્રેરી અને ફોન્ટ વાપરે છે. તેમના લેખકોનો આભાર.,,Month 1 text; review still open.
+Settings,licenses.view,View licence,લાઇસન્સ જુઓ,,Month 1 text; review still open.
+Settings,licenses.english_only,"Licence texts are shown in English, as published.",લાઇસન્સના લખાણ પ્રકાશિત થયા મુજબ અંગ્રેજીમાં બતાવ્યા છે.,,Month 1 text; review still open.
+Settings,settings.country,Country / region,દેશ / પ્રદેશ,,Month 1 text; review still open.
+Settings,settings.country_none,Not chosen,પસંદ કર્યું નથી,,Month 1 text; review still open.
+Settings,settings.referrals,Referrals,રેફરલ,,Month 1 text; review still open.
+Settings,settings.my_referral,My referral code,મારો રેફરલ કોડ,,Month 1 text; review still open.
+Settings,settings.enter_referral,Enter referral code,રેફરલ કોડ દાખલ કરો,,Month 1 text; review still open.
+Settings,settings.content_language,Content language,સામગ્રી ભાષા,,Month 1 text; review still open.
+Settings,settings.content_language_for,For {0},{0} માટે,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Settings,settings.child_language_note,Each child's content language is set in Parent area > Edit child.,દરેક બાળકની સામગ્રી ભાષા વાલી વિભાગ > ફેરફાર કરો માં સેટ થાય છે.,,Month 1 text; review still open.
+Settings,settings.child_language_link,Open Parent area,વાલી વિભાગ ખોલો,,Month 1 text; review still open.
+Settings – Content language,content_language.title,Content Language,સામગ્રી ભાષા,,Month 1 text; review still open.
+Settings – Content language,content_language.hint,"The language of questions, games, PDFs and learning content.","પ્રશ્નો, રમતો, PDF અને શીખવાની સામગ્રીની ભાષા.",,Month 1 text; review still open.
+Settings – Content language,content_language.menus_stay,Menus and buttons stay in your app language.,મેનુ અને બટન તમારી એપ ભાષામાં જ રહેશે.,,Month 1 text; review still open.
+Settings – Content language,content_language.save,Save,સાચવો,,Month 1 text; review still open.
+Settings – Content language,content_language.saved,Content language saved,સામગ્રી ભાષા સાચવી,,Month 1 text; review still open.
+Settings – Content language,content_language.not_saved,The content language could not be saved. Please try again.,સામગ્રી ભાષા સાચવી શકાઈ નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Sign Up,register.adult,Just me,ફક્ત હું,,Month 1 text; review still open.
+Sign Up,register.adult_hint,My own account for learning and play,શીખવા અને રમવા માટે મારું પોતાનું એકાઉન્ટ,,Month 1 text; review still open.
+Sign Up,register.parent,Parent,વાલી,,Month 1 text; review still open.
+Sign Up,register.parent_hint,I will add my children's profiles,હું મારાં બાળકોની પ્રોફાઇલ ઉમેરીશ,,Month 1 text; review still open.
+Sign Up,register.confirm_adult,I am 18 or older,મારી ઉંમર 18 કે તેથી વધુ છે,,Month 1 text; review still open.
+Sign Up,register.login_instead,Log in instead,તેના બદલે લૉગ ઇન કરો,,Month 1 text; review still open.
+Sign Up,register.independent_subtitle,Almost there. Add your email and a password.,બસ થોડું બાકી. તમારું ઇમેઇલ અને પાસવર્ડ ઉમેરો.,,Month 1 text; review still open.
+Sign Up,register.parent_subtitle,You will add your children after signing up.,નોંધણી પછી તમે તમારાં બાળકોને ઉમેરશો.,,Month 1 text; review still open.
+Sign Up,details.first_name,First name,પ્રથમ નામ,,Month 1 text; review still open.
+Sign Up,details.last_name,Last name,અટક,,Month 1 text; review still open.
+Sign Up,details.gender,Gender,લિંગ,,Month 1 text; review still open.
+Sign Up,gender.male,Male,પુરુષ,,Month 1 text; review still open.
+Sign Up,gender.female,Female,સ્ત્રી,,Month 1 text; review still open.
+Sign Up,gender.prefer_not_to_say,Prefer not to say,જણાવવું નથી,,Month 1 text; review still open.
+Sign Up,signup.about_title,About You,તમારા વિશે,,Month 1 text; review still open.
+Sign Up,signup.about_subtitle,Private — only your username is shown to others.,ખાનગી — બીજાને ફક્ત તમારું યુઝરનેમ દેખાય છે.,,Month 1 text; review still open.
+Sign Up,signup.type_label,Who is this account for?,આ એકાઉન્ટ કોના માટે છે?,,Month 1 text; review still open.
+Sign Up,signup.account_title,Create Your Account,તમારું એકાઉન્ટ બનાવો,,Month 1 text; review still open.
+Sign Up,signup.username_public,Your username is the only name other people will see.,બીજા લોકો ફક્ત તમારું યુઝરનેમ જ જોશે.,,Month 1 text; review still open.
+Sign Up,signup.preferences_title,Your Preferences,તમારી પસંદગીઓ,,Month 1 text; review still open.
+Sign Up,signup.preferences_subtitle,You can change these any time in Settings.,તમે આ સેટિંગ્સમાં ગમે ત્યારે બદલી શકો છો.,,Month 1 text; review still open.
+Sign Up,signup.preferences_parent_subtitle,Choose the language for menus and buttons. You set each child's path and content language when you add them.,મેનુ અને બટન માટે ભાષા પસંદ કરો. દરેક બાળક ઉમેરતી વખતે તમે તેનો માર્ગ અને સામગ્રી ભાષા પસંદ કરશો.,,Month 1 text; review still open.
+Sign Up,signup.path_label,Your path,તમારો માર્ગ,,Month 1 text; review still open.
+Sign Up,signup.finish_title,Avatar & Finish,અવતાર અને પૂર્ણ,,Month 1 text; review still open.
+Sign Up,signup.finish_title_parent,Almost done,લગભગ પૂર્ણ,,Month 1 text; review still open.
+Sign Up,signup.parent_ready_title,You're all set!,બધું તૈયાર છે!,,Month 1 text; review still open.
+Sign Up,signup.parent_ready_text,"Next, add your first child. Children don't need an email or a password.",હવે તમારું પહેલું બાળક ઉમેરો. બાળકોને ઇમેઇલ કે પાસવર્ડની જરૂર નથી.,,Month 1 text; review still open.
+Sign Up,signup.referral_optional,Referral code (optional),રેફરલ કોડ (વૈકલ્પિક),,Month 1 text; review still open.
+Sign Up,setup.back,Back,પાછળ,,Month 1 text; review still open.
+Sign Up,setup.next,Next,આગળ,,Month 1 text; review still open.
+Sign Up,setup.finish,Finish,પૂર્ણ કરો,,Month 1 text; review still open.
+Sign Up,setup.leave_title,Leave setup?,સેટઅપ છોડવું છે?,,Month 1 text; review still open.
+Sign Up,setup.leave_message,Your progress on this screen will be lost.,આ સ્ક્રીન પરની માહિતી ગુમ થશે.,,Month 1 text; review still open.
+Sign Up,setup.leave_cancel,Cancel,રદ કરો,,Month 1 text; review still open.
+Sign Up,setup.leave_confirm,Leave,છોડો,,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",birthday.title,When is your birthday?,તમારો જન્મદિવસ ક્યારે છે?,,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",birthday.day,Day,દિવસ,,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",birthday.month,Month,મહિનો,,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",birthday.year,Year,વર્ષ,,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",birthday.incomplete,"Choose the day, month and year","દિવસ, મહિનો અને વર્ષ પસંદ કરો",,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",birthday.invalid,Please choose a real date,કૃપા કરીને સાચી તારીખ પસંદ કરો,,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",age_gate.title,Let us ask a parent,ચાલો વાલીને પૂછીએ,,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",age_gate.message,Please ask a parent to create a Parent account for you.,કૃપા કરીને વાલીને તમારા માટે વાલી એકાઉન્ટ બનાવવા કહો.,,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",age_gate.back,Back to start,શરૂઆત પર પાછા જાઓ,,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",birthday.label,Birthday,જન્મદિવસ,,Month 1 text; review still open.
+"Sign Up – Birthday, age gate",birthday.placeholder,Select your birthday,તમારો જન્મદિવસ પસંદ કરો,,Month 1 text; review still open.
+Sign Up – Email code,verify.title,Verify your email,તમારું ઇમેઇલ ચકાસો,,Month 1 text; review still open.
+Sign Up – Email code,verify.sent_to,We sent a code to {0},અમે {0} પર કોડ મોકલ્યો છે,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Sign Up – Email code,verify.resend,Resend code,કોડ ફરી મોકલો,,Month 1 text; review still open.
+Sign Up – Email code,verify.resend_in,Resend code in {0} s,{0} સેકન્ડમાં કોડ ફરી મોકલો,,Month 1 text; review still open. Keep {0} (the app fills in the number or name).
+Sign Up – Email code,verify.resent,We sent a new code.,અમે નવો કોડ મોકલ્યો છે.,,Month 1 text; review still open.
+Sign Up – Email code,verify.change_email,Change email,ઇમેઇલ બદલો,,Month 1 text; review still open.
+Sign Up – Email code,verify.success,Email verified!,ઇમેઇલ ચકાસાયું!,,Month 1 text; review still open.
+Sign Up – Email code,verify.leave_title,Leave without verifying?,ચકાસ્યા વિના જવું છે?,,Month 1 text; review still open.
+Sign Up – Email code,verify.leave_message,You can verify later: log in and we will send a new code.,તમે પછી ચકાસી શકો છો: લૉગ ઇન કરો અને અમે નવો કોડ મોકલીશું.,,Month 1 text; review still open.
+Sign Up – Email code,verify.leave_confirm,Leave,બહાર જાઓ,,Month 1 text; review still open.
+Start – App language,language.title,App Language,એપ ભાષા,,Month 1 text; review still open.
+Start – App language,language.hint,"Menus, buttons and settings in English","મેનુ, બટન અને સેટિંગ્સ ગુજરાતીમાં",,Month 1 text; review still open.
+"Start – Splash, update, offline",splash.tagline,Learn • Play • Grow • Shine,શીખો • રમો • વિકસો • ચમકો,,Month 1 text; review still open.
+"Start – Splash, update, offline",update.title,Update needed,અપડેટ જરૂરી છે,,Month 1 text; review still open.
+"Start – Splash, update, offline",update.message,A new version of Satsang Spark is available. Please update the app to continue.,સત્સંગ સ્પાર્કનું નવું સંસ્કરણ ઉપલબ્ધ છે. આગળ વધવા માટે કૃપા કરીને એપ અપડેટ કરો.,,Month 1 text; review still open.
+"Start – Splash, update, offline",update.version_info,Your version: {0}   Required: {1},તમારું સંસ્કરણ: {0}   જરૂરી: {1},,"Month 1 text; review still open. Keep {0} and {1} ({0} = this version, {1} = needed version)."
+"Start – Splash, update, offline",update.button,Update now,હમણાં અપડેટ કરો,,Month 1 text; review still open.
+"Start – Splash, update, offline",offline.title,No internet,ઇન્ટરનેટ નથી,,Month 1 text; review still open.
+"Start – Splash, update, offline",offline.message,We couldn't reach Satsang Spark. Check your internet connection and try again.,અમે સત્સંગ સ્પાર્ક સુધી પહોંચી શક્યા નહીં. તમારું ઇન્ટરનેટ કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.,,Month 1 text; review still open.
+Start – Welcome,welcome.log_in,Log in,લૉગ ઇન,,Month 1 text; review still open.
+Start – Welcome,welcome.create_account,Create account,એકાઉન્ટ બનાવો,,Month 1 text; review still open.
+Start – Welcome,brand.word_satsang,Satsang,સત્સંગ,,Month 1 text; review still open.
+Start – Welcome,brand.word_spark,Spark,સ્પાર્ક,,Month 1 text; review still open.
+Start – Welcome,welcome.subtitle,Choose how you'd like to begin.,તમે કેવી રીતે શરૂઆત કરવા માંગો છો તે પસંદ કરો.,,Month 1 text; review still open.
+Start – Welcome,welcome.explore_title,Explore,એક્સપ્લોર,,Month 1 text; review still open.
+Start – Welcome,welcome.signup_title,Sign Up,સાઇન અપ,,Month 1 text; review still open.
+Start – Welcome,welcome.signup_text,Save your progress across devices and get 100 Sparks to get started!,તમારી પ્રગતિ બધાં ઉપકરણો પર સાચવો અને શરૂઆતમાં 100 સ્પાર્ક્સ મેળવો!,,Changed in your review of 24 Nov 2026; please confirm.
+Start – Welcome,welcome.login_title,Login,લૉગ ઇન,,Month 1 text; review still open.
+Streak,home.section_streak,Streak Bonus,સ્ટ્રીક બોનસ,,Written by us.
+Streak,home.streak_days,{0}-day streak,{0} દિવસની સ્ટ્રીક,,Written by us. Keep {0} (the app fills in the number or name).
+Streak,home.streak_none,Start your streak today,આજે તમારી સ્ટ્રીક શરૂ કરો,,Written by us.
+Streak,home.streak_unclaimed,'+{0} Sparks waiting for you,'+{0} સ્પાર્ક્સ તમારી રાહ જુએ છે,,Written by us. Keep {0} (the app fills in the number or name).
+Streak,home.streak_unclaimed_one,'+{0} Spark waiting for you,'+{0} સ્પાર્ક તમારી રાહ જુએ છે,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Streak,home.streak_next_today,Today: +{0} Sparks,આજે: +{0} સ્પાર્ક્સ,,Written by us. Keep {0} (the app fills in the number or name).
+Streak,home.streak_next_today_one,Today: +{0} Spark,આજે: +{0} સ્પાર્ક,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Streak,home.streak_next_tomorrow,Tomorrow: +{0} Sparks,આવતીકાલે: +{0} સ્પાર્ક્સ,,Written by us. Keep {0} (the app fills in the number or name).
+Streak,home.streak_next_tomorrow_one,Tomorrow: +{0} Spark,આવતીકાલે: +{0} સ્પાર્ક,,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Streak,home.streak_claim,Claim,મેળવો,,Written by us.
+Streak,home.streak_note,"Open the app every day to grow your streak. If a day is missed, it simply starts again from day 1.","તમારી સ્ટ્રીક વધારવા દરરોજ એપ ખોલો. જો કોઈ દિવસ ચૂકી જવાય, તો તે ફરી દિવસ 1 થી શરૂ થાય છે.",,Written by us.
+Streak,home.streak_lost,"A day was missed, so your streak started again. {0} unclaimed Sparks were not kept.","એક દિવસ ચૂકી જવાયો, તેથી તમારી સ્ટ્રીક ફરી શરૂ થઈ. ન મેળવેલા {0} સ્પાર્ક્સ રહ્યા નહીં.",,Written by us. Keep {0} (the app fills in the number or name).
+Streak,home.streak_lost_one,"A day was missed, so your streak started again. {0} unclaimed Spark was not kept.","એક દિવસ ચૂકી જવાયો, તેથી તમારી સ્ટ્રીક ફરી શરૂ થઈ. ન મેળવેલો {0} સ્પાર્ક રહ્યો નહીં.",,Written by us. Used when the number is exactly 1. Keep {0} (the app fills in the number or name).
+Streak,streak.nothing,There is no Streak Bonus to claim right now.,હમણાં મેળવવા માટે કોઈ સ્ટ્રીક બોનસ નથી.,,Written by us.
+Streak,streak.milestone_title,Next milestone,આગલું સીમાચિહ્ન,,Written by us.
+Streak,streak.milestone_next,Day {0} streak - +{1} Sparks,{0} દિવસની સ્ટ્રીક - +{1} સ્પાર્ક્સ,,"Written by us. Keep {0} and {1} ({0} = day number, {1} = Sparks)."
+Streak,streak.milestone_next_one,Day {0} streak - +{1} Spark,{0} દિવસની સ્ટ્રીક - +{1} સ્પાર્ક,,"Written by us. Used when the number is exactly 1. Keep {0} and {1} ({0} = day number, {1} = Sparks (1))."
+Streak,streak.milestone_next_plain,Day {0} streak,{0} દિવસની સ્ટ્રીક,,Written by us. Keep {0} (the app fills in the number or name).
+Streak,streak.milestone_left,{0} days to go,{0} દિવસ બાકી,,Written by us. Keep {0} (the app fills in the number or name).
+Streak,streak.milestone_left_one,1 day to go,1 દિવસ બાકી,,Written by us. Used when the number is exactly 1.
+Streak,streak.milestone_all,All milestones reached!,બધાં સીમાચિહ્નો પૂરાં થયાં!,,Written by us.
+Streak,streak.milestone_big,{0}-day streak!,{0} દિવસની સ્ટ્રીક!,,Written by us. Keep {0} (the app fills in the number or name).
+Streak,streak.milestone_ok,Awesome!,અદ્ભુત!,,Written by us.
+Streak,home.streak_pill,{0} Day Streak,{0} દિવસની સ્ટ્રીક,,Written by us. Keep {0} (the app fills in the number or name).
+Streak,home.streak_pill_none,Start a streak,સ્ટ્રીક શરૂ કરો,,Written by us.

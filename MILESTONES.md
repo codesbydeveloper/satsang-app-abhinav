@@ -509,3 +509,5 @@
 - [x] Loading, "No activity yet" and error + Try again for each part; titles in the child's content language (else English), dates in the parent's app language as New York days
 - [ ] Unity Test Runner (not compiled or run here); phone test with the backend (two children, long Gujarati titles, offline, more than 20 quizzes)
 - [ ] Gujarati review by the client of `ChildProgress29DecTests.GujaratiNeedsClientReview` (all `child_progress.*` texts)
+- [x] One review file for all open Gujarati texts (29 Dec 2026): `docs/gujarati-review.csv` + `docs/gujarati-review-README.md` (how to fill it in and import it back)
+- [ ] Gujarati corrections back from the client and imported into `gu.json`
