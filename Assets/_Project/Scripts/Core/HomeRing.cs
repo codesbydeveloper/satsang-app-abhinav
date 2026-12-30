@@ -618,7 +618,11 @@ namespace SatsangSpark.Core
                 // The logo and the greeting are above or beside the ring: only Featured Today goes inside.
                 float smallest = Math.Max(minWidth, CardMinRingShare * ring);
                 scene.Fits = PlaceCard(cx, ring, smallest, top, bottom, ringCy, obstacles, out scene.Card);
-                if (scene.Fits) return;
+                if (scene.Fits)
+                {
+                    if (LargerIconsThanBefore(scene.IconSize, input.Width, column)) KeepCardWidth(ref scene.Card, cx, ring, top, bottom, ringCy, obstacles);
+                    return;
+                }
                 scene.Card = new Box(cx - smallest / 2f, ringCy - smallest / CardAspect / 2f, smallest, smallest / CardAspect);
                 return;
             }
@@ -652,6 +656,29 @@ namespace SatsangSpark.Core
             float mw = Math.Max(minWidth, CardMinRingShare * ring);
             scene.Card = new Box(cx - mw / 2f, scene.Greeting.Bottom + HeroGap, mw, mw / CardAspect);
             scene.Fits = false;
+        }
+
+        /// <summary>A phone whose icons are larger than they were with the full side margin (30 Dec 2026, <see cref="SideMarginFor"/>).</summary>
+        static bool LargerIconsThanBefore(float icon, float width, float column)
+        {
+            if (width >= 480f) return false;
+            float side = Math.Min(RingCenterX - RingRadiusX, 1f - RingCenterX - RingRadiusX) * width;
+            return icon > Math.Min(IconShare * column, (side - SideMargin) / (0.5f - IconVisibleLeft)) + 0.01f;
+        }
+
+        /// <summary>
+        /// The larger icons on narrow phones leave less height for Featured Today; it must not get narrower for that. It keeps
+        /// its usual share of the ring's width and only gets a little flatter (at most <see cref="CardMaxAspect"/>).
+        /// </summary>
+        static void KeepCardWidth(ref Box card, float cx, float ring, float from, float to, float ringCy, List<Box> obstacles)
+        {
+            for (float cw = CardRingShare * ring; cw > card.Width + 0.01f; cw -= ring * 0.02f)
+            {
+                float height = Math.Min(cw / CardAspect, card.Height);
+                if (cw / height > CardMaxAspect || !BestCardY(cx - cw / 2f, cw, height, from, to, ringCy, obstacles, out float y)) continue;
+                card = new Box(cx - cw / 2f, y, cw, height);
+                return;
+            }
         }
 
         /// <summary>

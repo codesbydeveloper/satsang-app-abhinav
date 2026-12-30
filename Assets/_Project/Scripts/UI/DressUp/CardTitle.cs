@@ -191,28 +191,46 @@ namespace SatsangSpark.UI
     {
         public static void Keep(Label label)
         {
-            label.RegisterCallback<GeometryChangedEvent>(e =>
+            float grownAt = -1f;   // the width the min height was measured for
+            bool queued = false;
+            label.RegisterCallback<GeometryChangedEvent>(_ =>
             {
-                // Another width (a foldable opened or closed): the old height no longer counts, measure from the start.
-                if (Mathf.Abs(e.newRect.width - e.oldRect.width) > 0.5f && label.style.minHeight.keyword != StyleKeyword.Null)
+                if (queued) return;
+                float width = label.contentRect.width;
+                // Another width (a foldable opened or closed): the old height no longer counts, measure from the start, on a
+                // later frame: never two changes in one layout pass.
+                if (grownAt > 0f && Mathf.Abs(width - grownAt) > 0.5f)
                 {
-                    label.style.minHeight = StyleKeyword.Null;
-                    label.schedule.Execute(() => Grow(label));
+                    grownAt = -1f;
+                    queued = true;
+                    label.schedule.Execute(() =>
+                    {
+                        label.style.minHeight = StyleKeyword.Null;
+                        label.schedule.Execute(() => { queued = false; Grown(); }).ExecuteLater(16);   // once that is laid out
+                    });
                     return;
                 }
-                Grow(label);
+                Grown();
             });
+
+            void Grown()
+            {
+                if (Grow(label)) grownAt = label.contentRect.width;
+            }
         }
 
-        static void Grow(Label label)
+        /// <summary>True when it raised the min height.</summary>
+        static bool Grow(Label label)
         {
             var r = label.contentRect;
-            if (r.width <= 0 || string.IsNullOrEmpty(label.text)) return;
+            if (!(r.width > 0f) || string.IsNullOrEmpty(label.text)) return false;
             float measured = label.MeasureTextSize(label.text, r.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y;
             var s = label.resolvedStyle;
             float padding = s.paddingTop + s.paddingBottom + s.borderTopWidth + s.borderBottomWidth;
             float min = DressUpDesign.TextMinHeight(measured, padding, label.layout.height);
-            if (min > 0) label.style.minHeight = min;
+            if (!(min > 0f)) return false;
+            label.style.minHeight = min;
+            return true;
         }
     }
 }

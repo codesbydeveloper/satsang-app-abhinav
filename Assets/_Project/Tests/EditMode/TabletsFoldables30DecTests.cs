@@ -480,6 +480,74 @@ namespace SatsangSpark.Tests
             Assert.IsFalse(TextFit.HasMoreRoom(-1f, 200f), "never shrunk");
         }
 
+        /// <summary>
+        /// Texts in boxes that are as wide as the text itself (the Dressing page's buttons): the font settles, whatever the
+        /// width. A layout loop would log an error, which fails the test.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator TextFit_ABoxAsWideAsItsText_Settles_AndGrowsAgain()
+        {
+            var window = ScriptableObject.CreateInstance<EditorWindow>();
+            try
+            {
+                window.Show();
+                var screen = new VisualElement();
+                screen.AddToClassList("screen");
+                screen.style.position = Position.Absolute;
+                window.rootVisualElement.Add(screen);
+                var labels = new List<Label>();
+                foreach (var text in new[] { "Download Image", "Previous Shangars", "ડાઉનલોડ કરો", "Coming soon" })
+                for (float width = 40f; width <= 100f; width += 7f)
+                {
+                    var box = new VisualElement();
+                    box.style.flexDirection = FlexDirection.Row;
+                    box.style.justifyContent = Justify.Center;
+                    box.style.width = Length.Percent(width / 4f);   // of 400
+                    var label = new Label(text);
+                    label.style.flexShrink = 1f;
+                    label.style.whiteSpace = WhiteSpace.Normal;
+                    label.style.marginLeft = label.style.marginRight = label.style.paddingLeft = label.style.paddingRight = 0f;
+                    box.Add(label);
+                    screen.Add(box);
+                    labels.Add(label);
+                    TextFit.Attach(label);
+                }
+                var full = -1f;
+                foreach (float width in new[] { 400f, 330f, 2400f })
+                {
+                    screen.style.width = width;
+                    for (int part = 0; part < 2; part++)
+                    {
+                        double until = EditorApplication.timeSinceStartup + 0.4;
+                        for (int i = 0; i < 10 || EditorApplication.timeSinceStartup < until; i++) { window.Repaint(); yield return null; }
+                        if (part == 1) break;
+                        foreach (var label in labels) label.userData = label.resolvedStyle.fontSize;
+                    }
+                    foreach (var label in labels)
+                    {
+                        float now = label.resolvedStyle.fontSize;
+                        full = Mathf.Max(full, now);
+                        Assert.AreEqual((float)label.userData, now, 0.01f, $"{label.text}, {width}: the font no longer changes");
+                    }
+                }
+                foreach (var label in labels) Assert.AreEqual(full, label.resolvedStyle.fontSize, 0.01f, label.text + ": full size again on a wide screen");
+            }
+            finally { window.Close(); }
+        }
+
+        /// <summary>The larger icons of narrow phones never make Featured Today narrower.</summary>
+        [Test]
+        public void Featured_KeepsItsWidth_OnNarrowPhones()
+        {
+            foreach (var size in new[] { new Vector2(360f, 800f), new Vector2(375f, 812f), new Vector2(393f, 873f), new Vector2(412f, 915f), LayoutOf(ScreenSizes.FoldCover) })
+            {
+                var scene = Home(size, child: false, greetingLines: 2, out _);
+                float ring = 2f * HomeRing.RingRadiusX * scene.Image.Width;
+                Assert.GreaterOrEqual(scene.Card.Width, 0.57f * ring, size.ToString());
+                Assert.LessOrEqual(scene.Card.Width / scene.Card.Height, HomeRing.CardMaxAspect + 0.01f, size.ToString());
+            }
+        }
+
         /// <summary>The real Home in a panel: cover → open → turned → cover; the same screen, laid out again each time.</summary>
         [UnityTest]
         public IEnumerator RealHome_FoldAndUnfold_KeepsTheScreen_AndFitsEachTime()

@@ -98,6 +98,10 @@ namespace SatsangSpark.UI
     /// No word ever breaks in the middle (English or Gujarati): text wraps only at spaces. If a single word is wider
     /// than its label or button, the font shrinks a little (down to 72 %) until the word fits. Applied to every Label
     /// and Button by Decorations; re-checked when the size or the language changes.
+    /// No layout loop (30 Dec 2026): a box is often as wide as its own text, so a smaller font makes a smaller (or, once
+    /// the text needs fewer lines, a wider) box, which calls <see cref="Fit"/> again. So per screen width and text the font
+    /// only gets smaller, at most <see cref="MaxSteps"/> times, and starts again from full size at most once; a layout
+    /// callback changes it at most once, everything after that waits for a later frame.
     /// </summary>
     public static class TextFit
     {
@@ -107,11 +111,24 @@ namespace SatsangSpark.UI
         const float FitTolerance = 1.5f;   // px of measuring/rounding slack
         static readonly char[] Separators = { ' ', '\n', '\t', '​' };
 
-        sealed class State { public float BaseSize = -1f, ShrunkAt = -1f; public bool Restoring; }
+        /// <summary>A word may be this much wider than its box (the box is rounded to whole pixels).</summary>
+        const float WordSlack = 0.5f;
+        const int MaxSteps = 3;
+
+        sealed class State
+        {
+            public float BaseSize = -1f;    // the size without us (the stylesheet's, or the one another part set)
+            public float Size = -1f;        // the size we set, -1 = none
+            public float ShrunkAt = -1f;    // the box's width when we set it
+            public float Outer = -1f;       // the screen's width and the text that Steps and Restarts count for
+            public string Text;
+            public int Steps, Restarts;
+            public bool Restart, Queued;
+        }
 
         /// <summary>
         /// A text shrunk for a box <paramref name="shrunkAt"/> wide starts again from its full size once the box is clearly
-        /// wider (a foldable was opened). An element as wide as its own text never gets wider by itself: no loop.
+        /// wider (a foldable was opened, or the first layout was not the final one).
         /// </summary>
         public static bool HasMoreRoom(float shrunkAt, float available) => shrunkAt > 0f && available > shrunkAt + 8f;
 
@@ -131,64 +148,118 @@ namespace SatsangSpark.UI
             if (t.ClassListContains(OptOutClass)) return;
             if (States.TryGetValue(t, out _)) return;
             var state = States.GetOrCreateValue(t);
-            t.RegisterCallback<GeometryChangedEvent>(_ => Fit(t, state));
+            t.RegisterCallback<GeometryChangedEvent>(_ => Fit(t, state, inLayout: true));
 
             // New text: start again from the theme size, then check once it is laid out.
             Action onLanguage = () =>
             {
                 if (t.style.fontSize.keyword != StyleKeyword.Null) t.style.fontSize = StyleKeyword.Null;
-                t.schedule.Execute(() => Fit(t, state)).ExecuteLater(16);
+                state.Text = null;
+                t.schedule.Execute(() => Fit(t, state, inLayout: false)).ExecuteLater(16);
             };
             t.RegisterCallback<AttachToPanelEvent>(_ => Loc.LanguageChanged += onLanguage);
             t.RegisterCallback<DetachFromPanelEvent>(_ => Loc.LanguageChanged -= onLanguage);
             if (t.panel != null) Loc.LanguageChanged += onLanguage;
         }
 
-        static void Fit(TextElement t, State state)
+        /// <summary>One <see cref="Fit"/> on a later frame, outside the layout pass.</summary>
+        static void Queue(TextElement t, State state, long delayMs = 0)
+        {
+            if (state.Queued) return;
+            state.Queued = true;
+            t.schedule.Execute(() =>
+            {
+                state.Queued = false;
+                Fit(t, state, inLayout: false);
+            }).ExecuteLater(delayMs);
+        }
+
+        /// <summary>The width of the text's screen (outside a screen: of the outermost element). It never depends on a text.</summary>
+        static float ScreenWidth(VisualElement e)
+        {
+            while (e.hierarchy.parent != null && !e.ClassListContains("screen")) e = e.hierarchy.parent;
+            return e.layout.width;
+        }
+
+        static float WidthOf(TextElement t, string text) =>
+            t.MeasureTextSize(text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+
+        static void Fit(TextElement t, State state, bool inLayout)
         {
             if (t.panel == null || string.IsNullOrEmpty(t.text)) return;
             float available = t.contentRect.width;
             float current = t.resolvedStyle.fontSize;
             if (float.IsNaN(available) || available <= 1f || current <= 0) return;
-            if (state.BaseSize < 0 || t.style.fontSize.keyword == StyleKeyword.Null) state.BaseSize = current;   // the USS size
 
-            if (t.style.fontSize.keyword != StyleKeyword.Null && HasMoreRoom(state.ShrunkAt, available))
+            var inline = t.style.fontSize;
+            bool ours = inline.keyword != StyleKeyword.Null && state.Size > 0f && Mathf.Approximately(inline.value.value, state.Size);
+            if (!ours)
             {
+                state.BaseSize = current;
+                state.Size = state.ShrunkAt = -1f;
+                state.Restart = false;
+            }
+
+            float outer = ScreenWidth(t);
+            bool newText = t.text != state.Text;
+            if (newText || Mathf.Abs(outer - state.Outer) > 0.5f)
+            {
+                state.Text = t.text;
+                state.Outer = outer;
+                state.Steps = state.Restarts = 0;
+                state.Restart = ours && newText;
+            }
+            if (ours && !state.Restart && state.Restarts == 0 && HasMoreRoom(state.ShrunkAt, available))
+            {
+                state.Restarts = 1;
+                state.Restart = true;
+            }
+            if (state.Restart)
+            {
+                if (inLayout) { Queue(t, state); return; }
+                state.Restart = false;
+                state.Steps = 0;
                 state.ShrunkAt = -1f;
-                state.Restoring = true;
+                state.Size = state.BaseSize;
                 t.style.fontSize = state.BaseSize;
-                t.schedule.Execute(() => Fit(t, state)).ExecuteLater(16);   // once the full size is laid out
+                Queue(t, state, 16);   // once the full size is laid out (also when the box stays the same)
                 return;
             }
+
+            // Measured with the font of the last layout, wanted at the size that is set now.
+            float now = ours ? state.Size : current, scale = now / current;
 
             // Whole text on one line: nothing can break, leave it alone. This also matters for elements that size to
             // their own text (e.g. a "Terms" link): their width equals the text width, give or take rounding, and
             // shrinking them would shrink their box, then the text again, down to the minimum.
-            float full = t.MeasureTextSize(t.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
-            if (full <= available + FitTolerance)
+            bool fits = WidthOf(t, t.text) * scale <= available + FitTolerance;
+            float longest = 0f;
+            if (!fits)
             {
-                if (state.Restoring) t.style.fontSize = StyleKeyword.Null;   // full size again: the USS decides (never a size another part set)
-                state.Restoring = false;
+                // Several lines: the longest word must really fit. A word even one pixel too wide broke ("Downloa / d Image"
+                // on a Galaxy Fold's cover), so none of FitTolerance here.
+                foreach (var word in t.text.Split(Separators, StringSplitOptions.RemoveEmptyEntries))
+                    longest = Mathf.Max(longest, WidthOf(t, word));
+                fits = longest * scale <= available + WordSlack;
+            }
+            if (fits)
+            {
+                if (ours && now >= state.BaseSize - 0.01f)   // full size again: the stylesheet decides
+                {
+                    t.style.fontSize = StyleKeyword.Null;
+                    state.Size = -1f;
+                }
                 return;
             }
 
-            float longest = 0f;
-            foreach (var word in t.text.Split(Separators, StringSplitOptions.RemoveEmptyEntries))
-                longest = Mathf.Max(longest, t.MeasureTextSize(word, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x);
-
-            // Several lines: the longest word must really fit. A word even one pixel too wide broke ("Downloa / d Image" on a
-            // Galaxy Fold's cover), so none of FitTolerance here.
+            if (state.Steps >= MaxSteps) return;
+            if (inLayout && state.Steps > 0) { Queue(t, state); return; }   // our own change laid out again: never in the same pass
             float target = TargetSize(state.BaseSize, longest * state.BaseSize / current + FitTolerance, available);
-            if (Mathf.Approximately(target, state.BaseSize))
-            {
-                if (t.style.fontSize.keyword != StyleKeyword.Null) t.style.fontSize = StyleKeyword.Null;
-            }
-            else if (!Mathf.Approximately(target, current))
-            {
-                t.style.fontSize = target;
-                state.ShrunkAt = available;
-                state.Restoring = false;
-            }
+            if (target >= now - 0.01f) return;   // only ever smaller
+            state.Steps++;
+            state.Size = target;
+            state.ShrunkAt = available;
+            t.style.fontSize = target;
         }
     }
 

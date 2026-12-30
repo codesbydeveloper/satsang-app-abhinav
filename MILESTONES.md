@@ -533,4 +533,5 @@
 - [ ] Device test: iPad 12.9 inch, an Android tablet, Galaxy Fold (fold / unfold on Home, in a puzzle, in the PDF reader), Galaxy Z Flip
 - [x] After the first look in the Editor (30 Dec 2026): Fold cover Home (larger icons, pills that fit), the three bottom buttons of the Shangar page never break a word (en + gu), Featured Today always wide enough for its text; also calculated for 360 × 640 and Z Flip
 - [x] Greeting never more than two lines and clear of Featured Today at every size (30 Dec 2026): measured by its real words; in a narrow ring the gold lines at its sides hide before the text gets smaller; 12 dp above the box on tablets
+- [x] Layout loop in the text shrinking fixed (30 Dec 2026; the "Layout update is struggling" errors in the Test Runner), and Featured Today keeps its old width on phones; not yet confirmed in the Test Runner
 - [ ] Very short phones (360 × 640 dp with 48 dp system bars): Home still scrolls a little with a two-line greeting or in Explore mode
