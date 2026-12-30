@@ -53,6 +53,26 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>
+        /// The whole page as one part, <paramref name="width"/> pixels wide (iOS draws every page through a part): its
+        /// height from the page's ratio; a very tall page is drawn narrower instead (texture limit), like Android's plugin.
+        /// Empty while the page's size is unknown.
+        /// </summary>
+        public static PdfPart WholePage(Vector2 page, int width)
+        {
+            var part = new PdfPart();
+            if (!IsKnown(page) || width <= 0) return part;
+            int w = Mathf.Min(width, LearnConfig.MaxTextureSide), h = Mathf.Max(1, Mathf.RoundToInt(w * page.y / page.x));
+            if (h > LearnConfig.MaxTextureSide)
+            {
+                w = Mathf.Max(1, Mathf.RoundToInt(w * (float)LearnConfig.MaxTextureSide / h));
+                h = LearnConfig.MaxTextureSide;
+            }
+            part.Width = part.FullWidth = w;
+            part.Height = part.FullHeight = h;
+            return part;
+        }
+
+        /// <summary>
         /// The part of the zoomed page that is on screen, at the screen's own pixels: sharp at every zoom, and never more
         /// pixels than the screen has (rendering the whole page 4 times as large would need 16 times the memory).
         /// The page is scaled about the frame's centre and then moved by <paramref name="pan"/>.

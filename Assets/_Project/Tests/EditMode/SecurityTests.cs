@@ -299,6 +299,7 @@ namespace SatsangSpark.Tests
             "Assets/Plugins/iOS/ReduceMotion.mm",               // iOS Reduce Motion (our code)
             "Assets/Plugins/iOS/SecureStore.mm",                // iOS Keychain (our code)
             "Assets/Plugins/iOS/PhotoSaver.mm",                 // iOS: save a downloaded Shangar to Photos (our code, Dress Up 2.5B)
+            "Assets/Plugins/iOS/SatsangPdfPages.mm",            // iOS: Apple's PDFKit for the in-app PDF reader; local files only (our code)
             // Android 8–9: FileProvider (androidx.core) for cache/shangars only, to share a downloaded Shangar (our code)
             "Assets/Plugins/Android/SatsangShare.androidlib/src/org/loyadham/satsangspark/share/SatsangShareProvider.java",
         };

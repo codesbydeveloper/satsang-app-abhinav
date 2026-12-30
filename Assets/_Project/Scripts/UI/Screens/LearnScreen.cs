@@ -13,7 +13,7 @@ namespace SatsangSpark.UI.Screens
     /// (23 Dec 2026): "Sanatan PDFs" from GET /learn/sanatan-pdfs (public, Explore mode too): one card per PDF with its
     /// cover (or the default cover), title, short description and page count; loading, empty and error + Try again. Titles
     /// and descriptions follow the content language (Gujarati when written, else English); the rest the app language. A
-    /// tap opens <see cref="PdfReaderScreen"/> in an Android player, else the PDF's URL (<see cref="OpenOutside"/>).
+    /// tap opens <see cref="PdfReaderScreen"/> on phones and tablets, in the Unity Editor the PDF's URL (<see cref="OpenOutside"/>).
     /// Polish (24 Dec 2026): each card shows its reading state (<see cref="ReadingProgress"/>: page count / Continue +
     /// bar / Finished); the last list loaded is saved on the device, so offline it still shows (with the Offline note)
     /// and the cached PDFs open; a PDF that is not cached says it needs the internet the first time.
@@ -325,7 +325,7 @@ namespace SatsangSpark.UI.Screens
         public static Action<string> UrlOpener = Application.OpenURL;
 
         /// <summary>
-        /// The Editor and platforms without our reader (<see cref="PdfOpenMode.External"/>): the PDF's URL opens in the
+        /// The Unity Editor only, it has no page renderer (<see cref="PdfOpenMode.External"/>): the PDF's URL opens in the
         /// system's browser / viewer, so the list can be tested there. True when it did; false = show our reader.
         /// </summary>
         public static bool OpenOutside(PdfFile pdf, PdfOpenMode mode)

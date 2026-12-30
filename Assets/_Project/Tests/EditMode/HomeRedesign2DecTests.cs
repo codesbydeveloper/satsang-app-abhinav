@@ -359,14 +359,14 @@ namespace SatsangSpark.Tests
         public void Greeting_AtMostTwoLines_SmallerFontForLongNames()
         {
             Assert.AreEqual(22f, HomeGreetingFit.SizeFor(22f, 200f, 300f), "short: full size");
-            float size = HomeGreetingFit.SizeFor(22f, 900f, 300f);
+            float size = HomeGreetingFit.SizeFor(22f, 450f, 300f);
             Assert.Less(size, 22f);
-            Assert.LessOrEqual(900f * size / 22f, 2f * 300f * 0.85f + 0.5f, "two lines");
+            Assert.LessOrEqual(450f * size / 22f, 300f, "the longer of the two lines fits");
             Assert.AreEqual(22f * HomeGreetingFit.MinScale, HomeGreetingFit.SizeFor(22f, 5000f, 300f), 0.01f, "never tiny");
             Assert.AreEqual(2, HomeGreetingFit.MaxLines);
             var code = Source("Scripts/UI/Screens/HomeScreen.cs");
-            StringAssert.Contains("size = HomeGreetingFit.SizeFor(baseSize, oneLine, available);", code);
-            StringAssert.Contains("height = HomeLayout.GreetingHeight(oneLine * size / baseSize, available, size);", code, "the height from the font, not measured back");
+            StringAssert.Contains("HomeGreetingFit.For(shown ? greeting.text : null, text => TextWidth(text, 1f), rowWidth, baseSize, slim);", code,
+                "the height from the font, not measured back");
             Assert.IsTrue(Load("Screens/Home").Q<Label>("greeting").ClassListContains(TextFit.OptOutClass));
         }
 

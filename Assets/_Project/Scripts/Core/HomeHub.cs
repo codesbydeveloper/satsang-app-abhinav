@@ -331,17 +331,89 @@ namespace SatsangSpark.Core
         /// </summary>
         public const float MinScale = 0.55f;
 
+        /// <summary>A line is planned this much narrower than its box, so a rounded measurement never pushes a word down.</summary>
+        public const float LineShare = 0.97f;
+
         /// <summary>
-        /// The font size for a greeting <paramref name="oneLineWidthAtBase"/> wide on one line at <paramref name="baseSize"/>,
-        /// in a row <paramref name="available"/> wide: full size while it fits in two lines (with room for word breaks).
+        /// The narrowest box this text needs for two lines (fix 30 Dec 2026: the real words, not the text's length; on an
+        /// iPad "Good Afternoon, Child_Two" took three): the longer line of the best break at a space. A text without a
+        /// space needs its one line. <paramref name="widthOf"/> measures a text on one line.
         /// </summary>
-        public static float SizeFor(float baseSize, float oneLineWidthAtBase, float available)
+        public static float TwoLineWidth(string text, Func<string, float> widthOf)
         {
-            if (baseSize <= 0 || oneLineWidthAtBase <= 0 || available <= 0) return baseSize;
-            float room = available * MaxLines * 0.85f;   // wrapping at spaces wastes part of each line
-            if (oneLineWidthAtBase <= room) return baseSize;
-            float size = baseSize * room / oneLineWidthAtBase;
+            if (string.IsNullOrEmpty(text)) return 0f;
+            float best = widthOf(text);
+            for (int i = text.IndexOf(' '); i > 0; i = text.IndexOf(' ', i + 1))
+                best = Math.Min(best, Math.Max(widthOf(text.Substring(0, i)), widthOf(text.Substring(i + 1))));
+            return best;
+        }
+
+        /// <summary>
+        /// The font size for a greeting that needs <paramref name="twoLineWidthAtBase"/> (<see cref="TwoLineWidth"/> at
+        /// <paramref name="baseSize"/>) in a row <paramref name="available"/> wide: full size while two lines are enough.
+        /// </summary>
+        public static float SizeFor(float baseSize, float twoLineWidthAtBase, float available)
+        {
+            if (baseSize <= 0 || twoLineWidthAtBase <= 0 || available <= 0) return baseSize;
+            float room = available * LineShare;
+            if (twoLineWidthAtBase <= room) return baseSize;
+            float size = baseSize * room / twoLineWidthAtBase;
             return Math.Max(baseSize * MinScale, (float)Math.Floor(size * 2f) / 2f);
+        }
+
+        /// <summary>The greeting in one row: its font, its height (one or two lines) and whether the gold lines and sparkles have room.</summary>
+        public struct Plan
+        {
+            public float Size, Height;
+            public bool Decorated;
+        }
+
+        /// <summary>
+        /// Plans the greeting for a row <paramref name="rowWidth"/> wide. The gold lines and sparkles give way before the
+        /// text gets smaller (the narrow row inside the ring on tablets). <paramref name="widthAtOne"/> measures a text
+        /// on one line at font size 1. <paramref name="slim"/>: <see cref="HomeLayout.SlimGreeting"/>.
+        /// </summary>
+        public static Plan For(string text, Func<string, float> widthAtOne, float rowWidth, float baseSize, bool slim)
+        {
+            var plan = new Plan { Size = baseSize };
+            if (string.IsNullOrEmpty(text)) return plan;
+            float oneLine = widthAtOne(text), twoLines = TwoLineWidth(text, widthAtOne);
+            if (slim)   // a narrow screen that is not tall: one line when it can be read
+            {
+                float size = HomeLayout.SlimGreetingSize(oneLine * HomeLayout.SlimGreetingFont, rowWidth);
+                if (size > 0f)
+                {
+                    plan.Size = size;
+                    plan.Height = size * HomeLayout.LineHeight;
+                    return plan;
+                }
+                baseSize = HomeLayout.SlimGreetingFont;
+            }
+            float available = rowWidth - HomeLayout.GreetingDecoration;
+            plan.Decorated = !slim && twoLines * baseSize <= available * LineShare;
+            if (!plan.Decorated) available = rowWidth - HomeLayout.SlimGreetingMargins;
+            plan.Size = SizeFor(baseSize, twoLines * baseSize, available);
+            plan.Height = HomeLayout.GreetingHeight(oneLine * plan.Size, available, plan.Size);
+            return plan;
+        }
+
+        /// <summary>
+        /// The scene with the greeting inside (or beside) the ring: planned until the text really fits the row the scene
+        /// gives it (a taller greeting can make the picture, and so its row, narrower).
+        /// <paramref name="greetingFor"/> and <paramref name="bannerFor"/> (the Explore banner's height) get the row's width.
+        /// </summary>
+        public static HomeRing.Scene Settle(HomeRing.Input input, HomeRing.Scene scene, Func<float, Plan> greetingFor,
+            Func<float, float> bannerFor, out Plan greeting, out float banner)
+        {
+            for (int i = 0; ; i++)
+            {
+                greeting = greetingFor(scene.GreetingWidth);
+                banner = bannerFor(scene.GreetingWidth);
+                float height = HomeLayout.Stack(greeting.Height, banner);
+                if (i == 4 || (i > 0 && height <= input.GreetingHeight + 0.01f)) return scene;   // the scene kept room for it
+                input.GreetingHeight = height;
+                scene = HomeRing.For(input);
+            }
         }
     }
 
@@ -497,6 +569,6 @@ namespace SatsangSpark.Core
 
         /// <summary>The greeting's height: one line when it fits, else two (HomeGreetingFit keeps it to two).</summary>
         public static float GreetingHeight(float oneLineAtSize, float available, float size) =>
-            (oneLineAtSize <= available ? 1 : HomeGreetingFit.MaxLines) * size * LineHeight;
+            (oneLineAtSize <= available * HomeGreetingFit.LineShare ? 1 : HomeGreetingFit.MaxLines) * size * LineHeight;
     }
 }

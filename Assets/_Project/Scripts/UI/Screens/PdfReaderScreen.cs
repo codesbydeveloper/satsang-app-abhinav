@@ -9,10 +9,11 @@ using UnityEngine.UIElements;
 namespace SatsangSpark.UI.Screens
 {
     /// <summary>
-    /// The in-app PDF reader (Learn part 1, 23 Dec 2026; opened from <see cref="LearnScreen"/> in an Android player).
+    /// The in-app PDF reader (Learn part 1, 23 Dec 2026; opened from <see cref="LearnScreen"/>; Android, and since
+    /// 30 Dec 2026 iPhone and iPad: the same screen, only the page renderer differs).
     /// The PDF is downloaded once (progress bar + percent) and kept on the device by id + version
     /// (<see cref="PdfLibrary"/>); a failed download shows an error with Try again. Pages are rendered one at a time by
-    /// Android's PdfRenderer (<see cref="PdfPages"/>) at the pixels they take on screen: swipe left / right or Previous / Next,
+    /// the system (<see cref="PdfPages"/>: Android's PdfRenderer, Apple's PDFKit) at the pixels they take on screen: swipe left / right or Previous / Next,
     /// "3 / 12", pinch to zoom (double tap = the whole page again; while zoomed one finger moves the page and only the
     /// buttons turn it). The last page read is remembered per PDF on the device and opens next time
     /// (<see cref="ReadingPositions"/>), with the page count and "finished" once the last page was shown (the card's

@@ -187,6 +187,121 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(HomeRing.SideMargin, HomeRing.SideMarginFor(800f), 0.01f);
         }
 
+        // ---- The greeting: two lines at most, clear of Featured Today ----
+
+        const float LetterEm = 0.58f;   // an estimate of Noto Sans Bold
+
+        static readonly string[] Greetings = { "Good Morning, Om", "Good Afternoon, Child_Two", "Good Afternoon, abcdefghijklmnopqrst" };
+
+        /// <summary>The lines a text takes when it wraps at spaces, as UI Toolkit does it.</summary>
+        static int Lines(string text, float letter, float width)
+        {
+            int lines = 1;
+            string line = null;
+            foreach (var word in text.Split(' '))
+            {
+                var longer = line == null ? word : line + " " + word;
+                if (line != null && longer.Length * letter > width) { lines++; line = word; }
+                else line = longer;
+            }
+            return lines;
+        }
+
+        [Test]
+        public void Greeting_EverySize_TwoLinesAtMost_ClearOfFeaturedToday([Values] bool child, [Values(0, 1, 2)] int text)
+        {
+            var greeting = Greetings[text];
+            foreach (var size in ScreenSizes.All)
+            {
+                var layout = LayoutOf(size);
+                float column = Math.Min(layout.x, HomeRing.Input.DefaultMaxWidth);
+                bool slim = HomeLayout.SlimGreeting(layout.x, layout.y);
+                HomeGreetingFit.Plan For(float row, float font) => HomeGreetingFit.For(greeting, t => t.Length * LetterEm, row, font, slim);
+
+                Home(layout, child, 1, out var input);   // the page; its greeting is planned here, like HomeScreen.LayoutPass
+                var plan = For(column - 2f * HomeRing.SideMargin, 22f);
+                input.GreetingHeight = plan.Height;
+                var scene = HomeRing.For(input);
+                if (!scene.HeroAbove) scene = HomeGreetingFit.Settle(input, scene, row => For(row, 18f), _ => 0f, out plan, out _);
+
+                string what = $"{size.Label}, {greeting}, {(child ? 5 : 7)} icons";
+                AssertHome(scene, input, what);
+                float room = scene.GreetingWidth - (plan.Decorated ? HomeLayout.GreetingDecoration : HomeLayout.SlimGreetingMargins);
+                int lines = Lines(greeting, LetterEm * plan.Size, room);
+                Assert.LessOrEqual(lines, HomeGreetingFit.MaxLines, what);
+                Assert.LessOrEqual(lines * plan.Size * HomeLayout.LineHeight, plan.Height + 0.1f, what + ": the row is as high as its text");
+                Assert.LessOrEqual(plan.Height, scene.Greeting.Height + 0.1f, what + ": the scene kept room for it");
+                Assert.GreaterOrEqual(plan.Size, 11f, what + ": readable");
+                foreach (var word in greeting.Split(' ')) Assert.LessOrEqual(word.Length * LetterEm * plan.Size, room, what + ": no broken word");
+                if (scene.HeroAbove || scene.HeroBeside) continue;
+                Assert.GreaterOrEqual(scene.Card.Y - scene.Greeting.Bottom, HomeRing.GreetingCardGap(layout.x) - 0.1f, what + ": clear space above Featured Today");
+            }
+            Assert.GreaterOrEqual(HomeRing.GreetingCardGap(600f), 12f, "tablets");
+        }
+
+        [Test]
+        public void Greeting_BreaksWhereItIsNarrowest_TheGoldLinesGiveWayFirst()
+        {
+            Assert.AreEqual(15f, HomeGreetingFit.TwoLineWidth("Good Afternoon, Child_Two", t => t.Length), 0.01f, "Good Afternoon, / Child_Two");
+            Assert.AreEqual(3f, HomeGreetingFit.TwoLineWidth("Ram", t => t.Length), 0.01f, "one word: its own line");
+            HomeGreetingFit.Plan For(float row) => HomeGreetingFit.For("Good Afternoon, Child_Two", t => t.Length * LetterEm, row, 18f, slim: false);
+            Assert.IsTrue(For(260f).Decorated);
+            Assert.AreEqual(18f, For(260f).Size, 0.01f);
+            Assert.IsFalse(For(215f).Decorated, "a narrow ring: the text keeps its size, the gold lines go");
+            Assert.AreEqual(18f, For(215f).Size, 0.01f);
+            Assert.Less(For(150f).Size, 18f);
+            Assert.AreEqual(0f, HomeGreetingFit.For(null, t => 1f, 200f, 18f, false).Height, 0.01f, "no greeting");
+        }
+
+        /// <summary>The real Home with the real font on the iPads.</summary>
+        [UnityTest]
+        public IEnumerator RealHome_IPads_GreetingOnTwoLines_AboveFeaturedToday()
+        {
+            Loc.Reset();
+            foreach (var language in new[] { Loc.English, Loc.Gujarati }) Loc.Load(language, Source("Localization/" + language + ".json"));
+            var auth = new AuthService(new ApiClient(new MemoryTokenStore()));
+            var settings = new UserSettings(new MemoryStore(), new SignedIn());
+            var app = new AppServices(new ApiClient(new MemoryTokenStore()), auth, null, settings, null, null);
+            var window = ScriptableObject.CreateInstance<EditorWindow>();
+            try
+            {
+                window.Show();
+                var host = new VisualElement();
+                host.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Project/UI/Styles/Theme.uss"));
+                host.style.position = Position.Absolute;
+                window.rootVisualElement.Add(host);
+                var screens = new ScreenManager(host, app);
+                var home = new HomeScreen();
+                Label greeting = null;
+                foreach (var size in new[] { ScreenSizes.FoldCover, ScreenSizes.Tablet, ScreenSizes.IPad11, ScreenSizes.AndroidTablet, ScreenSizes.FoldOpen })
+                {
+                    var layout = LayoutOf(size);
+                    if (greeting == null)
+                    {
+                        screens.Push(home);
+                        greeting = home.Root.Q<Label>("greeting");
+                    }
+                    greeting.text = Greetings[1];   // the longest greeting, whatever the time is
+                    host.style.width = layout.x;
+                    host.style.height = layout.y;
+                    double until = EditorApplication.timeSinceStartup + 0.8;
+                    for (int i = 0; i < 10 || EditorApplication.timeSinceStartup < until; i++) { window.Repaint(); yield return null; }
+
+                    float line = greeting.MeasureTextSize("Good", 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).y;
+                    float all = greeting.MeasureTextSize(greeting.text, greeting.contentRect.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y;
+                    Assert.LessOrEqual(all, line * HomeGreetingFit.MaxLines + 2f, size.Label + ": two lines at most");
+                    var card = home.Root.Q("featured-card").worldBound;
+                    if (card.yMin > greeting.worldBound.center.y)
+                        Assert.GreaterOrEqual(card.yMin - greeting.worldBound.yMax, 4f, size.Label + ": clear of Featured Today");
+                }
+            }
+            finally
+            {
+                window.Close();
+                Loc.Reset();
+            }
+        }
+
         // ---- The top pills on a narrow screen ----
 
         [Test]

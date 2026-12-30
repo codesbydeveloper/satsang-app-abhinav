@@ -178,6 +178,12 @@ namespace SatsangSpark.Core
         /// <summary>Space between the logo, the greeting and the card (dp).</summary>
         public const float HeroGap = 6f;
 
+        /// <summary>
+        /// Inside the ring: the clear space between the greeting and Featured Today (30 Dec 2026: they almost touched on an
+        /// iPad). A phone short enough to have the greeting inside keeps <see cref="HeroGap"/>, else its Home would scroll.
+        /// </summary>
+        public static float GreetingCardGap(float width) => width >= 480f ? 12f : HeroGap;
+
         /// <summary>The status pills' size factor: 1 from a 412 dp column, never below 0.8.</summary>
         public static float StatusScaleFor(float column) => Math.Max(0.8f, Math.Min(1f, column / 412f));
 
@@ -628,7 +634,7 @@ namespace SatsangSpark.Core
                 float next = logoY + logoVisible + HeroGap;
                 float greetY = next;
                 if (gh > 0 && !FirstClear(cx - gw / 2f, gw, gh, next, bottom, obstacles, out greetY)) continue;
-                float cardTop = gh > 0 ? greetY + gh + HeroGap : next;
+                float cardTop = gh > 0 ? greetY + gh + GreetingCardGap(input.Width) : next;
                 float minCard = (CardMinRingShare + (CardRingShare - CardMinRingShare) * t * 0.5f) * ring;
                 if (!PlaceCard(cx, ring, Math.Max(minWidth, minCard), cardTop, bottom, ringCy, obstacles, out var card)) continue;
                 float logoH = logoW / LogoAspect;

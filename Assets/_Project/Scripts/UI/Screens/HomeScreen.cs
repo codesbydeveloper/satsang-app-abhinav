@@ -58,7 +58,7 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Root class on short screens (16:9): the compact top bar and bottom bar (HomeHub.uss).</summary>
         public const string CompactClass = "home--compact";
 
-        /// <summary>Root classes on narrow screens (a Galaxy Fold's cover, 360 dp phones): tighter pills; the greeting without its gold lines.</summary>
+        /// <summary>Root classes on narrow screens (a Galaxy Fold's cover, 360 dp phones): tighter pills; the greeting without its gold lines (also where its row is narrow, HomeGreetingFit.For).</summary>
         public const string NarrowClass = "home--narrow", SlimGreetingClass = "home--slim-greeting";
 
         /// <summary>Top-bar pill texts at full size (dp; HomeHub.uss .home-pill__text, compact, .home-soon) and the greeting.</summary>
@@ -652,11 +652,7 @@ namespace SatsangSpark.UI.Screens
             plan.Add(compact ? 1f : 0f);
             if (apply) Root.EnableInClassList(CompactClass, compact);
             bool slim = HomeLayout.SlimGreeting(w, h);
-            if (apply)
-            {
-                Root.EnableInClassList(NarrowClass, HomeLayout.Narrow(column));
-                Root.EnableInClassList(SlimGreetingClass, slim);
-            }
+            if (apply) Root.EnableInClassList(NarrowClass, HomeLayout.Narrow(column));
 
             // Bottom bar: its height from its width (the client's picture, never stretched).
             float barWidth = Mathf.Min(w - 2f * HomeLayout.SidePadding, HomeRing.Input.DefaultMaxWidth);
@@ -674,7 +670,8 @@ namespace SatsangSpark.UI.Screens
             // The greeting: font from the width (two lines at most), height from the font.
             bool hasGreeting = greetingRow.style.display != DisplayStyle.None && !string.IsNullOrEmpty(greeting.text);
             float aboveWidth = column - 2f * HomeRing.SideMargin;
-            GreetingFor(aboveWidth, GreetingFontAbove, hasGreeting, slim, out float greetSize, out float greetHeight);
+            var greet = GreetingFor(aboveWidth, GreetingFontAbove, hasGreeting, slim);
+            float greetHeight = greet.Height;
             // Explore: the sign-up banner right under the greeting; the scene keeps room for both (one block).
             bool hasBanner = signupBanner.style.display != DisplayStyle.None;
             float bannerHeight = BannerHeightFor(aboveWidth, hasBanner);
@@ -704,17 +701,19 @@ namespace SatsangSpark.UI.Screens
             }
             if (!scene.HeroAbove && (hasGreeting || hasBanner))
             {
-                // Inside the ring: the narrower row and the smaller font; plan once more with that height.
-                GreetingFor(scene.GreetingWidth, GreetingFontInside, hasGreeting, slim, out greetSize, out greetHeight);
-                bannerHeight = BannerHeightFor(scene.GreetingWidth, hasBanner);
-                input.GreetingHeight = HomeLayout.Stack(greetHeight, bannerHeight);
-                scene = HomeRing.For(input);
+                // Inside the ring: the narrower row and the smaller font; planned again with that height until it fits.
+                scene = HomeGreetingFit.Settle(input, scene, width => GreetingFor(width, GreetingFontInside, hasGreeting, slim),
+                    width => BannerHeightFor(width, hasBanner), out greet, out bannerHeight);
+                greetHeight = greet.Height;
             }
+            float greetSize = greet.Size;
             if (scene.Image.IsEmpty) return null;
             Add(plan, scene, greetSize);
             plan.Add(greetHeight);
             plan.Add(bannerHeight);
+            plan.Add(greet.Decorated ? 1f : 0f);
             if (!apply) return plan;
+            Root.EnableInClassList(SlimGreetingClass, !greet.Decorated);
 
             hubContent.style.height = scene.ContentHeight;
             background.Place(scene.Image, HomeRing.HeaderFor(w, topBottom));
@@ -836,24 +835,9 @@ namespace SatsangSpark.UI.Screens
             return height + s.marginTop + s.marginBottom;
         }
 
-        /// <summary>The greeting's font (≤ 2 lines in <paramref name="rowWidth"/>) and the row's height.</summary>
-        void GreetingFor(float rowWidth, float baseSize, bool shown, bool slim, out float size, out float height)
-        {
-            size = baseSize;
-            height = 0f;
-            if (!shown) return;
-            if (slim)   // a narrow screen that is not tall: one line, without the gold lines and sparkles
-            {
-                baseSize = HomeLayout.SlimGreetingFont;
-                size = HomeLayout.SlimGreetingSize(TextWidth(greeting.text, baseSize), rowWidth);
-                height = size * HomeLayout.LineHeight;
-                if (size > 0f) return;
-            }
-            float available = rowWidth - HomeLayout.GreetingDecoration;
-            float oneLine = TextWidth(greeting.text, baseSize);
-            size = HomeGreetingFit.SizeFor(baseSize, oneLine, available);
-            height = HomeLayout.GreetingHeight(oneLine * size / baseSize, available, size);
-        }
+        /// <summary>The greeting's font and height in a row <paramref name="rowWidth"/> wide (≤ 2 lines, <see cref="HomeGreetingFit.For"/>).</summary>
+        HomeGreetingFit.Plan GreetingFor(float rowWidth, float baseSize, bool shown, bool slim) =>
+            HomeGreetingFit.For(shown ? greeting.text : null, text => TextWidth(text, 1f), rowWidth, baseSize, slim);
 
         /// <summary>The Explore banner's height at <paramref name="width"/> (computed from its text, never read back); 0 when hidden.</summary>
         float BannerHeightFor(float width, bool shown) =>

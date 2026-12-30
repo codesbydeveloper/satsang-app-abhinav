@@ -30,10 +30,17 @@ namespace SatsangSpark.UI
             Apply = ApplyToDevice;
         }
 
+        /// <summary>
+        /// The platforms with the in-app reader. On iOS nothing is needed in Info.plist or Player Settings (they stay
+        /// portrait only): Unity's app controller asks for the orientations set here
+        /// (supportedInterfaceOrientationsForWindow), which iOS uses instead of the list in Info.plist.
+        /// </summary>
+        public static bool TurnsOn(RuntimePlatform platform) =>
+            platform == RuntimePlatform.Android || platform == RuntimePlatform.IPhonePlayer;
+
         static void ApplyToDevice(bool allowed)
         {
-            // Only Android has the in-app reader; the iOS build supports portrait only.
-            if (Application.platform != RuntimePlatform.Android) return;
+            if (!TurnsOn(Application.platform)) return;
             Screen.autorotateToPortrait = true;
             Screen.autorotateToPortraitUpsideDown = false;
             Screen.autorotateToLandscapeLeft = allowed;

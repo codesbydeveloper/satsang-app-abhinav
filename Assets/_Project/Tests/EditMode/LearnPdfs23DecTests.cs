@@ -444,14 +444,14 @@ namespace SatsangSpark.Tests
             StringAssert.Contains("#if UNITY_ANDROID && !UNITY_EDITOR", pages, "only in an Android player");
         }
 
-        // ---- Editor and other platforms: the URL ----
+        // ---- The Unity Editor: the URL (iPhone and iPad: IosPdfReader30DecTests) ----
 
         [Test]
         public void EditorFallback_OpensTheUrlOutsideTheApp()
         {
             Assert.AreEqual(PdfOpenMode.External, LearnRules.OpenModeHere, "the Editor (also with the Android target)");
-            Assert.AreEqual(PdfOpenMode.External, LearnRules.OpenMode(androidPlayer: false));
-            Assert.AreEqual(PdfOpenMode.InApp, LearnRules.OpenMode(androidPlayer: true));
+            Assert.AreEqual(PdfOpenMode.External, LearnRules.OpenMode(RuntimePlatform.WindowsEditor));
+            Assert.AreEqual(PdfOpenMode.InApp, LearnRules.OpenMode(RuntimePlatform.Android));
             Assert.IsNull(SatsangSpark.UI.PdfPages.ForThisDevice(), "no renderer in the Editor");
 
             var opened = new List<string>();
@@ -459,7 +459,7 @@ namespace SatsangSpark.Tests
             var pdf = EnFile(1);
             Assert.IsTrue(LearnScreen.OpenOutside(pdf, PdfOpenMode.External));
             CollectionAssert.AreEqual(new[] { pdf.url }, opened);
-            Assert.IsFalse(LearnScreen.OpenOutside(pdf, PdfOpenMode.InApp), "Android: our reader");
+            Assert.IsFalse(LearnScreen.OpenOutside(pdf, PdfOpenMode.InApp), "a phone: our reader");
             Assert.IsFalse(LearnScreen.OpenOutside(new PdfFile { id = 2 }, PdfOpenMode.External), "no URL: nothing");
             Assert.AreEqual(1, opened.Count);
             StringAssert.Contains("if (OpenOutside(file, LearnRules.OpenModeHere)) return;",

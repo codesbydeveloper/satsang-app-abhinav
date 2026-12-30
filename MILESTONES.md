@@ -428,7 +428,7 @@
 - [x] PDF reader (`PdfReaderScreen`): the PDF is downloaded once with a progress bar + percent and cached in `persistentDataPath/learn/pdfs` by id + version (`PdfLibrary`); a new version or a file of the wrong size is downloaded again and the old version deleted; error + Try again
 - [x] Android: pages by Android's built-in PdfRenderer (`Plugins/Android/SatsangPdfRenderer.java`, our code, added to `SecurityTests.KnownNativePlugins`) at the screen's pixel width (≤ 1600), one page at a time: swipe left / right, Previous / Next, "3 / 12", pinch to zoom (1–4×, one finger moves the zoomed page, double tap = whole page), the next page prepared in the background, 3 pages kept in memory
 - [x] Last page read per PDF on the device (`ReadingPositions`, plain prefs), opened there next time (clamped when a new file is shorter)
-- [x] Unity Editor and other platforms (iOS for now): the PDF's URL opens with Application.OpenURL (`LearnScreen.OpenOutside`)
+- [x] Unity Editor only: the PDF's URL opens with Application.OpenURL (`LearnScreen.OpenOutside`); iPhone and iPad have the in-app reader since 30 Dec 2026 (see "PDF reader on iPhone and iPad")
 - [x] Gujarati PDF file (GET /learn/sanatan-pdfs `files: { en, gu }`): content language Gujarati → `files.gu` when it has a URL, else `files.en`; English → always `files.en` (`LearnRules.FileFor`, older servers: the top-level English fields); the card's page count is the file that opens; cache file and last page kept per PDF + file language (`pdf_<id>_<en|gu>_<version>`, `ss_learn_page_<id>_<en|gu>`), so English and Gujarati never mix
 - [x] No Sparks for reading (waiting for the client's answer)
 - [x] Texts en + gu (`learn.*`); EditMode tests `LearnPdfs23DecTests` (+ `SecurityTests` list); not compiled or run here (Unity Test Runner to do)
@@ -437,7 +437,7 @@
 - [x] Polish (24 Dec 2026): each card shows its reading state from the device (`ReadingPositions.ProgressOf`, per PDF + file language): not opened = "N pages"; opened = "Continue: page X of Y" (`learn.continue`; count unknown: "Continue: page X") + a thin orange bar; last page reached once = "Finished" + a drawn tick (`art--check`; no app font has the ✓ glyph, so it is not in the text). The reader also saves the file's page count and "finished" (`ss_learn_pages_*`, `ss_learn_done_*`)
 - [x] Offline (24 Dec 2026): every loaded list is saved in plain prefs (`ss_learn_pdfs`, public content); the Learn tab shows it at once and, when the load fails, keeps it with a small "Offline" note; a cached PDF opens from the cache without internet; a PDF that is not cached (or the system viewer on Editor / iOS) shows "needs the internet the first time" (`learn.needs_internet`, toast on the list, message in the reader). EditMode tests `LearnPolish24DecTests`; not compiled or run here
 - [ ] Gujarati review by the client of `LearnPolish24DecTests.GujaratiNeedsClientReview`
-- [ ] Questions for Loyadham: (1) Sparks for reading a PDF – how many, and when (pages read, finishing)?; (2) iOS: an in-app reader (PDFKit) is needed before the iOS release – opening the URL in Safari leaves the app, which a child should not do without a parental gate
+- [ ] Questions for Loyadham: (1) Sparks for reading a PDF – how many, and when (pages read, finishing)? (2) answered 30 Dec 2026: iOS has its own in-app reader (PDFKit)
 
 ### Learn tab part 2 – Sabhas, design and structure (app `main`, 24 Dec 2026; local sample, no server call yet; `Sabhas24DecTests`)
 - [x] Data behind `ISabhaSource` (`Core/Sabhas.cs`): `SampleSabhaSource` now (3 sample Sabhas, texts en + gu, every block type), `App.Sabhas` (`SabhaService`, its `Source` can be replaced by the server source later without changing the screens); models `Sabha` (number, title, description, quiz group, blocks), `SabhaBlock` (text | image | audio | video_link | pdf; unknown types skipped), `SabhaMedia` (optional Gujarati copy)
@@ -499,8 +499,19 @@
 - [x] Explore and the parent area: nothing sent, no Sparks. Offline: reports wait in secure storage (also over a restart), sent only while their own profile plays
 - [x] The last page of a PDF on the device is kept per playing profile (it was shared by all profiles)
 - [ ] Unity Test Runner (not compiled or run here); phone test with the backend (Sparks rules and quiz lock on, offline, two children)
-- [ ] iOS: PDFs open outside the app there, so no PDF progress until the in-app reader is built for iOS
+- [x] iOS: PDF progress, Sparks and the last page work through the in-app reader (30 Dec 2026, below; not yet tested on a device)
 - [ ] Gujarati review by the client of `learn.daily_cap` (`LearnProgress29DecTests.GujaratiNeedsClientReview`) and `learn.sabha_quiz_locked` (`Sabhas24DecTests.GujaratiNeedsClientReview`)
+
+### PDF reader on iPhone and iPad (app `main`, 30 Dec 2026; `IosPdfReader30DecTests`)
+- [x] Our own plugin `Plugins/iOS/SatsangPdfPages.mm` with Apple's PDFKit (nothing paid, no third-party code), behind the same C# interface as on Android (`IPdfPages`): the reader screen is unchanged, so download and cache, offline opening, last page per profile and language, progress reports, Sparks, quiz lock, swipe, zoom, Previous / Next and the bars are the same code
+- [x] iPhone and iPad open PDFs (Sanatan PDFs and the PDFs in Sabhas) in the app; only the Unity Editor still opens the URL
+- [x] Landscape only while the reader is open, portrait again when it closes; the "Turn your phone sideways" hint once per device
+- [x] Reviewed and listed in `SecurityTests`: reads the local file only, writes nothing, logs nothing
+- [x] Xcode / Player Settings: the plugin's import settings are iOS only; `PDFKit.framework` is added to the UnityFramework target of every build (`Editor/IosPdfKit.cs`); minimum iOS 15.0 (already set; PDFKit needs 11); Default Orientation stays Portrait and "Requires Fullscreen" stays on (Unity asks iOS for landscape while the app runs); no Info.plist entry and no permission needed
+- [ ] Unity Test Runner (not compiled or run here)
+- [ ] **Native part: only testable on a Mac with Xcode.** Build for iOS → UnityFramework → Build Phases → Link Binary With Libraries lists PDFKit.framework; on an iPhone and an iPad: first download, offline reopen, pages the right way up and with the right colours, a page with /Rotate 90, a landscape slide full width, sharp when zoomed, a long PDF (memory), a damaged PDF → "could not be opened", turning sideways and back to portrait after Back, progress + Sparks with the backend
+- [ ] iPad: check on the newest iPadOS that "Requires Fullscreen" still keeps the rest of the app in portrait (Apple has announced that it will be ignored in the future)
+- [ ] Before the App Store: downloaded files (PDFs, covers, audio, Dress Up) are in the app's Documents folder, which iCloud backs up; Apple wants files that can be downloaded again left out of the backup
 
 ### Parent monitoring: a child's progress in the app (part 3, app `main`, 29 Dec 2026; backend a015d4b, migration 049, `docs/postman-parent-report.md`; `ChildProgress29DecTests`)
 - [x] Parent area, each child card: "Progress" (only in the parent area of a parent's session; never in a child's own login) → Child Progress; it closes when the parent area locks
@@ -521,4 +532,5 @@
 - [ ] Unity Test Runner (not compiled or run here); look at every main screen at the 10 sizes in the Game view
 - [ ] Device test: iPad 12.9 inch, an Android tablet, Galaxy Fold (fold / unfold on Home, in a puzzle, in the PDF reader), Galaxy Z Flip
 - [x] After the first look in the Editor (30 Dec 2026): Fold cover Home (larger icons, pills that fit), the three bottom buttons of the Shangar page never break a word (en + gu), Featured Today always wide enough for its text; also calculated for 360 × 640 and Z Flip
+- [x] Greeting never more than two lines and clear of Featured Today at every size (30 Dec 2026): measured by its real words; in a narrow ring the gold lines at its sides hide before the text gets smaller; 12 dp above the box on tablets
 - [ ] Very short phones (360 × 640 dp with 48 dp system bars): Home still scrolls a little with a two-line greeting or in Explore mode

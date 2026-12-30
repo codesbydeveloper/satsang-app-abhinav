@@ -274,7 +274,7 @@ namespace SatsangSpark.Core
 
         /// <summary>
         /// Why a PDF cannot open now (a text key), or null when it can: a file on the device opens offline too (our
-        /// reader); one that is not cached needs the internet the first time; the system's viewer (Editor, iOS) always
+        /// reader); one that is not cached needs the internet the first time; the system's viewer (Editor) always
         /// needs it (it opens the URL).
         /// </summary>
         public static string OpenProblem(PdfOpenMode mode, bool cached, bool online)
@@ -304,11 +304,25 @@ namespace SatsangSpark.Core
         /// <summary>A whole percentage for the download text (0 – 100).</summary>
         public static int Percent(float progress) => Mathf.Clamp(Mathf.FloorToInt(progress * 100f + 0.0001f), 0, 100);
 
-        /// <summary>Our reader only in an Android player (PdfRenderer); the Editor and other platforms open the URL.</summary>
-        public static PdfOpenMode OpenMode(bool androidPlayer) => androidPlayer ? PdfOpenMode.InApp : PdfOpenMode.External;
+        /// <summary>
+        /// Our reader on every phone and tablet (Android: PdfRenderer; iPhone and iPad: PDFKit, 30 Dec 2026); only the
+        /// Unity Editor (whatever its build target) opens the URL outside the app.
+        /// </summary>
+        public static PdfOpenMode OpenMode(RuntimePlatform platform)
+        {
+            switch (platform)
+            {
+                case RuntimePlatform.WindowsEditor:
+                case RuntimePlatform.OSXEditor:
+                case RuntimePlatform.LinuxEditor:
+                    return PdfOpenMode.External;
+                default:
+                    return PdfOpenMode.InApp;
+            }
+        }
 
-        /// <summary>This build: Android player → our reader; Unity Editor (also with the Android target) and iOS → the URL.</summary>
-        public static PdfOpenMode OpenModeHere => OpenMode(Application.platform == RuntimePlatform.Android && !Application.isEditor);
+        /// <summary>This build (<see cref="OpenMode"/>).</summary>
+        public static PdfOpenMode OpenModeHere => OpenMode(Application.platform);
 
         /// <summary>Letters and digits of a server version only (it becomes part of a file name), at most 40.</summary>
         public static string SafeVersion(string version)
@@ -727,7 +741,7 @@ namespace SatsangSpark.Core
         }
     }
 
-    /// <summary>Renders the pages of one PDF file (Android: PdfRenderer through our plugin). Not thread-safe.</summary>
+    /// <summary>Renders the pages of one PDF file (through our plugins: PdfRenderer on Android, PDFKit on iOS). Not thread-safe.</summary>
     public interface IPdfPages : IDisposable
     {
         /// <summary>Opens the file: its page count, or ≤ 0 when it cannot be opened.</summary>
