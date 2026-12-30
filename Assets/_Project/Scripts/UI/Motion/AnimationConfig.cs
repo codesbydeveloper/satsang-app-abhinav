@@ -118,6 +118,16 @@ namespace SatsangSpark.UI
         };
         /// <summary>The plain navy of home_bg below its divider line (its top rows since 16 Dec 2026): the room above the picture on tall phones.</summary>
         public static readonly Color HomeNavy = Hex("#001D75");
+        /// <summary>
+        /// Left and right of a home_bg narrower than the screen (tablets, open foldables), from its top to its bottom, evenly
+        /// spaced: the colours of its outer columns (measured; the garden part smoothed to dark greens).
+        /// </summary>
+        public static readonly Color[] HomeSides =
+        {
+            HomeNavy, HomeNavy, HomeNavy, HomeNavy, HomeNavy, HomeNavy, Hex("#001C74"), Hex("#001C75"), Hex("#001C76"), Hex("#021D77"),
+            Hex("#011D7B"), Hex("#011D7F"), Hex("#002084"), Hex("#012490"), Hex("#01289F"), Hex("#1A2DB4"), Hex("#6A3AC4"), Hex("#6B41C0"),
+            Hex("#3A3358"), Hex("#1E2A1C"), Hex("#2B3716"), Hex("#38412A"), Hex("#3F4A33"), Hex("#4A4A5C"), Hex("#4A4A66"),
+        };
         public static readonly Color HomeLogoShade = new Color(0.02f, 0.02f, 0.12f, 0.55f);   // the soft dark glow behind the Home logo (centre alpha)
         public static readonly Color HomeGold = CongratsGold;             // status pills, sparkles, greeting lines (= --color-festive-gold)
 

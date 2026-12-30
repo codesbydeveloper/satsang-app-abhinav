@@ -400,6 +400,7 @@ namespace SatsangSpark.Core
         public const float Tools = 76f;       // .ws__tools
         public const float TrayMin = 96f, TrayMax = 320f;
         public const float MinBoard = 80f;
+        public const float MaxBoard = 720f;   // the longer side on large tablets
         public const float SideGain = 1.15f;
         public const float SlotPad = 6f, SlotMin = 48f, SlotMax = 112f;   // 48: an easy tap target also for the smallest pieces
         public const float Slop = 8f;         // a finger that moved less is a tap
@@ -467,8 +468,9 @@ namespace SatsangSpark.Core
             rows = Math.Max(1, rows);
             cols = Math.Max(1, cols);
             float inner = Math.Max(0f, pageW - PagePad * 2f), room = Math.Max(0f, pageH - Fixed);
-            float belowW = Math.Min(inner, Math.Max(0f, room - Gap - TrayMin) * aspect);
-            float sideW = Math.Min(Math.Max(0f, inner - Gap - TrayMin), room * aspect);
+            float most = MaxBoard * Math.Min(1f, aspect);
+            float belowW = Math.Min(Math.Min(inner, most), Math.Max(0f, room - Gap - TrayMin) * aspect);
+            float sideW = Math.Min(Math.Min(Math.Max(0f, inner - Gap - TrayMin), most), room * aspect);
             bool side = sideW > belowW * SideGain;
             float w = (float)Math.Floor(Math.Max(Math.Min(MinBoard, inner), side ? sideW : belowW)), h = w / aspect;
             if (side)

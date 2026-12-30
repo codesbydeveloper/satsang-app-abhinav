@@ -465,6 +465,7 @@ namespace SatsangSpark.Core
         public const float CharWidthShare = 0.62f;   // a bold letter is at most about this wide (share of the font size)
         public const float BoardPad = 4f;        // .ws__board padding: the cream board around the cells
         public const float MinGrid = 160f;
+        public const float MaxGrid = 640f;       // large tablets: the letters stay a normal size, the page keeps its centre
         public const float ContentMax = 520f;    // --content-max-width: the panel on tablets / landscape
         public const int MinPanelRows = 2;       // always room for two rows of words (more scroll inside the panel)
 
@@ -482,13 +483,13 @@ namespace SatsangSpark.Core
         }
 
         /// <summary>
-        /// The grid is as wide as the screen (small side margins) unless the height needs it smaller: the panel always
+        /// The grid is as wide as the screen (small side margins, at most MaxGrid) unless the height needs it smaller: the panel always
         /// keeps two rows of words. What is left above that is the panel's most (it scrolls inside when it has more).
         /// </summary>
         public static Plan For(float pageWidth, float pageHeight)
         {
             float width = Math.Max(0f, pageWidth - SideMargin * 2f);
-            float grid = Math.Min(width, pageHeight - Fixed - PanelMin);
+            float grid = Math.Min(Math.Min(width, MaxGrid), pageHeight - Fixed - PanelMin);
             grid = Math.Max(grid, Math.Min(MinGrid, width));
             grid = (float)Math.Floor(grid);
             float panelMax = Math.Max(PanelMin, pageHeight - Fixed - grid);

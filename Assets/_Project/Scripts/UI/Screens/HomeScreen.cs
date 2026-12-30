@@ -12,7 +12,8 @@ namespace SatsangSpark.UI.Screens
     /// The game-style Home tab (client mockup + client art in Art/home, 2 Dec 2026; Milestone 2 chunk 2.3B logic kept).
     /// The scene (<see cref="HomeRing"/>, fix 2 Dec 2026): home_bg (<see cref="HomeBackground"/>, inside the scroll content,
     /// the only background: no navy gradient) as wide as the screen so the whole gold ring shows, bottom-anchored, its own
-    /// sky colours above it on tall phones (phone fit); the ring icons on its gold ring (same transform, 10 dp inside the
+    /// sky colours above it on tall phones (phone fit), narrower and centred on tablets and open foldables so the ring fits
+    /// the height too and nothing scrolls (30 Dec 2026); the ring icons on its gold ring (same transform, 10 dp inside the
     /// screen, Donate above the Mandir's flag), the gold status pills under their labels, the logo (white "Satsang",
     /// home_logo_dark_bg) on a soft dark glow and the greeting above the ring when there is room (else inside it), and
     /// Featured Today in the ring's centre; the bottom bar (home_bottom_bar) is fixed over the bottom; pill texts never wrap. Top bar: the avatar in the client's
@@ -683,7 +684,7 @@ namespace SatsangSpark.UI.Screens
             var scene = HomeRing.For(input);
             if (scene.HeroAbove && scene.ContentHeight > h + HomeLayout.SizeTolerance && hasGreeting)
             {
-                // It would scroll (a short phone, a long greeting): inside the ring with the smaller font may fit on one screen.
+                // It would scroll (a phone in landscape, a long greeting): inside the ring with the smaller font may fit on one screen.
                 float above = input.GreetingHeight;
                 input.GreetingHeight = HomeLayout.Stack(HomeGreetingFit.MaxLines * GreetingFontInside * HomeLayout.LineHeight, bannerHeight);
                 var inside = HomeRing.For(input);
@@ -733,13 +734,16 @@ namespace SatsangSpark.UI.Screens
             Place(homeLogo, logo);
             // The dark glow reaches a little past the logo (an ellipse, no edge).
             Place(logoShade, new HomeRing.Box(logo.X - logo.Width * 0.12f, logo.Y - logo.Height * 0.18f, logo.Width * 1.24f, logo.Height * 1.36f));
-            // Above the ring (tall phones) or inside it, between the side icons; the banner (Explore) right below it.
+            // Above the ring (tall phones), inside it between the side icons, or beside it (wider than tall); the banner (Explore) right below it.
             var g = scene.Greeting;
             Place(greetingRow, new HomeRing.Box(g.X, g.Y, scene.GreetingWidth, greetHeight));
             greetingRow.style.width = scene.GreetingWidth;   // inside the ring: the room between the side icons
             greeting.style.fontSize = greetSize;
             if (hasBanner)
+            {
+                signupBannerText.style.fontSize = HomeLayout.BannerFontFor(TextWidth(signupBannerText.text, HomeLayout.BannerFont), scene.GreetingWidth);
                 Place(signupBanner, new HomeRing.Box(g.X, g.Y + (greetHeight > 0 ? greetHeight + HomeRing.HeroGap : 0f), scene.GreetingWidth, bannerHeight));
+            }
 
             appliedPlan = plan;
             VerifyNextFrame();

@@ -191,7 +191,17 @@ namespace SatsangSpark.UI
     {
         public static void Keep(Label label)
         {
-            label.RegisterCallback<GeometryChangedEvent>(_ => Grow(label));
+            label.RegisterCallback<GeometryChangedEvent>(e =>
+            {
+                // Another width (a foldable opened or closed): the old height no longer counts, measure from the start.
+                if (Mathf.Abs(e.newRect.width - e.oldRect.width) > 0.5f && label.style.minHeight.keyword != StyleKeyword.Null)
+                {
+                    label.style.minHeight = StyleKeyword.Null;
+                    label.schedule.Execute(() => Grow(label));
+                    return;
+                }
+                Grow(label);
+            });
         }
 
         static void Grow(Label label)

@@ -47,7 +47,7 @@
 
 ### Design & Motion (branch `m1/design-motion`)
 - [x] Theme.uss rewritten to the spec: palette, type 32/24/18/14, pill buttons 56, cards 20 + soft warm shadow, inputs 14; all values as :root variables
-- [x] 1 USS px ≈ 1 dp (`UiScale`): phones ~412 wide, tablets up to 600 on the short side
+- [x] 1 USS px ≈ 1 dp (`UiScale`): phones ~412 wide, tablets 600 on the short side, large tablets up to 960 (30 Dec 2026)
 - [x] Shared motion system: `Motion` (FadeIn/Out, SlideUp, Stagger, Press, Breathe, Shimmer, GlowSelect/Bloom, CountUp, Celebrate, GentleShake, PopIn), `UiFade` (screens, popup, toast, banner), `AnimationConfig` (timings, easing, colours)
 - [x] Applied to Splash, Language, Welcome, Mode, Offline, Update needed, Coming soon, Home, toast, confirm popup, loading (breathing diya), no-internet banner
 - [x] Soft shadows / gold glow (`ShadowLayer`), art slots with vector placeholders (`ArtLibrary`), ambient petals, all applied by class name (`Decorations`)
@@ -511,3 +511,13 @@
 - [ ] Gujarati review by the client of `ChildProgress29DecTests.GujaratiNeedsClientReview` (all `child_progress.*` texts)
 - [x] One review file for all open Gujarati texts (29 Dec 2026): `docs/gujarati-review.csv` + `docs/gujarati-review-README.md` (how to fill it in and import it back)
 - [ ] Gujarati corrections back from the client and imported into `gu.json`
+
+### Tablets and foldables, part 1: portrait (app `main`, 30 Dec 2026; `TabletsFoldables30DecTests`)
+- [x] Editor: Satsang Spark → Dev → Screen Size (10 sizes: phones, Galaxy Z Flip, Galaxy Fold closed / open / turned, tablets, iPads); the layout uses the real Game view size
+- [x] Home: the ring fits the width and the height, 7 icons and the 5 of a child's own login, Mandir flag free, bottom bar in place; checked by calculation for all 10 sizes, not yet seen on a screen
+- [x] Folding / unfolding: new scale and layout, the open screen and what is on it stay
+- [x] Large tablets: more room instead of larger text and buttons (at most 1.35 × their normal size)
+- [x] Word Search grid and Jigsaw board no longer grow without limit on large tablets; the other main screens were reviewed in the code and needed no change
+- [ ] Unity Test Runner (not compiled or run here); look at every main screen at the 10 sizes in the Game view
+- [ ] Device test: iPad 12.9 inch, an Android tablet, Galaxy Fold (fold / unfold on Home, in a puzzle, in the PDF reader), Galaxy Z Flip
+- [ ] Very short phones (360 × 640 dp with 48 dp system bars): Home still scrolls a little with a two-line greeting or in Explore mode

@@ -177,8 +177,8 @@ namespace SatsangSpark.Tests
         [Test]
         public void UiScale_TabletGetsMoreRoom_NotABlownUpPhone()
         {
-            float scale = UiScale.For(1600, 2560, 320f, isEditor: false);   // 800 dp short side → capped at 600
-            Assert.AreEqual(UiScale.MaxShortSide, 1600 / scale, 0.5f);
+            float scale = UiScale.For(1600, 2560, 320f, isEditor: false);   // 800 dp short side: 600, drawn 1.33 times as large
+            Assert.AreEqual(UiScale.TabletShortSide, 1600 / scale, 0.5f);
             float landscape = UiScale.For(2560, 1600, 320f, isEditor: false);
             Assert.AreEqual(scale, landscape, 0.0001f, "rotation does not change the scale");
         }

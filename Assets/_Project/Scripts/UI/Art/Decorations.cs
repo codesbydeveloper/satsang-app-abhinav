@@ -107,7 +107,13 @@ namespace SatsangSpark.UI
         const float FitTolerance = 1.5f;   // px of measuring/rounding slack
         static readonly char[] Separators = { ' ', '\n', '\t', '​' };
 
-        sealed class State { public float BaseSize = -1f; }
+        sealed class State { public float BaseSize = -1f, ShrunkAt = -1f; public bool Restoring; }
+
+        /// <summary>
+        /// A text shrunk for a box <paramref name="shrunkAt"/> wide starts again from its full size once the box is clearly
+        /// wider (a foldable was opened). An element as wide as its own text never gets wider by itself: no loop.
+        /// </summary>
+        public static bool HasMoreRoom(float shrunkAt, float available) => shrunkAt > 0f && available > shrunkAt + 8f;
 
         static readonly ConditionalWeakTable<TextElement, State> States = new ConditionalWeakTable<TextElement, State>();
 
@@ -146,11 +152,25 @@ namespace SatsangSpark.UI
             if (float.IsNaN(available) || available <= 1f || current <= 0) return;
             if (state.BaseSize < 0 || t.style.fontSize.keyword == StyleKeyword.Null) state.BaseSize = current;   // the USS size
 
+            if (t.style.fontSize.keyword != StyleKeyword.Null && HasMoreRoom(state.ShrunkAt, available))
+            {
+                state.ShrunkAt = -1f;
+                state.Restoring = true;
+                t.style.fontSize = state.BaseSize;
+                t.schedule.Execute(() => Fit(t, state)).ExecuteLater(16);   // once the full size is laid out
+                return;
+            }
+
             // Whole text on one line: nothing can break, leave it alone. This also matters for elements that size to
             // their own text (e.g. a "Terms" link): their width equals the text width, give or take rounding, and
             // shrinking them would shrink their box, then the text again, down to the minimum.
             float full = t.MeasureTextSize(t.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
-            if (full <= available + FitTolerance) return;
+            if (full <= available + FitTolerance)
+            {
+                if (state.Restoring) t.style.fontSize = StyleKeyword.Null;   // full size again: the USS decides (never a size another part set)
+                state.Restoring = false;
+                return;
+            }
 
             float longest = 0f;
             foreach (var word in t.text.Split(Separators, StringSplitOptions.RemoveEmptyEntries))
@@ -164,6 +184,8 @@ namespace SatsangSpark.UI
             else if (!Mathf.Approximately(target, current))
             {
                 t.style.fontSize = target;
+                state.ShrunkAt = available;
+                state.Restoring = false;
             }
         }
     }

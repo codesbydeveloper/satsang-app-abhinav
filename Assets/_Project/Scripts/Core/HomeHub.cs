@@ -400,6 +400,17 @@ namespace SatsangSpark.Core
             return Math.Max(BannerMinHeight, lines * BannerFont * LineHeight + 2f * BannerPadY);
         }
 
+        /// <summary>The smallest banner text (dp): only in a narrow row (inside or beside the ring on tablets and foldables).</summary>
+        public const float BannerMinFont = 10f;
+
+        /// <summary>The banner's font: <see cref="BannerFont"/>, smaller only when the text needs more than <see cref="BannerMaxLines"/> lines.</summary>
+        public static float BannerFontFor(float oneLineWidth, float width)
+        {
+            float room = (width - 2f * BannerPadX - BannerIcon - BannerIconGap - BannerChevron - BannerChevronGap) * 0.9f * BannerMaxLines;
+            if (room <= 0f || oneLineWidth <= room) return BannerFont;
+            return Math.Max(BannerMinFont, (float)Math.Floor(BannerFont * room / oneLineWidth * 2f) / 2f);
+        }
+
         /// <summary>The greeting and (Explore) the banner below it as one block for the scene: heights + the gap between.</summary>
         public static float Stack(float greeting, float banner) =>
             greeting > 0f && banner > 0f ? greeting + HomeRing.HeroGap + banner : greeting + banner;

@@ -34,6 +34,7 @@ namespace SatsangSpark.Core
         AppShell shell;
         Rect lastSafeArea;
         Vector2Int lastScreen;
+        float lastDpi;
         float nextReachabilityCheck, nextActivityFlush, nextInsetsCheck;
         bool booting;
         PanelSettings runtimePanel;
@@ -460,10 +461,16 @@ namespace SatsangSpark.Core
             return SystemInsets.Refresh();
         }
 
+        /// <summary>
+        /// Folding / unfolding, split screen, rotation (and a new Game view size in the editor): a new scale and safe area,
+        /// nothing else. The screens lay themselves out again from their GeometryChanged callbacks, so the screen that is
+        /// open and everything on it stays as it was.
+        /// </summary>
         void RefreshSafeArea(bool force)
         {
             var screen = new Vector2Int(Screen.width, Screen.height);
-            if (!force && Screen.safeArea == lastSafeArea && screen == lastScreen) return;
+            if (!force && Screen.safeArea == lastSafeArea && screen == lastScreen && Screen.dpi == lastDpi) return;
+            lastDpi = Screen.dpi;   // a foldable's two screens may differ
             lastSafeArea = Screen.safeArea;
             lastScreen = screen;
             if (runtimePanel != null) runtimePanel.scale = CurrentScale();   // rotation, split screen, foldables
