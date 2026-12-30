@@ -101,6 +101,14 @@ namespace SatsangSpark.Core
         /// </summary>
         public const float NarrowIconShare = 0.24f, MinIconSize = 64f;
 
+        /// <summary>
+        /// Narrow screens (30 Dec 2026): the labels are part of the pictures, so readable labels need large icons. The space
+        /// beside a side icon gets smaller with the width (<see cref="SideMarginFor"/>): a 360 dp screen has the icons of a
+        /// 412 dp phone. A narrow screen that is also very tall (a Galaxy Fold's cover) first tries icons this share of its
+        /// width, moved in a little from the ring.
+        /// </summary>
+        public const float NarrowWidth = 380f, TallShape = 2.35f, TallNarrowIconShare = 0.265f;
+
         /// <summary>The narrowest picture (dp): below this the icons could not stay readable, so the scene scrolls instead.</summary>
         public const float MinPictureWidth = 260f;
 
@@ -118,6 +126,12 @@ namespace SatsangSpark.Core
 
         /// <summary>The smallest distance between an icon and the screen edge (dp, client: 8–12); icons scale / move in, never cut off.</summary>
         public const float SideMargin = 10f;
+
+        /// <summary>… on narrow screens (client, 30 Dec 2026: the ring uses more of the width): 4 dp at 360 dp, <see cref="SideMargin"/> from 412 dp.</summary>
+        public const float NarrowSideMargin = 4f;
+
+        public static float SideMarginFor(float width) =>
+            NarrowSideMargin + (SideMargin - NarrowSideMargin) * Math.Max(0f, Math.Min(1f, (width - 360f) / 52f));
 
         /// <summary>The tip of the Mandir's flag pole in home_bg (2300 / 3840, right under the ring's bottom ornament) and the gap Donate keeps above it.</summary>
         public const float FlagTopV = 2300f / 3840f, FlagGap = 4f;
@@ -137,6 +151,19 @@ namespace SatsangSpark.Core
 
         /// <summary>The card: at most / at least these shares of the ring's width.</summary>
         public const float CardRingShare = 0.60f, CardMinRingShare = 0.30f;
+
+        /// <summary>
+        /// The card always has room for "Featured Today" on one line and the Coming Soon chip (30 Dec 2026): never narrower
+        /// than this (dp; the larger one from a 480 dp screen). Where the ring is too low for the picture's own shape it
+        /// gets flatter instead, at most <see cref="CardMaxAspect"/>.
+        /// </summary>
+        public const float CardMinWidth = 116f, CardMinWidthWide = 126f, CardMaxAspect = 2.3f;
+
+        public static float CardMinWidthFor(float width) => width >= 480f ? CardMinWidthWide : CardMinWidth;
+
+        /// <summary>The room for text inside the card's gold border (its picture's border and round corners left out).</summary>
+        public static float CardTextWidth(Box card) => Math.Max(0f, card.Width * 0.92f - 8f);
+        public static float CardTextHeight(Box card) => Math.Max(0f, card.Height * 0.88f);
 
         // ---- Logo (home_logo_dark_bg, 1774 × 887; visible y 52–796) ----
 
@@ -303,12 +330,12 @@ namespace SatsangSpark.Core
 
         /// <summary>
         /// Icon size: <see cref="IconShare"/> of the column, but never so large that a side icon (on the ring's side
-        /// ornament) comes closer than <see cref="SideMargin"/> to the screen edge: the icons scale with the screen width.
+        /// ornament) comes closer than <see cref="SideMarginFor"/> to the screen edge: the icons scale with the screen width.
         /// </summary>
         public static float IconForWidth(float width, float column)
         {
             float left = (RingCenterX - RingRadiusX) * width, right = width - (RingCenterX + RingRadiusX) * width;
-            float bySides = (Math.Min(left, right) - SideMargin) / (0.5f - IconVisibleLeft);
+            float bySides = (Math.Min(left, right) - SideMarginFor(width)) / (0.5f - IconVisibleLeft);
             return Math.Max(0f, Math.Min(IconShare * column, bySides));
         }
 
@@ -316,7 +343,7 @@ namespace SatsangSpark.Core
         static float IconForPicture(float width, float column, float picture)
         {
             float beside = (width - picture) / 2f + Math.Min(RingCenterX - RingRadiusX, 1f - RingCenterX - RingRadiusX) * picture;
-            float bySides = (beside - SideMargin) / (0.5f - IconVisibleLeft);
+            float bySides = (beside - SideMarginFor(width)) / (0.5f - IconVisibleLeft);
             return Math.Max(0f, Math.Min(Math.Min(IconShare * column, bySides), NarrowIconShare * picture));
         }
 
@@ -327,7 +354,14 @@ namespace SatsangSpark.Core
         public static Scene For(Input input)
         {
             if (input == null || input.Width <= 0 || input.Height <= 0) return new Scene();
-            var scene = Build(input, input.Width, mayScroll: false);
+            Scene scene;
+            if (input.Width < NarrowWidth && input.Height >= TallShape * input.Width)
+            {
+                scene = Build(input, input.Width, mayScroll: false, icon: TallNarrowIconShare * input.Width);
+                if (scene != null && scene.HeroAbove && scene.Drop <= 0f && scene.Logo.Width >= 0.3f * input.Width
+                    && Overlaps(scene, input.TopBottom).Count == 0) return scene;
+            }
+            scene = Build(input, input.Width, mayScroll: false);
             if (scene != null) return scene;
             for (float picture = input.Width * 0.98f; picture >= MinPictureWidth; picture *= 0.98f)
             {
@@ -337,14 +371,17 @@ namespace SatsangSpark.Core
             return Build(input, input.Width, mayScroll: true);
         }
 
-        /// <summary>One try with a picture this wide; null when it does not fit on one screen (never null with <paramref name="mayScroll"/>).</summary>
-        static Scene Build(Input input, float picture, bool mayScroll)
+        /// <summary>
+        /// One try with a picture this wide (and icons of <paramref name="icon"/> dp to start with, 0 = the usual size); null
+        /// when it does not fit on one screen (never null with <paramref name="mayScroll"/>).
+        /// </summary>
+        static Scene Build(Input input, float picture, bool mayScroll, float icon = 0f)
         {
             var scene = new Scene();
             float w = input.Width, column = input.MaxWidth > 0 ? Math.Min(w, input.MaxWidth) : w;
             bool full = picture >= w;
             float least = Math.Min(MinIconShare * column, Math.Max(MinIconSize, MinIconShare * picture));
-            float s = Math.Max(least, full ? IconForWidth(w, column) : IconForPicture(w, column, picture));
+            float s = Math.Max(least, icon > 0f ? icon : full ? IconForWidth(w, column) : IconForPicture(w, column, picture));
 
             // The top icons' visible top stays below the top bar. A short upright phone first lets the picture move down a
             // little, then the top icons slide down the ring: no scrolling at 360 × 640. What is still missing: a narrower
@@ -488,7 +525,7 @@ namespace SatsangSpark.Core
         static void PlaceIcons(Scene scene, Input input)
         {
             float s = scene.IconSize, half = s / 2f, visibleHalf = s * (0.5f - IconVisibleLeft);
-            float minX = visibleHalf + SideMargin, maxX = input.Width - visibleHalf - SideMargin;
+            float margin = SideMarginFor(input.Width), minX = visibleHalf + margin, maxX = input.Width - visibleHalf - margin;
             float flagTop = scene.Image.Y + FlagTopV * scene.Image.Height;
             foreach (var spot in Spots)
             {
@@ -500,7 +537,7 @@ namespace SatsangSpark.Core
                 }
                 PointOf(scene.Image, scene.Angles[i], out float cx, out float cy);
                 if (scene.Slide > 0f && Array.IndexOf(scene.Top, spot) >= 0) SlideDown(scene.Image, scene.Slide, ref cx, ref cy);
-                if (maxX >= minX) cx = Math.Max(minX, Math.Min(maxX, cx));   // never closer than SideMargin to an edge
+                if (maxX >= minX) cx = Math.Max(minX, Math.Min(maxX, cx));   // never closer than the side margin to an edge
                 // Donate (evenly spaced: whichever icon is at the bottom-centre) sits on the ring's bottom ornament, right above
                 // the Mandir's flag: it moves up so it (and its label) ends above the flag pole's tip with a small gap; the
                 // flag and spire stay visible.
@@ -557,6 +594,7 @@ namespace SatsangSpark.Core
             float cx = img.X + RingCenterX * img.Width, ringCy = img.Y + RingCenterY * img.Height;
             float top = img.Y + InsideTopV * img.Height, bottom = img.Y + InsideBottomV * img.Height;
             float ring = 2f * RingRadiusX * img.Width;
+            float minWidth = CardMinWidthFor(input.Width);
             var obstacles = Obstacles(scene);
 
             // The greeting is as wide as the room between the side icons (its text wraps inside it).
@@ -572,18 +610,10 @@ namespace SatsangSpark.Core
             if (!withHero)
             {
                 // The logo and the greeting are above or beside the ring: only Featured Today goes inside.
-                var ringBox = 2f * RingRadiusX * img.Width;
-                for (float cw = CardRingShare * ringBox; cw >= CardMinRingShare * ringBox - 0.01f; cw -= ringBox * 0.02f)
-                {
-                    float ch = cw / CardAspect;
-                    if (!BestCardY(cx - cw / 2f, cw, ch, top, bottom, ringCy, obstacles, out float cardY)) continue;
-                    scene.Card = new Box(cx - cw / 2f, cardY, cw, ch);
-                    scene.Fits = true;
-                    return;
-                }
-                float smallest = CardMinRingShare * ringBox;
+                float smallest = Math.Max(minWidth, CardMinRingShare * ring);
+                scene.Fits = PlaceCard(cx, ring, smallest, top, bottom, ringCy, obstacles, out scene.Card);
+                if (scene.Fits) return;
                 scene.Card = new Box(cx - smallest / 2f, ringCy - smallest / CardAspect / 2f, smallest, smallest / CardAspect);
-                scene.Fits = false;
                 return;
             }
             scene.HeroAbove = false;
@@ -600,26 +630,44 @@ namespace SatsangSpark.Core
                 if (gh > 0 && !FirstClear(cx - gw / 2f, gw, gh, next, bottom, obstacles, out greetY)) continue;
                 float cardTop = gh > 0 ? greetY + gh + HeroGap : next;
                 float minCard = (CardMinRingShare + (CardRingShare - CardMinRingShare) * t * 0.5f) * ring;
-                for (float cw = CardRingShare * ring; cw >= minCard - 0.01f; cw -= ring * 0.02f)
-                {
-                    float ch = cw / CardAspect;
-                    if (!BestCardY(cx - cw / 2f, cw, ch, cardTop, bottom, ringCy, obstacles, out float cardY)) continue;
-                    float logoH = logoW / LogoAspect;
-                    scene.Logo = new Box(cx - logoW / 2f, logoY - LogoTrimTop * logoH, logoW, logoH);
-                    scene.Greeting = gh > 0 ? new Box(cx - gw / 2f, greetY, gw, gh) : new Box(cx - gw / 2f, next, gw, 0f);
-                    scene.Card = new Box(cx - cw / 2f, cardY, cw, ch);
-                    scene.Fits = true;
-                    return;
-                }
+                if (!PlaceCard(cx, ring, Math.Max(minWidth, minCard), cardTop, bottom, ringCy, obstacles, out var card)) continue;
+                float logoH = logoW / LogoAspect;
+                scene.Logo = new Box(cx - logoW / 2f, logoY - LogoTrimTop * logoH, logoW, logoH);
+                scene.Greeting = gh > 0 ? new Box(cx - gw / 2f, greetY, gw, gh) : new Box(cx - gw / 2f, next, gw, 0f);
+                scene.Card = card;
+                scene.Fits = true;
+                return;
             }
 
             // Nothing fits (a very small or very wide area): the smallest sizes, stacked from the top of the inside.
             float lw = LogoMinShare * column, lh = lw / LogoAspect;
             scene.Logo = new Box(cx - lw / 2f, top - LogoTrimTop * lh, lw, lh);
             scene.Greeting = new Box(cx - gw / 2f, top + lh * (1f - LogoTrimTop - LogoTrimBottom) + HeroGap, gw, gh);
-            float mw = CardMinRingShare * ring;
+            float mw = Math.Max(minWidth, CardMinRingShare * ring);
             scene.Card = new Box(cx - mw / 2f, scene.Greeting.Bottom + HeroGap, mw, mw / CardAspect);
             scene.Fits = false;
+        }
+
+        /// <summary>
+        /// Featured Today between <paramref name="from"/> and <paramref name="to"/>: the largest card in the picture's own
+        /// shape that is clear of everything, never narrower than <paramref name="least"/>; else that width, flatter.
+        /// </summary>
+        static bool PlaceCard(float cx, float ring, float least, float from, float to, float ringCy, List<Box> obstacles, out Box card)
+        {
+            for (float cw = Math.Max(least, CardRingShare * ring); cw >= least - 0.01f; cw -= ring * 0.02f)
+                if (TryCard(cw, CardAspect, out card)) return true;
+            for (float aspect = CardAspect; aspect <= CardMaxAspect + 0.001f; aspect += 0.1f)
+                if (TryCard(least, aspect, out card)) return true;
+            card = default;
+            return false;
+
+            bool TryCard(float width, float aspect, out Box box)
+            {
+                float height = width / aspect;
+                bool clear = BestCardY(cx - width / 2f, width, height, from, to, ringCy, obstacles, out float y);
+                box = clear ? new Box(cx - width / 2f, y, width, height) : default;
+                return clear;
+            }
         }
 
         /// <summary>The clear card position closest to the ring's centre (the card centred on it when possible).</summary>
@@ -636,15 +684,16 @@ namespace SatsangSpark.Core
             return bestDistance < float.MaxValue;
         }
 
-        /// <summary>For tests: icons closer than <see cref="SideMargin"/> to an edge, or pills outside the screen.</summary>
+        /// <summary>For tests: icons closer than <see cref="SideMarginFor"/> to an edge, or pills outside the screen.</summary>
         public static List<string> OutsideScreen(Scene scene, float width)
         {
             var problems = new List<string>();
+            float margin = SideMarginFor(width);
             for (int i = 0; i < 7; i++)
             {
                 if (scene.Icons[i].IsEmpty) continue;
                 var v = Visible(scene.Icons[i]);
-                if (v.X < SideMargin - 0.01f || v.Right > width - SideMargin + 0.01f) problems.Add($"icon {(Spot)i} outside the side margin");
+                if (v.X < margin - 0.01f || v.Right > width - margin + 0.01f) problems.Add($"icon {(Spot)i} outside the side margin");
                 var p = scene.Status[i];
                 if (!p.IsEmpty && (p.X < -0.01f || p.Right > width + 0.01f)) problems.Add($"status {(Spot)i} clipped");
             }

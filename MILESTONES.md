@@ -520,4 +520,5 @@
 - [x] Word Search grid and Jigsaw board no longer grow without limit on large tablets; the other main screens were reviewed in the code and needed no change
 - [ ] Unity Test Runner (not compiled or run here); look at every main screen at the 10 sizes in the Game view
 - [ ] Device test: iPad 12.9 inch, an Android tablet, Galaxy Fold (fold / unfold on Home, in a puzzle, in the PDF reader), Galaxy Z Flip
+- [x] After the first look in the Editor (30 Dec 2026): Fold cover Home (larger icons, pills that fit), the three bottom buttons of the Shangar page never break a word (en + gu), Featured Today always wide enough for its text; also calculated for 360 × 640 and Z Flip
 - [ ] Very short phones (360 × 640 dp with 48 dp system bars): Home still scrolls a little with a two-line greeting or in Explore mode

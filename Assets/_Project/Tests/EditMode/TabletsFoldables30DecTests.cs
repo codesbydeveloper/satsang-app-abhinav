@@ -92,17 +92,20 @@ namespace SatsangSpark.Tests
 
         // ---- Home ----
 
+        /// <summary>360 dp and 16:9: one line at full size, or a long name on two lines at the smallest one-line size.</summary>
+        static float SlimLines(int lines) => lines == 1 ? HomeLayout.SlimGreetingFont : lines * HomeLayout.SlimGreetingMinFont;
+
         /// <summary>Home's scene for a layout size, planned like HomeScreen.LayoutPass (inside the ring: the smaller font).</summary>
         static HomeRing.Scene Home(Vector2 size, bool child, int greetingLines, out HomeRing.Input input)
         {
             float w = size.x, h = size.y, column = Math.Min(w, HomeRing.Input.DefaultMaxWidth);
-            bool compact = HomeRing.CompactTopBar(w, h);
+            bool compact = HomeRing.CompactTopBar(w, h), slim = HomeLayout.SlimGreeting(w, h);
             float name = (compact ? HomeLayout.NameFontCompact : HomeLayout.NameFont) * HomeLayout.LineHeight;
             input = new HomeRing.Input
             {
                 Width = w, Height = h, TopBottom = HomeLayout.TopBarHeight(compact, name) + HomeRing.LineBlock(w),
                 BarClear = HomeScreen.BarHeightFor(Math.Min(w - 2f * HomeLayout.SidePadding, HomeRing.Input.DefaultMaxWidth)),
-                GreetingHeight = greetingLines * 22f * HomeLayout.LineHeight, StatusHeight = 22f, EvenlySpaced = child,
+                GreetingHeight = (slim ? SlimLines(greetingLines) : greetingLines * 22f) * HomeLayout.LineHeight, StatusHeight = 22f, EvenlySpaced = child,
             };
             Assert.LessOrEqual(input.BarClear, h * 0.25f, "the bottom bar stays a bar");
             input.StatusWidth[(int)HomeRing.Spot.TopLeft] = 112f;
@@ -110,7 +113,7 @@ namespace SatsangSpark.Tests
             if (child) input.Shown[(int)HomeRing.Spot.LowerLeft] = input.Shown[(int)HomeRing.Spot.Bottom] = false;
             var scene = HomeRing.For(input);
             if (scene.HeroAbove) return scene;
-            input.GreetingHeight = greetingLines * 18f * HomeLayout.LineHeight;
+            input.GreetingHeight = (slim ? SlimLines(greetingLines) : greetingLines * 18f) * HomeLayout.LineHeight;
             return HomeRing.For(input);
         }
 
@@ -123,6 +126,7 @@ namespace SatsangSpark.Tests
             Assert.IsEmpty(HomeRing.OutsideScreen(scene, w), what + ": icons and pills inside the screen");
             Assert.IsFalse(HomeRing.CoversFlag(scene), what + ": the Mandir's flag stays visible");
             Assert.GreaterOrEqual(scene.IconSize, HomeRing.MinIconSize - 0.01f, what + ": readable icons");
+            AssertFeatured(scene, what);
             Assert.AreEqual(HomeRing.ImageAspect, scene.Image.Width / scene.Image.Height, 0.0001f, what + ": never stretched");
             Assert.AreEqual(w / 2f, scene.Image.CenterX, 0.01f, what + ": centred");
             Assert.LessOrEqual(scene.Image.Width, w + 0.01f, what);
@@ -133,6 +137,163 @@ namespace SatsangSpark.Tests
                 var icon = scene.Icons[(int)spot];
                 if (input.Shown[(int)spot]) Assert.LessOrEqual(icon.Bottom, h - input.BarClear + 0.5f, $"{what}: {spot} above the bottom bar");
                 else Assert.IsTrue(icon.IsEmpty, $"{what}: {spot} hidden");
+            }
+        }
+
+        /// <summary>Featured Today: the title and the Coming Soon chip each on one line inside the gold border (0.58 em per letter).</summary>
+        static void AssertFeatured(HomeRing.Scene scene, string what)
+        {
+            const float perLetter = 0.58f;
+            const string title = "Featured Today", soon = "Coming Soon";
+            var card = scene.Card;
+            Assert.GreaterOrEqual(card.Width, HomeRing.CardMinWidth - 0.01f, what + ": the box is wide enough");
+            Assert.LessOrEqual(card.Width / card.Height, HomeRing.CardMaxAspect + 0.01f, what + ": not a flat strip");
+            Assert.AreEqual(scene.Image.X + HomeRing.RingCenterX * scene.Image.Width, card.CenterX, 0.01f, what + ": centred in the ring");
+            float titleFont = HomeLayout.FeaturedTitleFont(card, title.Length * perLetter), soonFont = HomeLayout.FeaturedSoonFontFor(card, soon.Length * perLetter);
+            Assert.GreaterOrEqual(titleFont, 11f, what + ": the title is readable");
+            Assert.GreaterOrEqual(soonFont, 10f, what + ": the chip is readable");
+            Assert.LessOrEqual(title.Length * perLetter * titleFont, HomeRing.CardTextWidth(card), what + ": the title on one line");
+            Assert.LessOrEqual(soon.Length * perLetter * soonFont + HomeLayout.FeaturedSoonPadding, HomeRing.CardTextWidth(card), what + ": the chip clear of the border");
+            Assert.LessOrEqual(titleFont * HomeLayout.LineHeight + HomeLayout.FeaturedGap + HomeLayout.FeaturedSoonHeight, HomeRing.CardTextHeight(card) + 0.5f, what + ": both inside the height");
+        }
+
+        [Test]
+        public void Home_FoldCoverAndZFlip_LargeIcons_LogoAboveTheRing([Values] bool child, [Values(1, 2)] int greetingLines)
+        {
+            // The labels are part of the pictures: as large as on a 412 dp phone, or larger, they read as well as there.
+            float phone = HomeRing.IconForWidth(412f, 412f);
+            foreach (var size in new[] { ScreenSizes.FoldCover, ScreenSizes.ZFlip })
+            {
+                var layout = LayoutOf(size);
+                var scene = Home(layout, child, greetingLines, out _);
+                Assert.GreaterOrEqual(scene.IconSize, phone - 1f, size.Label);
+                Assert.GreaterOrEqual(scene.IconSize * size.Width / layout.x, 56f, size.Label + ": at least 56 dp on the real screen");
+                Assert.IsTrue(scene.HeroAbove, size.Label + ": the logo and the greeting above the ring");
+                Assert.AreEqual(layout.x, scene.Image.Width, 0.01f, size.Label + ": the ring uses the whole width");
+            }
+            foreach (var spot in HomeRing.Spots)
+            {
+                var small = Home(LayoutOf(ScreenSizes.SmallPhone), child, greetingLines, out var input);
+                if (input.Shown[(int)spot]) Assert.GreaterOrEqual(small.Icons[(int)spot].Width, 56f, "360 x 640: " + spot);
+            }
+        }
+
+        [Test]
+        public void SideMargin_SmallerOnlyOnNarrowScreens()
+        {
+            Assert.AreEqual(HomeRing.NarrowSideMargin, HomeRing.SideMarginFor(360f), 0.01f);
+            Assert.AreEqual(HomeRing.NarrowSideMargin, HomeRing.SideMarginFor(320f), 0.01f);
+            Assert.AreEqual(HomeRing.SideMargin, HomeRing.SideMarginFor(412f), 0.01f);
+            Assert.AreEqual(HomeRing.SideMargin, HomeRing.SideMarginFor(800f), 0.01f);
+        }
+
+        // ---- The top pills on a narrow screen ----
+
+        [Test]
+        public void Pills_NarrowScreen_AllReadable_TheSparksNumberStays()
+        {
+            float column = LayoutOf(ScreenSizes.FoldCover).x;
+            Assert.IsTrue(HomeLayout.Narrow(column));
+            Assert.IsTrue(HomeLayout.Narrow(LayoutOf(ScreenSizes.SmallPhone).x));
+            Assert.IsFalse(HomeLayout.Narrow(LayoutOf(ScreenSizes.ZFlip).x), "412 dp: equal thirds as before");
+            float Text(string text) => text.Length * 0.58f * HomeLayout.NarrowPillFont + HomeLayout.PillIconGap;
+            float soon = 4 * 0.58f * 11f + 14f + HomeLayout.PillIconGap;
+            foreach (var streak in new[] { "3 Day Streak", "12 Day Streak" })
+            {
+                float[] needFull = { Text("1,250") + Text("Sparks"), Text("Rank") + soon, Text(streak) };
+                float[] needShort = { Text("1,250"), Text("Rank"), Text(streak) };
+                var full = new bool[3];
+                float room = HomeLayout.NarrowPillsRoom(column, 3), scale = HomePillRow.Share(room, needFull, needShort, full);
+                Assert.IsFalse(full[0], "the word Sparks hides, the number stays");
+                Assert.IsTrue(full[1], "Rank with its Soon chip");
+                Assert.IsTrue(full[2], streak);
+                Assert.GreaterOrEqual(scale * HomeLayout.NarrowPillFont, 11.5f, streak + ": readable");
+                float all = needShort[0] + needFull[1] + needFull[2], sum = 0f;
+                for (int i = 0; i < 3; i++) sum += HomePillRow.Width(full[i] ? needFull[i] : needShort[i], scale, room, all, 3) + 2f * HomeLayout.NarrowPillMargin;
+                Assert.AreEqual(column - 2f * HomeLayout.SidePadding, sum, 0.1f, "the row exactly, nothing cut off");
+            }
+            var two = new bool[2];
+            Assert.AreEqual(1f, HomePillRow.Share(HomeLayout.NarrowPillsRoom(column, 2), new[] { 80f, 80f }, new[] { 40f, 35f }, two), 0.01f);
+            Assert.IsTrue(two[0] && two[1], "Explore, two pills: everything fits");
+            var uss = Source("UI/Resources/Screens/HomeHub.uss").Replace("\r\n", "\n");
+            var rule = uss.Substring(uss.IndexOf(".home--narrow .unity-button.chip.home-pill:hover:focus {", StringComparison.Ordinal));
+            rule = rule.Substring(0, rule.IndexOf('}'));
+            StringAssert.Contains($"margin: 0 {HomeLayout.NarrowPillMargin}px;", rule);
+            StringAssert.Contains($"padding: 0 {HomeLayout.NarrowPillPadding}px;", rule);
+            StringAssert.Contains("min-width: 0;", rule);
+        }
+
+        [Test]
+        public void SlimGreeting_OneLine_OrTwoWhenTheNameIsLong()
+        {
+            Assert.IsTrue(HomeLayout.SlimGreeting(360f, 640f));
+            Assert.IsFalse(HomeLayout.SlimGreeting(360f, 800f), "tall phones: as before");
+            Assert.IsFalse(HomeLayout.SlimGreeting(412f, 732f));
+            Assert.AreEqual(HomeLayout.SlimGreetingFont, HomeLayout.SlimGreetingSize(150f, 186f), 0.01f);
+            float shrunk = HomeLayout.SlimGreetingSize(200f, 186f);
+            Assert.LessOrEqual(200f * shrunk / HomeLayout.SlimGreetingFont, 186f - HomeLayout.SlimGreetingMargins);
+            Assert.GreaterOrEqual(shrunk, HomeLayout.SlimGreetingMinFont);
+            Assert.AreEqual(0f, HomeLayout.SlimGreetingSize(400f, 186f), "too long for one line");
+        }
+
+        // ---- Thakorji Shangar: the three buttons at the bottom ----
+
+        [Test]
+        public void WrappedText_TheLongestWordReallyFits()
+        {
+            var code = Source("Scripts/UI/Art/Decorations.cs");
+            StringAssert.Contains("longest * state.BaseSize / current + FitTolerance, available);", code, "no tolerance for a word in a wrapped text");
+        }
+
+        /// <summary>The real buttons laid out: every word of every text fits its line, so none breaks in the middle.</summary>
+        [UnityTest]
+        public IEnumerator DressingButtons_NoWordIsBroken([Values("en", "gu")] string language, [Values(360f, 412f, 520f)] float width)
+        {
+            Loc.Reset();
+            foreach (var l in new[] { Loc.English, Loc.Gujarati }) Loc.Load(l, Source("Localization/" + l + ".json"));
+            Loc.SetLanguage(language);
+            var window = ScriptableObject.CreateInstance<EditorWindow>();
+            try
+            {
+                window.Show();
+                var host = new VisualElement();
+                host.styleSheets.Add(AssetDatabase.LoadAssetAtPath<StyleSheet>("Assets/_Project/UI/Styles/Theme.uss"));
+                host.style.position = Position.Absolute;
+                host.style.width = width;
+                host.style.height = 900f;
+                window.rootVisualElement.Add(host);
+                var page = Resources.Load<VisualTreeAsset>("Screens/Dressing").Instantiate();
+                page.style.flexGrow = 1f;
+                foreach (var label in page.Query<Label>().ToList())
+                    if (LocBinder.IsKey(label.text)) label.text = Loc.Get(label.text.Substring(1));
+                Decorations.Apply(page);
+                host.Add(page);
+                for (int i = 0; i < 15; i++) { window.Repaint(); yield return null; }
+
+                foreach (var name in new[] { "previous-button", "download-button", "shorts-button" })
+                {
+                    var button = page.Q<Button>(name);
+                    var texts = button.Query<Label>().ToList();
+                    Assert.IsNotEmpty(texts, name);
+                    Assert.LessOrEqual(button.worldBound.xMax, host.worldBound.xMax + 0.5f, name + ": on the screen");
+                    foreach (var text in texts)
+                    {
+                        string what = $"{language}, {width} dp, {name}";
+                        Assert.Greater(text.contentRect.width, 0f, what);
+                        foreach (var word in text.text.Split(' '))
+                        {
+                            float needed = text.MeasureTextSize(word, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+                            Assert.LessOrEqual(needed, text.contentRect.width + 0.5f, $"{what}: \"{word}\" on one line");
+                        }
+                        Assert.GreaterOrEqual(text.resolvedStyle.fontSize, 8.5f, what + ": readable");
+                        Assert.LessOrEqual(text.worldBound.yMax, button.worldBound.yMax + 1f, what + ": inside the button");
+                    }
+                }
+            }
+            finally
+            {
+                window.Close();
+                Loc.Reset();
             }
         }
 
@@ -252,6 +413,17 @@ namespace SatsangSpark.Tests
                         Assert.IsTrue(box.xMin >= page.xMin - 1f && box.xMax <= page.xMax + 1f && box.yMin >= page.yMin - 1f && box.yMax <= page.yMax + 1f,
                             $"{size.Label}: {icon.Name} at {box} on the page {page}");
                     }
+                    foreach (var pill in new[] { "sparks-chip", "rank-pill", "streak-pill" }.Select(n => root.Q<Button>(n)))
+                    {
+                        Assert.IsTrue(pill.worldBound.xMin >= page.xMin - 1f && pill.worldBound.xMax <= page.xMax + 1f, $"{size.Label}: {pill.name} on the screen");
+                        foreach (var text in pill.Query<Label>().ToList().Where(l => l.resolvedStyle.display == DisplayStyle.Flex))
+                            Assert.IsTrue(text.worldBound.xMin >= pill.worldBound.xMin - 1f && text.worldBound.xMax <= pill.worldBound.xMax + 1f,
+                                $"{size.Label}: the text of {pill.name} fits ({text.worldBound} in {pill.worldBound})");
+                    }
+                    var card = root.Q("featured-card").worldBound;
+                    foreach (var text in new[] { "featured-title", "featured-status" }.Select(n => root.Q<Label>(n).worldBound))
+                        Assert.IsTrue(text.xMin >= card.xMin && text.xMax <= card.xMax && text.yMin >= card.yMin && text.yMax <= card.yMax,
+                            $"{size.Label}: Featured Today's text {text} inside its box {card}");
                     var tab = root.Q<Button>("nav-home").worldBound;
                     Assert.LessOrEqual(tab.yMax, page.yMax + 1f, size.Label + ": the bottom bar in place");
                     if (size.Label == ScreenSizes.FoldCover.Label) covers.Add(root.Q<Button>(HomeIcons.QuizzesName).worldBound);

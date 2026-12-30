@@ -421,7 +421,7 @@
 
 .home-featured__text {
     align-items: center;
-    padding: 0 var(--space-s);
+    padding: 0 var(--space-xs);
 }
 
 .home-featured__title {
@@ -429,11 +429,14 @@
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-on-navy);
     -unity-text-align: middle-center;
-    white-space: normal;
+    white-space: nowrap;   /* HomeScreen sets the font so it fits (HomeLayout.FeaturedTitleFont) */
+    margin: 0;
+    padding: 0;
 }
 
 .home-featured__soon {
-    margin-top: var(--space-xs);
+    margin: var(--space-xs) 0 0 0;
+    white-space: nowrap;
 }
 
 /* ---- Bottom bar: fixed at the bottom over the scene; the client's pill (home_bottom_bar) behind five equal tabs ---- */
@@ -584,6 +587,29 @@
 .home--compact .home-pill > .home-glyph {
     width: 20px;
     height: 20px;
+}
+
+/* ---- Narrow screens (a Galaxy Fold's cover, 360 dp phones; HomeScreen.NarrowClass): tighter pills, their widths from
+   HomePillRow (= HomeLayout.NarrowPill…, keep in step) ---- */
+.home--narrow .unity-button.chip.home-pill,
+.home--narrow .unity-button.chip.home-pill:hover,
+.home--narrow .unity-button.chip.home-pill:focus,
+.home--narrow .unity-button.chip.home-pill:hover:focus {
+    min-width: 0;
+    margin: 0 2px;
+    padding: 0 5px;
+}
+
+.home--narrow .home-pill > .home-pill__icon,
+.home--narrow .home-pill > .home-glyph {
+    width: 20px;
+    height: 20px;
+}
+
+/* … and not tall (16:9, 18:9): the greeting on one line, without its gold lines and sparkles. */
+.home--slim-greeting .home-greeting__line,
+.home--slim-greeting .home-greeting__sparkle {
+    display: none;
 }
 
 /* ---- Overlays (streak card, More, celebration) ---- */

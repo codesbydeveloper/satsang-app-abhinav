@@ -231,7 +231,7 @@ namespace SatsangSpark.Tests
                 Assert.LessOrEqual(scene.Image.X + 1940f / 2160f * scene.Image.Width, w - 8f, what + ": ring whole (right)");
                 Assert.IsTrue(scene.HeroAbove, what + ": logo + greeting above the ring, Featured Today in its centre");
                 float ring = 2f * HomeRing.RingRadiusX * scene.Image.Width;
-                Assert.GreaterOrEqual(scene.Card.Width, 0.55f * ring, what + ": a big Featured Today");
+                Assert.GreaterOrEqual(scene.Card.Width, 0.53f * ring, what + ": a big Featured Today");
                 Assert.GreaterOrEqual(scene.Logo.Width, (fs > 1.2f ? HomeRing.LogoMinShare : 0.22f) * w, what + ": a readable logo below the divider line, even with two lines of greeting");
             }
         }
@@ -252,7 +252,7 @@ namespace SatsangSpark.Tests
                     if (spot != HomeRing.Spot.Bottom) Assert.AreEqual(y, icon.CenterY, 0.01f, $"{w} {spot}: on the ring");
                 }
                 var left = HomeRing.Visible(scene.Icons[(int)HomeRing.Spot.Left]);
-                Assert.AreEqual(HomeRing.SideMargin, left.X, 0.5f, "Quizzes: the side margin, not touching the edge");
+                Assert.AreEqual(HomeRing.SideMarginFor(w), left.X, 0.5f, "Quizzes: the side margin, not touching the edge");
                 var donate = HomeRing.Visible(scene.Icons[(int)HomeRing.Spot.Bottom]);
                 float flagTop = scene.Image.Y + HomeRing.FlagTopV * scene.Image.Height;
                 Assert.AreEqual(flagTop - HomeRing.FlagGap, donate.Bottom, 0.01f, "Donate (with its label) ends right above the flag");

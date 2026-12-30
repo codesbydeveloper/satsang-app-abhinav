@@ -58,6 +58,9 @@ namespace SatsangSpark.UI.Screens
         /// <summary>Root class on short screens (16:9): the compact top bar and bottom bar (HomeHub.uss).</summary>
         public const string CompactClass = "home--compact";
 
+        /// <summary>Root classes on narrow screens (a Galaxy Fold's cover, 360 dp phones): tighter pills; the greeting without its gold lines.</summary>
+        public const string NarrowClass = "home--narrow", SlimGreetingClass = "home--slim-greeting";
+
         /// <summary>Top-bar pill texts at full size (dp; HomeHub.uss .home-pill__text, compact, .home-soon) and the greeting.</summary>
         const float PillTextFont = 15f, PillTextCompactFont = 13f, SoonFont = 11f, GreetingFontAbove = 22f, GreetingFontInside = 18f;
         const string FramedClass = "home-ring__item--framed";
@@ -78,7 +81,7 @@ namespace SatsangSpark.UI.Screens
 
         VisualElement profileCard, ring, hubContent, streakPopup, moreSheet, celebrationPopup, celebration, bottomNav, navBar, featuredFrame;
         VisualElement topBlock, homeLogo, logoShade, greetingRow;
-        Label featuredTitle;
+        Label featuredTitle, featuredSoon;
         HomeBackground background;
         ScrollView scroll;
         AvatarImage avatar;
@@ -173,8 +176,10 @@ namespace SatsangSpark.UI.Screens
             ring.pickingMode = PickingMode.Ignore;   // covers the scene; taps reach the icons and the top bar below it
             featured = OnClick("featured-card", OpenFeatured);
             featuredTitle = Q<Label>("featured-title");
+            featuredSoon = Q<Label>("featured-status");
             featuredFrame = Q<VisualElement>("featured-frame");
             HomeArt.Show(featuredFrame, HomeIcons.CardFrame);
+            featuredFrame.style.backgroundSize = new StyleBackgroundSize(new BackgroundSize(Length.Percent(100), Length.Percent(100)));   // the card's shape (HomeRing.CardMaxAspect)
             var featuredGlow = new VisualElement { pickingMode = PickingMode.Ignore };
             featuredGlow.AddToClassList(BrandArt.GlowClass);
             featuredGlow.AddToClassList("home-ring__glow");
@@ -646,6 +651,12 @@ namespace SatsangSpark.UI.Screens
             bool compact = HomeRing.CompactTopBar(w, h);
             plan.Add(compact ? 1f : 0f);
             if (apply) Root.EnableInClassList(CompactClass, compact);
+            bool slim = HomeLayout.SlimGreeting(w, h);
+            if (apply)
+            {
+                Root.EnableInClassList(NarrowClass, HomeLayout.Narrow(column));
+                Root.EnableInClassList(SlimGreetingClass, slim);
+            }
 
             // Bottom bar: its height from its width (the client's picture, never stretched).
             float barWidth = Mathf.Min(w - 2f * HomeLayout.SidePadding, HomeRing.Input.DefaultMaxWidth);
@@ -663,7 +674,7 @@ namespace SatsangSpark.UI.Screens
             // The greeting: font from the width (two lines at most), height from the font.
             bool hasGreeting = greetingRow.style.display != DisplayStyle.None && !string.IsNullOrEmpty(greeting.text);
             float aboveWidth = column - 2f * HomeRing.SideMargin;
-            GreetingFor(aboveWidth, GreetingFontAbove, hasGreeting, out float greetSize, out float greetHeight);
+            GreetingFor(aboveWidth, GreetingFontAbove, hasGreeting, slim, out float greetSize, out float greetHeight);
             // Explore: the sign-up banner right under the greeting; the scene keeps room for both (one block).
             bool hasBanner = signupBanner.style.display != DisplayStyle.None;
             float bannerHeight = BannerHeightFor(aboveWidth, hasBanner);
@@ -686,7 +697,7 @@ namespace SatsangSpark.UI.Screens
             {
                 // It would scroll (a phone in landscape, a long greeting): inside the ring with the smaller font may fit on one screen.
                 float above = input.GreetingHeight;
-                input.GreetingHeight = HomeLayout.Stack(HomeGreetingFit.MaxLines * GreetingFontInside * HomeLayout.LineHeight, bannerHeight);
+                input.GreetingHeight = HomeLayout.Stack((slim ? HomeLayout.SlimGreetingFont : HomeGreetingFit.MaxLines * GreetingFontInside) * HomeLayout.LineHeight, bannerHeight);
                 var inside = HomeRing.For(input);
                 if (!inside.HeroAbove && inside.ContentHeight < scene.ContentHeight) scene = inside;
                 else input.GreetingHeight = above;
@@ -694,7 +705,7 @@ namespace SatsangSpark.UI.Screens
             if (!scene.HeroAbove && (hasGreeting || hasBanner))
             {
                 // Inside the ring: the narrower row and the smaller font; plan once more with that height.
-                GreetingFor(scene.GreetingWidth, GreetingFontInside, hasGreeting, out greetSize, out greetHeight);
+                GreetingFor(scene.GreetingWidth, GreetingFontInside, hasGreeting, slim, out greetSize, out greetHeight);
                 bannerHeight = BannerHeightFor(scene.GreetingWidth, hasBanner);
                 input.GreetingHeight = HomeLayout.Stack(greetHeight, bannerHeight);
                 scene = HomeRing.For(input);
@@ -729,7 +740,8 @@ namespace SatsangSpark.UI.Screens
             featuredFrame.style.height = fh;
             featuredFrame.style.left = -HomeRing.FrameLeft * fw;
             featuredFrame.style.top = -HomeRing.FrameTop * fh;
-            featuredTitle.style.fontSize = Mathf.Clamp(card.Width * 0.12f, 12f, 20f);   // grows and shrinks with the card
+            featuredTitle.style.fontSize = HomeLayout.FeaturedTitleFont(card, TextWidth(featuredTitle.text, 1f));   // one line inside the frame
+            featuredSoon.style.fontSize = HomeLayout.FeaturedSoonFontFor(card, TextWidth(featuredSoon.text, 1f));
             var logo = scene.Logo;
             Place(homeLogo, logo);
             // The dark glow reaches a little past the logo (an ellipse, no edge).
@@ -825,11 +837,18 @@ namespace SatsangSpark.UI.Screens
         }
 
         /// <summary>The greeting's font (≤ 2 lines in <paramref name="rowWidth"/>) and the row's height.</summary>
-        void GreetingFor(float rowWidth, float baseSize, bool shown, out float size, out float height)
+        void GreetingFor(float rowWidth, float baseSize, bool shown, bool slim, out float size, out float height)
         {
             size = baseSize;
             height = 0f;
             if (!shown) return;
+            if (slim)   // a narrow screen that is not tall: one line, without the gold lines and sparkles
+            {
+                baseSize = HomeLayout.SlimGreetingFont;
+                size = HomeLayout.SlimGreetingSize(TextWidth(greeting.text, baseSize), rowWidth);
+                height = size * HomeLayout.LineHeight;
+                if (size > 0f) return;
+            }
             float available = rowWidth - HomeLayout.GreetingDecoration;
             float oneLine = TextWidth(greeting.text, baseSize);
             size = HomeGreetingFit.SizeFor(baseSize, oneLine, available);
@@ -849,21 +868,17 @@ namespace SatsangSpark.UI.Screens
             int shown = 0;
             foreach (var pill in topPills)
                 if (pill.style.display != DisplayStyle.None) shown++;
+            if (HomeLayout.Narrow(column))
+            {
+                FitNarrowPills(column, shown, plan, apply);
+                return;
+            }
             float room = HomeLayout.PillTextRoom(column, compact, shown);   // Explore: two pills, each half of the row
             float textSize = compact ? PillTextCompactFont : PillTextFont;
             foreach (var pill in topPills)
             {
                 if (pill.style.display == DisplayStyle.None) continue;
-                float neededFull = 0f, neededShort = 0f;
-                var labels = pill.Query<Label>().ToList();
-                foreach (var label in labels)
-                {
-                    bool chip = label.ClassListContains("home-soon");
-                    float size = chip ? SoonFont : textSize;
-                    float width = TextWidth(label.text, size) + (chip ? 2f * 6f + 2f : 0f) + HomeLayout.PillIconGap;
-                    if (!label.ClassListContains(ShortClass)) neededFull += width;
-                    if (!label.ClassListContains(FullClass)) neededShort += width;
-                }
+                var labels = PillNeeds(pill, textSize, out float neededFull, out float neededShort);
                 // The streak always reads "3 Day Streak" (shrunk to fit), never the number alone.
                 float scale;
                 bool full = pill == streakPillButton
@@ -872,11 +887,68 @@ namespace SatsangSpark.UI.Screens
                 plan.Add(full ? 1f : 0f);
                 plan.Add(scale);
                 if (!apply) continue;
-                pill.EnableInClassList(ShortPillClass, !full);   // the short form: the number next to its icon (tooltip: full text)
-                foreach (var label in labels)
-                    label.style.fontSize = (label.ClassListContains("home-soon") ? SoonFont : textSize) * scale;
+                pill.style.flexGrow = pill.style.flexShrink = StyleKeyword.Null;   // equal thirds (HomeHub.uss)
+                pill.style.flexBasis = StyleKeyword.Null;
+                ShowPill(pill, labels, full, textSize, scale);
             }
         }
+
+        /// <summary>A pill's texts on one line at <paramref name="textSize"/>: the full form's and the short form's width.</summary>
+        List<Label> PillNeeds(Button pill, float textSize, out float neededFull, out float neededShort)
+        {
+            neededFull = neededShort = 0f;
+            var labels = pill.Query<Label>().ToList();
+            foreach (var label in labels)
+            {
+                bool chip = label.ClassListContains("home-soon");
+                float size = chip ? SoonFont : textSize;
+                float width = TextWidth(label.text, size) + (chip ? 2f * 6f + 2f : 0f) + HomeLayout.PillIconGap;
+                if (!label.ClassListContains(ShortClass)) neededFull += width;
+                if (!label.ClassListContains(FullClass)) neededShort += width;
+            }
+            return labels;
+        }
+
+        static void ShowPill(Button pill, List<Label> labels, bool full, float textSize, float scale)
+        {
+            pill.EnableInClassList(ShortPillClass, !full);   // the short form: the number next to its icon (tooltip: full text)
+            foreach (var label in labels)
+                label.style.fontSize = (label.ClassListContains("home-soon") ? SoonFont : textSize) * scale;
+        }
+
+        /// <summary>
+        /// Narrow screens (30 Dec 2026): each pill as wide as its texts need, one font size for the row; "Sparks" hides first
+        /// (the number stays), the streak always reads "3 Day Streak" (HomePillRow).
+        /// </summary>
+        void FitNarrowPills(float column, int shown, List<float> plan, bool apply)
+        {
+            if (shown == 0) return;
+            var pills = new List<Button>();
+            foreach (var pill in topPills)
+                if (pill.style.display != DisplayStyle.None) pills.Add(pill);
+            float[] needFull = new float[shown], needShort = new float[shown];
+            var full = new bool[shown];
+            var labels = new List<Label>[shown];
+            for (int i = 0; i < shown; i++)
+            {
+                labels[i] = PillNeeds(pills[i], HomeLayout.NarrowPillFont, out needFull[i], out needShort[i]);
+                if (pills[i] == streakPillButton) needShort[i] = needFull[i];   // no short form
+            }
+            float room = HomeLayout.NarrowPillsRoom(column, shown), scale = HomePillRow.Share(room, needFull, needShort, full), all = 0f;
+            for (int i = 0; i < shown; i++) all += full[i] ? needFull[i] : needShort[i];
+            for (int i = 0; i < shown; i++)
+            {
+                float width = HomePillRow.Width(full[i] ? needFull[i] : needShort[i], scale, room, all, shown);
+                plan.Add(full[i] ? 1f : 0f);
+                plan.Add(scale);
+                plan.Add(width);
+                if (!apply) continue;
+                pills[i].style.flexGrow = pills[i].style.flexShrink = 0f;
+                pills[i].style.flexBasis = width;
+                ShowPill(pills[i], labels[i], full[i], HomeLayout.NarrowPillFont, scale);
+            }
+        }
+
         static void Place(VisualElement e, HomeRing.Box b)
         {
             e.style.left = b.X;

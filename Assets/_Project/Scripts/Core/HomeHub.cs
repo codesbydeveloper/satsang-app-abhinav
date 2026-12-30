@@ -288,6 +288,38 @@ namespace SatsangSpark.Core
         }
     }
 
+    /// <summary>
+    /// The pills on a narrow screen (30 Dec 2026, a Galaxy Fold's cover): not three equal thirds, each pill is as wide as its
+    /// own texts need, so "3 Day Streak" is not squeezed next to a half-empty "Rank". One font factor for the row.
+    /// </summary>
+    public static class HomePillRow
+    {
+        /// <summary>
+        /// Which pills show their full form, and the row's font factor. All full while everything fits; then the first pill's
+        /// short form (Sparks: the number next to its icon); the next ones only when the texts would get smaller than
+        /// <see cref="ReadableScale"/>. A pill without a short form has the same need twice.
+        /// </summary>
+        public static float Share(float room, float[] neededFull, float[] neededShort, bool[] full)
+        {
+            float sum = 0f;
+            for (int i = 0; i < neededFull.Length; i++) { full[i] = true; sum += neededFull[i]; }
+            for (int i = 0; i < neededFull.Length; i++)
+            {
+                if (sum <= (i == 0 ? room : room / ReadableScale)) break;
+                if (neededShort[i] >= neededFull[i]) continue;
+                full[i] = false;
+                sum += neededShort[i] - neededFull[i];
+            }
+            return HomePills.FitScale(room, sum);
+        }
+
+        public const float ReadableScale = 0.85f;
+
+        /// <summary>A pill's width: its own needs and an equal part of what is left of the row.</summary>
+        public static float Width(float need, float scale, float room, float allNeeds, int count) =>
+            HomeLayout.NarrowPillFixed + need * scale + Math.Max(0f, room - allNeeds * scale) / Math.Max(1, count);
+    }
+
     /// <summary>The greeting: at most <see cref="MaxLines"/> lines; a long name makes the font a little smaller instead.</summary>
     public static class HomeGreetingFit
     {
@@ -382,6 +414,54 @@ namespace SatsangSpark.Core
         /// <summary>The room for a pill's texts next to its icon.</summary>
         public static float PillTextRoom(float column, bool compact, int count = 3) =>
             PillWidth(column, count) - 2f * PillPadding - 2f * PillBorder - (compact ? PillIconCompact : PillIcon) - PillIconGap;
+
+        // ---- Narrow screens (30 Dec 2026: a Galaxy Fold's cover, 360 dp phones) ----
+
+        /// <summary>Below HomeRing.NarrowWidth: the pills' own sizes (HomeHub.uss .home--narrow; keep in step) and font.</summary>
+        public const float NarrowPillPadding = 5f, NarrowPillMargin = 2f, NarrowPillIcon = 20f, NarrowPillFont = 13f;
+
+        public static bool Narrow(float width) => width > 0f && width < HomeRing.NarrowWidth;
+
+        /// <summary>What a pill needs besides its texts (each text brings its own <see cref="PillIconGap"/>).</summary>
+        public const float NarrowPillFixed = 2f * NarrowPillPadding + 2f * PillBorder + NarrowPillIcon + PillIconGap;
+
+        /// <summary>The room for the texts of all <paramref name="count"/> pills together.</summary>
+        public static float NarrowPillsRoom(float column, int count) =>
+            column - 2f * SidePadding - count * (2f * NarrowPillMargin + NarrowPillFixed);
+
+        /// <summary>The greeting's font on a narrow screen that is not tall: one line without its gold lines, so the ring keeps its room.</summary>
+        public const float SlimGreetingFont = 16f, SlimGreetingMinFont = 12f, SlimGreetingMargins = 16f;
+
+        public static bool SlimGreeting(float width, float height) => Narrow(width) && height < 2.15f * width;
+
+        /// <summary>The one-line size in a row this wide, or 0 when it would be smaller than <see cref="SlimGreetingMinFont"/> (then two lines).</summary>
+        public static float SlimGreetingSize(float oneLineAtFull, float rowWidth)
+        {
+            float available = rowWidth - SlimGreetingMargins;
+            if (oneLineAtFull <= 0f || available <= 0f) return 0f;
+            float size = Math.Min(SlimGreetingFont, (float)Math.Floor(SlimGreetingFont * available / oneLineAtFull * 0.98f * 2f) / 2f);
+            return size >= SlimGreetingMinFont ? size : 0f;
+        }
+
+        // ---- Featured Today's texts (always one line each) ----
+        public const float FeaturedSoonFont = 11f, FeaturedSoonPadding = 14f, FeaturedSoonHeight = 18f, FeaturedGap = 4f;
+
+        /// <summary>The title's font: grows with the card (12–20), always on one line inside the gold border, with room for the chip below.</summary>
+        public static float FeaturedTitleFont(HomeRing.Box card, float widthPerDp)
+        {
+            float size = Math.Max(12f, Math.Min(20f, card.Width * 0.12f));
+            if (widthPerDp > 0f) size = Math.Min(size, HomeRing.CardTextWidth(card) / widthPerDp * 0.98f);
+            size = Math.Min(size, (HomeRing.CardTextHeight(card) - FeaturedGap - FeaturedSoonHeight) / LineHeight);
+            return Math.Max(9f, (float)Math.Floor(size * 2f) / 2f);
+        }
+
+        /// <summary>The chip's font: full size while the chip fits inside the border.</summary>
+        public static float FeaturedSoonFontFor(HomeRing.Box card, float widthPerDp)
+        {
+            if (!(widthPerDp > 0f)) return FeaturedSoonFont;
+            float size = (HomeRing.CardTextWidth(card) - FeaturedSoonPadding) / widthPerDp * 0.98f;
+            return Math.Max(8f, Math.Min(FeaturedSoonFont, (float)Math.Floor(size * 2f) / 2f));
+        }
 
         // ---- The Explore sign-up banner under the greeting (HomeHub.uss .home-explore-banner; keep in step) ----
         public const float BannerFont = 14f, BannerPadX = 12f, BannerPadY = 8f, BannerIcon = 22f, BannerIconGap = 8f;

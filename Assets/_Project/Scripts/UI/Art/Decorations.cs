@@ -176,7 +176,9 @@ namespace SatsangSpark.UI
             foreach (var word in t.text.Split(Separators, StringSplitOptions.RemoveEmptyEntries))
                 longest = Mathf.Max(longest, t.MeasureTextSize(word, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x);
 
-            float target = TargetSize(state.BaseSize, longest * state.BaseSize / current, available);
+            // Several lines: the longest word must really fit. A word even one pixel too wide broke ("Downloa / d Image" on a
+            // Galaxy Fold's cover), so none of FitTolerance here.
+            float target = TargetSize(state.BaseSize, longest * state.BaseSize / current + FitTolerance, available);
             if (Mathf.Approximately(target, state.BaseSize))
             {
                 if (t.style.fontSize.keyword != StyleKeyword.Null) t.style.fontSize = StyleKeyword.Null;

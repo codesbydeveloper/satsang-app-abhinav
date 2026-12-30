@@ -78,8 +78,8 @@
                 <ui:Button name="featured-card" class="home-tap home-featured">
                     <ui:VisualElement name="featured-frame" class="home-featured__frame" />
                     <ui:VisualElement class="home-featured__text">
-                        <ui:Label name="featured-title" text="#home.featured_title" class="home-featured__title" />
-                        <ui:Label name="featured-status" text="#home.coming_soon_chip" class="home-soon home-featured__soon" />
+                        <ui:Label name="featured-title" text="#home.featured_title" class="home-featured__title text-fit--off" />
+                        <ui:Label name="featured-status" text="#home.coming_soon_chip" class="home-soon home-featured__soon text-fit--off" />
                     </ui:VisualElement>
                 </ui:Button>
             </ui:VisualElement>

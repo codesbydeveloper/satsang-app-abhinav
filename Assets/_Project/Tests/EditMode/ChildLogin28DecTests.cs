@@ -268,7 +268,7 @@ namespace SatsangSpark.Tests
                 Assert.IsEmpty(HomeRing.Overlaps(scene, input.TopBottom), what);
                 Assert.IsEmpty(HomeRing.OutsideScreen(scene, w), what);
                 Assert.IsFalse(HomeRing.CoversFlag(scene), what + ": the Mandir's flag stays visible");
-                Assert.AreEqual(HomeRing.For(Ring(w, h, false)).IconSize, scene.IconSize, 0.01f, what + ": the same icon size");
+                Assert.AreEqual(HomeRing.For(Ring(w, h, false)).IconSize, scene.IconSize, w < HomeRing.NarrowWidth ? 9f : 0.01f, what + ": the same icon size (narrow: about the same)");
                 Assert.IsTrue(scene.Icons[(int)HomeRing.Spot.LowerLeft].IsEmpty && scene.Icons[(int)HomeRing.Spot.Bottom].IsEmpty, what);
 
                 float shortest = float.MaxValue, longest = 0f;

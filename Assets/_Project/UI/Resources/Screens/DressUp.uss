@@ -1121,8 +1121,8 @@
     align-items: center;
     justify-content: center;
     min-height: 52px;
-    margin: 0 3px;
-    padding: 4px 6px;
+    margin: 0 2px;
+    padding: 4px;   /* a Galaxy Fold's cover: every word fits its line (30 Dec 2026) */
     border-radius: 14px;
     border-width: 1px;
     border-color: var(--color-dressup-edge);
@@ -1156,10 +1156,10 @@
 }
 
 .dressing__action-icon {
-    width: 22px;
-    height: 22px;
+    width: 20px;
+    height: 20px;
     flex-shrink: 0;
-    margin-right: 6px;
+    margin-right: var(--space-xs);
     color: var(--color-dressup-maroon);
 }
 
@@ -1173,6 +1173,8 @@
 
 .dressing__action-text {
     flex-shrink: 1;
+    margin: 0;
+    padding: 0;
     font-size: 12px;
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
     color: var(--color-dressup-maroon);
@@ -1198,6 +1200,8 @@
 }
 
 .dressing__action-sub {
+    margin: 0;
+    padding: 0;
     font-size: 10px;
     color: var(--color-dressup-locked-text);
     white-space: normal;
