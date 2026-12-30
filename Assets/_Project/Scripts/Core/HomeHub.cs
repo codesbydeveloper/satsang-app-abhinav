@@ -365,6 +365,9 @@ namespace SatsangSpark.Core
         public struct Plan
         {
             public float Size, Height;
+            /// <summary>The label's own width. Set, never left to the layout: a label sized by its own text is exactly as
+            /// wide as its longest line, and one rounded pixel less makes a third line ("Good / Afternoon, / Child_Two").</summary>
+            public float TextWidth;
             public bool Decorated;
         }
 
@@ -385,6 +388,7 @@ namespace SatsangSpark.Core
                 {
                     plan.Size = size;
                     plan.Height = size * HomeLayout.LineHeight;
+                    plan.TextWidth = WidthFor(oneLine * size, rowWidth - HomeLayout.SlimGreetingMargins);
                     return plan;
                 }
                 baseSize = HomeLayout.SlimGreetingFont;
@@ -394,7 +398,40 @@ namespace SatsangSpark.Core
             if (!plan.Decorated) available = rowWidth - HomeLayout.SlimGreetingMargins;
             plan.Size = SizeFor(baseSize, twoLines * baseSize, available);
             plan.Height = HomeLayout.GreetingHeight(oneLine * plan.Size, available, plan.Size);
+            bool oneLineFits = oneLine * plan.Size <= available * LineShare;
+            plan.TextWidth = WidthFor((oneLineFits ? oneLine : twoLines) * plan.Size, available);
             return plan;
+        }
+
+        /// <summary>A label's width for a line this long: a little more than the line, never more than there is.</summary>
+        static float WidthFor(float line, float available) => Math.Max(0f, Math.Min(available, line / LineShare + 1f));
+
+        /// <summary>
+        /// The plan checked with the greeting's real line breaks at the width it will have: too many lines → the gold lines
+        /// give way and the text gets the whole row, then a smaller font. <paramref name="linesAt"/> (size, width) only
+        /// measures and lays nothing out (0 = cannot measure yet), so this can never start a layout loop.
+        /// </summary>
+        public static Plan Checked(Plan plan, float rowWidth, Func<float, float, int> linesAt)
+        {
+            if (plan.Height <= 0f || plan.TextWidth <= 0f) return plan;
+            float whole = rowWidth - HomeLayout.SlimGreetingMargins, smallest = plan.Size * MinScale;
+            while (true)
+            {
+                int lines = linesAt(plan.Size, plan.TextWidth - 1f);   // 1 dp less: the box is rounded to whole pixels
+                if (lines <= 0) return plan;
+                bool smaller = plan.Size - 0.5f >= smallest;
+                if (lines <= MaxLines || (plan.TextWidth >= whole - 0.01f && !smaller))
+                {
+                    plan.Height = lines * plan.Size * HomeLayout.LineHeight;
+                    return plan;
+                }
+                if (plan.TextWidth < whole - 0.01f)
+                {
+                    plan.Decorated = false;
+                    plan.TextWidth = whole;
+                }
+                else plan.Size -= 0.5f;
+            }
         }
 
         /// <summary>

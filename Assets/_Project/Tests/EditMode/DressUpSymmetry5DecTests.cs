@@ -203,7 +203,51 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(-1f, DressUpDesign.TextMinHeight(0f, 0f, 0f), "not measured yet");
             var code = Source("Scripts/UI/DressUp/CardTitle.cs");
             StringAssert.Contains("label.MeasureTextSize(label.text, r.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined)", code, "measured at its real width");
-            StringAssert.Contains("if (min > 0) label.style.minHeight = min;", code);
+            // Set only when the box is too short, and the caller is told whether it was.
+            int nothing = code.IndexOf("if (!(min > 0f)) return false;", StringComparison.Ordinal), set = code.IndexOf("label.style.minHeight = min;", StringComparison.Ordinal);
+            Assert.That(nothing > 0 && nothing < set, "tall enough: nothing is set");
+            Assert.AreEqual(set, code.LastIndexOf("label.style.minHeight = min;", StringComparison.Ordinal), "the only place that sets it");
+            // Measured again only for another width than the measured one, once, outside the layout pass.
+            StringAssert.Contains("if (grownAt > 0f && Mathf.Abs(width - grownAt) > 0.5f)", code);
+            int guard = code.IndexOf("if (queued) return;", StringComparison.Ordinal), later = code.IndexOf("label.schedule.Execute(", StringComparison.Ordinal);
+            int reset = code.IndexOf("label.style.minHeight = StyleKeyword.Null;", StringComparison.Ordinal);
+            Assert.That(guard > 0 && guard < later && later < reset, "the reset waits for a later frame, one at a time");
+        }
+
+        /// <summary>A real label in a box that is too short: it grows to all its lines, again after a new width, then stays still.</summary>
+        [UnityEngine.TestTools.UnityTest]
+        public System.Collections.IEnumerator Card_Text_InAPanel_GrowsToItsLines_ThenStaysStill()
+        {
+            var window = UnityEngine.ScriptableObject.CreateInstance<UnityEditor.EditorWindow>();
+            try
+            {
+                window.Show();
+                var box = new VisualElement();
+                box.style.position = Position.Absolute;
+                box.style.height = 10f;
+                var label = new Label("Dress Krishna with garments, ornaments, crowns and flutes for the festival.");
+                label.style.whiteSpace = WhiteSpace.Normal;
+                label.style.flexShrink = 1f;
+                box.Add(label);
+                window.rootVisualElement.Add(box);
+                FullHeightText.Keep(label);
+                int changes = 0;
+                label.RegisterCallback<GeometryChangedEvent>(_ => changes++);
+                foreach (float width in new[] { 120f, 200f, 90f })
+                {
+                    box.style.width = width;
+                    for (int part = 0; part < 2; part++)
+                    {
+                        if (part == 1) changes = 0;
+                        double until = UnityEditor.EditorApplication.timeSinceStartup + 0.4;
+                        for (int i = 0; i < 10 || UnityEditor.EditorApplication.timeSinceStartup < until; i++) { window.Repaint(); yield return null; }
+                    }
+                    float lines = label.MeasureTextSize(label.text, label.contentRect.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y;
+                    Assert.GreaterOrEqual(label.contentRect.height, lines - 1f, width + ": every line has its room");
+                    Assert.AreEqual(0, changes, width + ": settled, no layout loop");
+                }
+            }
+            finally { window.Close(); }
         }
 
         // ---- 4. Previous Shangars ----

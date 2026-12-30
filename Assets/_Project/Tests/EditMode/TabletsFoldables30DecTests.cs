@@ -229,6 +229,8 @@ namespace SatsangSpark.Tests
                 float room = scene.GreetingWidth - (plan.Decorated ? HomeLayout.GreetingDecoration : HomeLayout.SlimGreetingMargins);
                 int lines = Lines(greeting, LetterEm * plan.Size, room);
                 Assert.LessOrEqual(lines, HomeGreetingFit.MaxLines, what);
+                Assert.LessOrEqual(plan.TextWidth, room + 0.01f, what + ": the label inside its row");
+                Assert.LessOrEqual(Lines(greeting, LetterEm * plan.Size, plan.TextWidth - 1f), HomeGreetingFit.MaxLines, what + ": the label's own width, a pixel lost to rounding");
                 Assert.LessOrEqual(lines * plan.Size * HomeLayout.LineHeight, plan.Height + 0.1f, what + ": the row is as high as its text");
                 Assert.LessOrEqual(plan.Height, scene.Greeting.Height + 0.1f, what + ": the scene kept room for it");
                 Assert.GreaterOrEqual(plan.Size, 11f, what + ": readable");
@@ -251,6 +253,28 @@ namespace SatsangSpark.Tests
             Assert.AreEqual(18f, For(215f).Size, 0.01f);
             Assert.Less(For(150f).Size, 18f);
             Assert.AreEqual(0f, HomeGreetingFit.For(null, t => 1f, 200f, 18f, false).Height, 0.01f, "no greeting");
+        }
+
+        /// <summary>The real line breaks decide: gold lines first, then a smaller font, always an end.</summary>
+        [Test]
+        public void Greeting_CheckedWithItsRealLines_WiderFirst_ThenSmaller()
+        {
+            const float row = 221.6f, whole = row - HomeLayout.SlimGreetingMargins;   // an iPad's row inside the ring
+            var narrow = new HomeGreetingFit.Plan { Size = 18f, Height = 48.6f, TextWidth = 137f, Decorated = true };
+            Func<float, float, int> Real(float letter) => (size, width) => Lines(Greetings[1], letter * size, width);
+
+            var plan = HomeGreetingFit.Checked(narrow, row, Real(0.6f));
+            Assert.IsFalse(plan.Decorated, "the gold lines give way");
+            Assert.AreEqual(whole, plan.TextWidth, 0.01f);
+            Assert.AreEqual(18f, plan.Size, 0.01f, "the text keeps its size");
+            Assert.AreEqual(2f * 18f * HomeLayout.LineHeight, plan.Height, 0.01f);
+
+            plan = HomeGreetingFit.Checked(narrow, row, Real(0.9f));   // a much wider font than planned
+            Assert.Less(plan.Size, 18f);
+            Assert.AreEqual(2, Lines(Greetings[1], 0.9f * plan.Size, plan.TextWidth));
+
+            Assert.AreEqual(137f, HomeGreetingFit.Checked(narrow, row, (_, __) => 0).TextWidth, 0.01f, "not measurable yet: unchanged");
+            Assert.GreaterOrEqual(HomeGreetingFit.Checked(narrow, row, (_, __) => 3).Size, 18f * HomeGreetingFit.MinScale - 0.01f, "it always ends");
         }
 
         /// <summary>The real Home with the real font on the iPads.</summary>

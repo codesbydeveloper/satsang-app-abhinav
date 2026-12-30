@@ -712,6 +712,7 @@ namespace SatsangSpark.UI.Screens
             plan.Add(greetHeight);
             plan.Add(bannerHeight);
             plan.Add(greet.Decorated ? 1f : 0f);
+            plan.Add(greet.TextWidth);
             if (!apply) return plan;
             Root.EnableInClassList(SlimGreetingClass, !greet.Decorated);
 
@@ -750,6 +751,7 @@ namespace SatsangSpark.UI.Screens
             Place(greetingRow, new HomeRing.Box(g.X, g.Y, scene.GreetingWidth, greetHeight));
             greetingRow.style.width = scene.GreetingWidth;   // inside the ring: the room between the side icons
             greeting.style.fontSize = greetSize;
+            greeting.style.width = greet.TextWidth;   // planned, never sized by its own text (HomeGreetingFit.Plan.TextWidth)
             if (hasBanner)
             {
                 signupBannerText.style.fontSize = HomeLayout.BannerFontFor(TextWidth(signupBannerText.text, HomeLayout.BannerFont), scene.GreetingWidth);
@@ -836,8 +838,25 @@ namespace SatsangSpark.UI.Screens
         }
 
         /// <summary>The greeting's font and height in a row <paramref name="rowWidth"/> wide (≤ 2 lines, <see cref="HomeGreetingFit.For"/>).</summary>
-        HomeGreetingFit.Plan GreetingFor(float rowWidth, float baseSize, bool shown, bool slim) =>
-            HomeGreetingFit.For(shown ? greeting.text : null, text => TextWidth(text, 1f), rowWidth, baseSize, slim);
+        HomeGreetingFit.Plan GreetingFor(float rowWidth, float baseSize, bool shown, bool slim)
+        {
+            var plan = HomeGreetingFit.For(shown ? greeting.text : null, text => TextWidth(text, 1f), rowWidth, baseSize, slim);
+            return HomeGreetingFit.Checked(plan, rowWidth, GreetingLines);
+        }
+
+        /// <summary>
+        /// The lines the greeting really takes at a font size in a box this wide, measured with its own label (text
+        /// measurement only, nothing is laid out). Measured at the label's font of the moment with the width scaled to it, so
+        /// the answer does not depend on what the last pass set. 0 before the first style pass.
+        /// </summary>
+        int GreetingLines(float size, float width)
+        {
+            float current = greeting.resolvedStyle.fontSize;
+            if (!Measured(current) || !Measured(size) || !Measured(width)) return 0;
+            float one = greeting.MeasureTextSize(greeting.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).y;
+            float all = greeting.MeasureTextSize(greeting.text, width * current / size, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y;
+            return Measured(one) && Measured(all) ? Mathf.Max(1, Mathf.RoundToInt(all / one)) : 0;
+        }
 
         /// <summary>The Explore banner's height at <paramref name="width"/> (computed from its text, never read back); 0 when hidden.</summary>
         float BannerHeightFor(float width, bool shown) =>

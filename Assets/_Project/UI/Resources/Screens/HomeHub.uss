@@ -252,8 +252,9 @@
     padding: 0;
 }
 
+/* Its width is set by HomeScreen (HomeGreetingFit.Plan.TextWidth). */
 .home-greeting__text {
-    flex-shrink: 1;
+    flex-shrink: 0;
     margin: 0 var(--space-xs);
     font-size: var(--font-body);
     -unity-font-definition: url("project://database/Assets/_Project/Fonts/NotoSans-Bold%20SDF.asset");
