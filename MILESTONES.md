@@ -511,7 +511,8 @@
 - [ ] Unity Test Runner (not compiled or run here)
 - [ ] **Native part: only testable on a Mac with Xcode.** Build for iOS → UnityFramework → Build Phases → Link Binary With Libraries lists PDFKit.framework; on an iPhone and an iPad: first download, offline reopen, pages the right way up and with the right colours, a page with /Rotate 90, a landscape slide full width, sharp when zoomed, a long PDF (memory), a damaged PDF → "could not be opened", turning sideways and back to portrait after Back, progress + Sparks with the backend
 - [ ] iPad: check on the newest iPadOS that "Requires Fullscreen" still keeps the rest of the app in portrait (Apple has announced that it will be ignored in the future)
-- [ ] Before the App Store: downloaded files (PDFs, covers, audio, Dress Up) are in the app's Documents folder, which iCloud backs up; Apple wants files that can be downloaded again left out of the backup
+- [x] Downloaded files (PDFs, covers, music and sounds, Dress Up pictures) stay out of the iCloud backup on iOS: the folder and every new file are marked (30 Dec 2026, `NoBackup30DecTests`; Sabha audio is streamed, never saved)
+- [ ] iPhone check of the backup mark (Mac with Xcode): Settings → iCloud → Backup shows no large size for the app after downloading PDFs; Unity Test Runner not run here
 
 ### Parent monitoring: a child's progress in the app (part 3, app `main`, 29 Dec 2026; backend a015d4b, migration 049, `docs/postman-parent-report.md`; `ChildProgress29DecTests`)
 - [x] Parent area, each child card: "Progress" (only in the parent area of a parent's session; never in a child's own login) → Child Progress; it closes when the parent area locks

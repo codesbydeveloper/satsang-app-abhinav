@@ -382,6 +382,7 @@ namespace SatsangSpark.Core
     /// <summary>
     /// The downloaded tracks and jingle on this device (Application.persistentDataPath/audio). A download goes to
     /// "&lt;name&gt;.part" first and becomes the real file only when complete, so a half file is never played.
+    /// iOS: the folder and every finished file stay out of the iCloud backup (<see cref="NoBackup"/>).
     /// </summary>
     public sealed class AudioFileCache
     {
@@ -389,13 +390,21 @@ namespace SatsangSpark.Core
 
         public string Folder { get; }
 
-        public AudioFileCache(string folder) { Folder = folder; }
+        public AudioFileCache(string folder)
+        {
+            Folder = folder;
+            if (Directory.Exists(folder)) NoBackup.Mark(folder);   // made by an older version of the app
+        }
 
         public string PathFor(string name) => Path.Combine(Folder, name);
 
         public string PartPathFor(string name) => PathFor(name) + PartSuffix;
 
-        public void EnsureFolder() => Directory.CreateDirectory(Folder);
+        public void EnsureFolder()
+        {
+            Directory.CreateDirectory(Folder);
+            NoBackup.Mark(Folder);   // before the first byte arrives: the ".part" file in it is covered too
+        }
 
         /// <summary>A complete, non-empty file is cached under this name.</summary>
         public bool Has(string name)
@@ -430,6 +439,7 @@ namespace SatsangSpark.Core
                 var final = PathFor(name);
                 if (File.Exists(final)) File.Delete(final);
                 File.Move(part, final);
+                NoBackup.Mark(final);
                 return true;
             }
             catch (Exception)
